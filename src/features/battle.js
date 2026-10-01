@@ -1,0 +1,291 @@
+/* ================================================================
+   AI 对战实验室：大模型 vs 引擎 自动对弈 + SQLite 存档
+   （独立于 Game 状态，不干扰玩家对局；对局数据存 gomoku_games.db）
+   ================================================================ */
+const AI_OPTIONS = { dsp: "大模型", eng: "弈心", yixin: "弈心Yixin", yixin18: "弈心2018", rapfi25: "Rapfi2025", fus: "融合·自研", local: "本地" };
+const Battle = {
+  active: false, stop: false,
+  black: "dsp", white: "eng",
+  timeoutMs: 2000, games: 1,
+  forbid: false,
+  done: 0,
+  board: null, moves: [], winProbs: [],
+  lastMove: null, win: null,
+  stats: { blackWin: 0, whiteWin: 0, draw: 0 },
+};
+
+function battleSleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+function battleBoardFromMoves(moves){
+  const b = newBoard();
+  moves.forEach((mv, i) => { b[mv[0]][mv[1]] = i % 2 === 0 ? BLACK : WHITE; });
+  return b;
+}
+
+function battleMoveAI(moves){
+  const isBlack = moves.length % 2 === 0;
+  const ai = isBlack ? Battle.black : Battle.white;
+  const forbid = Battle.forbid ? 1 : 0;
+  if(ai === "dsp"){
+    return aiMoveDeepSeek(moves, { forbid }).then(async mv => {
+      if(mv) return mv;
+      $("btStatus").textContent = "大模型响应异常，本手由本地算法兜底";
+      const b = battleBoardFromMoves(moves);
+      const res = await callAI("move", { board: b, me: isBlack ? BLACK : WHITE, diff: "hard", history: moves.slice(), forbid });
+      return (res && res.ok && res.move) ? res.move : null;
+    });
+  }
+  if(ai === "eng") return aiMoveEngine(moves, Battle.timeoutMs, { forbid });
+  if(ai === "yixin") return aiMoveEngine(moves, Battle.timeoutMs, { forbid, engine: "yixin" });
+  if(ai === "yixin18") return aiMoveEngine(moves, Battle.timeoutMs, { forbid, engine: "yixin18" });
+  if(ai === "rapfi25") return aiMoveEngine(moves, Battle.timeoutMs, { forbid, engine: "rapfi25" });
+  if(ai === "fus") return aiMoveEngine(moves, Battle.timeoutMs, { forbid, engine: "fusion" });
+  const b = battleBoardFromMoves(moves);
+  return callAI("move", { board: b, me: isBlack ? BLACK : WHITE, diff: "hard", history: moves.slice(), forbid })
+    .then(res => (res && res.ok && res.move) ? res.move : null);
+}
+
+function renderBattle(){
+  const cv = $("battleCanvas"); if(!cv) return;
+  if(!Battle.board) Battle.board = newBoard();
+  renderCanvas(cv, Battle.board, {
+    lastMove: Battle.lastMove,
+    winLine: Battle.win && Battle.win.line ? Battle.win.line : null,
+  });
+}
+
+function battleWinnerAI(){
+  if(!Battle.win) return null;
+  if(Battle.win.color === 0) return "draw";
+  return Battle.win.color === BLACK ? Battle.black : Battle.white;
+}
+
+const BATTLE_OPENINGS = [[7,7],[7,8],[8,7],[6,6],[6,8],[8,6],[8,8],[7,6],[6,7],[9,9],[5,5],[9,7]];
+async function battleRunOne(){
+  Battle.moves = []; Battle.winProbs = [];
+  Battle.board = newBoard(); Battle.lastMove = null; Battle.win = null;
+  renderBattle();
+  const maxMoves = SIZE * SIZE;
+  for(let step = 0; step < maxMoves; step++){
+    if(Battle.stop) return "stopped";
+    const isBlack = step % 2 === 0;
+    const ai = isBlack ? Battle.black : Battle.white;
+    const whoName = (isBlack ? "黑·" : "白·") + AI_OPTIONS[ai];
+    $("btStep").textContent = "第 " + (Battle.done + 1) + "/" + Battle.games + " 局 · 第 " + (step + 1) + " 手";
+    $("btStatus").textContent = whoName + " 思考中…"
+      + (ai === "yixin18" ? "（该引擎每手约 2-4 秒，请耐心等待）" : (ai === "dsp" ? "（大模型思考约 5-30 秒）" : ""));
+    let mv = null;
+    try{ mv = await battleMoveAI(Battle.moves); }catch(e){ mv = null; }
+    if(step === 0 && Battle.games > 1){
+      const op = BATTLE_OPENINGS[Battle.done % BATTLE_OPENINGS.length];
+      mv = { r: op[0], c: op[1] };
+    }
+    if(Battle.stop) return "stopped";
+    if(!mv || !inBoard(mv.r, mv.c) || Battle.board[mv.r][mv.c]){
+      $("btStatus").textContent = whoName + " 返回异常，重试一次…";
+      await battleSleep(400);
+      try{ mv = await battleMoveAI(Battle.moves); }catch(e){ mv = null; }
+      if(step === 0 && Battle.games > 1){
+        const op = BATTLE_OPENINGS[Battle.done % BATTLE_OPENINGS.length];
+        mv = mv || { r: op[0], c: op[1] };
+      }
+      if(Battle.stop) return "stopped";
+      if(!mv || !inBoard(mv.r, mv.c) || Battle.board[mv.r][mv.c]){
+        $("btStatus").textContent = whoName + " 连续异常，本局判负";
+        Battle.win = { color: isBlack ? WHITE : BLACK, line: null, illegal: true };
+        break;
+      }
+    }
+    Battle.board[mv.r][mv.c] = isBlack ? BLACK : WHITE;
+    Battle.moves.push([mv.r, mv.c]);
+    Battle.lastMove = { r: mv.r, c: mv.c };
+    renderBattle();
+    try{
+      const res = await callAI("winprob", {
+        board: flattenBoard(Battle.board),
+        lastMove: { r: mv.r, c: mv.c, color: isBlack ? BLACK : WHITE },
+        budgetMs: Battle.games > 1 ? 60 : 150,
+      });
+      Battle.winProbs.push(res.ok && typeof res.prob === "number" ? res.prob : null);
+    }catch(e){ Battle.winProbs.push(null); }
+    const w = checkWinAt(Battle.board, mv.r, mv.c);
+    if(w){ Battle.win = w; break; }
+    if(Battle.board.every(row => row.every(v => v))){ Battle.win = { color: 0, line: null }; break; }
+    if(Battle.games <= 1) await battleSleep(120);
+  }
+  return Battle.win ? "finished" : "stopped";
+}
+
+async function battleSaveGame(){
+  try{
+    const wn = battleWinnerAI();
+    const result = wn === "draw" ? "draw" : (wn === Battle.black ? "win" : "lose");
+    const resp = await fetch(LLM_PROXY + "/save_game", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        moves: Battle.moves.map((mv, i) => [mv[0], mv[1], i % 2 === 0 ? BLACK : WHITE]),
+        win_probs: Battle.winProbs,
+        black_ai: Battle.black, white_ai: Battle.white,
+        timeout_ms: Battle.timeoutMs,
+        forbid: Battle.forbid ? 1 : 0,
+        result: result,
+        winner: Battle.win && Battle.win.color ? Battle.win.color : 0,
+      }),
+    });
+    const data = await resp.json();
+    if(data && data.ok) $("btStatus").textContent = "本局已存档（id=" + data.id + "）";
+    return !!(data && data.ok);
+  }catch(e){ return false; }
+}
+
+function battleUpdateStats(){
+  const s = Battle.stats;
+  $("btStats").innerHTML = ""
+    + '<div class="bt-stat"><span>黑方·' + (AI_OPTIONS[Battle.black] || Battle.black) + '</span><b>' + s.blackWin + ' 胜</b></div>'
+    + '<div class="bt-stat"><span>白方·' + (AI_OPTIONS[Battle.white] || Battle.white) + '</span><b>' + s.whiteWin + ' 胜</b></div>'
+    + '<div class="bt-stat"><span>和棋</span><b>' + s.draw + '</b></div>';
+}
+
+async function battleRun(){
+  if(Battle.active) return;
+  Battle.active = true; Battle.stop = false;
+  $("btnBattleStart").disabled = true;
+  $("btnBattleStop").disabled = false;
+  $("btProgress").textContent = "第 0 / " + Battle.games + " 局";
+  if(Battle.games > 1) $("btStatus").textContent = "批量模式已提速（自动连下，每局仍完整记录胜率存档）…";
+  for(let g = 0; g < Battle.games; g++){
+    if(Battle.stop) break;
+    Battle.done = g;
+    $("btProgress").textContent = "第 " + (g + 1) + " / " + Battle.games + " 局";
+    const res = await battleRunOne();
+    if(res === "stopped") break;
+    const wn = battleWinnerAI();
+    if(wn === "draw") Battle.stats.draw++;
+    else if(Battle.win && Battle.win.color === BLACK) Battle.stats.blackWin++;
+    else if(Battle.win && Battle.win.color === WHITE) Battle.stats.whiteWin++;
+    else if(wn !== null) Battle.stats.blackWin++;
+    battleUpdateStats();
+    const saved = await battleSaveGame();
+    if(!saved) $("btStatus").textContent = "注意：本局存档失败（代理未连接？）";
+    await battleSleep(Battle.games > 1 ? 120 : 400);
+  }
+  Battle.active = false;
+  $("btnBattleStart").disabled = false;
+  $("btnBattleStop").disabled = true;
+  $("btProgress").textContent = Battle.stop ? "已停止（" + (Battle.done + 1) + " 局完成）" : "全部完成（" + Battle.games + " 局）";
+  Battle.stop = false;
+  refreshBattleGames();
+}
+
+function battleStop(){
+  Battle.stop = true;
+  $("btStatus").textContent = "正在停止…";
+}
+
+async function refreshBattleGames(){
+  const box = $("btGames"); if(!box) return;
+  const bb = Battle.black, bw = Battle.white;
+  try{
+    const resp = await fetch(LLM_PROXY + "/list_games", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ limit: 50 }),
+    });
+    const data = await resp.json();
+    if(!data || !data.ok || !data.list || !data.list.length){ box.textContent = "暂无对局记录（SQLite）"; return; }
+    const mine = data.list.filter(g => g.black_ai === bb && g.white_ai === bw);
+    const head = '<div class="bt-item dim">「' + (AI_OPTIONS[bb] || bb) + "(黑) vs " + (AI_OPTIONS[bw] || bw) + "(白)」" + mine.length + " 局</div>";
+    if(!mine.length){
+      box.innerHTML = head + '<div class="bt-item dim">该组合暂无对局记录，点「开始对战」生成</div>';
+      renderBattleRank(data.list);
+      return;
+    }
+    box.innerHTML = head + mine.map(g => {
+      const d = new Date(g.ts);
+      const tm = (d.getMonth() + 1) + "/" + d.getDate() + " " +
+        String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+      const w = g.winner === 1 ? "黑胜" : (g.winner === 2 ? "白胜" : "和棋");
+      return '<div class="bt-item"><span>' + tm + "</span><span>" +
+        (AI_OPTIONS[g.black_ai] || g.black_ai) + "(黑) vs " + (AI_OPTIONS[g.white_ai] || g.white_ai) + "(白)" +
+        "</span><span>" + w + (g.forbid ? "·禁" : "") + "</span><span>" + g.total + "手</span></div>";
+    }).join("");
+    renderBattleRank(data.list);
+  }catch(e){ box.textContent = "读取失败（代理未连接）"; }
+}
+function renderBattleRank(list){
+  const rankEl = $("btRank"); if(!rankEl) return;
+  const agg = {};
+  for(const g of list){
+    const k = (AI_OPTIONS[g.black_ai] || g.black_ai) + " vs " + (AI_OPTIONS[g.white_ai] || g.white_ai);
+    const a = agg[k] || (agg[k] = { n:0, bw:0, ww:0, f:0 });
+    a.n++;
+    if(g.winner === 1) a.bw++; else if(g.winner === 2) a.ww++;
+    if(g.forbid) a.f++;
+  }
+  const rows = Object.entries(agg).sort((x, y) => y[1].n - x[1].n);
+  if(!rows.length){ rankEl.textContent = "暂无数据"; return; }
+  rankEl.innerHTML = rows.slice(0, 12).map(([k, a]) => {
+    const rate = a.n ? Math.round(a.bw / a.n * 100) : 0;
+    return '<div class="row"><span>' + k + '</span><span><b>' + a.n +
+      '</b>局 · 黑胜率<span class="rate"><b>' + rate + '%</b></span>' +
+      (a.f ? ' · 禁手' + a.f : '') + '</span></div>';
+  }).join("");
+}
+
+function bindBattleUI(){
+  const b = $("btnBattleStart");
+  if(!b) return;
+  b.addEventListener("click", () => {
+    b.disabled = true;
+    $("btStatus").textContent = "准备中（检查服务）…";
+    checkLLMProxy().then(info => {
+      if(!info.ok){
+        b.disabled = false;
+        if(confirm("代理服务未连接（" + info.text + "）。\n请先运行 五子棋.bat 或启动 gomoku_llm_server.py。\n仍然尝试开始对战吗？")) battleRun();
+      }else{
+        battleRun();
+      }
+    });
+  });
+  $("btnBattleStop").addEventListener("click", battleStop);
+  document.querySelectorAll("#battleBlackSeg .seg-item").forEach(x => x.addEventListener("click", () => {
+    if(Battle.active && !confirm("停止当前对战并应用新设置？当前进行中的局将作废，已完成的局保留。")) return;
+    if(Battle.active) battleStop();
+    document.querySelectorAll("#battleBlackSeg .seg-item").forEach(t2 => t2.classList.remove("active"));
+    x.classList.add("active");
+    Battle.black = x.dataset.ai;
+    refreshBattleGames();
+  }));
+  document.querySelectorAll("#battleWhiteSeg .seg-item").forEach(x => x.addEventListener("click", () => {
+    if(Battle.active && !confirm("停止当前对战并应用新设置？当前进行中的局将作废，已完成的局保留。")) return;
+    if(Battle.active) battleStop();
+    document.querySelectorAll("#battleWhiteSeg .seg-item").forEach(t2 => t2.classList.remove("active"));
+    x.classList.add("active");
+    Battle.white = x.dataset.ai;
+    refreshBattleGames();
+  }));
+  document.querySelectorAll("#battleForbidSeg .seg-item").forEach(x => x.addEventListener("click", () => {
+    if(Battle.active && !confirm("停止当前对战并应用新设置？当前进行中的局将作废，已完成的局保留。")) return;
+    if(Battle.active) battleStop();
+    document.querySelectorAll("#battleForbidSeg .seg-item").forEach(t2 => t2.classList.remove("active"));
+    x.classList.add("active");
+    Battle.forbid = x.dataset.forbid === "1";
+  }));
+  document.querySelectorAll("#battleTimeSeg .seg-item").forEach(x => x.addEventListener("click", () => {
+    if(Battle.active && !confirm("停止当前对战并应用新设置？当前进行中的局将作废，已完成的局保留。")) return;
+    if(Battle.active) battleStop();
+    document.querySelectorAll("#battleTimeSeg .seg-item").forEach(t2 => t2.classList.remove("active"));
+    x.classList.add("active");
+    Battle.timeoutMs = +x.dataset.ms;
+  }));
+  document.querySelectorAll("#battleNumSeg .seg-item").forEach(x => x.addEventListener("click", () => {
+    if(Battle.active && !confirm("停止当前对战并应用新设置？当前进行中的局将作废，已完成的局保留。")) return;
+    if(Battle.active) battleStop();
+    document.querySelectorAll("#battleNumSeg .seg-item").forEach(t2 => t2.classList.remove("active"));
+    x.classList.add("active");
+    Battle.games = +x.dataset.n;
+  }));
+  refreshBattleGames();
+  checkLLMProxy();
+}
