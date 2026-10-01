@@ -1,0 +1,37 @@
+# --- Python ---
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+build_tmp/
+spec_tmp/
+_tools/
+
+# --- Node ---
+node_modules/
+
+# --- 运行时数据 ---
+logs/
+*.db
+gomoku_games.db
+
+# --- 密钥/本地配置 ---
+llm_config.json
+
+# --- 离线引擎二进制（保留 config.toml / README / AUTHORS 等源码）---
+*.exe
+*.dll
+*.bin
+*.lz4
+*.zip
+
+# --- 系统/编辑器 ---
+Thumbs.db
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# --- 项目回归基准（禁止改动/删除）---
+_backup/
