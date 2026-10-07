@@ -747,6 +747,21 @@ header::after{
 .ab-stats .lose { color: #cf5743; font-weight: 700; }
 .ab-stats .draw { color: var(--sub); font-weight: 700; }
 
+/* ===== 棋型识别训练 ===== */
+.pattern-train{margin:20px 0;padding:16px;background:rgba(7,8,12,0.3);border-radius:10px;}
+.pattern-train h3{margin:0 0 4px;font-size:14px;color:var(--gold);}
+.pattern-desc{margin:0 0 12px;font-size:12px;color:var(--sub);}
+.pattern-game{display:flex;gap:16px;align-items:center;flex-wrap:wrap;}
+#patternCanvas{border-radius:8px;background:var(--board-wood);}
+.pattern-options{display:flex;flex-direction:column;gap:8px;}
+.pattern-opt{padding:8px 16px;border:2px solid var(--line);border-radius:6px;background:rgba(7,8,12,0.4);color:var(--sub);font-size:12px;cursor:pointer;transition:all .2s;}
+.pattern-opt:hover{border-color:var(--gold);color:var(--gold);}
+.pattern-opt.correct{border-color:#5cb85c;color:#5cb85c;background:rgba(92,184,92,0.1);}
+.pattern-opt.wrong{border-color:#cf5743;color:#cf5743;background:rgba(207,87,67,0.1);}
+.pattern-result{margin-top:8px;padding:8px 12px;border-radius:6px;font-size:12px;text-align:center;}
+.pattern-result.correct{background:rgba(92,184,92,0.15);color:#5cb85c;}
+.pattern-result.wrong{background:rgba(207,87,67,0.15);color:#cf5743;}
+
 /* ===== 弱点画像 ===== */
 .rp-weakness{display:flex;gap:20px;align-items:center;flex-wrap:wrap;}
 #rpRadar{flex-shrink:0;}
@@ -989,6 +1004,21 @@ header::after{
               <span class="replay-info" id="learnInfo"></span>
             </div>
             <div class="replay-note empty" id="learnNote"></div>
+          </div>
+          <!-- 棋型识别训练 -->
+          <div class="pattern-train">
+            <h3>棋型识别训练</h3>
+            <p class="pattern-desc">快速识别棋型，训练战术思维。</p>
+            <div class="pattern-game">
+              <canvas id="patternCanvas" width="300" height="300"></canvas>
+              <div class="pattern-options">
+                <button class="pattern-opt" data-type="live3">活三</button>
+                <button class="pattern-opt" data-type="rushed4">冲四</button>
+                <button class="pattern-opt" data-type="live4">活四</button>
+                <button class="pattern-opt" data-type="five">连五</button>
+              </div>
+              <div class="pattern-result" id="patternResult"></div>
+            </div>
           </div>
           <div class="tips">
             <h3>要点</h3>
@@ -13929,6 +13959,106 @@ resetGame();
       toast("快捷键：" + sc.label);
     }
   });
+})();
+
+/* 棋型识别训练：快速识别棋型小游戏 */
+(function(){
+  var PATTERNS = [
+    { type: "live3", stones: [[7,6],[7,7],[7,8]], answer: "活三" },
+    { type: "rushed4", stones: [[7,5],[7,6],[7,7],[7,8]], answer: "冲四" },
+    { type: "live4", stones: [[7,5],[7,6],[7,7],[7,8]], answer: "活四" },
+    { type: "five", stones: [[7,5],[7,6],[7,7],[7,8],[7,9]], answer: "连五" },
+    { type: "live3", stones: [[6,7],[7,7],[8,7]], answer: "活三" },
+    { type: "rushed4", stones: [[6,6],[7,7],[8,8],[9,9]], answer: "冲四" },
+    { type: "live4", stones: [[5,7],[6,7],[7,7],[8,7]], answer: "活四" },
+    { type: "five", stones: [[6,5],[7,6],[8,7],[9,8],[10,9]], answer: "连五" }
+  ];
+  
+  var canvas = $("patternCanvas");
+  if(!canvas) return;
+  var ctx = canvas.getContext("2d");
+  var currentPattern = null;
+  var correctCount = 0;
+  var totalCount = 0;
+
+  function drawPattern(stones){
+    var w = 300, h = 300;
+    var cell = 20;
+    var offset = (w - cell * 15) / 2;
+    
+    // 绘制棋盘背景
+    ctx.fillStyle = "#d4a574";
+    ctx.fillRect(0, 0, w, h);
+    
+    // 绘制网格线
+    ctx.strokeStyle = "#8b6914";
+    ctx.lineWidth = 0.5;
+    for(var i = 0; i < 15; i++){
+      ctx.beginPath();
+      ctx.moveTo(offset + i * cell, offset);
+      ctx.lineTo(offset + i * cell, offset + 14 * cell);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(offset, offset + i * cell);
+      ctx.lineTo(offset + 14 * cell, offset + i * cell);
+      ctx.stroke();
+    }
+    
+    // 绘制棋子
+    stones.forEach(function(s){
+      var x = offset + s[1] * cell;
+      var y = offset + s[0] * cell;
+      // 黑子
+      ctx.fillStyle = "#1a1a1a";
+      ctx.beginPath();
+      ctx.arc(x, y, 8, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  function nextPattern(){
+    var idx = Math.floor(Math.random() * PATTERNS.length);
+    currentPattern = PATTERNS[idx];
+    drawPattern(currentPattern.stones);
+    // 重置按钮状态
+    document.querySelectorAll(".pattern-opt").forEach(function(b){
+      b.classList.remove("correct", "wrong");
+    });
+    var result = $("patternResult");
+    result.textContent = "选择正确的棋型";
+    result.className = "pattern-result";
+  }
+
+  // 绑定选项按钮
+  document.querySelectorAll(".pattern-opt").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var selected = btn.dataset.type;
+      var isCorrect = (selected === currentPattern.type);
+      totalCount++;
+      
+      if(isCorrect){
+        correctCount++;
+        btn.classList.add("correct");
+        var result = $("patternResult");
+        result.textContent = "✓ 正确！这是" + currentPattern.answer;
+        result.className = "pattern-result correct";
+        setTimeout(nextPattern, 1000);
+      }else{
+        btn.classList.add("wrong");
+        // 高亮正确答案
+        document.querySelectorAll(".pattern-opt").forEach(function(b){
+          if(b.dataset.type === currentPattern.type) b.classList.add("correct");
+        });
+        var result = $("patternResult");
+        result.textContent = "✗ 错误！这是" + currentPattern.answer;
+        result.className = "pattern-result wrong";
+        setTimeout(nextPattern, 1500);
+      }
+    });
+  });
+
+  // 初始化
+  setTimeout(nextPattern, 1000);
 })();
 
 /* 引擎预热：页面加载后后台预启动引擎，减少首次对局冷启动 */

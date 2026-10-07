@@ -229,6 +229,21 @@
             </div>
             <div class="replay-note empty" id="learnNote"></div>
           </div>
+          <!-- 棋型识别训练 -->
+          <div class="pattern-train">
+            <h3>棋型识别训练</h3>
+            <p class="pattern-desc">快速识别棋型，训练战术思维。</p>
+            <div class="pattern-game">
+              <canvas id="patternCanvas" width="300" height="300"></canvas>
+              <div class="pattern-options">
+                <button class="pattern-opt" data-type="live3">活三</button>
+                <button class="pattern-opt" data-type="rushed4">冲四</button>
+                <button class="pattern-opt" data-type="live4">活四</button>
+                <button class="pattern-opt" data-type="five">连五</button>
+              </div>
+              <div class="pattern-result" id="patternResult"></div>
+            </div>
+          </div>
           <div class="tips">
             <h3>要点</h3>
             <div id="lessonTips"></div>

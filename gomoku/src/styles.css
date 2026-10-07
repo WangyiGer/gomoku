@@ -738,6 +738,21 @@ header::after{
 .ab-stats .lose { color: #cf5743; font-weight: 700; }
 .ab-stats .draw { color: var(--sub); font-weight: 700; }
 
+/* ===== 棋型识别训练 ===== */
+.pattern-train{margin:20px 0;padding:16px;background:rgba(7,8,12,0.3);border-radius:10px;}
+.pattern-train h3{margin:0 0 4px;font-size:14px;color:var(--gold);}
+.pattern-desc{margin:0 0 12px;font-size:12px;color:var(--sub);}
+.pattern-game{display:flex;gap:16px;align-items:center;flex-wrap:wrap;}
+#patternCanvas{border-radius:8px;background:var(--board-wood);}
+.pattern-options{display:flex;flex-direction:column;gap:8px;}
+.pattern-opt{padding:8px 16px;border:2px solid var(--line);border-radius:6px;background:rgba(7,8,12,0.4);color:var(--sub);font-size:12px;cursor:pointer;transition:all .2s;}
+.pattern-opt:hover{border-color:var(--gold);color:var(--gold);}
+.pattern-opt.correct{border-color:#5cb85c;color:#5cb85c;background:rgba(92,184,92,0.1);}
+.pattern-opt.wrong{border-color:#cf5743;color:#cf5743;background:rgba(207,87,67,0.1);}
+.pattern-result{margin-top:8px;padding:8px 12px;border-radius:6px;font-size:12px;text-align:center;}
+.pattern-result.correct{background:rgba(92,184,92,0.15);color:#5cb85c;}
+.pattern-result.wrong{background:rgba(207,87,67,0.15);color:#cf5743;}
+
 /* ===== 弱点画像 ===== */
 .rp-weakness{display:flex;gap:20px;align-items:center;flex-wrap:wrap;}
 #rpRadar{flex-shrink:0;}

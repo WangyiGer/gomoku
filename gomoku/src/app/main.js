@@ -97,6 +97,106 @@ resetGame();
   });
 })();
 
+/* 棋型识别训练：快速识别棋型小游戏 */
+(function(){
+  var PATTERNS = [
+    { type: "live3", stones: [[7,6],[7,7],[7,8]], answer: "活三" },
+    { type: "rushed4", stones: [[7,5],[7,6],[7,7],[7,8]], answer: "冲四" },
+    { type: "live4", stones: [[7,5],[7,6],[7,7],[7,8]], answer: "活四" },
+    { type: "five", stones: [[7,5],[7,6],[7,7],[7,8],[7,9]], answer: "连五" },
+    { type: "live3", stones: [[6,7],[7,7],[8,7]], answer: "活三" },
+    { type: "rushed4", stones: [[6,6],[7,7],[8,8],[9,9]], answer: "冲四" },
+    { type: "live4", stones: [[5,7],[6,7],[7,7],[8,7]], answer: "活四" },
+    { type: "five", stones: [[6,5],[7,6],[8,7],[9,8],[10,9]], answer: "连五" }
+  ];
+  
+  var canvas = $("patternCanvas");
+  if(!canvas) return;
+  var ctx = canvas.getContext("2d");
+  var currentPattern = null;
+  var correctCount = 0;
+  var totalCount = 0;
+
+  function drawPattern(stones){
+    var w = 300, h = 300;
+    var cell = 20;
+    var offset = (w - cell * 15) / 2;
+    
+    // 绘制棋盘背景
+    ctx.fillStyle = "#d4a574";
+    ctx.fillRect(0, 0, w, h);
+    
+    // 绘制网格线
+    ctx.strokeStyle = "#8b6914";
+    ctx.lineWidth = 0.5;
+    for(var i = 0; i < 15; i++){
+      ctx.beginPath();
+      ctx.moveTo(offset + i * cell, offset);
+      ctx.lineTo(offset + i * cell, offset + 14 * cell);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(offset, offset + i * cell);
+      ctx.lineTo(offset + 14 * cell, offset + i * cell);
+      ctx.stroke();
+    }
+    
+    // 绘制棋子
+    stones.forEach(function(s){
+      var x = offset + s[1] * cell;
+      var y = offset + s[0] * cell;
+      // 黑子
+      ctx.fillStyle = "#1a1a1a";
+      ctx.beginPath();
+      ctx.arc(x, y, 8, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  function nextPattern(){
+    var idx = Math.floor(Math.random() * PATTERNS.length);
+    currentPattern = PATTERNS[idx];
+    drawPattern(currentPattern.stones);
+    // 重置按钮状态
+    document.querySelectorAll(".pattern-opt").forEach(function(b){
+      b.classList.remove("correct", "wrong");
+    });
+    var result = $("patternResult");
+    result.textContent = "选择正确的棋型";
+    result.className = "pattern-result";
+  }
+
+  // 绑定选项按钮
+  document.querySelectorAll(".pattern-opt").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var selected = btn.dataset.type;
+      var isCorrect = (selected === currentPattern.type);
+      totalCount++;
+      
+      if(isCorrect){
+        correctCount++;
+        btn.classList.add("correct");
+        var result = $("patternResult");
+        result.textContent = "✓ 正确！这是" + currentPattern.answer;
+        result.className = "pattern-result correct";
+        setTimeout(nextPattern, 1000);
+      }else{
+        btn.classList.add("wrong");
+        // 高亮正确答案
+        document.querySelectorAll(".pattern-opt").forEach(function(b){
+          if(b.dataset.type === currentPattern.type) b.classList.add("correct");
+        });
+        var result = $("patternResult");
+        result.textContent = "✗ 错误！这是" + currentPattern.answer;
+        result.className = "pattern-result wrong";
+        setTimeout(nextPattern, 1500);
+      }
+    });
+  });
+
+  // 初始化
+  setTimeout(nextPattern, 1000);
+})();
+
 /* 引擎预热：页面加载后后台预启动引擎，减少首次对局冷启动 */
 (function(){
   setTimeout(function(){
