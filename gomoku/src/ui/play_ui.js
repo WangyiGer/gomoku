@@ -326,6 +326,22 @@ function bindGameUI(){
 
   // 复盘导出 PNG
   $("reviewExport").addEventListener("click", exportReviewPNG);
+  
+  // 复盘倍速控制
+  var reviewSpeed = 1;
+  document.querySelectorAll(".review-speed-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll(".review-speed-btn").forEach(function(b){ b.classList.remove("active"); });
+      btn.classList.add("active");
+      reviewSpeed = parseInt(btn.dataset.speed);
+      // 如果有正在播放的复盘，更新定时器
+      if(typeof Review !== "undefined" && Review && Review._timer){
+        clearInterval(Review._timer);
+        Review._timer = null;
+      }
+      toast("复盘倍速：" + reviewSpeed + "x");
+    });
+  });
 
 
 }

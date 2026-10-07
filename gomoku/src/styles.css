@@ -738,6 +738,12 @@ header::after{
 .ab-stats .lose { color: #cf5743; font-weight: 700; }
 .ab-stats .draw { color: var(--sub); font-weight: 700; }
 
+/* ===== 复盘倍速控制 ===== */
+.review-speed{display:flex;align-items:center;gap:6px;margin-right:auto;}
+.review-speed span{font-size:0.8em;color:var(--sub);}
+.review-speed-btn{padding:4px 10px;font-size:0.8em;border-radius:4px;}
+.review-speed-btn.active{background:var(--gold);color:#1a1408;border-color:var(--gold);}
+
 /* ===== 棋型识别训练 ===== */
 .pattern-train{margin:20px 0;padding:16px;background:rgba(7,8,12,0.3);border-radius:10px;}
 .pattern-train h3{margin:0 0 4px;font-size:14px;color:var(--gold);}
