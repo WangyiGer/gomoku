@@ -910,6 +910,10 @@ header::after{
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               导入棋谱
             </button>
+            <button class="btn" id="btnFavorite" title="收藏/取消收藏最近一局">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              收藏
+            </button>
             <button class="btn" id="btnExportText" title="导出最近一局为文本棋谱（方便分享）">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
               导出文本
@@ -4605,6 +4609,35 @@ function _parseSGF(text){
   };
 }
 
+/* 收藏棋局：标记/取消标记最近一局为收藏 */
+function toggleFavorite(){
+  try{
+    var list = JSON.parse(localStorage.getItem("gomoku_games") || "[]");
+    if(!Array.isArray(list) || list.length === 0){ toast("没有对局记录"); return; }
+    var rec = list[list.length - 1];
+    rec.favorite = !rec.favorite;
+    localStorage.setItem("gomoku_games", JSON.stringify(list));
+    toast(rec.favorite ? "已收藏本局棋谱" : "已取消收藏");
+  }catch(e){ toast("操作失败：" + (e.message || e)); }
+}
+
+/* 导出收藏棋局：只导出标记为收藏的对局 */
+function exportFavorites(){
+  try{
+    var list = JSON.parse(localStorage.getItem("gomoku_games") || "[]");
+    if(!Array.isArray(list)) list = [];
+    var favs = list.filter(function(g){ return g.favorite; });
+    if(favs.length === 0){ toast("没有收藏的棋局"); return; }
+    var blob = new Blob([JSON.stringify(favs, null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "gomoku-favorites.json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 3000);
+    toast("已导出 " + favs.length + " 局收藏棋谱");
+  }catch(e){ toast("导出失败：" + (e.message || e)); }
+}
+
 /* 服务端二次裁决：终局后把本局发送给代理 /verify_game 复核胜负/禁手/合法性。
    仅作旁路校验（只读、不写库、失败静默），用于发现引擎非法落点/裁决不一致等问题。 */
 function verifyGameRemote(){
@@ -5113,6 +5146,8 @@ function bindGameUI(){
   if(btnExportText) btnExportText.addEventListener("click", exportGameText);
   const btnImportSGF = $("btnImportSGF");
   if(btnImportSGF) btnImportSGF.addEventListener("click", importSGF);
+  const btnFavorite = $("btnFavorite");
+  if(btnFavorite) btnFavorite.addEventListener("click", toggleFavorite);
 
   // 复盘面板
   $("reviewAgain").addEventListener("click", () => { $("reviewOverlay").classList.remove("on"); resetGame(); });
