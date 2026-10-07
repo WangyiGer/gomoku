@@ -13882,6 +13882,55 @@ resetGame();
   }
 })();
 
+/* 键盘快捷键系统：常用操作一键触达（Ctrl+数字/字母） */
+(function(){
+  var SHORTCUTS = {
+    "1": { label: "入门 AI", action: function(){ _switchDiff("easy"); } },
+    "2": { label: "进阶 AI", action: function(){ _switchDiff("hard"); } },
+    "3": { label: "大师 AI", action: function(){ _switchDiff("dsp"); } },
+    "4": { label: "终极 AI", action: function(){ _switchDiff("ultra"); } },
+    "g": { label: "新游戏", action: function(){ resetGame(); } },
+    "r": { label: "复盘", action: function(){ openReviewQuick(); } },
+    "h": { label: "提示", action: function(){ hintMove(); } },
+    "e": { label: "导出", action: function(){ exportGames(); } },
+    "f": { label: "收藏", action: function(){ toggleFavorite(); } },
+    "n": { label: "新手引导", action: function(){ $("guideOverlay").classList.add("on"); } }
+  };
+
+  function _switchDiff(diff){
+    var seg = $("diffSeg");
+    if(!seg) return;
+    seg.querySelectorAll(".seg-item").forEach(function(b){
+      b.classList.toggle("active", b.dataset.diff === diff);
+    });
+    if(typeof Game !== "undefined" && Game){
+      Game.difficulty = diff;
+      toast("AI 难度：" + DIFF_CFG[diff].label);
+    }
+  }
+
+  function openReviewQuick(){
+    var overlay = $("reviewOverlay");
+    if(overlay && typeof Game !== "undefined" && Game && Game.history.length > 0){
+      if(typeof renderReview === "function") renderReview();
+      overlay.classList.add("on");
+    }else{
+      toast("还没有对局可复盘");
+    }
+  }
+
+  document.addEventListener("keydown", function(e){
+    if(!e.ctrlKey || e.altKey || e.metaKey) return;
+    var key = e.key.toLowerCase();
+    var sc = SHORTCUTS[key];
+    if(sc){
+      e.preventDefault();
+      sc.action();
+      toast("快捷键：" + sc.label);
+    }
+  });
+})();
+
 /* 引擎预热：页面加载后后台预启动引擎，减少首次对局冷启动 */
 (function(){
   setTimeout(function(){
