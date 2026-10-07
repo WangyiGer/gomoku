@@ -222,6 +222,60 @@ function exportGameText(){
   }catch(e){ toast("导出失败：" + (e && e.message ? e.message : e)); }
 }
 
+/* 导入棋谱：从 SGF 文件导入对局记录 */
+function importSGF(){
+  var input = document.createElement("input");
+  input.type = "file";
+  input.accept = ".sgf";
+  input.addEventListener("change", function(e){
+    var file = e.target.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(ev){
+      try{
+        var text = ev.target.result;
+        var rec = _parseSGF(text);
+        if(!rec){ toast("SGF 解析失败，文件格式不正确"); return; }
+        // 保存到本地记录
+        var list = JSON.parse(localStorage.getItem("gomoku_games") || "[]");
+        if(!Array.isArray(list)) list = [];
+        list.push(rec);
+        localStorage.setItem("gomoku_games", JSON.stringify(list));
+        toast("已导入 " + rec.total + " 手棋谱");
+        if(typeof renderStatsSummary === "function") renderStatsSummary();
+        if(typeof renderReport === "function") renderReport();
+      }catch(err){
+        toast("导入失败：" + (err.message || err));
+      }
+    };
+    reader.readAsText(file);
+  });
+  input.click();
+}
+
+/* 解析 SGF 格式 */
+function _parseSGF(text){
+  // 简单 SGF 解析：提取 moves
+  var moves = [];
+  var match = text.match(/;B[((d)+)]/g) || [];
+  match.forEach(function(m){
+    var nums = m.match(/d+/g);
+    if(nums && nums.length >= 2){
+      moves.push([parseInt(nums[1]), parseInt(nums[0]), 1]); // [r, c, color]
+    }
+  });
+  if(moves.length === 0) return null;
+  
+  return {
+    ts: Date.now(),
+    difficulty: "imported",
+    playerColor: 1,
+    result: "win",
+    total: moves.length,
+    moves: moves.map(function(m, i){ return { r:m[0], c:m[1], color:m[2] }; })
+  };
+}
+
 /* 服务端二次裁决：终局后把本局发送给代理 /verify_game 复核胜负/禁手/合法性。
    仅作旁路校验（只读、不写库、失败静默），用于发现引擎非法落点/裁决不一致等问题。 */
 function verifyGameRemote(){

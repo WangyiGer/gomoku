@@ -275,6 +275,8 @@ function bindGameUI(){
   if(btnExportSGF) btnExportSGF.addEventListener("click", exportSGF);
   const btnExportText = $("btnExportText");
   if(btnExportText) btnExportText.addEventListener("click", exportGameText);
+  const btnImportSGF = $("btnImportSGF");
+  if(btnImportSGF) btnImportSGF.addEventListener("click", importSGF);
 
   // 复盘面板
   $("reviewAgain").addEventListener("click", () => { $("reviewOverlay").classList.remove("on"); resetGame(); });
