@@ -183,6 +183,45 @@ function exportSGF(){
     toast("已导出最近一局 SGF（" + rec.total + " 手）");
   }catch(e){ toast("导出失败：" + (e && e.message ? e.message : e)); }
 }
+/* 导出棋谱文本：生成人类可读的棋谱，方便分享和记录 */
+function exportGameText(){
+  try{
+    let list = [];
+    try{ list = JSON.parse(localStorage.getItem("gomoku_games") || "[]"); }catch(e){ list = []; }
+    if(!Array.isArray(list)) list = [];
+    if(!list.length){ toast("还没有对局记录，先下一局吧"); return; }
+    const rec = list[list.length - 1];
+    if(!rec || !rec.moves){ toast("最近一局数据不完整"); return; }
+    
+    // 生成人类可读的棋谱
+    var letters = "ABCDEFGHIJKLMNO";
+    var lines = [];
+    lines.push("五子棋棋谱 - " + new Date(rec.ts).toLocaleString());
+    lines.push("难度: " + (rec.difficulty || "unknown") + " | 执子: " + (rec.playerColor === 1 ? "黑" : "白"));
+    lines.push("结果: " + (rec.result === "win" ? "胜" : (rec.result === "lose" ? "负" : "和")) + " | 总手数: " + rec.total);
+    lines.push("");
+    lines.push("手数  坐标      颜色");
+    lines.push("----  -----     ----");
+    
+    rec.moves.forEach(function(m, i){
+      var coord = letters[m.c] + (15 - m.r);
+      var color = m.color === 1 ? "黑" : "白";
+      lines.push(String(i+1).padStart(4) + "  " + coord.padEnd(6) + "  " + color);
+    });
+    
+    lines.push("");
+    lines.push("复制此文本即可分享棋谱。");
+    
+    const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "gomoku-" + new Date(rec.ts).toISOString().slice(0, 10) + ".txt";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    toast("已导出最近一局棋谱文本（" + rec.total + " 手）");
+  }catch(e){ toast("导出失败：" + (e && e.message ? e.message : e)); }
+}
+
 /* 服务端二次裁决：终局后把本局发送给代理 /verify_game 复核胜负/禁手/合法性。
    仅作旁路校验（只读、不写库、失败静默），用于发现引擎非法落点/裁决不一致等问题。 */
 function verifyGameRemote(){

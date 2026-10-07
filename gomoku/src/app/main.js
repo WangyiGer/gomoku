@@ -14,6 +14,58 @@ bindPuzzleUI();
 bindResize($("puzzleCanvas"), $("puzzleBoardWrap"), renderPuzzle);
 resetGame();
 
+/* 新手引导：首次访问显示 */
+(function(){
+  var guideSeen = localStorage.getItem("gomoku_guide_seen");
+  var overlay = $("guideOverlay");
+  var closeBtn = $("guideClose");
+  if(!overlay) return;
+  if(!guideSeen){
+    setTimeout(function(){ overlay.classList.add("on"); }, 500);
+  }
+  closeBtn.addEventListener("click", function(){
+    overlay.classList.remove("on");
+    localStorage.setItem("gomoku_guide_seen", "1");
+  });
+  overlay.addEventListener("click", function(e){
+    if(e.target === overlay){
+      overlay.classList.remove("on");
+      localStorage.setItem("gomoku_guide_seen", "1");
+    }
+  });
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape" && overlay.classList.contains("on")){
+      overlay.classList.remove("on");
+      localStorage.setItem("gomoku_guide_seen", "1");
+    }
+  });
+  /* 设置面板「查看新手引导」按钮 */
+  var viewGuideBtn = $("btnViewGuide");
+  if(viewGuideBtn){
+    viewGuideBtn.addEventListener("click", function(){
+      overlay.classList.add("on");
+    });
+  }
+})();
+
+/* 引擎预热：页面加载后后台预启动引擎，减少首次对局冷启动 */
+(function(){
+  setTimeout(function(){
+    if(typeof ProxyHealth === "object" && ProxyHealth){
+      ProxyHealth.get().then(function(h){
+        if(h.state === "offline"){
+          // 代理离线时触发冷启动检测
+          ProxyHealth.waitReady(3000).then(function(h2){
+            if(h2.state === "online"){
+              toast("引擎已预热就绪");
+            }
+          });
+        }
+      });
+    }
+  }, 2000);
+})();
+
 /* 名局回放 */
 (function(){
   var fOpen = $("famousOpen");

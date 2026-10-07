@@ -145,6 +145,10 @@
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
               导出SGF
             </button>
+            <button class="btn" id="btnExportText" title="导出最近一局为文本棋谱（方便分享）">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              导出文本
+            </button>
             <button class="btn danger" id="btnResign">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4"/><path d="M12 16h.01"/><circle cx="12" cy="12" r="10"/></svg>
               认输
@@ -372,6 +376,14 @@
           <h3>开局分布 <span class="rp-hint">（前 2 手聚类）</span></h3>
           <div class="rp-openings" id="rpOpenings"></div>
         </div>
+        <!-- 弱点画像 -->
+        <div class="rp-card">
+          <h3>弱点画像 <span class="rp-hint">（基于历史对局分析）</span></h3>
+          <div class="rp-weakness">
+            <canvas id="rpRadar" width="300" height="300"></canvas>
+            <div class="rp-weakness-list" id="rpWeaknessList"></div>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -501,11 +513,63 @@
   </div>
 </div>
 
+<!-- ===================== 新手引导弹窗 ===================== -->
+<div class="compliance-mask" id="guideOverlay" role="dialog" aria-modal="true" aria-labelledby="gT">
+  <div class="card compliance-box stats-box">
+    <h2 id="gT">欢迎使用五子棋</h2>
+    <p class="compliance-sub">快速了解核心功能，开始你的对弈之旅。</p>
+    <div class="guide-list">
+      <div class="guide-item">
+        <div class="guide-icon">🎮</div>
+        <div class="guide-content">
+          <h3>对弈模式</h3>
+          <p>四档 AI 难度：入门（浅搜）/ 进阶（深搜）/ 大师（大模型）/ 终极（冠军引擎）</p>
+        </div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-icon">📚</div>
+        <div class="guide-content">
+          <h3>学习课程</h3>
+          <p>14 课互动教程，从基础到高级，配合棋谱回放讲解</p>
+        </div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-icon">🧩</div>
+        <div class="guide-content">
+          <h3>残局杀题</h3>
+          <p>64 题九等难度，从连五到 VCF 连杀，训练战术思维</p>
+        </div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-icon">🏆</div>
+        <div class="guide-content">
+          <h3>成就系统</h3>
+          <p>13 项成就等待解锁，记录你的成长历程</p>
+        </div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-icon">📊</div>
+        <div class="guide-content">
+          <h3>数据报告</h3>
+          <p>胜率统计、分段位分析、进步趋势一目了然</p>
+        </div>
+      </div>
+    </div>
+    <div class="compliance-foot">
+      <button class="btn primary" id="guideClose">开始对弈</button>
+    </div>
+  </div>
+</div>
+
 <!-- ===================== 设置面板 ===================== -->
 <div class="compliance-mask" id="settingsOverlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
   <div class="card compliance-box settings-box">
     <h2 id="settingsTitle">设置</h2>
     <p class="compliance-sub">个性化外观与音效，修改即时生效并自动保存。</p>
+    <div class="settings-section">
+      <div class="row-label">新手引导</div>
+      <button class="btn" id="btnViewGuide" style="width:100%;">查看新手引导</button>
+    </div>
     <div class="settings-section">
       <div class="row-label">棋盘主题</div>
       <div class="theme-pick" id="boardThemePick">

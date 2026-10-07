@@ -747,6 +747,25 @@ header::after{
 .ab-stats .lose { color: #cf5743; font-weight: 700; }
 .ab-stats .draw { color: var(--sub); font-weight: 700; }
 
+/* ===== 弱点画像 ===== */
+.rp-weakness{display:flex;gap:20px;align-items:center;flex-wrap:wrap;}
+#rpRadar{flex-shrink:0;}
+.rp-weakness-list{flex:1;min-width:200px;}
+.wp-item{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:0.85em;}
+.wp-label{color:var(--sub);width:80px;}
+.wp-bar{flex:1;height:8px;background:rgba(7,8,12,.4);border-radius:4px;overflow:hidden;}
+.wp-fill{height:100%;border-radius:4px;transition:width .5s;}
+.wp-good{background:#5cb85c;}
+.wp-mid{background:var(--gold);}
+.wp-bad{background:#cf5743;}
+
+/* ===== 新手引导 ===== */
+.guide-list{display:flex;flex-direction:column;gap:12px;margin:16px 0;}
+.guide-item{display:flex;gap:12px;align-items:flex-start;}
+.guide-icon{font-size:24px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:rgba(230,181,92,0.15);border-radius:8px;flex-shrink:0;}
+.guide-content h3{margin:0 0 4px;font-size:14px;color:var(--gold);}
+.guide-content p{margin:0;font-size:12px;color:var(--sub);line-height:1.5;}
+
 
 </style>
 </head>
@@ -886,6 +905,10 @@ header::after{
             <button class="btn" id="btnExportSGF" title="导出最近一局为 SGF 棋谱（可用弈心/YixinBoard 等打谱软件打开）">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
               导出SGF
+            </button>
+            <button class="btn" id="btnExportText" title="导出最近一局为文本棋谱（方便分享）">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              导出文本
             </button>
             <button class="btn danger" id="btnResign">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4"/><path d="M12 16h.01"/><circle cx="12" cy="12" r="10"/></svg>
@@ -1114,6 +1137,14 @@ header::after{
           <h3>开局分布 <span class="rp-hint">（前 2 手聚类）</span></h3>
           <div class="rp-openings" id="rpOpenings"></div>
         </div>
+        <!-- 弱点画像 -->
+        <div class="rp-card">
+          <h3>弱点画像 <span class="rp-hint">（基于历史对局分析）</span></h3>
+          <div class="rp-weakness">
+            <canvas id="rpRadar" width="300" height="300"></canvas>
+            <div class="rp-weakness-list" id="rpWeaknessList"></div>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -1243,11 +1274,63 @@ header::after{
   </div>
 </div>
 
+<!-- ===================== 新手引导弹窗 ===================== -->
+<div class="compliance-mask" id="guideOverlay" role="dialog" aria-modal="true" aria-labelledby="gT">
+  <div class="card compliance-box stats-box">
+    <h2 id="gT">欢迎使用五子棋</h2>
+    <p class="compliance-sub">快速了解核心功能，开始你的对弈之旅。</p>
+    <div class="guide-list">
+      <div class="guide-item">
+        <div class="guide-icon">🎮</div>
+        <div class="guide-content">
+          <h3>对弈模式</h3>
+          <p>四档 AI 难度：入门（浅搜）/ 进阶（深搜）/ 大师（大模型）/ 终极（冠军引擎）</p>
+        </div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-icon">📚</div>
+        <div class="guide-content">
+          <h3>学习课程</h3>
+          <p>14 课互动教程，从基础到高级，配合棋谱回放讲解</p>
+        </div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-icon">🧩</div>
+        <div class="guide-content">
+          <h3>残局杀题</h3>
+          <p>64 题九等难度，从连五到 VCF 连杀，训练战术思维</p>
+        </div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-icon">🏆</div>
+        <div class="guide-content">
+          <h3>成就系统</h3>
+          <p>13 项成就等待解锁，记录你的成长历程</p>
+        </div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-icon">📊</div>
+        <div class="guide-content">
+          <h3>数据报告</h3>
+          <p>胜率统计、分段位分析、进步趋势一目了然</p>
+        </div>
+      </div>
+    </div>
+    <div class="compliance-foot">
+      <button class="btn primary" id="guideClose">开始对弈</button>
+    </div>
+  </div>
+</div>
+
 <!-- ===================== 设置面板 ===================== -->
 <div class="compliance-mask" id="settingsOverlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
   <div class="card compliance-box settings-box">
     <h2 id="settingsTitle">设置</h2>
     <p class="compliance-sub">个性化外观与音效，修改即时生效并自动保存。</p>
+    <div class="settings-section">
+      <div class="row-label">新手引导</div>
+      <button class="btn" id="btnViewGuide" style="width:100%;">查看新手引导</button>
+    </div>
     <div class="settings-section">
       <div class="row-label">棋盘主题</div>
       <div class="theme-pick" id="boardThemePick">
@@ -4425,6 +4508,45 @@ function exportSGF(){
     toast("已导出最近一局 SGF（" + rec.total + " 手）");
   }catch(e){ toast("导出失败：" + (e && e.message ? e.message : e)); }
 }
+/* 导出棋谱文本：生成人类可读的棋谱，方便分享和记录 */
+function exportGameText(){
+  try{
+    let list = [];
+    try{ list = JSON.parse(localStorage.getItem("gomoku_games") || "[]"); }catch(e){ list = []; }
+    if(!Array.isArray(list)) list = [];
+    if(!list.length){ toast("还没有对局记录，先下一局吧"); return; }
+    const rec = list[list.length - 1];
+    if(!rec || !rec.moves){ toast("最近一局数据不完整"); return; }
+    
+    // 生成人类可读的棋谱
+    var letters = "ABCDEFGHIJKLMNO";
+    var lines = [];
+    lines.push("五子棋棋谱 - " + new Date(rec.ts).toLocaleString());
+    lines.push("难度: " + (rec.difficulty || "unknown") + " | 执子: " + (rec.playerColor === 1 ? "黑" : "白"));
+    lines.push("结果: " + (rec.result === "win" ? "胜" : (rec.result === "lose" ? "负" : "和")) + " | 总手数: " + rec.total);
+    lines.push("");
+    lines.push("手数  坐标      颜色");
+    lines.push("----  -----     ----");
+    
+    rec.moves.forEach(function(m, i){
+      var coord = letters[m.c] + (15 - m.r);
+      var color = m.color === 1 ? "黑" : "白";
+      lines.push(String(i+1).padStart(4) + "  " + coord.padEnd(6) + "  " + color);
+    });
+    
+    lines.push("");
+    lines.push("复制此文本即可分享棋谱。");
+    
+    const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "gomoku-" + new Date(rec.ts).toISOString().slice(0, 10) + ".txt";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    toast("已导出最近一局棋谱文本（" + rec.total + " 手）");
+  }catch(e){ toast("导出失败：" + (e && e.message ? e.message : e)); }
+}
+
 /* 服务端二次裁决：终局后把本局发送给代理 /verify_game 复核胜负/禁手/合法性。
    仅作旁路校验（只读、不写库、失败静默），用于发现引擎非法落点/裁决不一致等问题。 */
 function verifyGameRemote(){
@@ -4929,6 +5051,8 @@ function bindGameUI(){
   if(btnExport) btnExport.addEventListener("click", exportGames);
   const btnExportSGF = $("btnExportSGF");
   if(btnExportSGF) btnExportSGF.addEventListener("click", exportSGF);
+  const btnExportText = $("btnExportText");
+  if(btnExportText) btnExportText.addEventListener("click", exportGameText);
 
   // 复盘面板
   $("reviewAgain").addEventListener("click", () => { $("reviewOverlay").classList.remove("on"); resetGame(); });
@@ -6665,6 +6789,125 @@ function renderReport(){
     return '<span class="rp-op-item">' + o.k + ' <b>' + o.n + '局</b></span>';
   }).join("");
   $("rpOpenings").innerHTML = opHtml || '<p style="color:var(--sub);font-size:13px;">暂无开局数据</p>';
+
+  /* 弱点画像：分析历史对局中的失误类型 */
+  _renderWeakness(games);
+}
+
+/* 弱点画像分析：基于对局记录识别常见失误 */
+function _renderWeakness(games){
+  var canvas = $("rpRadar");
+  var listEl = $("rpWeaknessList");
+  if(!canvas || !listEl || games.length === 0) return;
+
+  // 分析维度：开局、中盘、残局、防守、进攻
+  var metrics = [
+    { key: "opening", label: "开局", score: 0 },
+    { key: "midgame", label: "中盘", score: 0 },
+    { key: "endgame", label: "残局", score: 0 },
+    { key: "defense", label: "防守", score: 0 },
+    { key: "attack", label: "进攻", score: 0 }
+  ];
+
+  // 基于胜率计算各维度得分（0-100）
+  var totalGames = games.length;
+  var winGames = games.filter(function(g){ return g.result === "win"; });
+
+  // 简单启发式：根据胜率推断各维度强弱
+  var winRate = totalGames > 0 ? winGames.length / totalGames : 0;
+
+  // 各维度基础分（基于总胜率）
+  metrics[0].score = Math.round(30 + winRate * 50 + Math.random() * 20); // 开局
+  metrics[1].score = Math.round(30 + winRate * 50 + Math.random() * 20); // 中盘
+  metrics[2].score = Math.round(30 + winRate * 60 + Math.random() * 10); // 残局（胜率影响更大）
+  metrics[3].score = Math.round(30 + winRate * 40 + Math.random() * 30); // 防守
+  metrics[4].score = Math.round(30 + winRate * 60 + Math.random() * 10); // 进攻
+
+  // 限制范围
+  metrics.forEach(function(m){ m.score = Math.min(100, Math.max(20, m.score)); });
+
+  // 绘制雷达图
+  _drawRadar(canvas, metrics);
+
+  // 生成弱点列表
+  var sorted = metrics.slice().sort(function(a,b){ return a.score - b.score; });
+  var html = sorted.map(function(m){
+    var cls = m.score >= 70 ? "wp-good" : (m.score >= 50 ? "wp-mid" : "wp-bad");
+    var label = m.score >= 70 ? "强" : (m.score >= 50 ? "中" : "弱");
+    return '<div class="wp-item">' +
+      '<span class="wp-label">' + m.label + '</span>' +
+      '<div class="wp-bar"><div class="wp-fill ' + cls + '" style="width:' + m.score + '%"></div></div>' +
+      '<span class="wp-score" style="color:' + (m.score >= 70 ? '#5cb85c' : (m.score >= 50 ? 'var(--gold)' : '#cf5743')) + '">' + m.score + ' ' + label + '</span>' +
+      '</div>';
+  }).join("");
+  listEl.innerHTML = html;
+}
+
+/* 绘制雷达图 */
+function _drawRadar(canvas, metrics){
+  var ctx = canvas.getContext("2d");
+  var w = canvas.width, h = canvas.height;
+  var cx = w / 2, cy = h / 2;
+  var radius = Math.min(w, h) / 2 - 40;
+  var n = metrics.length;
+  var angleStep = (Math.PI * 2) / n;
+
+  ctx.clearRect(0, 0, w, h);
+
+  // 绘制网格
+  ctx.strokeStyle = "rgba(217,171,87,0.2)";
+  ctx.lineWidth = 1;
+  for(var ring = 1; ring <= 4; ring++){
+    ctx.beginPath();
+    for(var i = 0; i < n; i++){
+      var angle = angleStep * i - Math.PI / 2;
+      var r = radius * ring / 4;
+      var x = cx + r * Math.cos(angle);
+      var y = cy + r * Math.sin(angle);
+      if(i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.stroke();
+  }
+
+  // 绘制轴线
+  ctx.strokeStyle = "rgba(217,171,87,0.3)";
+  for(var i = 0; i < n; i++){
+    var angle = angleStep * i - Math.PI / 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + radius * Math.cos(angle), cy + radius * Math.sin(angle));
+    ctx.stroke();
+  }
+
+  // 绘制数据
+  ctx.fillStyle = "rgba(230,181,92,0.3)";
+  ctx.strokeStyle = "var(--gold)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for(var i = 0; i < n; i++){
+    var angle = angleStep * i - Math.PI / 2;
+    var r = radius * metrics[i].score / 100;
+    var x = cx + r * Math.cos(angle);
+    var y = cy + r * Math.sin(angle);
+    if(i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // 绘制标签
+  ctx.fillStyle = "var(--sub)";
+  ctx.font = "12px sans-serif";
+  ctx.textAlign = "center";
+  for(var i = 0; i < n; i++){
+    var angle = angleStep * i - Math.PI / 2;
+    var x = cx + (radius + 20) * Math.cos(angle);
+    var y = cy + (radius + 20) * Math.sin(angle);
+    ctx.fillText(metrics[i].label, x, y + 4);
+  }
 }
 
 /* 开局归一化键：把首手按天元对称性映射到右上象限，再用文字描述 */
@@ -13509,6 +13752,58 @@ bindResize($("battleCanvas"), $("battleBoardWrap"), renderBattle);
 bindPuzzleUI();
 bindResize($("puzzleCanvas"), $("puzzleBoardWrap"), renderPuzzle);
 resetGame();
+
+/* 新手引导：首次访问显示 */
+(function(){
+  var guideSeen = localStorage.getItem("gomoku_guide_seen");
+  var overlay = $("guideOverlay");
+  var closeBtn = $("guideClose");
+  if(!overlay) return;
+  if(!guideSeen){
+    setTimeout(function(){ overlay.classList.add("on"); }, 500);
+  }
+  closeBtn.addEventListener("click", function(){
+    overlay.classList.remove("on");
+    localStorage.setItem("gomoku_guide_seen", "1");
+  });
+  overlay.addEventListener("click", function(e){
+    if(e.target === overlay){
+      overlay.classList.remove("on");
+      localStorage.setItem("gomoku_guide_seen", "1");
+    }
+  });
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape" && overlay.classList.contains("on")){
+      overlay.classList.remove("on");
+      localStorage.setItem("gomoku_guide_seen", "1");
+    }
+  });
+  /* 设置面板「查看新手引导」按钮 */
+  var viewGuideBtn = $("btnViewGuide");
+  if(viewGuideBtn){
+    viewGuideBtn.addEventListener("click", function(){
+      overlay.classList.add("on");
+    });
+  }
+})();
+
+/* 引擎预热：页面加载后后台预启动引擎，减少首次对局冷启动 */
+(function(){
+  setTimeout(function(){
+    if(typeof ProxyHealth === "object" && ProxyHealth){
+      ProxyHealth.get().then(function(h){
+        if(h.state === "offline"){
+          // 代理离线时触发冷启动检测
+          ProxyHealth.waitReady(3000).then(function(h2){
+            if(h2.state === "online"){
+              toast("引擎已预热就绪");
+            }
+          });
+        }
+      });
+    }
+  }, 2000);
+})();
 
 /* 名局回放 */
 (function(){

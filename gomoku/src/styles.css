@@ -738,3 +738,22 @@ header::after{
 .ab-stats .lose { color: #cf5743; font-weight: 700; }
 .ab-stats .draw { color: var(--sub); font-weight: 700; }
 
+/* ===== 弱点画像 ===== */
+.rp-weakness{display:flex;gap:20px;align-items:center;flex-wrap:wrap;}
+#rpRadar{flex-shrink:0;}
+.rp-weakness-list{flex:1;min-width:200px;}
+.wp-item{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:0.85em;}
+.wp-label{color:var(--sub);width:80px;}
+.wp-bar{flex:1;height:8px;background:rgba(7,8,12,.4);border-radius:4px;overflow:hidden;}
+.wp-fill{height:100%;border-radius:4px;transition:width .5s;}
+.wp-good{background:#5cb85c;}
+.wp-mid{background:var(--gold);}
+.wp-bad{background:#cf5743;}
+
+/* ===== 新手引导 ===== */
+.guide-list{display:flex;flex-direction:column;gap:12px;margin:16px 0;}
+.guide-item{display:flex;gap:12px;align-items:flex-start;}
+.guide-icon{font-size:24px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:rgba(230,181,92,0.15);border-radius:8px;flex-shrink:0;}
+.guide-content h3{margin:0 0 4px;font-size:14px;color:var(--gold);}
+.guide-content p{margin:0;font-size:12px;color:var(--sub);line-height:1.5;}
+
