@@ -6929,8 +6929,12 @@ function renderReport(){
   /* 总览：复用 ProgressCompute（段位/局数/胜局/胜率/连胜/成就） */
   var s = ProgressCompute();
   var achCount = ACHIEVEMENTS.filter(function(a){ return s.ach[a.id]; }).length;
+  /* 棋力评估：基于历史对局的 ELO 式评分 */
+  var skillRating = _calcSkillRating(games);
+  
   $("rpOverview").innerHTML =
     '<div><b>' + s.rank.name + '</b><span>段位</span></div>' +
+    '<div><b>' + skillRating + '</b><span>棋力</span></div>' +
     '<div><b>' + s.games + '</b><span>局数</span></div>' +
     '<div><b>' + s.wins + '</b><span>胜局</span></div>' +
     '<div><b>' + Math.round(s.winRate * 100) + '%</b><span>胜率</span></div>' +
@@ -6987,6 +6991,39 @@ function renderReport(){
 
   /* 弱点画像：分析历史对局中的失误类型 */
   _renderWeakness(games);
+}
+
+/* 棋力评估：基于 ELO 系统的评分算法 */
+function _calcSkillRating(games){
+  var ratings = { easy: 1000, hard: 1200, dsp: 1500, ultra: 1800 };
+  var wins = 0, total = 0;
+  
+  games.forEach(function(g){
+    var diff = g.difficulty;
+    if(!diff || !ratings[diff]) return;
+    total++;
+    if(g.result === "win"){
+      wins++;
+      // 根据难度调整评分：赢高分对手加分多
+      var bonus = Math.floor((ratings[diff] - 1000) / 30);
+      ratings.easy += bonus;
+    }
+  });
+  
+  // 基础分 + 胜率加成 + 难度加成
+  var base = 800;
+  var winBonus = wins * 15;
+  var diffBonus = 0;
+  
+  games.forEach(function(g){
+    if(g.result === "win" && g.difficulty === "ultra") diffBonus += 30;
+    else if(g.result === "win" && g.difficulty === "dsp") diffBonus += 20;
+    else if(g.result === "win" && g.difficulty === "hard") diffBonus += 10;
+  });
+  
+  var rating = base + winBonus + diffBonus;
+  // 限制在合理范围
+  return Math.min(2000, Math.max(400, Math.round(rating)));
 }
 
 /* 弱点画像分析：基于对局记录识别常见失误 */
