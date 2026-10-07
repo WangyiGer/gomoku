@@ -108,6 +108,10 @@ var Puzzle = {
   _timeLeft: 0,        // 剩余秒数
   _timeLimit: 60,      // 每题限时（秒）
   _timer: null,        // setInterval id
+  /* 继续下棋模式 */
+  _continueMode: false,  // 是否启用继续下棋模式
+  _continueGame: null,   // 继续下棋的对局对象
+  _aiThinking: false,    // AI 正在思考
 };
 /* 错题 id 持久化到 localStorage（P0-1e） */
 function _pzLoadWrong(){
@@ -286,11 +290,18 @@ function onPuzzleClick(ev){
     var pr = $("pzResult");
     if(pr){
       var head = p.kill===1 ? "✓ 关键手！你找到了开启连杀的第一手。" : "✓ 正确！";
+      if(Puzzle._continueMode){
+        head += " 继续下棋模式已开启，AI 将回应你的走法。";
+      }
       pr.textContent = head + p.solText;
       pr.className = "pz-result good";
     }
     PuzzleStopTimer();
     trackPuzzle(true, p.id);
+    // 继续下棋模式：找到关键手后启动 AI 对弈
+    if(Puzzle._continueMode && !p.kill){
+      _startContinueGame(r, c);
+    }
   }else{
     Puzzle.board[r][c] = 0;
     Puzzle.wrongs.push({ r:r, c:c });
@@ -304,6 +315,163 @@ function drawPuzzleSolved(rr, cc){
   var opts = { marks:[{ r:rr, c:cc, type:"ring", color:"#7cab87" }] };
   renderCanvas($("puzzleCanvas"), Puzzle.board, opts);
 }
+/* 继续下棋：从残局位置启动 AI 对弈（默认 hard 难度） */
+function _startContinueGame(lastR, lastC){
+  try{
+    var p = curPuzzle();
+    // 创建游戏对象
+    var game = {
+      board: Puzzle.board.map(function(row){ return row.slice(); }),
+      history: [],
+      turn: oppOf(p.turn),  // AI 走另一手
+      difficulty: "hard",  // 默认中级难度
+      mode: "ai",
+      playerColor: p.turn,  // 玩家执解题方的颜色
+      started: true,
+      over: false
+    };
+    
+    // 将已走的棋子加入历史
+    var moveNum = 1;
+    for(var r=0;r<15;r++){
+      for(var c=0;c<15;c++){
+        if(game.board[r][c]){
+          game.history.push({ r:r, c:c, color:game.board[r][c], num:moveNum++ });
+        }
+      }
+    }
+    
+    Puzzle._continueGame = game;
+    Puzzle._aiThinking = true;
+    
+    var pr = $("pzResult");
+    if(pr){
+      pr.textContent = "✓ 关键手！AI 正在思考下一手...（默认 hard 难度）";
+      pr.className = "pz-result good";
+    }
+    
+    // 延迟执行 AI 思考，让 UI 更新
+    setTimeout(function(){
+      _aiContinueMove();
+    }, 500);
+    
+  }catch(e){
+    console.error("继续下棋启动失败:", e);
+    toast("继续下棋启动失败：" + (e.message || e));
+  }
+}
+
+/* AI 继续走子 */
+function _aiContinueMove(){
+  if(!Puzzle._continueGame || Puzzle._continueGame.over) return;
+  if(!Puzzle._aiThinking) return;
+  
+  var game = Puzzle._continueGame;
+  var board = game.board;
+  
+  // 使用 Worker 进行 AI 搜索（hard 难度 = depth 4）
+  var searchResult = null;
+  try{
+    // 调用本地 AI 引擎
+    if(typeof AIWorker !== "undefined" && AIWorker){
+      AIWorker.postMessage({
+        type: "search",
+        board: board,
+        turn: game.turn,
+        depth: 4,  // hard 难度
+        root: 15
+      });
+      AIWorker.onmessage = function(ev){
+        if(ev.data.type === "result"){
+          searchResult = ev.data;
+          _applyAIMove(searchResult);
+        }
+      };
+    }else{
+      // 兜底：使用简单启发式
+      var move = _simpleAIMove(board, game.turn);
+      _applyAIMove({ r:move[0], c:move[1] });
+    }
+  }catch(e){
+    console.error("AI 搜索失败:", e);
+    // 使用简单启发式
+    var move = _simpleAIMove(board, game.turn);
+    _applyAIMove({ r:move[0], c:move[1] });
+  }
+}
+
+/* 应用 AI 走子 */
+function _applyAIMove(move){
+  if(!Puzzle._continueGame || Puzzle._continueGame.over) return;
+  if(!move) return;
+  
+  var game = Puzzle._continueGame;
+  var board = game.board;
+  var r = move.r, c = move.c;
+  
+  if(board[r][c]){
+    // 如果位置已有棋子，跳过
+    setTimeout(_aiContinueMove, 100);
+    return;
+  }
+  
+  // 落子
+  board[r][c] = game.turn;
+  game.history.push({ r:r, c:c, color:game.turn, num:game.history.length + 1 });
+  
+  // 检查胜负
+  var winner = checkWin(board, r, c) ? game.turn : 0;
+  if(winner){
+    game.over = true;
+    var pr = $("pzResult");
+    if(pr){
+      var resultText = winner === game.playerColor ? "🎉 你赢了！" : "🤖 AI 获胜！";
+      pr.textContent = resultText + " 继续下棋模式结束。点击「重试」重新开始。";
+      pr.className = "pz-result " + (winner === game.playerColor ? "good" : "bad");
+    }
+  }else{
+    // 切换回合
+    game.turn = oppOf(game.turn);
+    var pr = $("pzResult");
+    if(pr){
+      pr.textContent = "AI 落子 (" + (r+1) + "," + (c+1) + ")。轮到你走...";
+      pr.className = "pz-result";
+    }
+  }
+  
+  // 重绘棋盘
+  drawPuzzle();
+  Puzzle._aiThinking = false;
+}
+
+/* 简单 AI 启发式（兜底） */
+function _simpleAIMove(board, turn){
+  var best = null, bestScore = -Infinity;
+  for(var r=0;r<15;r++){
+    for(var c=0;c<15;c++){
+      if(board[r][c]) continue;
+      board[r][c] = turn;
+      var score = 0;
+      // 简单评估：检查周围威胁
+      for(var dr=-2;dr<=2;dr++){
+        for(var dc=-2;dc<=2;dc++){
+          if(dr===0 && dc===0) continue;
+          var nr=r+dr, nc=c+dc;
+          if(nr<0||nr>=15||nc<0||nc>=15) continue;
+          if(board[nr][nc] === turn) score += 10;
+          else if(board[nr][nc] === oppOf(turn)) score -= 10;
+        }
+      }
+      board[r][c] = 0;
+      if(score > bestScore){
+        bestScore = score;
+        best = [r, c];
+      }
+    }
+  }
+  return best || [7, 7];
+}
+
 function trackPuzzle(ok, pid){
   try{ if(typeof GA !== "undefined" && GA && GA.track) GA.track("puzzle", { ok: ok }); }catch(e){}
   /* P0-1d：连续答题统计 */
@@ -349,6 +517,15 @@ function bindPuzzleUI(){
     wm.textContent = Puzzle._wrongMode ? "返回全部" : "只练错题";
     Puzzle.index = 0;
     renderPuzzle();
+  });
+  
+  /* 继续下棋模式切换 */
+  var cm = $("pzContinueMode");
+  if(cm) cm.addEventListener("click", function(){
+    Puzzle._continueMode = !Puzzle._continueMode;
+    cm.classList.toggle("primary", Puzzle._continueMode);
+    cm.textContent = Puzzle._continueMode ? "继续下棋" : "继续下棋";
+    toast(Puzzle._continueMode ? "继续下棋模式：找到关键手后可继续与 AI 对弈" : "继续下棋模式：关闭");
   });
   /* 初始化统计显示 */
   var st = _pzLoadStats();

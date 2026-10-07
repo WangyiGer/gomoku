@@ -738,6 +738,14 @@ header::after{
 .ab-stats .lose { color: #cf5743; font-weight: 700; }
 .ab-stats .draw { color: var(--sub); font-weight: 700; }
 
+/* ===== 继续下棋模式 ===== */
+#pzContinueMode.primary{
+  background:linear-gradient(135deg,var(--gold),var(--gold-d));
+  color:#1a1408;
+  border-color:var(--gold);
+  box-shadow:0 4px 16px rgba(217,171,87,.3);
+}
+
 /* ===== 复盘倍速控制 ===== */
 .review-speed{display:flex;align-items:center;gap:6px;margin-right:auto;}
 .review-speed span{font-size:0.8em;color:var(--sub);}
