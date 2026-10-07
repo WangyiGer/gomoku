@@ -10,7 +10,7 @@
 
 ## ✨ 功能特性 / Features
 
-- **六档难度**：入门 / 进阶 / 本地大师（纯前端 Worker 算法）→ 大师（大模型）→ 地狱 / 终极（离线引擎全力推演）
+- **四档难度**：入门（浅搜）/ 进阶（深搜）（纯前端 Worker 算法）→ 大师（大模型）→ 终极（离线引擎全力推演）
 - **本地 AI 算法**（Web Worker，不阻塞界面）：迭代加深 αβ + Zobrist 置换表 + 杀手着法/历史启发 + VCF(24层)/VCT(12层) 算杀 + 威胁延伸 + 黑棋禁手 + 职业开局库
 - **离线引擎**（Gomocup 协议，无需联网）：弈心 Rapfi（NNUE）、Rapfi 2025（Gomocup 冠军）、弈心 2018（孙锴原创六连冠）、图格里德 FIGRID、自研融合引擎 FusionEngine（实验性,对弈负于冠军引擎,定位教学/后备）
 - **大模型对弈**（大师档）：经本地代理转发商汤 SenseNova，浏览器不持有 Key
@@ -52,10 +52,8 @@ pythonw gomoku_llm_server.py
 | 档位 | 引擎 | 说明 |
 |---|---|---|
 | 入门 easy | 本地算法（Worker） | 浅层 αβ + 算杀，教学陪练 |
-| 进阶 medium | 本地算法 | 更深搜索 + 随机性 |
-| 本地大师 hard | 本地算法 | 深度 4 αβ + VCF/VCT |
+| 进阶 hard | 本地算法（Worker） | 深度 4 αβ + VCF/VCT |
 | 大师 dsp | 大模型 | 商汤 DeepSeek 经代理 |
-| 地狱 eng | 离线引擎 | Rapfi/Yixin/FIGRID 等，2s/手 |
 | 终极 ultra | Rapfi 2025 | 不限时长全力推演 |
 
 ## 🏗 架构 / Architecture

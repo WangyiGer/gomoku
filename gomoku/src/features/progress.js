@@ -231,8 +231,8 @@ function renderReport(){
     '<div><b>' + s.streak + '</b><span>连胜</span></div>';
 
   /* 分难度胜率 */
-  var diffOrder = ["easy","medium","hard","dsp","eng","ultra"];
-  var diffLabels = { easy:"入门", medium:"进阶", hard:"本地大师", dsp:"大模型", eng:"地狱引擎", ultra:"终极" };
+  var diffOrder = ["easy","hard","dsp","ultra"];  // 4档精简
+  var diffLabels = { easy:"入门", hard:"进阶", dsp:"大师", ultra:"终极" };
   var diffGroups = {};
   diffOrder.forEach(function(d){ diffGroups[d] = { n:0, w:0 }; });
   games.forEach(function(g){
@@ -504,8 +504,8 @@ function startABTest(){
 }
 
 /* ========== 擂台赛 ========== */
-var TZ_DIFFS = ["easy", "medium", "hard", "dsp", "eng", "ultra"];
-var TZ_LABELS = ["入门", "进阶", "大师", "地狱", "终极", "巅峰"];
+var TZ_DIFFS = ["easy", "hard", "dsp", "ultra"];  // 4档精简
+var TZ_LABELS = ["入门", "进阶", "大师", "终极"];
 
 function _loadTournament(){
   try{

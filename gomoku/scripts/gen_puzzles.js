@@ -175,7 +175,7 @@ function engineVerify(stones, side, solSet, cb){
   req.write(payload); req.end();
 }
 
-const PER_TIER=4;
+const PER_TIER=6;  // 2026-10-07 优化：4→6，题库扩充至 64 题
 const buckets={}; for(let t=1;t<=9;t++) buckets[t]=[];
 const seen=new Set();
 let generated=0, scanned=0, withKill=0;

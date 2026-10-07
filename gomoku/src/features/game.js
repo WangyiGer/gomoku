@@ -273,6 +273,10 @@ async function scheduleAI(){
   renderGameUI();
   renderGameCanvas();
   clearTimeout(aiTimer);
+  // 显示取消按钮
+  var cancelBtn = $("btnCancelAI");
+  if(cancelBtn) cancelBtn.hidden = false;
+  Game._aiAbort = new AbortController();
   aiTimer = setTimeout(async () => {
     let move = null;
     if(Game.difficulty === "dsp"){
@@ -334,6 +338,10 @@ async function scheduleAI(){
         : "五子棋规则：黑白双方轮流落子，先连成五子（横、竖、斜）者获胜。本局为自由规则，不限禁手。";
     }
     Game.thinking = false;
+    // 隐藏取消按钮
+    var cancelBtn = $("btnCancelAI");
+    if(cancelBtn) cancelBtn.hidden = true;
+    Game._aiAbort = null;
     renderGameUI();
     renderGameCanvas();
     doWinFlow();
@@ -389,3 +397,17 @@ function undo(){
   renderGameUI();
   renderGameCanvas();
 }
+
+/* 取消 AI 思考：中断当前请求，使用本地算法兜底 */
+(function(){
+  var btn = document.getElementById("btnCancelAI");
+  if(!btn) return;
+  btn.addEventListener("click", function(){
+    if(Game._aiAbort){
+      Game._aiAbort.abort();
+      toast("已取消 AI 思考，使用本地算法兜底");
+    }
+    var cancelBtn = $("btnCancelAI");
+    if(cancelBtn) cancelBtn.hidden = true;
+  });
+})();

@@ -30,11 +30,11 @@ function makeEnv(){
 }
 function boardOf(stones){ const b=Array.from({length:15},()=>new Array(15).fill(0)); for(const[r,c,col]of stones) b[r][c]=col; return b; }
 
-/* ---- 题集合法性：46 题、九等、字段/坐标/杀型自洽 ---- */
-test("P1：题集 46 题、id 唯一、diff 1-9、九等各有题、kill/need/solPts 自洽、坐标合法", () => {
+/* ---- 题集合法性：64 题（10 人工 + 54 生成）、九等、字段/坐标/杀型自洽 ---- */
+test("P1：题集 64 题、id 唯一、diff 1-9、九等各有题、kill/need/solPts 自洽、坐标合法", () => {
   const env = makeEnv();
   const PZ = vm.runInContext("PUZZLE_ALL", env);
-  assert.equal(PZ.length, 46, "人工 10 + 生成 36 = 46 题");
+  assert.equal(PZ.length, 64, "人工 10 + 生成 54 = 64 题");
   const ids = new Set(); const byTier = {};
   for(const p of PZ){
     assert.ok(p.id && !ids.has(p.id), "id 唯一：" + p.id); ids.add(p.id);

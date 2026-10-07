@@ -60,12 +60,12 @@ function checkLLMStatusUI(){
     });
     return;
   }
-  // 离线引擎档（地狱 eng / 终极 ultra）：只看本地代理进程在不在线（引擎经它拉起）
-  if(diff === "eng" || diff === "ultra"){
+  // 离线引擎档（终极 ultra）：只看本地代理进程在不在线（引擎经它拉起）
+  if(diff === "ultra"){
     st.hidden = false;
     updateLLMStatus("checking", "检测本地引擎代理…");
     ProxyHealth.get(true).then(function(r){
-      if(Game.difficulty !== "eng" && Game.difficulty !== "ultra") return;
+      if(Game.difficulty !== "ultra") return;
       if(r.state === "online"){
         const name = diff === "ultra" ? "Rapfi 2025 冠军引擎"
           : (ENGINE_LABELS[Game._engName] || "本地引擎");
@@ -77,7 +77,7 @@ function checkLLMStatusUI(){
     // 代理离线时，ProxyHealth 后台复检恢复后刷新一次状态灯
     clearTimeout(Game._engStatusTimer);
     Game._engStatusTimer = setTimeout(function re(){
-      if(Game.difficulty !== "eng" && Game.difficulty !== "ultra") return;
+      if(Game.difficulty !== "ultra") return;
       if(ProxyHealth.state() !== "online"){ Game._engStatusTimer = setTimeout(re, 5000); return; }
       const name = Game.difficulty === "ultra" ? "Rapfi 2025 冠军引擎"
         : (ENGINE_LABELS[Game._engName] || "本地引擎");
@@ -85,7 +85,7 @@ function checkLLMStatusUI(){
     }, 5000);
     return;
   }
-  // 纯本地算法档（easy/medium/hard）：不需要代理，不显示状态灯
+  // 纯本地算法档（easy/hard）：不需要代理，不显示状态灯
   st.hidden = true;
 }
 /* 难度说明文案：数据驱动（取 DIFF_CFG 的 label），新增档位不必再补三元分支 */
@@ -116,7 +116,7 @@ function updateDiffSeg(diff){
   if(diff === "dsp"){
     Game._llmFail = 0;   // 主动切换大模型：重置连续失败计数
   }
-  if(diff === "dsp" || diff === "eng" || diff === "ultra"){
+  if(diff === "dsp" || diff === "ultra"){
     checkLLMStatusUI();
   }else{
     const st0 = $("llmStatus");
