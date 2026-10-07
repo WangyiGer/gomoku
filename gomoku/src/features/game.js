@@ -1,0 +1,391 @@
+/* ================================================================
+   五、对局状态与流程
+   ================================================================ */
+const Game = {
+  board: newBoard(),
+  turn: BLACK,
+  mode: "ai",            // ai | pvp
+  playerColor: BLACK,
+  difficulty: "easy",
+  history: [],           // {r,c,color}
+  lastMove: null,
+  win: null,             // {color, line}
+  over: false,
+  thinking: false,
+  started: false,
+  _engName: "rapfi",       // 离线引擎档当前选择的引擎：rapfi | figrid
+  _aiProb: null,       // 最近一步 AI 的启发式胜率估计
+  _session: 0,         // 对局会话编号：新开局 +1，防止旧 AI 响应误落子
+  _probTrace: [],      // 本局每步后的黑方胜率轨迹（与 history 对齐，终局时随对局一起存档）
+  _hint: null,         // B1 提示：本地 AI 建议落子点（点「提示」后标记，落子/悔棋/重开清除）
+  forbid: false,        // 禁手开关：false 自由规则 / true 黑棋三三、四四、长连禁手
+
+};
+
+function newBoard(){
+  return Array.from({length:SIZE}, () => new Array(SIZE).fill(EMPTY));
+}
+
+
+
+
+
+/* 方案4：设置切换不再锁定，改为「进行中切换→确认弹窗→作废重开」；见各 seg 点击监听。 */
+function resetGame(){
+  Game.board = newBoard();
+  Game._session = (Game._session || 0) + 1;
+  Game.turn = BLACK;                    // 五子棋黑先；执白时由 AI（黑）先行
+  Game.history = [];
+  Game.lastMove = null;
+  Game.win = null;
+  Game.over = false;
+  Game.thinking = false;
+  Game.started = false;
+  Game._opening = null;                 // 本局开局库状态（AI 黑3 所选开局）
+  Game._reviewType = null;              // 本局复盘类型（win/lose/draw）
+  Game._reviewSub = "";
+  Game._probTrace = [];                // 清空胜率轨迹
+  Game._hint = null;                   // 清空 AI 提示建议点
+  Game._gaStart = false;               // 对局时长计时开关（首次落子开始计时）
+  clearTimeout(endGame._t);
+  hideOverlay();
+  $("reviewOverlay").classList.remove("on");
+  const _sb = $("btnStartGame");
+  if(_sb){ _sb.textContent = "开始对局"; _sb.disabled = false; }
+  $("gameHint").textContent = "请先点击「开始对局」再落子。";
+  renderGameUI();
+  renderGameCanvas();
+}
+function isPlayerTurn(){
+  if(Game.mode === "pvp") return !Game.over && !Game.thinking;
+  return Game.turn === Game.playerColor && !Game.over && !Game.thinking;
+}
+
+function placeStone(r, c, color){
+  if(!Game.started){ toast("请先点击「开始对局」再落子"); return; }
+  if(!Game._gaStart){ Game._gaStart = true; if(typeof GA !== "undefined" && GA.startSession) GA.startSession(); }
+  Game.board[r][c] = color;
+  Game.history.push({r, c, color});
+  Game.lastMove = {r, c};
+  Game._hint = null;                   // 落子后清除 AI 提示
+  playStoneSound();
+  const w = checkWinAt(Game.board, r, c);
+  if(w){ Game.win = w; Game.over = true; }
+  else if(boardFull(Game.board)){ Game.over = true; Game.win = {color:0, line:null}; }
+  else{ Game.turn = oppOf(color); }
+}
+
+function endGame(winner, sub){
+  saveGameRecord(winner);                               // 终局自动存档（localStorage）
+  if(typeof GA !== "undefined" && GA.endSession) GA.endSession();   // 结算本局对弈时长（防沉迷）
+  if(typeof GA !== "undefined" && GA.track) GA.track("game_end", {      // 运营埋点
+    mode: Game.mode, difficulty: Game.difficulty, forbid: Game.forbid ? 1 : 0,
+    result: Game.win ? (Game.win.color === Game.playerColor ? "win" : "lose") : "draw",
+    total: Game.history.length,
+  });
+  if(typeof ProgressRefresh === "function") ProgressRefresh();          // 刷新战绩/成就/段位
+  // 擂台赛结算
+  if(typeof tournamentRecord === "function" && Game.mode === "ai"){
+    tournamentRecord(winner === Game.playerColor ? "win" : "lose");
+  }
+  verifyGameRemote();                                      // 服务端二次裁决（旁路校验）
+  const title = $("overlayTitle"), box = $("gameOverlay");
+  const who = winner===BLACK ? "黑方" : (winner===WHITE ? "白方" : "");
+  if(Game.mode === "ai"){
+    if(winner === Game.playerColor){ title.textContent = "你赢了"; title.className = "overlay-title win"; }
+    else if(winner === 0){ title.textContent = "和棋"; title.className = "overlay-title draw"; }
+    else { title.textContent = "AI 获胜"; title.className = "overlay-title lose"; }
+    $("overlaySub").textContent = sub || (winner===Game.playerColor ? "漂亮的胜利！试着提高难度再战。" : "再接再厉，去学习区看看新技巧。");
+  }else{
+    title.textContent = (winner===0 ? "和棋" : who + "获胜");
+    title.className = "overlay-title " + (winner===0 ? "draw" : "win");
+    $("overlaySub").textContent = sub || "";
+  }
+  box.classList.add("on");
+  // —— 记录复盘类型，稍后自动弹出图文复盘 ——
+  Game._reviewType = Game.mode === "ai"
+    ? (winner === Game.playerColor ? "win" : (winner === 0 ? "draw" : "lose"))
+    : (winner === 0 ? "draw" : "win");
+  Game._reviewSub = sub || "";
+  clearTimeout(endGame._t);
+  endGame._t = setTimeout(() => {
+    if(Game.over && Game._reviewType) openReview(Game._reviewType, Game._reviewSub);
+  }, 900);
+}
+/* ---- 对局记录：自动存档到 localStorage，可导出 JSON 供复盘/后期棋力优化分析 ---- */
+function saveGameRecord(winner){
+  try{
+    // 双重门控：用户须同意合规协议（agreed）且开启采集（collect）才写库。
+    // 只查 collect() 会在用户点「暂不同意」后仍继续存档，绕过 consent。
+    if(typeof GA !== "undefined" && GA && !(GA.collect() && GA.agreed())) return;
+    if(!Game.history.length) return;                     // 未落子不存
+    let result;
+    // 以「棋盘结局 Game.win」而非「Game.over」分流：认输路径会先置 Game.over=true 再调
+    // endGame(oppOf(playerColor))，那一刻 Game.win 仍是 null —— 若按 Game.over 分流，
+    // 就会走进「没有 win 就判和棋」的分支，把认输记成 draw，连带胜率/连胜/
+    // dsp_win·forbid_win·ultra_win 成就全部失真。
+    if(Game.win){
+      // 正常终局：成五，或棋盘下满（color=0 为和棋）
+      result = Game.win.color === 0 ? "draw" : (Game.win.color === Game.playerColor ? "win" : "lose");
+    }else{
+      // 认输 / 主动结束：胜负由 winner 参数决定
+      result = !winner ? "draw" : (winner === Game.playerColor ? "win" : "lose");
+    }
+    const rec = {
+      id: "g" + Date.now(),
+      ts: Date.now(),
+      mode: Game.mode,                                   // ai | pvp
+      difficulty: Game.mode === "ai" ? Game.difficulty : null,
+      playerColor: Game.playerColor,
+      result,                                            // win | lose | draw
+      winner: Game.win ? Game.win.color : (winner || 0),
+      total: Game.history.length,
+      forbid: Game.forbid ? 1 : 0,                         // 禁手：0 自由 / 1 黑棋三三四四长连禁
+      moves: Game.history.map(m => [m.r, m.c, m.color]), // 双方完整落子序列（r,c,color: 1黑/2白）
+      winProbs: (Game._probTrace || []).slice(),          // 每步后黑方胜率轨迹（供胜率模块优化）
+    };
+    let list = [];
+    try{ list = JSON.parse(localStorage.getItem("gomoku_games") || "[]"); }catch(e){ list = []; }
+    if(!Array.isArray(list)) list = [];
+    list.push(rec);
+    if(list.length > 100) list = list.slice(-100);        // 只保留最近 100 局
+    localStorage.setItem("gomoku_games", JSON.stringify(list));
+  }catch(e){ /* localStorage 不可用（隐私模式等）时静默，不影响对局 */ }
+}
+function exportGames(){
+  try{
+    const list = JSON.parse(localStorage.getItem("gomoku_games") || "[]");
+    if(!Array.isArray(list)) list = [];
+    if(!list.length){ toast("还没有对局记录，先下一局吧"); return; }
+    const blob = new Blob([JSON.stringify(list, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "gomoku-games.json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    toast("已导出 " + list.length + " 局对局记录（含落子序列与胜率轨迹）");
+  }catch(e){ toast("导出失败：" + (e && e.message ? e.message : e)); }
+}
+
+function exportSGF(){
+  try{
+    let list = [];
+    try{ list = JSON.parse(localStorage.getItem("gomoku_games") || "[]"); }catch(e){ list = []; }
+    if(!Array.isArray(list)) list = [];
+    if(!list.length){ toast("还没有对局记录，先下一局吧"); return; }
+    const rec = list[list.length - 1];
+    const blob = new Blob([buildSGF(rec)], { type: "application/x-go-sgf" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "gomoku-" + new Date(rec.ts).toISOString().slice(0, 10) + ".sgf";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    toast("已导出最近一局 SGF（" + rec.total + " 手）");
+  }catch(e){ toast("导出失败：" + (e && e.message ? e.message : e)); }
+}
+/* 服务端二次裁决：终局后把本局发送给代理 /verify_game 复核胜负/禁手/合法性。
+   仅作旁路校验（只读、不写库、失败静默），用于发现引擎非法落点/裁决不一致等问题。 */
+function verifyGameRemote(){
+  if(!Game.history.length) return;
+  try{
+    fetch((typeof LLM_PROXY !== 'undefined' ? LLM_PROXY : 'http://127.0.0.1:8766') + '/verify_game', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        moves: Game.history.map(function(m){ return [m.r, m.c, m.color]; }),
+        forbid: Game.forbid ? 1 : 0
+      })
+    }).then(function(r){ return r.json(); }).then(function(res){
+      if(res && res.ok && res.five){
+        var serverWin = res.winner || 0;
+        var localWin = Game.win ? (Game.win.color || 0) : 0;
+        if(serverWin !== localWin){
+          toast('服务端裁决为 ' + (serverWin === 1 ? '黑胜' : (serverWin === 2 ? '白胜' : '和棋')) + '，与本局记录不一致');
+        }
+      }else if(res && res.ok && res.forbid_violations && res.forbid_violations.length){
+        toast('服务端检测到 ' + res.forbid_violations.length + ' 处违规（如重复落子/禁手）');
+      }
+    }).catch(function(){});
+  }catch(e){}
+}
+/* 最近一局 → SGF 棋谱（Gomoku/Renju 标准：列 a-o，行 a-o，先列后行） */
+function buildSGF(rec){
+  const cols = "abcdefghijklmno";
+  const PB = rec.playerColor === 1 ? "玩家" : "AI";
+  const PW = rec.playerColor === 2 ? "玩家" : "AI";
+  let out = "(;GM[4]FF[4]CA[UTF-8]SZ[15]PB[" + PB + "]PW[" + PW + "]";
+  out += rec.forbid ? "RU[Renju]" : "RU[Gomoku]";
+  const w = rec.winner;
+  out += "RE[" + (w === 0 ? "Draw" : (w === 1 ? "B+" : "W+")) + "]" + "\n";
+  for(const mv of (rec.moves || [])){
+    out += ";" + (mv[2] === 1 ? "B" : "W") + "[" + cols[mv[1]] + cols[mv[0]] + "]";
+  }
+  out += ")";
+  return out;
+}
+
+function hideOverlay(){ $("gameOverlay").classList.remove("on"); }
+
+function doWinFlow(){
+  if(Game.over && Game.win && Game.win.color){
+    const playerWon = Game.mode==="ai" ? Game.win.color===Game.playerColor : true;
+    endGame(Game.win.color, "");
+    renderGameCanvas();
+    return true;
+  }
+  if(Game.over && Game.win && Game.win.color===0){
+    endGame(0, "棋盘已满，势均力敌。");
+    renderGameCanvas();
+    return true;
+  }
+  return false;
+}
+
+/* 玩家落子入口（canvas 点击） */
+function onBoardClick(ev){
+  const canvas = $("gameCanvas");
+  const rect = canvas.getBoundingClientRect();
+  const x = ev.clientX - rect.left, y = ev.clientY - rect.top;
+  const W = rect.width;
+  var _bm = boardMetrics(W), pad = _bm.pad, cell = _bm.cell;
+  const c = Math.round((x - pad)/cell);
+  const r = Math.round((y - pad)/cell);
+  // AI 思考中：不响应落子点击
+  if(Game.thinking) return;
+  if(!isPlayerTurn()) return;
+  if(!inBoard(r,c) || Game.board[r][c]) return;
+  if(Game.forbid && Game.turn === BLACK && isForbidden(Game.board, r, c)){
+    toast("该点是禁手（三三 / 四四 / 长连），请另选落点");
+    return;
+  }
+  placeStone(r, c, Game.turn);
+  renderGameUI();
+  renderGameCanvas();
+  if(doWinFlow()) return;
+  if(Game.mode === "ai") scheduleAI();
+}
+
+/* AI 回合：延迟思考，避免阻塞界面 */
+let aiTimer = null;
+async function scheduleAI(){
+  if(Game.over || Game.mode!=="ai" || Game.turn===Game.playerColor) return;
+  const session = Game._session;
+  Game.thinking = true;
+  renderGameUI();
+  renderGameCanvas();
+  clearTimeout(aiTimer);
+  aiTimer = setTimeout(async () => {
+    let move = null;
+    if(Game.difficulty === "dsp"){
+      $("gameHint").textContent = "DeepSeek 思考中（约 3-15 秒）…请稍候";
+      move = await aiMoveDeepSeek();
+      if(move){
+        Game._llmFail = 0;
+      }else{
+        // 智能回退：单次失败用本地 AI 兜底，连续失败 2 次才正式回退
+        Game._llmFail = (Game._llmFail || 0) + 1;
+        if(Game._llmFail >= 2){
+          Game.difficulty = "easy";
+          updateDiffSeg("easy");
+          toast("大模型服务异常，已自动切换为本地算法");
+          renderGameUI();
+        }else{
+          updateLLMStatus("off", "响应异常，本手由本地 AI 兜底");
+          toast("大模型响应异常，本手使用本地 AI 兜底");
+        }
+      }
+    }else if(Game.difficulty === "eng"){
+      $("gameHint").textContent = (ENGINE_LABELS[Game._engName] || "离线引擎") + " 思考中…" + (Game._engName === "yixin18" ? "（弈心2018 每手约 2-4 秒，请耐心等待）" : "请稍候");
+      move = await aiMoveEngine();
+      if(!move){
+        toast("离线引擎异常，本手使用本地 AI 兜底");
+      }
+    }else if(Game.difficulty === "ultra"){
+      // 终极档：固定 Rapfi 2025 冠军引擎，不限时长全力深度推演
+      $("gameHint").textContent = "Rapfi 2025 冠军引擎全力推演中（不限时长，通常数十秒）…请稍候";
+      move = await aiMoveEngine(undefined, ULTRA_TIMEOUT_MS, { engine:"rapfi25", ultra:true });
+      if(!move){
+        toast("终极引擎异常，本手使用本地 AI 兜底");
+      }
+    }
+    if(!move){
+      // 本地 AI：异步走 Worker，深搜不阻塞界面
+      const res = await callAI("move", {
+        board: Game.board, me: Game.turn,
+        diff: (Game.difficulty === "dsp" || Game.difficulty === "ultra") ? "hard" : Game.difficulty,
+        history: Game.history.slice(),
+        forbid: Game.forbid ? 1 : 0,
+      });
+      if(res.ok && res.move){
+        move = res.move;
+        Game._aiProb = res.prob;
+      }else{
+        move = fallbackMove(Game.board, Game.turn);
+        toast("AI 计算异常，已使用兜底策略");
+      }
+    }
+    if(session !== Game._session) return;   // 新对局已开始，丢弃旧响应
+    if(Game.over){ Game.thinking = false; return; }
+    placeStone(move.r, move.c, Game.turn);
+    if(move && move.think){
+      $("gameHint").textContent = "AI 这手（" + LABELS[move.c] + (15 - move.r) + "）的思考：" + move.think;
+    }else{
+      $("gameHint").textContent = Game.difficulty === "dsp"
+        ? "大师·大模型模式：请先启动本地代理服务（五子棋.bat）；未连接时本局自动兜底本地算法。"
+        : "五子棋规则：黑白双方轮流落子，先连成五子（横、竖、斜）者获胜。本局为自由规则，不限禁手。";
+    }
+    Game.thinking = false;
+    renderGameUI();
+    renderGameCanvas();
+    doWinFlow();
+  }, 260);
+}
+
+/* 提示：玩家回合请求本地 AI 最佳手，标记建议点（不自动落子，可用性见 play_ui renderGameUI） */
+async function hintMove(){
+  if(Game.mode !== "ai"){ toast("双人模式没有提示"); return; }
+  if(!Game.started || Game.over || Game.thinking){ toast("对局未开始或已结束"); return; }
+  if(Game.turn !== Game.playerColor){ toast("AI 思考中，稍后再试"); return; }
+  const btn = $("btnHint"); if(btn) btn.disabled = true;
+  toast("AI 思考建议中…");
+  try{
+    const res = await callAI("move", {
+      board: Game.board, me: Game.turn,
+      diff: (Game.difficulty === "dsp" || Game.difficulty === "ultra") ? "hard" : Game.difficulty,
+      history: Game.history.slice(),
+      forbid: Game.forbid ? 1 : 0,
+    });
+    if(res.ok && res.move){
+      Game._hint = res.move;
+      toast("AI 建议落子：" + LABELS[res.move.c] + (15 - res.move.r));
+      renderGameCanvas();
+    }else{
+      toast("本地 AI 不可用，无法提示");
+    }
+  }catch(e){ toast("提示失败"); }
+  const btn2 = $("btnHint"); if(btn2) btn2.disabled = false;
+}
+
+/* 悔棋 */
+function undo(){
+  if(Game.over || Game.thinking) return;
+  if(!Game.history.length) { toast("还没有落子"); return; }
+  if(Game.mode === "ai"){
+    // 撤回玩家与 AI 各一手；若 AI 先手则撤回 AI 与玩家
+    for(let i=0;i<2 && Game.history.length;i++){
+      const mv = Game.history.pop();
+      Game.board[mv.r][mv.c] = EMPTY;
+    }
+    Game.turn = Game.playerColor;
+  }else{
+    const mv = Game.history.pop();
+    Game.board[mv.r][mv.c] = EMPTY;
+    Game.turn = mv.color;
+  }
+  Game.lastMove = Game.history.length ? Game.history[Game.history.length-1] : null;
+  Game._hint = null;                   // 悔棋后清除 AI 提示
+  Game.win = null;
+  Game.over = false;
+  hideOverlay();
+  renderGameUI();
+  renderGameCanvas();
+}

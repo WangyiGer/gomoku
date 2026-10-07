@@ -1,0 +1,136 @@
+{
+  "说明": "引擎读取进度存档（断点续读用）。status: 已读=内容已存入 engine_research.md；可读未读=文本文件待读；二进制=无法读取仅元信息。续读：读 engine_research.md 后，把 status=可读未读 的补读并更新本文件。",
+  "更新时间": "2026-09-26 22:13",
+  "files": {
+    "engine_rapfi/config.toml": {
+      "status": "已读",
+      "note": "0.41.1 全文存入存档 2.1"
+    },
+    "engine_rapfi/model210901.bin": {
+      "status": "二进制",
+      "note": "权重数值，不可读"
+    },
+    "engine_rapfi/model220723.bin": {
+      "status": "二进制",
+      "note": "权重数值，不可读"
+    },
+    "engine_rapfi/mix9svq*.bin.lz4": {
+      "status": "二进制",
+      "note": "NNUE 权重压缩包，不可读"
+    },
+    "engine_rapfi/rapfi.db": {
+      "status": "二进制",
+      "note": "非 SQLite，yixindb 自定义格式（0.3KB 空库）"
+    },
+    "engine_rapfi/engine.exe": {
+      "status": "二进制",
+      "note": "exe，VersionInfo 为空"
+    },
+    "engine_rapfi25/config.toml": {
+      "status": "已读",
+      "note": "0.43.1 全文存入存档 2.2"
+    },
+    "engine_rapfi25/README.txt": {
+      "status": "已读",
+      "note": "存入存档 2.2"
+    },
+    "engine_rapfi25/AUTHORS": {
+      "status": "已读",
+      "note": "存入存档 2.2"
+    },
+    "engine_rapfi25/pbrain-rapfi_avx2.exe": {
+      "status": "二进制",
+      "note": "exe 变体（本机候选）"
+    },
+    "engine_rapfi25/pbrain-rapfi_avx512.exe": {
+      "status": "二进制",
+      "note": "exe 变体"
+    },
+    "engine_rapfi25/pbrain-rapfi_avx512vnni.exe": {
+      "status": "二进制",
+      "note": "exe 变体（最强，需 CPU 支持）"
+    },
+    "engine_rapfi25/pbrain-rapfi_avxvnni.exe": {
+      "status": "二进制",
+      "note": "exe 变体"
+    },
+    "engine_rapfi25/mix9svq*.bin.lz4": {
+      "status": "二进制",
+      "note": "NNUE 权重压缩包，不可读"
+    },
+    "engine_yixin/pbrain-Yixin2018.exe": {
+      "status": "二进制",
+      "note": "exe 本尊，无文档"
+    },
+    "engine_yixin/YIXIN18.zip": {
+      "status": "已读",
+      "note": "仅含 exe，无文档（存档 2.3）"
+    },
+    "engine_figrid/figrid.exe": {
+      "status": "二进制",
+      "note": "无任何文本"
+    },
+    "engine_embryo/embryo.exe": {
+      "status": "二进制",
+      "note": "exe，无文档"
+    },
+    "engine_embryo/log/2026-09-16.txt": {
+      "status": "已读",
+      "note": "ABOUT/协议差异/棋力证据，存入存档 2.5"
+    },
+    "engine_rapfi/libgcc_s_seh-1.dll": {
+      "status": "二进制",
+      "note": "非文本"
+    },
+    "engine_rapfi/libstdc++-6.dll": {
+      "status": "二进制",
+      "note": "非文本"
+    },
+    "engine_rapfi/libwinpthread-1.dll": {
+      "status": "二进制",
+      "note": "非文本"
+    },
+    "engine_rapfi/mix9svqfreestyle_bsmix.bin.lz4": {
+      "status": "二进制",
+      "note": "非文本"
+    },
+    "engine_rapfi/mix9svqrenju_bs15_black.bin.lz4": {
+      "status": "二进制",
+      "note": "非文本"
+    },
+    "engine_rapfi/mix9svqrenju_bs15_white.bin.lz4": {
+      "status": "二进制",
+      "note": "非文本"
+    },
+    "engine_rapfi/mix9svqstandard_bs15.bin.lz4": {
+      "status": "二进制",
+      "note": "非文本"
+    },
+    "engine_rapfi25/mix9svqfreestyle_bsmix.bin.lz4": {
+      "status": "二进制",
+      "note": "非文本"
+    },
+    "engine_rapfi25/mix9svqrenju_bs15_black.bin.lz4": {
+      "status": "二进制",
+      "note": "非文本"
+    },
+    "engine_rapfi25/mix9svqrenju_bs15_white.bin.lz4": {
+      "status": "二进制",
+      "note": "非文本"
+    },
+    "engine_rapfi25/mix9svqstandard_bs15.bin.lz4": {
+      "status": "二进制",
+      "note": "非文本"
+    },
+    "engine_rapfi25/model210901.bin": {
+      "status": "二进制",
+      "note": "非文本"
+    }
+  },
+  "下一步": [
+    "方案 C：调 rapfi25 config.toml（TT 128MB / 候选 square4）——零风险先做强",
+    "方案 B：handle_ask_engine 加 shield 算杀前置（小改动）",
+    "方案 A：新建 /ask_engine_ensemble 多引擎仲裁（中等改动）",
+    "方案 D：AI 对战实验室批量验证 ensemble vs 单引擎"
+  ]
+}

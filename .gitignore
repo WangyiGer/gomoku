@@ -1,0 +1,35 @@
+__pycache__/
+*.pyc
+*.pyo
+
+logs/
+*.log
+
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+*.zip
+*.rar
+*.7z
+
+_backup/
+*.bak
+*.bak_*
+*.tmp
+
+llm_config.json
+gomoku/llm_config.json
+
+# 构建产物 / 绿色分发包（均可由 build.py + make_dist.py / assemble_dist.py 一键重建；
+# 分发包内还含本地 api_key 副本与第三方引擎 exe/权重，体积大，严禁入库）
+五子棋分发包/
+gomoku/dist/
+gomoku/build/
+*.spec.bak
+
+# 第三方开源参考资料（仅本地离线学习 / 源码对照 / 工具使用；体积大、含第三方许可证与
+# 第三方 .env 模板，不入库、不进分发包、不参与构建。需要时按
+# 参考资料/README_索引.md 中的 codeload 链接与命令重新下载）
+参考资料/

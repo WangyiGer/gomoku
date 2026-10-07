@@ -1,0 +1,63 @@
+# AGENTS.md — 五子棋项目开发规则（AI 编码代理必读）
+
+本项目由 AI 与人类协作者长期迭代，以下规则防止「改了不生效 / 产物漂移 / 验证缺失」三类高频事故。
+
+**评分与评审口径见 [`docs/SCORING.md`](docs/SCORING.md)**（量表 v1.0：7 维加权 + 锚点 + 门槛项 G1–G4 + 评审流程）。
+
+**接手项目先读** [`docs/ROADMAP.md`](docs/ROADMAP.md)：立界（哪些不动）、现状盘点、阶段 0–4 计划、
+前端→后端契约表、验收门禁、风险、待拍板决策，以及 §15 进度追踪（每轮改动后更新）。
+
+## 项目结构
+
+```
+E:\ai开发五子棋\
+├── INIT.md                 # 项目入口（30 秒全貌 + 文档指针）
+├── 五子棋.bat              # 一键启动（检测代理→静默拉起→开 index.html）
+├── llm_config.json         # 大模型配置（Key/模型/端口）
+├── llm_prompts.json        # 提示词（含 version，A/B 调优）
+└── gomoku\
+    ├── index.html          # 唯一交付物（单文件，file:// 双击即用）——构建产物，禁止手改
+    ├── build.py            # 构建：src/ 分层模块合并 → index.html（改完源码必须跑）
+    ├── gomoku_llm_server.py# Python 代理（http.server + SQLite，端口 8766，无第三方依赖）
+    ├── gomoku_games.db     # SQLite 对局库
+    ├── run_tests.bat       # 一键测试
+    ├── src/                # 源码（唯一修改入口），分 core/ai/features/ui/app 五层
+    │   ├── template.html   # 页面骨架 + CSS/WORKER/MAIN 三占位符（@@CSS@@/@@WORKER@@/@@MAIN@@）
+    │   ├── styles.css      # 样式
+    │   ├── core/ ai/ features/ ui/ app/   # 分层模块，build.py 的 MAIN_PARTS 即加载顺序
+    │   └── ai/worker.js    # Worker：本地 AI（威胁/评估/minimax/αβ/VCF·VCT/胜率）
+    ├── tests/              # 单测 + 一致性 + 代理逻辑 + e2e/（全量按钮级端到端测试）
+    ├── scripts/ docs/ assets/ logs/       # 工具 / 文档 / 素材 / 日志
+    ├── engine_*/           # 离线引擎（rapfi / rapfi25 / yixin / figrid）
+    └── _backup/            # 历史基准，禁止改删
+```
+
+## 铁律（违反会导致改动不生效或产物损坏）
+
+1. **改代码只改 `src/`，然后 `python build.py`**。`index.html` 是构建产物，手改会在下次 build 时被覆盖。
+2. **不要修改/删除 `_backup/` 下任何文件**（回归基准）。不要用「复制一份改」的方式开发——直接改 src 对应模块。
+3. **build.py 与模板占位符严格对应**：`template.html` 只保留占位符注释，任何源码内容不得残留在模板里（历史事故：Worker 代码残留在模板导致产物重复两份）。
+4. **Windows/PowerShell 注意**：复杂 Python 逻辑写成 .py 文件再运行（`python -c` 的引号/`$` 会被 PS 转义坑）；stdout 偶被吞时用 `*>` 重定向到文件再读。
+5. **验证姿势**：
+   - 改 AI（Worker）→ `node scripts/check_syntax.js` + `run_tests.bat` + 自对弈回归（验证模式见 docs/CHANGELOG.md）；
+   - 改页面 → 跑 html skill 的 `shot.py` 自检（consoleErrors 优先）；
+   - **改完页面建议再跑一遍全量按钮级回归**：起代理后 `cd tests/e2e && node e2e.js`
+     （零依赖 CDP，20 组 235 条用例，产出 `docs/TEST_REPORT_FULL_<日期>.md` + 逐项 JSON + 截屏；用法与坑见 `tests/e2e/README.md`）；
+   - 改完必须确认 build 产物里确实包含改动（`grep` 特征串）。**注意 `index.min.html` 是独立产物**，
+     不跑压缩脚本就不会更新——历史上它曾落后一天并整体缺失一个功能模块（见 `docs/TEST_REPORT_FULL_20261003.md` 缺陷 P1）。
+
+## 关键架构知识（修改前先读）
+
+- **AI 四档（`core/rules.js` 的 `DIFF_CFG`）**：`easy` 入门 = Worker 浅搜；`hard` 进阶 = Worker 深搜 4 层；`dsp` 大师 = 大模型（商汤 deepseek-v4-pro 经本地代理 8766，无 Key 时自动兜底本地算法）；`ultra` 终极 = 外部引擎不限时长（Rapfi 2025 + 引擎选择）。
+  四档在 `#diffSeg` 上**全部可点**；`scripts/check_docs.js` 会断言「`#diffSeg` 暴露的档位 == `DIFF_CFG` 的档位」，少一个就构建门禁失败。
+- **AI 对战实验室**：机机对弈 + SQLite 落库（`gomoku_games.db`，字段含 black_ai/white_ai/forbid/prompt_version/total/moves），战报在页面实时刷新。
+- **本地代理**：`gomoku_llm_server.py`（http.server + sqlite3 标准库），前端 fetch `http://127.0.0.1:8766`。改代理必须重启进程才生效（pythonw 常驻）。
+- **坐标**：内部 0-based (row, col)；Gomocup 协议 x=列,y=行；大模型提示词用 A1-O15 字母坐标。
+- **胜率模块**：Worker 内 `_wr*` 前缀（棋型评估 + 迭代加深 αβ + VCF/VCT 算杀 + 置换表），黑方视角，存 `Game._probTrace` 与 history 对齐。
+- **共享模块（2026-09-29 重构）**：`core/consts.js`（纯常量）与 `core/rules.js`（胜负/禁手/棋型评估/胜率/DIFF_CFG）由 `build.py` 同时注入主线程段与 Worker 段（`WORKER_PARTS`）。改这些逻辑**只改 `core/rules.js` 一处**——不要在 `worker.js` 或 `winprob.js` 里再复制一份（历史上镜像漂移出过 ReferenceError，现由一致性单测 1230 项守门）。
+
+## 决策优先级（AI 棋力，来自 gomoku-ai-dev 经验）
+
+- 算杀（VCF）必须优先于防守启发；活三必堵要「真堵」（枚举落子后对方无威胁的点）。
+- 改 AI 每轮必做自对弈回归（新旧各执黑白 ≥4 局），结论来自对局不靠感觉。
+- 搜索必须有节点预算（VCF/VCT 深搜无预算会指数爆炸卡死）。

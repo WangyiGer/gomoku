@@ -1,0 +1,17 @@
+{
+  "name": "gomoku-ai",
+  "version": "1.0.0",
+  "description": "AI 五子棋（Web）——内置本地 AI 算法 + Gomocup 引擎 + 大模型增强，含复盘/学习/对战实验室",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=16" },
+  "scripts": {
+    "build": "python build.py",
+    "build:min": "python build.py --minify",
+    "check": "node scripts/check_syntax.js",
+    "test": "node tests/run_all.js"
+  },
+  "devDependencies": {
+    "terser": "^5.31.0"
+  }
+}

@@ -1,0 +1,60 @@
+# --- Python ---
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+build_tmp/
+spec_tmp/
+_tools/
+
+# --- Node ---
+node_modules/
+
+# --- 运行时数据 ---
+logs/
+*.db
+gomoku_games.db
+
+# --- 密钥/本地配置（严禁提交）---
+llm_config.json
+
+# --- 离线引擎二进制（保留 config.toml / README / AUTHORS 等源码）---
+*.exe
+*.dll
+*.bin
+*.lz4
+*.zip
+
+# --- 系统/编辑器 ---
+Thumbs.db
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# --- 项目回归基准与归档（体积大，不入库）---
+_backup/
+_archive/
+
+# --- 构建/自检产物 ---
+_shots/
+index.min.html
+
+# --- 临时调试脚本 ---
+_probe*
+_kill_orphans*
+_*_tmp*
+*.tmp
+# 残局/VCT 排查一次性脚本（无文档引用、可重建，不入库）
+scripts/_pz_*
+scripts/_diag_base.js
+scripts/_rebuild_worker.js
+scripts/_scan_braces.js
+# gen_puzzles.js 的生成产物（可重新生成）
+scripts/_puzzles_generated.json
+
+# --- 视觉草稿（保留在磁盘、不入库）---
+# start.html 是纯 UI mockup（311 行，script 仅 40 行星空动画、零游戏逻辑），
+# 非构建产物也不被任何脚本引用；为避免与唯一交付物 index.html 混淆而不入库。
+start.html

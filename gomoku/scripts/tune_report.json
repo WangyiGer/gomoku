@@ -1,0 +1,53 @@
+{
+  "meta": {
+    "games": 5,
+    "budget_ms": 2000,
+    "forbid": 0,
+    "date": "2026-10-06 14:01:42",
+    "engine": "fusion-2.0",
+    "seed": 99
+  },
+  "analysis": {
+    "wins": {
+      "black_wins": 5,
+      "white_wins": 0,
+      "draws": 0,
+      "black_rate": 1.0,
+      "white_rate": 0.0,
+      "draw_rate": 0.0,
+      "total": 5
+    },
+    "moves": {
+      "avg_moves": 28.6,
+      "min_moves": 19,
+      "max_moves": 35,
+      "long_games": 0,
+      "short_games": 2
+    },
+    "evals": {
+      "avg_end_eval": 9994149.0,
+      "win_evals_count": 143,
+      "lose_evals_count": 0,
+      "win_evals_avg": 396708.6,
+      "lose_evals_avg": 0.0,
+      "winning_rising": 5,
+      "winning_total": 5
+    },
+    "threats": {
+      "five": 0,
+      "fourOpen": 0,
+      "fourRush": 5,
+      "threeLive": 0
+    }
+  },
+  "suggestions": [
+    {
+      "type": "eval",
+      "target": "evaluate.py: POS_WEIGHTS",
+      "issue": "黑方胜率 100% 偏高（先手优势过大）",
+      "action": "降低中心位置权重（弈心开局过于激进）",
+      "current": "max(1.0, 10.0 - d * 1.2) * 50.0",
+      "suggested": "max(1.0, 8.0 - d * 1.0) * 40.0"
+    }
+  ]
+}

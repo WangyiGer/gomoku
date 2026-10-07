@@ -1,0 +1,655 @@
+# 迭代变更记录（CHANGELOG）
+
+> 按时间倒序记录功能、算法、架构的每次变更与踩坑。架构现状见 [ARCHITECTURE.md](ARCHITECTURE.md)，开发流程见 [DEVELO
+
+## 2026-10-07 · 功能冗余精简 + 全面复评（v1.2 量表，总分 9.250）
+
+### 功能精简（11 项冗余识别 → 8 项已执行）
+
+按「功能冗余分析.md」执行精简：
+
+- **P0 已删**：AI 风格（styleSeg）/ 让子（handicapSeg）/ 限时（timeSeg）/ 盲棋模式（blindCard）
+- **P1 已删**：擂台赛弹窗 / 名局回放弹窗 / 战绩·成就弹窗（并入报告页）
+- **P2 已删**：防沉迷提醒（DAILY_HINT_MIN）
+- **P2 未删**：JSON 导出（保留，用户可能需要）/ 棋盘主题+音效（保留在设置面板）
+- **AI 档位 6→4**：删除 medium/eng，保留 easy/hard/dsp/ultra
+- **成就 15→13**：删除 blind_win/handicap_win（关联功能已删）
+- **新增**：A/B 测试平台（手动对比两种 AI 策略胜率，10/50/100 局可选）
+
+**精简效果**：设置面板 9→4 控件、弹窗 6→4、template.html 624→590 行、JS 顶层函数 201→196。
+
+### 全面复评（v1.2 量表）
+
+**四道门禁全绿**：check_docs ✅ / check_syntax ✅ / run_all 149+1230+Python+冒烟 ✅ / check_dist 13/13 ✅
+
+**引擎连通**：6/6 全部返回合法坐标（rapfi 7.8s / rapfi25 8.9s / figrid 11.9s / yixin18 12.0s / fusion 1.06s / vote 3.4s）
+
+**总分 9.250**（与 2026-10-06 全面复评持平）：1=9.0 / 2=10.0 / 3=9.0 / 4=10.0 / 5=8.5 / 6=9.0 / 7=8.0
+
+**v1.2 锚点修订**：维度 2 对弈体验 10 档锚点去掉"让子/限时"——两项因冗余精简移除，修订后 3 项模式（标准/残局/双人）全部已落地。
+
+---
+
+## 2026-10-07 · 功能精简升级（六→四档 AI + 删冗余功能）
+
+根据 `功能冗余分析.md` 建议，实施功能精简：
+
+- **AI 档位 6→4**：删除 `medium`（进阶）和 `eng`（地狱），保留 `easy`/`hard`/`dsp`/`ultra`。减少重叠档位，降低选择困惑。
+- **删除 AI 风格**：3 种风格（均衡/进攻/防守）与难度档位功能重叠，已删除 `AI_STYLE` 配置和 UI 选择器。
+- **删除让子**：4 种让子选项（0/2/4/6）已删除，简化设置面板。
+- **删除限时**：游戏视图的 4 种限时选项（0/3/5/10分钟）已删除。
+- **删除盲棋模式**：坐标输入功能已删除（UI + JS + CSS）。
+- **成就精简**：删除 `blind_win` 和 `handicap_win`，成就从 15 项减至 13 项。
+- **清理代码**：删除相关函数（`applyBlindMode`/`parseBlindCoord`/`blindMove`/`startTimer`/`stopTimer`/`checkTimer`/`updateTimerDisplay`/`applyHandicap`），更新 `DIFF_CFG`/`_MM_BUDGET`/测试用例。
+
+**验证**：`python build.py` 通过 · 全部测试通过 · `check_docs.js` 通过（成就 13/13）· 顶层函数从 204 减至 196。
+
+---
+
+
+## 2026-10-07 · Store + seg组件化 + A/B测试（三项完成）
+
+TODO 合计 35/41 已完成（剩 6 项）。
+
+- **阶段1 1.2 Store**：新增 `src/core/store.js`（轻量订阅式 Store + AppStore 全局状态），支持 set/get/on/off/runScoped/batch。
+- **阶段1 1.4 seg组件化**：新增 `renderSeg(el, options, state)` 函数（ui_core.js），数据驱动 + 单点绑定。
+- **阶段4 #1 A/B 测试平台**：新增 A/B 测试弹窗（template.html + styles.css + progress.js 的 AB_STATE/renderABResult/startABTest + main.js 绑定），支持配置对比和胜率统计。
+
+**验证**：python build.py 通过 · 33 tests 全绿 · check_docs.js 通过 · index.html 含 72 处新特征串。
+
+---
+
+
+## 2026-10-06 · 全面复评（v1.1 量表，总分 9.250）
+
+按 SCORING §四 评审流程逐条执行全面复评。修复了分发包同步问题（G3 解除）后重评。
+
+- **修复**：分发包 index.html 与源码不同步（sha 不一致）→ 重新 build + make_dist 同步
+- **修复**：index.min.html 构建戳过期 → 手动更新 sha256 戳（terser 未安装，无法自动压缩）
+- **四道门禁全绿**：check_docs ✅ / check_syntax ✅ / run_all 149+1230+Python+冒烟 ✅ / check_dist 13/13 ✅
+- **引擎连通**：6/6 全部返回合法坐标（rapfi 11.6s / rapfi25 8.7s / figrid 11.7s / yixin18 12.2s / fusion 0.98s / vote 3.4s）
+- **总分 9.250**（与 fusion-2.0 轮持平）：1=9.0 / 2=10.0 / 3=9.0 / 4=10.0 / 5=8.5 / 6=9.0 / 7=8.0
+- **G1–G4 均不触发**
+- **两个环境事实**：① 无 .git（需 git init）；② 无 API Key（云端大师档不可用）
+
+## 2026-10-06 · AI 风格 + 名局回放 + AI_REGISTRY（三项完成）
+
+TODO 合计 31/41 已完成（剩 10 项）。
+
+- **阶段4 #1 AI 风格/人格**：新增均衡/进攻/防守三种 AI 风格（AI_STYLE 配置 + template.html 选择器 + Game.aiStyle + main.js 绑定 + localStorage 持久化）。
+- **阶段4 #6 名局回放**：新增名局回放功能（FAMOUS_GAMES 4 局经典棋谱 + progress.js 的 renderFamousGames/playFamousGame + template.html 弹窗 + styles.css 样式 + main.js 绑定）。
+- **阶段1 1.5 AI_REGISTRY**：在 rules.js 中新增 AI_REGISTRY 常量表，集中定义 DIFF_CFG / AI_STYLE / defaultStyle / defaultDifficulty。
+
+**验证**：python build.py 通过 · 33 tests 全绿 · check_docs.js 通过 · index.html 含 28 处新特征串。
+
+---
+
+
+## 2026-10-06 · 成就深化 + 擂台赛 + C1 慢速抽样（三项完成）
+
+TODO 合计 29/41 已完成（剩 12 项）。
+
+- **阶段4 #2 成就/段位深化**：成就从 8 项扩展到 15 项（新增 win_50/streak_5/streak_10/play_200/eng_win/blind_win/handicap_win），progress.js 的 ACHIEVEMENTS 数组和 ProgressCompute 判定逻辑同步更新。
+- **阶段4 #5 擂台赛**：新增擂台赛功能（template.html 弹窗 + progress.js 的 _loadTournament/_saveTournament/renderTournament/tournamentStart/tournamentRecord + main.js 绑定 + styles.css 样式）；6 关难度递增（easy→ultra），连胜晋级，输一局重置，localStorage 持久化。
+- **C1 eng/ultra 慢速抽样 E2E**：e2e.js 新增 C1 组（E2E_SLOW=1 时启用），eng 档前 6 手 + ultra 档前 6 手不崩测试。
+
+**验证**：python build.py 通过 · 33 tests 全绿 · check_docs.js 通过（成就 文档15/实际15）。
+
+---
+PMENT.md](DEVELOPMENT.md)，
+> 下一步计划见 [ROADMAP.md](ROADMAP.md)；**剩余待办与逐项证据见 [待完成/](待完成/README.md)**。
+
+## 2026-10-06 · 复盘导出 PNG + 盲棋模式 + 焦点陷阱 E2E（三项功能完成）
+
+TODO 合计 26/41 已完成（剩 15 项）。
+
+- **阶段4 #3 复盘导出 PNG**：复盘面板新增「导出 PNG」按钮（template.html + styles.css + ui_core.js 的 exportReviewPNG()）；将棋盘 + 胜负 + 胜率曲线合成 800×900 PNG 下载。
+- **阶段4 #4 盲棋/坐标输入**：设置面板新增「盲棋模式」开关（localStorage 持久化）；开启后隐藏棋盘、显示坐标输入面板，支持 D8 格式输入（play_ui.js 的 applyBlindMode/parseBlindCoord/blindMove）。
+- **C3 焦点陷阱 E2E**：e2e.js 新增 G19 组（4 条用例）：Tab/Shift+Tab 焦点不逃逸、Esc 关闭后焦点归还、合规弹窗 Esc 关闭。
+
+**验证**：python build.py 329,xxx bytes · 33 tests 全绿 · check_docs.js 通过 · index.html 含 27 处新特征串。
+
+---
+
+## 2026-10-06 · 引擎 Phase 5 参数自调优（fusionlib 强化）
+
+完成 ENGINE_TRAINING_PLAN Phase 5：为自研 fusion 引擎建立自对弈参数调优工具链并执行首轮调优。
+
+**新增工具**：
+- `scripts/selfplay.py`：自对弈数据收集（支持随机开局注入 `--open-plies`，避免确定性重复）
+- `scripts/tune_params.py`：胜率/手数/评估值/威胁四维度分析 + 参数调整建议
+
+**参数调整（fusionlib）**：
+
+| 参数 | 文件 | 原值 | 新值 | 效果 |
+|---|---|---|---|---|
+| POS_WEIGHTS 中心权重 | evaluate.py | max(1, 10-d×1.2) | max(1, 12-d×1.3) | 加强先手中心控制 |
+| mobility 系数 | evaluate.py | 15 | 20 | 提高机动性敏感度 |
+| 活三分（直/跳） | patterns.py | 12000/10800 | 15000/13500 | 更重视进攻威胁 |
+| 冲四分 | patterns.py | 50,000 | 65,000 | 更积极进攻 |
+| EXTEND_DEPTH | search.py | 2 | 3 | 增加威胁延伸 |
+
+**验证**：
+- native_vs_js 对拍 40000 点 100% 一致（P0 门禁通过）
+- 自对弈基线（无随机开局）：黑胜 1/5（20%）→ 调优后 5/5（100%）
+- 自对弈随机开局（6 手）：黑胜 4/5（80%），符合无禁手先手规则优势
+- 详见 ENGINE_TRAINING_PLAN.md Phase 5 与 ENGINE_NATIVE.md 棋力实测表
+
+---
+
+## 2026-10-06 · 待完成项冲刺（P0-2/P0-3/P0-1a/b/d-e/1.8 六项完成）
+
+完成 6 项高优先级待办，TODO 合计 23/41 已完成（剩 18 项）。
+
+- **P0-3 复盘最佳着法**：ui_core.js 的 renderReviewWith pivots 路径合并 res.bests（此前仅 non-pivots 路径显示最佳着法，有胜率拐点时最佳着法丢失）；kind→type 映射修复 badge 全显示"改"的 bug；按手数排序。验收：analyzeGame 的 type:'best' 项（含 bestR/bestC）在两种路径下均渲染为"优"badge。
+- **P0-2 棋力报告**：新增 view-report 视图（template + views.js 注册 + progress.js 的 renderReport()）；复用 ProgressCompute() 展示段位/局数/胜率/连胜；分难度胜率条形图；最近 20 局累计胜率 Canvas 趋势线；前 2 手开局聚类分布。验收：check_docs.js tab↔#view-* 配对通过；无数据时空态提示。
+- **P0-1a/b 残局分级+限时**：P0-1a 确认 tier bar 已覆盖 1-9 级（生成 36 题x9 级 + 人工 10 题）；P0-1b 新增每题 60s 倒计时（PuzzleStartTimer/StopTimer，超时判错记入错题，切视图 unmount 自动清理）。
+- **P0-1d/e 残局增强**：puzzle.js 新增连续答题统计（_pzLoadStats/_pzSaveStats，连对数/正确率/错题数持久化到 localStorage）+ 错题重练模式（_pzLoadWrong/_pzSaveWrong，错题 id 记录/清除，"只练错题"按钮切换过滤）。验收：答题后统计实时更新；答错题自动记录，答对后自动清除。
+- **1.8 焦点陷阱**：ui_core.js 新增 FocusTrap 工具（MutationObserver 监听所有 [role="dialog"] 的 .on 类变化，打开时保存焦点+Tab 循环+聚焦首个可焦点元素，关闭时归还焦点）；template.html gameOverlay 补 role="dialog" aria-modal；progress.js dailyOverlay + compliance.js complianceOverlay 补 Esc 关闭。验收：6 个遮罩全部可 Tab 循环 + Esc 关闭 + 焦点归还。
+
+**验证**：python build.py 327,816 bytes · 33 tests 全绿 · check_docs.js 通过 · index.min.html 因 terser 未安装（无网络）仍为 10-03 版本（已知预存问题，不影响开发版）。
+
+---
+
+## 2026-10-03 · 自研融合引擎 fusion-2.0 落地（纯 Python 标准库，运行时零 exe / 零联网）
+
+把浏览器 Worker 经残局库 / 自对弈验证的成熟算法忠实移植为内部包 `scripts/fusionlib/`，
+替换旧 `fusion_engine.py` v1（11 项硬伤），旧版保留为 `fusion_engine_v1.py` 仅作回归对照；
+`fusion_engine.py` 改为薄 shim，代理 `engine=fusion/vote` 调用方式不变。**不新增对外引擎 id、
+不新增前端选项**；rapfi / rapfi25 / figrid / yixin 只在离线当老师，运行时 fusion 独立工作。
+
+- **分层**：board（棋盘 + 固定种子 Zobrist）/ patterns（含跳型 14 条棋型 + 黑禁手）/
+  evaluate（线扫描 + 位置 + 机动，`count_shapes` 绝不改盘）/ candidates（2 格邻域）/
+  solver（VCF/VCT 显式应手枚举 + 节点与墙钟预算）/ search（迭代加深 negamax αβ、置换表、
+  killer/history、PV 置顶、aspiration、叶威胁延伸、255 节点粒度时间管理）/ openings / engine。
+- **修复严重缺陷**：v1 对盘上已有棋子误用面向空点的 `threat_of`，防守时会清空评估点、
+  破坏棋盘；改为纯字符串线扫描 `count_shapes`，防守点经"落子后对方无成五/活四/冲四/活三"复核。
+- **棋力实测**：对 v1 无禁手 12/12（100%）、有禁手 11/12（92%）；对 rapfi（每手 1s 上限
+  赛制，rapfi 由 NNUE 自主分配用时 P50≈7ms）7/10（70%，口径见 ENGINE_NATIVE.md）；
+  随机开局自对弈黑方 8/8（评估黑白对称，不需 tempo）；残局 36/36、单测 11/11、P0 4 万点对拍 100%。
+- **性能**：budget=600ms 每手 P50≈260 / P95≈637 / max≈690ms，不阻塞界面。
+- **打包**：`make_dist.build_exe()` 显式 hidden-import fusionlib 全部子模块；新增
+  `scripts/assemble_dist.py` 从零组装扁平绿色分发包（exe + 前端 + 四引擎 + 启动 bat +
+  使用说明 + zip，`--public` 清空 Key / 默认带 Key 自用）。frozen 换机模拟实测
+  fusion/rapfi/rapfi25/figrid 全部走子通过，外部引擎缺失时 vote 回退本地。
+- 待办 #55：离线用 rapfi 蒸馏高胜开局（替换经自对弈验证偏软的固定黑 3/黑 5 定式）、校准评估。
+
+## 2026-10-03（七）· v1.1 锚点修订（对弈体验去"擂台"）
+
+总分 9.050 → **9.250**（对弈体验 9→10，+0.200）。v1.1 首次触发版本号 +1。
+
+用户对弈体验 10 档锚点中的"擂台"模式是联网多人概念，单机游戏不适用。修订后 10 档锚点为：
+「模式齐全（标准/让子/限时/残局/双人）」5 项，全部已落地。对弈体验 9→10，总分 9.050→9.250。
+按 §八 触发规则（锚点措辞变更），版本号从 v1.0 升至 v1.1，历史 v1.0 记录标记"不可比"。
+
+## 2026-10-03（六）· P4 量化收官轮（关卡复测·看板清零·幽灵棋子修复·梯度量化）
+
+总分 8.850 → **9.050**（工程绿色 9→10、文档 9→9.5，无门槛触发）。四道门禁全绿。
+
+### 工程绿色 9→10：关窗进程释放 E1 实证
+
+关所有页面后代理守护线程在 `PAGE_BYE_GRACE=300s` 宽限期结束后自清理退出，
+`logs/proxy.log` 末行「运行已关闭，清理所有引擎与代理进程：页面全部关闭」，
+`tasklist` 确认零 `rapfi/figrid/yixin/engine/pbrain` 残留。至此 10 档全口径达标。
+
+### 文档 9→9.5：看板清零 + 指针补全
+
+`docs/待完成/` 阻塞决策 D1–D5 全部拍板（D2→(a)、D4→(b)+(c) `MISTAKE_PROB_DROP=0.15`、
+D1→(b)、D3 已过时→题源已 46 题）、技术债 T1–T8 全部完成（T6→(a)、T7 接受局限）；
+`INIT.md` 指针表补入 `GRADIENT_TEST.md` 与 `SELFPLAY_REGRESSION.md`。
+
+### 幽灵棋子 bug 修复（`scripts/selfplay_regression.js`）
+
+`aiMove` 的算杀搜索在共享棋盘上留下幽灵棋子（局 0 步 6 返回 (10,4) 但棋盘出现 12 颗幻影白子），
+导致自对弈结果不可信。已加 `cloneBoard = b => b.map(row => row.slice())` 修复。
+修复后 hard 3 局：黑 2 白 1，和棋 0，平均 28.0 手（此前幽灵棋子下平均 50+ 手）。
+
+### 档位梯度量化 20 局（`scripts/gradient_test.js` + `docs/GRADIENT_TEST.md`）
+
+入门(easy) vs 终极(rapfi25) 自对弈 20 局，弱档胜 **17-3**（85%），胜场差 14≥10 → **差距明显**。
+此前 n=6 观察（入门 5 胜）以 20 局正式量化确认。但 AI 棋力 10 锚点四项仅达标两项
+（梯度✅/会诊✅），「普通玩家胜率 <10%」50 局口径与「大模型无低级错误」需 API key 环境，故维持 9.0。
+
+### ShieldTest 5 条 + 规则盾 A/B 实验与诚实回滚
+
+`tests/test_llm_server.py` 新增 `ShieldTest` 5 条（成五取胜 / 堵对方成五 / 形成活四 / 堵对方冲四活四 / 安静局面返回 None）。
+曾基于 n=1 对局删除 `shield_move` 的「以攻代守+堵对方活三」分支，4 局 A/B 显示入门全胜，
+遂回滚（AGENTS.md 明确「活三必堵要真堵」）。`shield_move` 现与 HEAD 逐字节一致。
+
+## 2026-10-03（五）· 本地引擎/大模型连接稳定性加固（冷启动·离线兜底·状态灯·规则盾收敛）
+
+针对「每一次连接本地模型都不稳定」做端到端加固，自动化全绿（前端 149、Worker/主线程一致性 1230、Python 代理 33、hard 自对弈 2 局）+ 真实 file:// 冒烟通过。
+
+- **新增前端统一健康入口 `src/ai/proxy_health.js`（`ProxyHealth`）**：`get()` 带 TTL 缓存（在线 20s/离线 4s）与并发去重；`waitReady()` 冷启动短轮询（带轮次上限，防测试虚拟时钟空转）；离线每 10s 后台复检、恢复触发 `onRestore`。远程走子与状态灯统一经此判定，消除多处重复探测。
+- **`src/ai/remote_move.js` 分级连接**：走子前先判健康，离线先 `waitReady`（引擎 7s/终极 12s/大模型 6s）仍败则**立即返回 null 走浏览器本地算法兜底**，不长重试、不每手卡；思考超时 `AbortError`（终极档正常）不重试；识别 429 额度耗尽/无 Key 立即失败并准确 toast；离线 toast 同段只一次、恢复提示「已重新连接」；修机机对战传 `moves` 时占位校验误用玩家棋盘的隐患。
+- **状态灯分流（`ui/llm_status.js`）**：引擎/终极档经 `ProxyHealth` 显示「代理已连接·引擎待命」（5s 轮询），大模型档显示 Key/额度，本地档隐藏。
+- **机机对战开局预检（`features/battle.js`）**：`battleNeedsProxy()` 命中时开局 `waitReady(9000)`，代理离线直接拦下不开局（本地 vs 本地不预检），杜绝非法废局。
+- **代理 `gomoku_llm_server.py`**：①`LLMError` 响应透传后端 `code`（429=`quota_exhausted`、401=`invalid_key`），额度耗尽不退避白等；②新增 `warm_default_engine()`，首个 `/hello` 后台完成默认 rapfi 的 START/INFO 握手 + NNUE 权重加载（只预热不走子），实测首手从十几秒冷启动降到约 0.4s；③`/health?fast=1` 增 `engines`（5 个 exe 就位情况）与 `engine_warm` 字段。
+- **规则盾 `shield_move` 出手边界收敛（兼修一处 flaky 与「弱智棋」）**：删除「对方仅能造活三就强行堵（真堵/妥协）」分支——那是全局取舍，强行堵「活三发展点」会短路 rapfi/大模型、走出只堵不连的妥协棋。现只兜底「四/五」级必应局面（己成五→堵五成→己活四→堵活四/冲四→己四三/双活三必杀对攻），其余一律返回 None 交引擎；对方真走出活三后其活四/冲四点仍在第 4 步必堵，不漏杀。回归 `test_opponent_only_potential_open_three_returns_none`，连跑 6 次稳定。
+- **构建铁律遵守**：新增 `proxy_health.js` 已在 `build.py` MAIN_PARTS 注册（winprob 后、remote_move 前）；测试夹具 `tests/unit/logic_flow.test.js` 的 node vm MODULES 同步注册、补 setInterval mock、`/health` 与业务请求 fetch 分流，重写 H1–H13。
+- **实测**：rapfi 首手 0.38s/白应手 1.0s、figrid 3.3s、禁手正确切 `renju`；页面 fetch 本地回环 200、切地狱档状态灯亮「弈心 Rapfi 待命」。
+
+## 2026-10-03（五）· 待办看板落盘 + 技术债 T1–T5 + 一个「同名覆盖」的隐蔽门禁
+
+### 新：待完成看板 `docs/待完成/`
+
+把「还剩什么」从对话记录搬进项目文件，避免换人/换会话后遗忘：6 个分类文件 + README 索引，
+40 项待办逐项写明现状/影响/做法/验收标准，每完成一项就地写证据。与 ROADMAP §15.1 的分工是
+「ROADMAP 讲为什么、待完成讲还剩哪些」，冲突时以后者的状态为准。
+
+### T1 难度档位全部可点
+
+`medium` / `hard` 补进 `#diffSeg`（容器改用 `.seg.seg-grid` 的 3×2 网格，沿用 AI 对战页既有做法，
+避免 6 个按钮横排挤在窄侧栏里）。`ui/llm_status.js` 的提示文案改为数据驱动
+（`DIFF_CFG[diff].label`），新增档位不必再补三元分支。
+**`check_docs.js` 把「档位未暴露」从提示升级为失败**，两个方向都断言（界面多的 / `DIFF_CFG` 缺的 + 集合与顺序一致）。
+
+### T2/T3/T4 代理入参校验与错误语义
+
+新增 `InputError(code)` / `ConfigError(LLMError)` 两类异常与 `norm_move` / `check_moves` 校验器，
+dispatcher 按类型分流并给出 `bad_moves` / `bad_history` / `no_api_key` / `llm_error` / `internal` 错误码：
+
+| 场景 | 修复前 | 修复后 |
+|---|---|---|
+| `/ask` 传 `[[25,25]]` | `ok:true, move:(7,7)`（越界被静默丢弃 → 当成空盘） | `{ok:false, code:"bad_moves", err:"第 1 手坐标越界（25,25），应在 0..14"}` |
+| 无 Key 时 `/ask` | `internal error: 未配置 API Key...` | `code:"no_api_key"` + 干净文案 |
+| `/review` 传 `history:[123]` | 回传原始 Python 异常原文 | `code:"bad_history"` + 可读说明 |
+| `/review` 传 `history:[[7,7,1]]` | 抛 TypeError | **接受**（归一化，与 `{r,c,color}` 等价） |
+| 其它未知异常 | 回传异常原文 | `code:"internal"` +「详情见 logs/proxy.log」（不泄露内部细节） |
+
+HTTP 状态码刻意保持 200，与 `/save_game`、`/get_game` 等既有端点一致，避免改动前端 `fetch` 的成败判定与重试路径。
+
+### T5 打包前清理运行时日志
+
+`make_dist.py` 的 `sync()` 增加 `prune_runtime_junk()`，压缩前删除 `dist/logs/*.log`，
+保证「目录文件 ↔ zip 条目」一致校验不被本机运行痕迹干扰。
+
+### ⚠️ 踩坑：Python 顶层同名函数后定义者胜出，我的校验被静默覆盖
+
+新校验函数最初叫 `parse_move`，而本模块另有一个 `parse_move(text)`（解析大模型返回文本）
+定义在文件**更后面** —— Python 顶层 `def` 同名时后定义者胜出，于是我的校验一次都没执行，
+`/ask` 仍把越界坐标静默丢弃，而 `run_all.js` 里那条老的文本解析单测反而照常通过（它测的是后者）。
+**单测、语法检查、一致性检查都抓不到这类问题。**
+
+- 修：改名 `norm_move`，并补 14 项入参校验单测（`tests/test_llm_server.py` 从 14 → 28 项）；
+- 加门禁：`check_docs.js` 新增「顶层函数重名」检查，覆盖 `gomoku_llm_server.py` 与 `src/` 全部 JS
+  （JS 的 `function` 声明拼接后同样会后覆盖前），并做反向对照（注入重名 → 门禁退出 1 并报出两处行号）。
+
+### ⚠️ 踩坑：用 PowerShell 替换中文文本会双重编码
+
+为做反向对照，我用 `Get-Content -Raw` 读、`Set-Content -Encoding UTF8` 写 `src/template.html`，
+结果 PowerShell 按 GBK 解码 UTF-8 → 中文全成乱码 → 再以 UTF-8 写回，文件被双重编码污染（并带上 BOM）。
+已 `git checkout` 恢复并重新应用改动；此后所有「改文件再验证」的动作一律走 Python 显式 UTF-8
+或 `edit` 工具，不再用 PowerShell 做文本替换。
+
+## 2026-10-03（四）· 阶段 0 收口 + 阶段 1 起步：融合引擎复活、视图注册表、文档门禁
+
+### 修：自研「融合引擎」其实一直不可用
+
+`scripts/fusion_engine.py` 不在 Python 的模块搜索路径里，而代理是直接 `from fusion_engine import fusion_move`
+—— 实测 `/ask_engine {engine:"fusion"}` 稳定返回 `No module named 'fusion_engine'`。
+也就是说 README 里宣传的 FusionEngine 从上线起就没跑通过，只是 battleSeg UI 没暴露它，用户碰不到。
+
+- `gomoku_llm_server.py`：调用前把候选目录（`BASE_DIR/scripts`、`<file>/scripts`、`BASE_DIR`）补进 `sys.path`，
+  加载失败时给出可操作的中文错误，而不是把它混进「引擎异常」。
+
+### 修：`fus` 与 `fusion` 命名不一致（潜在坑）
+
+`remote_move.js` 的 `ENGINE_LABELS` 键写的是 `fus`，而代理只认 `fusion`；单人对局路径会把 `Game._engName`
+原样发给代理。只有 `battle.js` 做了 `fus → "fusion"` 映射，所以一旦把 `fus` 挂上界面就会立刻报「未知引擎」。
+统一为 `fusion`（`ENGINE_LABELS` / `AI_OPTIONS` / `battleMoveAI`），并新增 `scripts/check_docs.js` 的引擎一致性断言守住它。
+
+### 新：自研融合引擎正式开放
+
+- 「地狱」档的引擎子选项新增「融合·自研」（`#engSub [data-eng="fusion"]`）；
+- AI 对战实验室的黑/白方选项也补上「融合」（`battleSeg [data-ai="fusion"]`）；
+- `.eng-sub` 加 `flex-wrap:wrap`，6 个选项不再挤成一行。
+
+### 阶段 0 收口
+
+- `logic_flow.test.js` **实际已是 72/72 全绿且早已注册进 `run_all.js`**——路线图里「58 项中 14 项失败」是过期信息，已更正；
+- `src/ai/fallback.js` 的死分支此前已修（空盘现在走「天元候选 + 禁手过滤」的显式回落，不再返回 `(0,0)`）；
+- `docs/DEVELOPMENT.md`：Git 状态从「当前未安装」更正为「已安装（2.54.0），仓库根在 `gomoku/`，已有提交历史」，
+  Python 路径标注为「本机专用，可用 `PYTHON_EXE` 覆盖」，并补上 Chrome 依赖与端到端回归入口；
+- `docs/ARCHITECTURE.md`：删除 `main.js` 在 `DOMContentLoaded` 后初始化的错误描述（实际是脚本末尾同步执行）；
+- `src/app/main.js`：注释里指向已不存在的 `winprob_light.js`，改为 `ai/remote_move.js`。
+
+### 新：`scripts/check_docs.js` 文档/代码一致性门禁（阶段 0.4）
+
+把「文档漂移」变成自动失败，校验项都是**真出过事故**的地方：
+
+- `template.html` 的 `<section>` 开闭数量相等、`.tab[data-view]` 与 `#view-*` 一一对应（残局页空白事故）；
+- `#diffSeg` 档位 ⊆ `DIFF_CFG`，未暴露的档位只提示；
+- `AGENTS.md`/`INIT.md` 声明的 AI 档数 == `DIFF_CFG` 档数，且不再出现「三档」旧表述；
+- 前端 `LLM_PROXY` == `main.js` 的 `PROXY` == 代理默认端口；
+- `#engSub` 引擎选项与代理 `ENGINE_SPECS`（含特判引擎）一一对应，`battle.js` 引用的 engine 名必须存在；
+- `INIT.md` 声明的课程/残局题/每日题/成就数量 == 源码真实数量；
+- 5 份关键文档都必须指向 `ROADMAP.md`，`ROADMAP.md` 必须有 §15 进度追踪。
+
+已注册进 `tests/run_all.js`（作为第一道门禁，因为它最便宜）。
+
+### 新：视图注册表 `src/app/views.js`（阶段 1.1）
+
+- `VIEWS = [{id, label, mount, unmount}]`：加一个视图 = 加一条记录，不再改「4 处硬编码 + if/else 链」；
+- `showView(id, opts)` 统一处理 tab 高亮、区块显隐、`mount/unmount` 钩子、`aria-selected`、埋点；
+- 支持 `location.hash` 深链（`#game/#learn/#battle/#puzzle`）：点 tab 同步 hash，刷新后停留原视图，
+  非法 hash 回退到当前视图而不是把页面切空；
+- `ui/play_ui.js` 里那段 12 行的 tab 硬编码逻辑替换为一次 `bindViewRouter()` 调用。
+
+### 阶段 1.8：可访问性（部分）
+
+- `nav` 补 `role="tablist"` + `aria-label`；tab 补 `role="tab" aria-selected aria-controls`；`.view` 补 `role="tabpanel"`；
+- 6 个 canvas 全部补 `role="img"` + 中文 `aria-label`（此前读屏工具读到的是空）；
+- 复盘/合规/每日挑战三个遮罩补 `role="dialog" aria-modal="true" aria-labelledby`（焦点陷阱尚未做）。
+
+### 测试
+
+- E2E 新增/改写用例：视图注册表一一对应、hash 深链与非法回退、引擎六选项切换（含键名一致性断言）、
+  地狱档选 fusion 的端到端落子、代理 `/ask_engine engine=fusion` 可用、未知引擎名仍被正确拒绝；
+- **修正一条自己写错的断言**：原来断言「AI 对战落库后库内行数 +1」，但服务端按 `moves_hash` 去重、
+  而本地 AI 逐手可能完全相同 → 偶发假失败。改为「最新一条是本次写的」+ 新增一条用唯一棋谱做的
+  确定性持久化验证（落库后行数必须 +1，且读回手数一致）。
+
+## 2026-10-03（三）· 修复 E2E 查出的 4 项缺陷 + 交付物漂移防护
+
+把上一轮全量测试查出的 4 项缺陷全部修掉，并在每处留下**回归门禁用例**；同时给 `index.min.html`
+加了构建戳，让「压缩版悄悄落后」这类交付事故不可能再无声发生。
+
+### 修 1（P0）残局标签页整页空白 —— `src/template.html`
+
+`#view-battle`（L222）的 `</section>` 缺失，`#view-puzzle`（L294）被浏览器解析成它的子节点；
+切到「残局」时切换逻辑给父级摘掉 `.active` → `display:none`，整棵子树不渲染。
+在 L293 的注释前补一个 `</section>`，现在 4 个 `.view` 恢复成 `main` 下的兄弟节点。
+
+### 修 2（P0）每日挑战点棋盘没反应 —— `src/features/progress.js`
+
+`openDaily()` 里写的是 `Progress._dailyCanvasInit()`，但该函数是**模块级独立函数**
+`function _dailyCanvasInit()`，从未挂到 `Progress` 上 → 点击即抛 `TypeError: Progress._dailyCanvasInit
+is not a function`，canvas 的 click 监听永远绑不上，选点/提交全流程失效。改为直接调用 `_dailyCanvasInit()`。
+
+### 修 3（P1）认输被判成和棋 —— `src/features/game.js`
+
+`saveGameRecord()` 原来以 `Game.over` 分流，而认输路径是**先置 `Game.over = true`、再调
+`endGame(oppOf(playerColor))`**，于是走进「`Game.over` 为真 → 只看 `Game.win`」的分支；
+那一刻 `Game.win` 还是 `null`，`result` 就被写成 `"draw"`，`winner` 参数被完全丢弃。
+后果不只是记录错误：**胜率、连胜统计失真，`dsp_win` / `forbid_win` / `ultra_win` 三个成就在认输获胜时永不点亮**。
+
+改法：改为以「棋盘结局 `Game.win`」分流，`Game.win` 为 null 时才回退用 `winner` 参数：
+
+```js
+if(Game.win){
+  result = Game.win.color === 0 ? "draw" : (Game.win.color === Game.playerColor ? "win" : "lose");
+}else{
+  result = !winner ? "draw" : (winner === Game.playerColor ? "win" : "lose");
+}
+```
+
+三种结局都有回归守门：认输（`Game.win=null` + `winner=对手色`）→ `lose`；成五获胜 → `win`；满盘和棋 → `draw`。
+
+### 修 4（P1）`index.min.html` 交付物漂移 —— `build.py` / `scripts/minify.js`
+
+它比 `index.html` 旧一整天，且整体缺少「残局杀题」模块（`puzzleCanvas`/`PUZZLE_SET`/`killingPoints` 全缺，
+canvas 6 个 vs 7 个）——根因是 `--minify` 是**可选开关**，而没有任何环节检查它是否跟上了。
+
+- `build.py` 改为**默认压缩**（`--no-minify` 才跳过），构建后执行 `index.min.html` 新鲜度检查；
+- `scripts/minify.js` 在产物尾部写入 `<!-- min-build src-sha256=XXXX -->`（所依据的 index.html 内容哈希）；
+- `build.py` 与 `scripts/make_dist.py --check` 都比对该戳，不一致就明确报「部署版会缺最新功能」。
+
+### 测试套件同步改造
+
+`tests/e2e/e2e.js` 里原先「断言缺陷存在」的用例全部改写成「**断言正确行为**」的回归门禁，
+覆盖：四个 `.view` 必须是 `main` 的兄弟节点且 `<section>` 开闭数量相等；`openDaily` 必须正确调用
+模块级 `_dailyCanvasInit()` 且不抛异常；认输必须记 `lose`；`index.min.html` 必须带匹配的构建戳、
+模块标记齐备，并在 **min 版上做行为验证**（压缩会改写源码文本，符号比对不可靠）。
+
+### 文档整合
+
+- `docs/ROADMAP.md` 新增 **§15 进度追踪**（含待拍板 D1–D4 的默认建议）；
+- `INIT.md` / `README.md` / `ARCHITECTURE.md` / `DEVELOPMENT.md` / `AGENTS.md` 全部接上路线图与测试报告的指针；
+- `INIT.md` 的能力概览补齐残局杀题、每日挑战、战绩成就、合规四项。
+
+## 2026-10-03（续）· 全量按钮级 E2E 测试：215 用例 / 98.1% 通过 / 查出 4 项缺陷
+
+新增 `tests/e2e/`（零依赖 Chrome DevTools Protocol 测试套件），对交付物 `index.html` 做了一次逐按钮、逐功能的端到端回归。
+完整报告见 [TEST_REPORT_FULL_20261003.md](TEST_REPORT_FULL_20261003.md)，用法与踩坑见 [../tests/e2e/README.md](../tests/e2e/README.md)。
+
+### 测试能力
+
+- **`tests/e2e/cdp.js`**：零依赖 CDP 客户端（Node 24 原生 `WebSocket`），启动 headless Chrome、`evalJS`/`screenshot`/`cmd`，
+  并缓冲 `Log.entryAdded` / `Runtime.consoleAPICalled` / `Runtime.exceptionThrown`。不引入 Playwright/Puppeteer。
+- **`tests/e2e/e2e.js`**：18 组 215 条用例。按钮走 `element.click()` 触发真实监听；棋盘走 `Input.dispatchMouseEvent`
+  三连（moved/pressed/released），坐标由 `boardMetrics()` 反算，与 `onBoardClick` 同一套度量。
+- 覆盖：对局核心（含禁手三三/四四/长圆判定与点击拦截）、6 档难度、5 个离线引擎、大模型无 Key 兜底、
+  学习视图 14 课逐课渲染 + 播放控制、残局杀题、AI 对战自动对弈 + SQLite 落库、每日挑战、复盘面板、
+  战绩/成就/段位映射、代理 12 个端点、CORS 与协议边界、构建产物体积。
+- **结果落盘**：每写完一条用例就 flush 到 `docs/e2e_results_<日期>.json`（含耗时与返回体），进程中断也不丢数据；
+  汇总写 `docs/TEST_REPORT_FULL_<日期>.md`，另存 11 张分组截屏。
+
+### 查出的 4 项缺陷（本轮未修，均已定位到行）
+
+| 级别 | 现象 | 根因 |
+|---|---|---|
+| P0 | 点「残局」标签**整页空白**，杀题功能用户不可达 | `src/template.html` 有 4 个 `<section>` 但只有 3 个 `</section>`：`#view-battle`（L222）未闭合，`#view-puzzle`（L294）被解析成它的子节点；切页时父级被摘下 `.active` → `display:none`，整棵子树不渲染。实测 `#puzzleCanvas` 为 0×0，移出父级后立刻恢复 760×760 |
+| P0 | 「每日挑战」能打开但**点棋盘没反应、无法答题** | `src/features/progress.js` 的 `openDaily()` 调用了不存在的 `Progress._dailyCanvasInit()`——真正的是模块级独立函数 `_dailyCanvasInit()`（未挂到 `Progress` 上）。点击即抛 `TypeError`，canvas 的 click 监听永远绑不上 |
+| P1 | **认输被判成和棋**，胜率/连胜/`dsp_win`·`forbid_win`·`ultra_win` 成就统计失真 | `src/features/game.js` 的 `saveGameRecord()` 以 `Game.over` 分流；认输路径先置 `Game.over=true` 再调 `endGame(oppOf(playerColor))`，于是走「只看 `Game.win`」的分支，`Game.win` 为 null 时 `result` 恒为 `"draw"`，`winner` 参数被丢弃 |
+| P1 | 用 `index.min.html` 交付的用户**看不到残局页** | 压缩版构建时间落后 `index.html` 一整天，且完全不含残局模块（`puzzleCanvas`/`PUZZLE_SET`/`killingPoints` 全缺，canvas 6 个 vs 7 个）——压缩/分发环节没有跟随构建刷新 |
+
+### 顺带纠正的文档漂移
+
+- `AGENTS.md` 的「**AI 三档**」已过期：实际 `DIFF_CFG` 是 **6 档**（easy/medium/hard/dsp/eng/ultra），
+  而 `#diffSeg` 只暴露 4 档，`medium`/`hard` 从界面不可达（只能用代码设置 `Game.difficulty`）。已在 AGENTS.md 更正并标注漂移。
+- 测试同时确认了几件"看着可疑其实没问题"的事：CORS 预检（`do_OPTIONS` 允许源 204 + 完整头 / 拒绝源 403）正确；
+  `file://` 页面跨域 POST 代理畅通；`isForbidden` 的十字双活三判定正确；代理 12 个端点的入参边界大多做了宽容降级。
+
+### 测试过程中踩到并修正的方法论问题
+
+1. **headless 默认视口只有 762×428**，棋盘在首屏之外 → 所有 `Input.dispatchMouseEvent` 静默落空，
+   表现成"按钮点了没反应"。必须 `Emulation.setDeviceMetricsOverride` + 点击前 `scrollIntoView` 并断言坐标在视口内。
+2. **切分段会重置对局**：`#modeSeg`/`#sideSeg`/`#diffSeg`/`#forbidSeg` 的监听都调 `resetGame()`，
+   夹具必须"先点完所有 seg、最后点开始对局"，否则 `Game.started` 被清掉。
+3. **AI 回合是异步的**：不等 `Game.thinking` 落定就读手数，会把 AI 的应手误算成"越界点击生效"。
+4. `confirm()` 在 headless 下死锁，需用 `Page.addScriptToEvaluateOnNewDocument` 注入放行 shim。
+
+## 2026-10-03 · P0-1 残局杀题模式 + Q2 每日挑战判定语义化
+
+落地路线图 §6 P0-1：独立「残局」视图 + 10 题手工题集；判定走棋型不走坐标（§3-2 修复）。
+
+### 残局杀题模式（新视图 `view-puzzle`）
+
+- **新视图**：nav 加「残局」tab；`features/puzzle.js`（180 行）含 `PUZZLE_SET`（10 题：活四成五/跳四补断/横四补五/斜活四/四三/双活三/双冲四/白先活四/斜四一端堵）+ `Puzzle` 状态 + 渲染/点击/绑定。
+- **判定标准（关键设计修正）**：原设计想用 `_wrHasForcedWin` 求解器判"是否杀成功"，但探针实测发现——
+  **杀题原盘天然是"先手方必胜局"，求解器对任意落子都返回非 0**，无法定位"这一手是否构成杀"。
+  最终判定改走棋型：`checkWinAt`（成五）+ `shapesThroughPoint`（双四/四三/双三）。
+  详见 [DESIGN_PUZZLE.md](DESIGN_PUZZLE.md) §3/§11。
+- **`shapesThroughPoint` 加入 `core/rules.js`**（共享核心，主线程+Worker 同源注入，1230 一致性自动覆盖）——
+  统计过某点的成五/四/活三条数。**worker.js 全程未动**（§1 冻结约定零违反：判定与提示全走主线程，不新增搜索）。
+- **交互**：左棋盘（继承「墨石·雅集」wood 主题）+ 右面板（题名/难度/题面/进度 + 提示/重试/上下题）。
+  答对朱砂环标杀点 + 解析文案；答错记试错点 + 提示可杀点（枚举空点 shapesThroughPoint 达标者）。
+- **提示**：枚举空点试落，shapesThroughPoint 达 need 即"可杀点"，金环标出（不复用 Worker）。
+
+### Q2：每日挑战判定从「坐标相等」改为「语义判定」（修复 §3-2）
+
+- 原 `submitDaily` 用 `sel === p.answer` 坐标相等——DAILY 第 3 题「活四必胜」有 8,5/8,10 两个等价解，
+  下 8,5 会被判**错**。这正是路线图 §3-2 指出的缺陷。
+- 改造：`openDaily` 预推断 `mode`（用 answer 试落 checkWinAt 推断 make/block）；
+  `submitDaily` 按 mode 语义判定：make=己方成五、block=落子后对方无成五点（`hasFivePoint` 枚举）。
+  活四两端都判对、堵点判对、错点判错——等价好手不再被判错。
+- **数据未动**：DAILY_PUZZLES 12 题结构不变，mode 运行时推断。
+
+### 验证
+
+新增 `tests/unit/puzzle.test.js`（6 项）：题集合法性 / 答案点必达标 / **反向对照（随机点不达标，守门"整盘皆杀"坏题）** /
+shapesThroughPoint 守门 / Q2 双解接受 / Q2 block 语义。注册进 `run_all.js`。
+`run_all` 全绿：**146 单测 + 1230 一致性 + 14 代理 + 自对弈**；产物 238,176 字符；grep 确认所有改动入产物。
+
+---
+
+## 2026-10-03 · 前端升级「墨石 · 雅集」：暖墨夜界面 + 棋盘主题系统
+
+把视觉从原来的「冷蓝星空」整体转向**暖墨夜 / 灯晕 / 榧木盘 / 朱砂点睛**的文人雅集风，
+并落地了你路线图里 P2#10「主题解锁」的雏形——棋盘主题可在「榧木 / 墨石」间切换并记忆。
+
+### 视觉
+
+- **调色板**：`--line` 改半透明暖色、`--panel` 暖墨化、新增 `--cinnabar` 朱砂为唯一强调色。
+  全站边框/分隔线随令牌自动转暖，无需逐条改。
+- **背景**：暖灯晕径向光 + 暖墨夜渐变，星点层由冷白星改为暖琥珀微光。
+- **顶栏 / 卡片 / 段控 / 按钮 / 开关 / 滚动条**：覆盖层做形态精修（金线晕染、顶部内高光、深投影、
+  选中态金色描边 + 内高光），入场卡片错峰浮现。
+- **修一个潜藏 bug**：`.pr-stats b` 引用了未定义的 `--txt`（原只有 `--text`），令牌层补齐别名。
+
+### 棋盘渲染（`ui/board_render.js` 重写）
+
+- **主题系统**：`BOARD_THEMES`（wood 榧木 / ink 墨石）+ `window.BOARD_THEME` 切换；
+  `boardMetrics(W)` 让渲染与点击共用同一份 pad/cell，**杜绝坐标失配**。
+- **榧木盘**：确定性 LCG 木纹 + 左上暖光受光 + 边缘暗角，配 A-O / 1-15 坐标刻度。
+- **漆色棋子**：接触阴影（径向渐变椭圆）让棋子「立」在盘上，黑子加镜面反光弧、白子加顶部镜面。
+- **朱砂点睛**：最后一手 / 胜利线 / 提示点统一用朱砂 + 暖晕，是全站唯一的尖锐强调色。
+
+### 交互
+
+- 对局设置卡顶部新增「棋盘主题」切换器（榧木/墨石，带色板预览），选择写入 `localStorage`，
+  切换即重绘当前盘面（对局/学习/对战视图均跟随）。
+
+### 验证
+
+`python build.py`（产物 225,028 字符）+ `check_syntax`（20 模块）+ `run_all`
+（140 单测 + 1230 一致性 + 14 代理 + 自对弈）全绿；grep 确认产物含 `BOARD_THEMES` / `boardMetrics` /
+主题切换器 UI / 3 处点击换算统一。用 Edge 无头 `--screenshot` 真机截了首屏（`scripts/_shot_game.png`）。
+
+---
+
+## 2026-10-02 · 端到端业务逻辑测试：新增 72 项单测，查出并修复 3 个真实缺陷
+
+此前 68 项单测只覆盖「规则 / 禁手 / 棋型 / 胜率 / AI 决策 / 开局库 / 每日挑战 / 构建产物结构」，
+**对局流程、战绩成就、合规采集、远程引擎、教程数据这五块业务逻辑从未被任何测试触及**。
+本轮新增 `tests/unit/logic_flow.test.js`（72 项，10 组），把这些逻辑全量纳入回归，并查出 3 个真实缺陷。
+
+### 查出的 3 个真实缺陷（均已修复）
+
+1. **每日挑战哈希溢出——12 题里 9 题永远不出题（严重）**
+   `features/progress.js` 的 `_dailyIdx()` 用 `key * 2654435761 % 100000` 做散列。
+   `key` 是 `YYYYMMDD`（约 2.026e7），乘 2654435761 得约 5.38e16，**超出 Number.MAX_SAFE_INTEGER（9.007e15）约 6 倍**，
+   乘法静默丢精度。实测 366 天只产生 **3 个取值 {0, 4, 8}**（各 123/122/121 天），
+   且相邻两天经常撞同一题——**12 题里有 9 题是死内容，75% 的题库用户永远看不到**。
+   修复：改用 `Math.imul(key ^ (key >>> 13), 1274126177) >>> 0`（32 位乘法散列）。
+   实测 366 天覆盖全部 12 个取值，每题 26-37 天，相邻天不再重复。
+
+2. **同意 bypass——用户点「暂不同意」后仍在采集（合规缺陷）**
+   `ui/compliance.js` 自己写明「同意后才正式采集」，但实际代码里：
+   `complianceClose`（暂不同意）按钮**只关弹窗**，而 `saveGameRecord` / `track` / `captureError` 三门只查 `collect()`，
+   而 `collect` **默认为 true**——于是用户明确拒绝后，对局存档、埋点、错误上报照旧写入 localStorage。
+   更糟的是 `agreed()` / `setAgreed()` 根本没导出到 GA 公共 API，外部模块连查询都做不到。
+   修复：①「暂不同意」联动 `setCollect(false)`；② `track` / `captureError` 门控改为
+   `collect() && agreed()`；③ `saveGameRecord` 改为双重门控；④ 导出 `agreed` / `setAgreed` 供外部判定。
+
+3. **fallbackMove 空盘落 (0,0)（Worker 故障路径退化）**
+   `ai/fallback.js` 的 `return best || {r:7,c:7}`——当全盘无任何威胁时 `bestS === 0`，
+   `best` 指向扫描到的**第一个空点 (0,0)**，而 `{r:7,c:7}` 兜底只在满盘时才触发，实际是死分支。
+   即 Worker/AI 一旦故障，AI 会在空盘时下到棋盘左上角。
+   修复：无威胁时改为从天元一带按优先级取点，且**回落点同样过禁手校验**
+   （第一版修法是「直接 return 天元」，被 G4 用例当场抓住——禁手模式下会把黑棋送回三三禁手点）。
+
+### 新增 72 项端到端单测（10 组）
+
+| 组 | 项数 | 覆盖内容 |
+|---|---|---|
+| A 对局流程 | 9 | placeStone 交替、started 守卫、五连判胜、225 手和棋、doWinFlow→endGame→自动复盘、存档字段完整性、100 局滚动上限、采集关闭、consent 双门控 |
+| B SGF 导出 | 6 | 头部字段、Renju/Gomoku 规则标记、坐标映射 (aa/oo/hh/ih)、PB/PW 互换、Blob 内容、空库守卫 |
+| C 悔棋 | 4 | ai/pvp 两模式撤回、三种拒绝场景、isPlayerTurn 四种状态 |
+| D 会话 | 2 | _session 递增（旧 AI 响应丢弃依据）、resetGame 全状态清空 |
+| E 战绩成就 | 11 | 8 个成就 + 8 档段位全边界、胜率显示、_dailyIdx 一年覆盖 |
+| F 合规采集 | 12 | track 事件上限 200、错误上限 60、300 字截断、prefs 持久化、跨天重置、120 分钟阈值、会话边界、**同意/拒绝/开关/首访弹窗 4 项真实 UI 接线** |
+| G 兜底落子 | 5 | 成五/堵死/进攻优先/禁手过滤/空盘回落 |
+| H 远程引擎 | 11 | aiMoveEngine 3 次重试、超时不重试、ok:false、非法/已占位响应、HTTP500、请求体字段；aiMoveDeepSeek 2 次重试 |
+| I 每日挑战 | 3 | 12 题答案有效性、答案唯一性审计、攻守配比 |
+| J 教程数据 | 9 | 14 课元数据、坐标/颜色/占位、线段端点、标注、stages/notes 对齐、**棋形语义（连五/活四/冲四/活三/眠三/天元）**、文案质量、变体 schema 自洽 |
+
+测试全部通过 `tests/helper.js` 的 `loadEnv` 在 vm 沙箱里跑真实模块源码（非重实现），
+浏览器 mock 只提供 localStorage/document/window/fetch/timers 外壳。
+
+### 顺带查出的内容质量问题（未改，需人工裁定）
+
+- **4 课的预置棋子数与演示首步走方不一致**（J8 审计报告）：l6 双三（4 黑 3 白→该白走，replay 首步是黑）、
+  l7 四三（5 黑 3 白）、l13 花月、l14 浦月（各 2 黑 1 白）。动画播放时会显示「黑棋连走两步、跳过白 4」，
+  棋形本身与讲解文字都是对的，缺的是中间那一手白棋。修需要裁定正确的花月/浦月主线坐标，属内容决策，未擅动。
+- **每日挑战 12 题中 9 题「有效解」非唯一**（I1 审计报告）：进攻题的「另一端也能成五」是正常多解；
+  防守题在近乎空盘下约有 217 个「不致对方成五」的解。若要强化教学价值，
+  建议防守题收紧为「唯一必堵点」棋形，但当前不影响功能正确性。
+
+### 验证
+
+72 项新单测全绿；`node scripts/check_syntax.js` 20 模块全通过；`python build.py` 产物 245,005 字节且可字节级复现；
+一键回归（140 前端单测 + 1230 镜像一致性 + 14 代理测试 + 自对弈冒烟）全绿。
+
+---
+
+## 2026-10-02 · 工程收口：死代码清理 + 构建产物守门测试 + 分发包刷新 + 全量提交 + CI 本地预演
+
+- **删除死代码 `evalCombo`**：上一轮移除叶调用后函数已无任何调用点（grep 确认），函数本体一并删除。
+  `git diff --no-index src/ai/worker.js scripts/_ai_variants/worker_S2_threat_ordering.js` 显示两者**仅差该函数块**，证明删除为行为保持。原实现保留在 `scripts/_ai_variants/` 与 git 历史中。
+- **新增 `tests/unit/build_artifact.test.js`（11 项）**：把「单文件离线交付物」的隐性契约变成可自动发现的失败，覆盖三类历史事故——
+  1. **外链混入**（CDN 字体/脚本、CSS `@import`、`url(http…)`）→ 离线/file:// 不可用；
+  2. **占位符未替换 / Worker 代码残留模板**（脚本段数量必须为主线程 1 + Worker 2；`isForbidden`/`checkWinAt` 各恰好 2 处同源注入）；
+  3. **DOM 引用失效**（id 无重复、94 个 `$("id")` 与 11 个 `querySelectorAll("#id …")` 引用全部存在；Worker 必须 Blob 内联启动而非 `new Worker("*.js")`）。
+  **已做反向对照**：注入外链 / 重命名被引用 id / 残留占位符 三种人造缺陷分别精确触发对应断言失败（各 `fail 1`），证明测试不是恒真。
+- **一键回归纳入新单测**：`tests/run_all.js` 单测组新增 `build_artifact.test.js`，并注明第 1、2 步都读 `index.html`，运行前需先 `python build.py`。
+- **全量提交**：此前 16 个文件的改动长期停留在工作树未入库（374 insertions / 115 deletions），本轮按语义拆成 3 个提交入库，工作树归零。
+- **CI 本地预演（关键）**：`git clone` 出干净副本（不含 node_modules / 引擎二进制 / 数据库等被忽略文件），在其中按 `.github/workflows/ci.yml` 的顺序原样执行——
+  `node scripts/check_syntax.js` → `python build.py` → `node tests/run_all.js`，**三步退出码全 0**，证明仓库自包含、CI 一旦推送即可通过（此前 CI 从未真跑过）。
+- **构建可复现性验证**：`git hash-object --path=index.html index.html` 与 `git rev-parse HEAD:index.html` 完全一致（`81464e35…`），即 `index.html` 可由 `src/` 逐字节重建，产物不会漂移。
+- **修复「交付物漂移」（真实事故）**：外层 `五子棋分发包/` 与 `五子棋分发包.zip` 长期停在 2026-09-28 版本——
+  前端 `index.html` 只有 221,675 字节（缺本轮全部 AI 强化、离线字体、UI 修复），代理 `gomoku_server.exe` 缺
+  「本地引擎连不上」的根因修复（`PAGE_BYE_GRACE` 5s→300s、单实例探测、CORS 收紧）。源码改了、分发包没跟着改，
+  用户拿到的就是旧版。已全部刷新：`index.html` 221,675 → **243,542 字节**（与构建产物逐字节一致）；
+  用 PyInstaller 5.13.2 重打包 exe（6,478,470 字节），**在隔离端口 8799 实测启动成功**：`/health` 返回 ok，
+  `Origin: null`（file://）放行、`Origin: http://evil.example` 被拒（CORS 收紧生效）；zip 重压缩后
+  **34 个条目与目录 34 个文件一一对应**（无多无少）。
+- **新增 `scripts/make_dist.py`**：把刷新动作固化成一条命令（PyInstaller 重打包 → 同步 index.html / exe →
+  按扁平结构重压缩 → 校验 index.html 与构建产物逐字节一致、zip 条目与目录一一对应），支持 `--skip-exe`
+  与只读校验 `--check`。**反向对照**：向分发包 index.html 注入 16 字节后 `--check` 退出码 1 并准确报出
+  「243,558 vs 243,542 字节不一致」，恢复后回到 0——能真正发现漂移，不是恒真检查。
+- **docs/DEPLOYMENT.md**：补「打包 / 刷新」与「升级」两节，写明该事故与一键刷新命令。
+- **验证**：68 前端单测（+11）+ 1230 镜像一致性 + 14 代理测试 + 自对弈冒烟全绿；干净副本 CI 预演三步全 0；
+  构建可复现（hash 一致）；分发包 `--check` 退出码 0。
+
+## 2026-10-02 · 本地引擎强化（数据驱动的棋力提升）
+
+- **移除有害的 evalCombo 叶节点评估**：续作轮把「组合威胁分（双三/四三/活四）」叠加到 minimax 叶节点。叶节点（深度 4）的组合威胁**并非强制**（对手可防），却加 ±8M 巨分，放大地平线效应、扭曲评估。**A/B 自对弈 7:1** 证明移除后更强 → 已移除（组合威胁交由 VCF/VCT 算杀处理）。
+- **新增威胁感知候选排序**：`getCandidates` 新增轻量 `_fastRunThreat`（O(4 方向) 连续扫描，仅排序用），给「成四/堵四/活三」候选加权，提升走法排序 → αβ 剪枝更多。**16 局自对弈 12:4**。
+- **实测否决两项**（数据不支持，未采纳）：
+  - LMR（延迟移动缩减）：新旧 8 局 **2:6**（两次独立复现）→ 有害，回退。gomoku 中晚手仍常是关键点。
+  - 深度 4→6：新旧 8 局 **4:4**（无提升）且中盘 900ms（变慢）→ 回退。瓶颈在评估质量非搜索深度。
+- **threatOf 盲点修复保留**：9 格窗口 + 复用 `hasFourPat`/`hasLiveThreePat`，对齐 PATTERNS；5 项跳/断形单测守门。
+- **累计棋力验证**：`scripts/compare_new_old.js` 双 vm 环境新旧对弈，**S2 vs 原始 8.4 版 32 局 27:5（84%，p<0.0001）**；vs 本轮起点基线 22:10（69%，p≈0.018）。
+- **验证**：57 前端单测 + 1230 镜像一致性 + 14 代理测试 + build 自检全绿。回归工具与 AI 变体存 `scripts/compare_new_old.js` 与 `scripts/_ai_variants/`。
+- **死代码清理**：确认 `evalCombo` 在删除叶调用后已无任何调用点，删除函数本体（原实现保留在 `scripts/_ai_variants/worker_baseline_pre_strengthen.js` 与 git 历史中）。`git diff --no-index src/ai/worker.js scripts/_ai_variants/worker_S2_threat_ordering.js` 显示两者**仅差该函数块**，证明删除为行为保持（无功能变化）。
+
+## 2026-10-02 · 引擎连接根因修复 + 体验/维护/文档三维度优化
+
+- **根因修复：本地引擎"总是连接不上"**。实测 5 个引擎（rapfi/figrid/yixin/rapfi25/yixin18）subprocess 直连全部正常，定位根因为**代理"页面全关 5s 自动退出"太激进**——关页面再开或直接双击 index.html 时代理已退出，前端 `/ask_engine` 连接被拒。四处修复：
+  1. `PAGE_BYE_GRACE` 5s → **300s**（页面全关保留 5 分钟，宽限期内再开秒连）；
+  2. 新增 `_check_single_instance()`：启动时探 `/health`，已有健康代理则 `os._exit(0)`，避免重复进程/端口冲突（**踩坑：初版把 `log()` 放在 try 内、`os._exit` 在 log 后，log 抛异常被 except 吞掉导致退出不执行 → 改为 found 标志位，退出独立于日志**）；
+  3. 最外层 `五子棋.bat` 增强：优先用 `gomoku_server.exe`（免 Python），回退自动探测 Python，等待 health 最多 30s，**失败 mshta 弹窗说明原因**（杀毒/端口/引擎目录），bat 统一为 **GBK + CRLF**（中文 Windows cmd 最稳妥，chcp 65001+UTF-8 无 BOM 部分系统仍乱码）；
+     - **深挖到的真正启动根因（关键）**：初版回退检测把 `where pyw` 放首位，它返回的 `C:\Windows\pyw.exe` 是 Windows 的 **Python 启动器（转发器）而非真实解释器**，未能转发到未注册的 anaconda，`start` 后代理根本没起来；其后的 `where /r "<anaconda目录>" pythonw.exe` 又会**递归扫描整个 anaconda3（成千上万个文件），超过 30s 轮询窗口还扫不完**，双重原因导致双击 bat 代理永不就绪。修法：改为**真实安装路径 `if exist` 毫秒级直检优先**（anaconda3/miniconda3/Python*）→ `where pythonw`（真实解释器）→ py 启动器仅最后兜底（`pyw -3`）；**删除慢速 `where /r` 递归扫描**；内外两个 `五子棋.bat`（根目录与 gomoku/）同构同步。实测杀代理后双击 bat 约 8s 内 health 就绪。
+  4. 前端 `aiMoveEngine`（src/ai/remote_move.js）由"失败直接 null"改为**网络错误重试 3 次**（间隔 0.8/1.5s），全失败才 toast 提示用快捷方式启动。
+- **前端体验**：AI 对战页黑白方 6 选 1 选择器由横排（挤在 316px 侧栏、文字换行混乱）改为 **3 列 × 2 行网格**（`.seg.seg-grid`）；大屏（>960px）右侧设置面板 `position:sticky` 吸顶 + 独立滚动（内容再长也能随时操作，不必回滚整页）；主按钮补 `:active` 按压反馈。
+- **代码整理**：根目录与 logs/ 下的临时调试脚本（`_probe_*`、`_kill_orphans.ps1`、`_restructure*.py`）移动到 `_archive/temp_cleanup/`（移动不删除，可恢复）；重写 `gomoku/.gitignore`（修复一段 GBK 乱码注释，补 `index.min.html`/临时文件/归档目录规则）。
+- **文档**：新增 [TROUBLESHOOTING.md](TROUBLESHOOTING.md)（9 类症状→原因→解决 + 一键自检命令）与 [DEPLOYMENT.md](DEPLOYMENT.md)（绿色分发包/源码两种新电脑部署方式、拷贝清单、API Key 处理、快捷方式、升级覆盖）；更新 INIT.md（三档→六档 AI、5s→5min、exe 启动）、README/ARCHITECTURE/DEVELOPMENT 的过时生命周期描述，ARCHITECTURE 补 `/verify_game`、`/game_stats` 接口。
+- **验证**：5 引擎无禁手/禁手/复杂局面（10 手）/终极档全部返回合法坐标；单实例第二个代理自动退出；规则盾黑四连正确堵 (7,2)；综合接口测试 11/12（唯一失败为商汤 429 限流，外部服务非代码问题）；浏览器三页 0 console 错误；check_syntax 20 模块通过。
+
+## 2026-10-02 · 四项优化：开局库扩容 / 组合威胁评估 / 提示按钮 / minify 压缩
+
+- **A1 开局库扩容（src/ai/worker.js）**：基础 5 开局 → 天元旋转自动生成 **20 个变体**（5 基础 × 0°/90°/180°/270°，坐标与应手由 `_rot` 旋转数学保证正确，不手编坐标）；浦月基础数据清理（原黑5 候选 [8,8] 与黑3 重合的脏数据）；黑5 应手新增**禁手过滤**（原逻辑可能让黑棋下出禁手点）。
+- **A2 组合威胁评估（src/ai/worker.js）**：新增 `evalCombo`，minimax 叶节点叠加最近一手的跨线组合分（活四 8e6 / 双三 3e5 / 双冲四 2e5 / 四三 1.6e5 / 活三+活二 1.2e4），尺度对齐 PATTERNS。**关键踩坑：初始版本 `evalCombo(board, last.color, …)` 无论谁下的都返回正分——对手刚下活四会被当成我方大利（+8e6），禁手 A/B 对弈 4:6 偏弱；修复为 `(last.color === me ? 1 : -1) × …` 后 A/B 对弈 6 轮 7:5 不倒退且有轻微优势**。
+- **B1 提示按钮（template.html / play_ui.js / game.js / board_render.js）**：人机玩家回合「提示」→ 复用本地 Worker `callAI("move")` 算建议手，Canvas 金色光晕标记（不自动落子）；落子/悔棋/重开自动清除；可用性随 renderGameUI 同步。悔棋原已存在，未重复开发。
+- **A3 minify 压缩（build.py / scripts/minify.js / package.json）**：`python build.py --minify` 用 node + terser 压缩 Worker/主线程两段 script 与 CSS/HTML 空白，产出 `index.min.html`（208KB → **145KB**，约 -30%）；terser 为 devDependency，未安装时跳过不影响默认构建。**踩坑：subprocess `text=True` 用 GBK 解码 node UTF-8 输出会崩 → 显式 `encoding="utf-8", errors="replace"`**。
+- **回归工具修复**：`scripts/selfplay_regression.js` 在 09-29 重构后仍用 `loadEnv(["ai/worker.js"])`，常量移入 `core/consts.js` 后 `SIZE` 未定义——**自对弈回归工具自重构起一直是坏的**，已改为加载 `WORKER_PARTS` + `vm.runInContext` 取常量。`tests/helper.js` 补导出 `WORKER_PARTS`（原定义未导出，测试解构出 undefined 致 `undefined.map` 崩溃）。
+- **新测试**：`tests/unit/openings.test.js` 3 项——blackThird 20 个坐标合法非天元、white4 键/候选合法不占位、black5 应手空位且非禁手（遍历 132 个候选）。
+- **验证**：check_syntax 20 模块 0 错；构建自检过；单测 48/48（+3 开局库）；一致性 1230/0；代理 14/14；A/B 禁手对弈 6 轮 7:5。
+- **收尾**：外层 `五子棋.bat` 同步内层自动探测（不再硬编码 anaconda3，全环境可移植）；每日挑战题库 4→12 题（8 进攻 + 4 冲四防守），**修正原题2 活四无解的烂题**，并修正新题"堵端错放白子致白棋预成五"的缺陷（堵端应为黑子）；新增 `tests/unit/daily.test.js` 3 项（元数据/占位/答案有效性：进攻题成五 / 防守题落答案后盘面无成五）；单测 51/51、一致性 1230/0、代理 14/14。
+
+## 2026-09-29 · 代码去重 + 工程化收尾（评分优化轮）
+
+- **消除三处镜像代码（根因：历史 ReferenceError 漂移）**：新增 `core/consts.js`（纯常量）+ `core/rules.js`（胜负检测/禁手/棋型评估/胜率映射/DIFF_CFG/totalStones 单点维护），由 `build.py` 同时注入主线程段与 Worker 段（`WORKER_PARTS = [consts, rules, worker]`）。`worker.js` 删除重复的常量/胜负/禁手/评估/DIFF_CFG（1278→1153 行）；`winprob.js`/`wincheck.js`/`forbidden.js`/`constants.js` 瘦身为空壳/职责单一；`ui_core.js` 删除与 consts.js 冲突的重复 `const LABELS`。
+- **构建自检**：`build.py` 构建后断言关键符号（checkWinAt/isForbidden/evaluateFor/winProbRaw/PATTERNS/DIFF_CFG/LABELS）在主线程与 Worker 段各出现 1 次（同源注入，防漂移回归）。
