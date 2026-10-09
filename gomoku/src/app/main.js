@@ -67,7 +67,6 @@ resetGame();
     "g": { label: "新游戏", action: function(){ resetGame(); } },
     "r": { label: "复盘", action: function(){ openReviewQuick(); } },
     "h": { label: "提示", action: function(){ hintMove(); } },
-    "e": { label: "导出", action: function(){ exportGames(); } },
     "f": { label: "收藏", action: function(){ toggleFavorite(); } },
     "n": { label: "新手引导", action: function(){ $("guideOverlay").classList.add("on"); } }
   };

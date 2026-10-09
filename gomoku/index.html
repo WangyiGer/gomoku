@@ -5134,17 +5134,6 @@ const MORE_OVERLAYS_HTML = `
   </div>
 </div>
 
-<div class="compliance-mask" id="statsOverlay" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
-  <div class="card compliance-box stats-box">
-    <h2 id="statsTitle">战绩 · 成就</h2>
-    <p class="compliance-sub">基于本地对局记录统计，数据仅存于你的设备。</p>
-    <div id="myStats" class="pr-empty"></div>
-    <div class="compliance-foot">
-      <button class="btn primary" id="statsClose">关闭</button>
-    </div>
-  </div>
-</div>
-
 <div class="compliance-mask" id="guideOverlay" role="dialog" aria-modal="true" aria-labelledby="gT">
   <div class="card compliance-box stats-box">
     <h2 id="gT">欢迎使用五子棋</h2>
@@ -5557,7 +5546,6 @@ function endGame(winner, sub){
     result: Game.win ? (Game.win.color === Game.playerColor ? "win" : "lose") : "draw",
     total: Game.history.length,
   });
-  if(typeof ProgressRefresh === "function") ProgressRefresh();          // 刷新战绩/成就/段位
   // 擂台赛结算
   if(typeof tournamentRecord === "function" && Game.mode === "ai"){
     tournamentRecord(winner === Game.playerColor ? "win" : "lose");
@@ -5660,107 +5648,6 @@ function saveGameRemote(rec){
     }).then(function(r){ return (r && r.ok) ? r.json() : null; }).catch(function(){});
   }catch(e){ /* 任何异常静默：localStorage 已完整兜底 */ }
 }
-function exportGames(){
-  try{
-    const list = JSON.parse(localStorage.getItem("gomoku_games") || "[]");
-    if(!Array.isArray(list)) list = [];
-    if(!list.length){ toast("还没有对局记录，先下一局吧"); return; }
-    const blob = new Blob([JSON.stringify(list, null, 2)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "gomoku-games.json";
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-    toast("已导出 " + list.length + " 局对局记录（含落子序列与胜率轨迹）");
-  }catch(e){ toast("导出失败：" + (e && e.message ? e.message : e)); }
-}
-
-function exportSGF(){
-  try{
-    let list = [];
-    try{ list = JSON.parse(localStorage.getItem("gomoku_games") || "[]"); }catch(e){ list = []; }
-    if(!Array.isArray(list)) list = [];
-    if(!list.length){ toast("还没有对局记录，先下一局吧"); return; }
-    const rec = list[list.length - 1];
-    const blob = new Blob([buildSGF(rec)], { type: "application/x-go-sgf" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "gomoku-" + new Date(rec.ts).toISOString().slice(0, 10) + ".sgf";
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-    toast("已导出最近一局 SGF（" + rec.total + " 手）");
-  }catch(e){ toast("导出失败：" + (e && e.message ? e.message : e)); }
-}
-/* 导出棋谱文本：生成人类可读的棋谱，方便分享和记录 */
-function exportGameText(){
-  try{
-    let list = [];
-    try{ list = JSON.parse(localStorage.getItem("gomoku_games") || "[]"); }catch(e){ list = []; }
-    if(!Array.isArray(list)) list = [];
-    if(!list.length){ toast("还没有对局记录，先下一局吧"); return; }
-    const rec = list[list.length - 1];
-    if(!rec || !rec.moves){ toast("最近一局数据不完整"); return; }
-    
-    // 生成人类可读的棋谱
-    var letters = "ABCDEFGHIJKLMNO";
-    var lines = [];
-    lines.push("五子棋棋谱 - " + new Date(rec.ts).toLocaleString());
-    lines.push("难度: " + (rec.difficulty || "unknown") + " | 执子: " + (rec.playerColor === 1 ? "黑" : "白"));
-    lines.push("结果: " + (rec.result === "win" ? "胜" : (rec.result === "lose" ? "负" : "和")) + " | 总手数: " + rec.total);
-    lines.push("");
-    lines.push("手数  坐标      颜色");
-    lines.push("----  -----     ----");
-    
-    rec.moves.forEach(function(m, i){
-      var coord = letters[m.c] + (15 - m.r);
-      var color = m.color === 1 ? "黑" : "白";
-      lines.push(String(i+1).padStart(4) + "  " + coord.padEnd(6) + "  " + color);
-    });
-    
-    lines.push("");
-    lines.push("复制此文本即可分享棋谱。");
-    
-    const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "gomoku-" + new Date(rec.ts).toISOString().slice(0, 10) + ".txt";
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-    toast("已导出最近一局棋谱文本（" + rec.total + " 手）");
-  }catch(e){ toast("导出失败：" + (e && e.message ? e.message : e)); }
-}
-
-/* 导入棋谱：从 SGF 文件导入对局记录 */
-function importSGF(){
-  var input = document.createElement("input");
-  input.type = "file";
-  input.accept = ".sgf";
-  input.addEventListener("change", function(e){
-    var file = e.target.files[0];
-    if(!file) return;
-    var reader = new FileReader();
-    reader.onload = function(ev){
-      try{
-        var text = ev.target.result;
-        var rec = _parseSGF(text);
-        if(!rec){ toast("SGF 解析失败，文件格式不正确"); return; }
-        // 保存到本地记录
-        var list = JSON.parse(localStorage.getItem("gomoku_games") || "[]");
-        if(!Array.isArray(list)) list = [];
-        list.push(rec);
-        localStorage.setItem("gomoku_games", JSON.stringify(list));
-        toast("已导入 " + rec.total + " 手棋谱");
-        if(typeof renderStatsSummary === "function") renderStatsSummary();
-        if(typeof renderReport === "function") renderReport();
-      }catch(err){
-        toast("导入失败：" + (err.message || err));
-      }
-    };
-    reader.readAsText(file);
-  });
-  input.click();
-}
-
 /* 解析 SGF 棋谱（Gomoku/Renju：B[xy]/W[xy]，x=列字母 a-o，y=行字母 a-o，均 0 起）
    兼容 AB[]/AW[] 预置子（摆局/让子棋谱）。返回 { moves:[{r,c,color}], forbid, playerColor } 或 null。 */
 function _parseSGF(text){
@@ -5852,22 +5739,6 @@ function verifyGameRemote(){
     }).catch(function(){});
   }catch(e){}
 }
-/* 最近一局 → SGF 棋谱（Gomoku/Renju 标准：列 a-o，行 a-o，先列后行） */
-function buildSGF(rec){
-  const cols = "abcdefghijklmno";
-  const PB = rec.playerColor === 1 ? "玩家" : "AI";
-  const PW = rec.playerColor === 2 ? "玩家" : "AI";
-  let out = "(;GM[4]FF[4]CA[UTF-8]SZ[15]PB[" + PB + "]PW[" + PW + "]";
-  out += rec.forbid ? "RU[Renju]" : "RU[Gomoku]";
-  const w = rec.winner;
-  out += "RE[" + (w === 0 ? "Draw" : (w === 1 ? "B+" : "W+")) + "]" + "\n";
-  for(const mv of (rec.moves || [])){
-    out += ";" + (mv[2] === 1 ? "B" : "W") + "[" + cols[mv[1]] + cols[mv[0]] + "]";
-  }
-  out += ")";
-  return out;
-}
-
 function hideOverlay(){ $("gameOverlay").classList.remove("on"); }
 
 function doWinFlow(){
@@ -8055,33 +7926,6 @@ function ProgressCompute(){
   return { games: games.length, wins: wins, winRate: winRate, streak: streak, ach: ach, rank: rank };
 }
 
-/* 渲染：战绩/成就完整内容进战绩弹窗 #myStats（侧栏战绩入口已按需求移除） */
-function renderProgress(){
-  var box = $("myStats"); if(!box) return;
-  var s = ProgressCompute();
-  Progress._achieved = s.ach;
-  Progress._rank = s.rank;
-  var pct = Math.round(s.winRate * 100);
-  var achCount = ACHIEVEMENTS.filter(function(a){ return s.ach[a.id]; }).length;
-  box.classList.remove("pr-empty");
-  box.innerHTML =
-    '<div class="pr-top"><span class="pr-rank">' + s.rank.name + '</span>' +
-    '<span class="pr-winrate">胜率 ' + pct + '%</span></div>' +
-    '<div class="pr-stats">' +
-    '<div><b>' + s.games + '</b><span>局数</span></div>' +
-    '<div><b>' + s.wins + '</b><span>胜局</span></div>' +
-    '<div><b>' + s.streak + '</b><span>连胜</span></div>' +
-    '<div><b>' + achCount + '/' + ACHIEVEMENTS.length + '</b><span>成就</span></div>' +
-    '</div>' +
-    '<div class="pr-ach">' + ACHIEVEMENTS.map(function(a){
-      var on = s.ach[a.id];
-      return '<span class="pr-ach-item' + (on ? " on" : "") + '" title="' + a.name + '：' + a.desc + '">' +
-        a.name + '</span>';
-    }).join("") + '</div>';
-}
-
-function ProgressRefresh(){ renderProgress(); }
-
 /* ============ 每日挑战：按日期种子选一个必杀/必堵局面 ============ */
 var DAILY_PUZZLES = [
   { title: "一步成五", stones: [[7,7,1],[7,8,1],[7,9,1],[7,10,1],[7,6,2],[8,7,2],[6,8,2]],
@@ -8774,9 +8618,6 @@ function tournamentRecord(result){
   renderTournament();
 }
 
-/* 战绩·成就弹窗的侧栏入口已按需求移除（#statsOpen/#statsSummary 不再渲染）；此处仅初始化一次统计 */
-  renderProgress();
-
   /* 名局回放 / A·B 测试 / 擂台赛的状态与函数都定义在本初始化函数作用域内，
      必须暴露到全局，供 main.js 的弹窗绑定与 game.js 的终局回调访问；
      否则外部会 ReferenceError（A/B）或因 typeof 守卫而静默失效（名局/擂台/成绩记录）。 */
@@ -8939,9 +8780,8 @@ function importGrowthBackup(file){
     try{
       var r = _gbApplyBackup(p.data);
       if(typeof toast === "function"){
-        toast("备份已导入：新增对局 " + r.games + " 局、错题 " + r.wrong + " 道，战绩已刷新");
+        toast("备份已导入：新增对局 " + r.games + " 局、错题 " + r.wrong + " 道");
       }
-      if(typeof ProgressRefresh === "function") ProgressRefresh();
       if(typeof updateThemeLocks === "function") updateThemeLocks();
     }catch(e){
       if(typeof toast === "function") toast("导入失败：" + (e.message || e));
@@ -13882,7 +13722,6 @@ resetGame();
     "g": { label: "新游戏", action: function(){ resetGame(); } },
     "r": { label: "复盘", action: function(){ openReviewQuick(); } },
     "h": { label: "提示", action: function(){ hintMove(); } },
-    "e": { label: "导出", action: function(){ exportGames(); } },
     "f": { label: "收藏", action: function(){ toggleFavorite(); } },
     "n": { label: "新手引导", action: function(){ $("guideOverlay").classList.add("on"); } }
   };

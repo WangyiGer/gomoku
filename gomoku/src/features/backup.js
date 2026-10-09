@@ -148,9 +148,8 @@ function importGrowthBackup(file){
     try{
       var r = _gbApplyBackup(p.data);
       if(typeof toast === "function"){
-        toast("备份已导入：新增对局 " + r.games + " 局、错题 " + r.wrong + " 道，战绩已刷新");
+        toast("备份已导入：新增对局 " + r.games + " 局、错题 " + r.wrong + " 道");
       }
-      if(typeof ProgressRefresh === "function") ProgressRefresh();
       if(typeof updateThemeLocks === "function") updateThemeLocks();
     }catch(e){
       if(typeof toast === "function") toast("导入失败：" + (e.message || e));

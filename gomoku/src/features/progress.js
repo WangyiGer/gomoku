@@ -78,33 +78,6 @@ function ProgressCompute(){
   return { games: games.length, wins: wins, winRate: winRate, streak: streak, ach: ach, rank: rank };
 }
 
-/* 渲染：战绩/成就完整内容进战绩弹窗 #myStats（侧栏战绩入口已按需求移除） */
-function renderProgress(){
-  var box = $("myStats"); if(!box) return;
-  var s = ProgressCompute();
-  Progress._achieved = s.ach;
-  Progress._rank = s.rank;
-  var pct = Math.round(s.winRate * 100);
-  var achCount = ACHIEVEMENTS.filter(function(a){ return s.ach[a.id]; }).length;
-  box.classList.remove("pr-empty");
-  box.innerHTML =
-    '<div class="pr-top"><span class="pr-rank">' + s.rank.name + '</span>' +
-    '<span class="pr-winrate">胜率 ' + pct + '%</span></div>' +
-    '<div class="pr-stats">' +
-    '<div><b>' + s.games + '</b><span>局数</span></div>' +
-    '<div><b>' + s.wins + '</b><span>胜局</span></div>' +
-    '<div><b>' + s.streak + '</b><span>连胜</span></div>' +
-    '<div><b>' + achCount + '/' + ACHIEVEMENTS.length + '</b><span>成就</span></div>' +
-    '</div>' +
-    '<div class="pr-ach">' + ACHIEVEMENTS.map(function(a){
-      var on = s.ach[a.id];
-      return '<span class="pr-ach-item' + (on ? " on" : "") + '" title="' + a.name + '：' + a.desc + '">' +
-        a.name + '</span>';
-    }).join("") + '</div>';
-}
-
-function ProgressRefresh(){ renderProgress(); }
-
 /* ============ 每日挑战：按日期种子选一个必杀/必堵局面 ============ */
 var DAILY_PUZZLES = [
   { title: "一步成五", stones: [[7,7,1],[7,8,1],[7,9,1],[7,10,1],[7,6,2],[8,7,2],[6,8,2]],
@@ -796,9 +769,6 @@ function tournamentRecord(result){
   _saveTournament(s);
   renderTournament();
 }
-
-/* 战绩·成就弹窗的侧栏入口已按需求移除（#statsOpen/#statsSummary 不再渲染）；此处仅初始化一次统计 */
-  renderProgress();
 
   /* 名局回放 / A·B 测试 / 擂台赛的状态与函数都定义在本初始化函数作用域内，
      必须暴露到全局，供 main.js 的弹窗绑定与 game.js 的终局回调访问；

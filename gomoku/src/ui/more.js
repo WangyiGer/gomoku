@@ -15,17 +15,6 @@ const MORE_OVERLAYS_HTML = `
   </div>
 </div>
 
-<div class="compliance-mask" id="statsOverlay" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
-  <div class="card compliance-box stats-box">
-    <h2 id="statsTitle">战绩 · 成就</h2>
-    <p class="compliance-sub">基于本地对局记录统计，数据仅存于你的设备。</p>
-    <div id="myStats" class="pr-empty"></div>
-    <div class="compliance-foot">
-      <button class="btn primary" id="statsClose">关闭</button>
-    </div>
-  </div>
-</div>
-
 <div class="compliance-mask" id="guideOverlay" role="dialog" aria-modal="true" aria-labelledby="gT">
   <div class="card compliance-box stats-box">
     <h2 id="gT">欢迎使用五子棋</h2>
