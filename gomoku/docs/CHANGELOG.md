@@ -2,6 +2,29 @@
 
 > 按时间倒序记录功能、算法、架构的每次变更与踩坑。架构现状见 [ARCHITECTURE.md](ARCHITECTURE.md)，开发流程见 [DEVELO
 
+## 2026-10-09 · B1 玩家成长数据持久化 + 成长数据备份，并修复两个启动 P0
+
+> 本地提交 `7797978`。此前玩家人机对局只存浏览器 localStorage（换机 / 清缓存即丢），本轮补齐服务端持久化与备份；过程中挖出并修复两个被语法错误长期掩盖、会导致页面脚本瘫痪的启动 P0。
+
+### 新功能
+- **玩家人机对局落 SQLite**：人机终局经代理 `POST /save_game` 归档 `gomoku_games.db`，玩家侧固定记 `"player"`；代理离线 / 异常全静默，localStorage 完整兜底、绝不阻塞终局。
+- **统计分流**：`/game_stats` 把玩家局分流到独立 `player` 字段（胜负按玩家执子颜色还原，含禁手总数、难度分组），机机引擎榜不再混入玩家局，保护后续 B2 Elo 数据纯净。
+- **成长数据备份**：新增 `src/features/backup.js`，设置面板「成长数据备份」节可导出 / 导入 JSON（对局、残局进度与错题、擂台、主题等 7 个键），按 id / 指纹合并去重；合规授权键不随备份迁移。
+
+### 修复（两个启动 P0）
+1. **跨文件重复 `const AI_REGISTRY`**：`core/rules.js` 残留的旧对象版与 `core/ai_registry.js` 数组版在同一 `<script>` 重复声明，浏览器抛 `SyntaxError: Identifier 'AI_REGISTRY' has already been declared`，整个主线程脚本停摆（后续函数全部 undefined；Worker 段不含该文件，本地档 AI 仍能下，长期掩盖了问题）。删除 rules.js 中无引用的死声明。
+2. **动态面板注入晚于 UI 绑定**：设置 / 合规 / 擂台等弹窗从 template 移到 JS 动态渲染后，`inject*Panel()` 在 `main.js` 很后面才执行，而 `bindGameUI()` 在文件开头就跑，`#settingsOverlay / #soundSwitch / #guideOverlay` 尚不存在 → 空指针中断初始化（齿轮打不开设置、音效开关与新手引导绑定被跳过）。三处注入统一提前到所有 `bind*UI()` 之前；并补齐全局 `openSettings / closeSettings`（打开设置时刷新主题解锁）。
+
+### 工程
+- `scripts/check_syntax.js` 增强：除逐文件 `node --check`，按 `build.py` 注入顺序把主线程（29 模块）/ Worker（3 模块）各自拼接做一次同作用域 `vm.Script` 编译，专抓跨文件重复 `const/let/function`（本轮 P0-1 即此类，逐文件检查无法发现）。
+
+### 验证
+- 门禁：整段语法编译 ✅、check_docs ✅、33 个前端单测 ✅、Python 代理逻辑 ✅、hard 自对弈冒烟 ✅。
+- 浏览器：重载后控制台零 JS 错误，设置面板 / 主题 / 备份按钮 / 开局链路正常。
+- E2E：真实浏览器 → 代理 → SQLite 落两局（执黑胜·easy·自由 / 执白负·hard·禁手），`player` 分流、执子颜色胜负、禁手数、难度分组全部正确，机机引擎榜未受污染；测试数据已清理。
+
+---
+
 ## 2026-10-09 · 全面复评 + 优化实施订正（v1.2 量表，总分 9.250）
 
 ### 本轮修复（2 个语法错误 + 分发包同步）
