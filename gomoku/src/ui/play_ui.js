@@ -189,6 +189,59 @@ function bindGameUI(){
     toast(Game.forbid ? "禁手已开启：黑棋三三/四四/长连禁手" : "禁手已关闭：自由规则");
   });
 
+  // #5 限时模式
+  $("timerSeg").addEventListener("click", ev => {
+    const b = ev.target.closest(".seg-item"); if(!b) return;
+    if(Game.started && !Game.over && !confirm("切换限时模式将在新对局生效，当前对局将作废。确认？")) return;
+    document.querySelectorAll("#timerSeg .seg-item").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+    var limit = parseInt(b.dataset.timer);
+    enableTimer(limit > 0, limit);
+    if(limit > 0){
+      toast("限时模式：每人 " + (limit/60) + " 分钟");
+    } else {
+      toast("限时模式已关闭");
+    }
+  });
+
+  // #6 AI 风格
+  $("styleSeg").addEventListener("click", ev => {
+    const b = ev.target.closest(".seg-item"); if(!b) return;
+    document.querySelectorAll("#styleSeg .seg-item").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+    Game.style = b.dataset.style;
+    var styleNames = { aggressive: "进攻型", balanced: "均衡型", defensive: "防守型" };
+    toast("AI 风格：" + (styleNames[Game.style] || "均衡型"));
+  });
+
+  // #4 让子棋
+  $("handicapSeg").addEventListener("click", ev => {
+    const b = ev.target.closest(".seg-item"); if(!b) return;
+    if(Game.started && !Game.over && !confirm("切换让子数将在新对局生效，当前对局将作废。确认？")) return;
+    document.querySelectorAll("#handicapSeg .seg-item").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+    var n = parseInt(b.dataset.handicap);
+    setHandicap(n);
+    if(Game.started) resetGame();  // 如果已在对局中，重置
+  });
+
+  // #12 盲棋模式
+  $("blindSeg").addEventListener("click", ev => {
+    const b = ev.target.closest(".seg-item"); if(!b) return;
+    if(Game.started && !Game.over && !confirm("切换盲棋模式将在新对局生效，当前对局将作废。确认？")) return;
+    document.querySelectorAll("#blindSeg .seg-item").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+    var blind = b.dataset.blind === "1";
+    enableBlind(blind);
+    if(Game.started) resetGame();
+  });
+
+  // 盲棋提交
+  var blindSubmit = $("blindSubmit");
+  if(blindSubmit) blindSubmit.addEventListener("click", submitBlindMove);
+  var blindCoord = $("blindCoord");
+  if(blindCoord) blindCoord.addEventListener("keydown", function(e){ if(e.key === "Enter") submitBlindMove(); });
+
 
 
   // 模式
@@ -271,6 +324,8 @@ function bindGameUI(){
   if(btnHint) btnHint.addEventListener("click", hintMove);
   const btnExport = $("btnExport");
   if(btnExport) btnExport.addEventListener("click", exportGames);
+  const btnExportPDF = $("btnExportPDF");
+  if(btnExportPDF) btnExportPDF.addEventListener("click", exportReviewPDF);
   const btnExportSGF = $("btnExportSGF");
   if(btnExportSGF) btnExportSGF.addEventListener("click", exportSGF);
   const btnExportText = $("btnExportText");

@@ -1,4 +1,7 @@
-
+/* ================================================================
+   第一层：设计令牌（Design Tokens）
+   - CSS 变量、颜色、字体、间距
+   ================================================================ */
 /* ===== 设计令牌 ===== */
 :root{
 
@@ -51,6 +54,10 @@
   --serif:"Noto Serif SC","Songti SC","SimSun","STSong",serif;
   --sans:"Noto Sans SC","Microsoft YaHei","PingFang SC",sans-serif;
 }
+/* ================================================================
+   第二层：基础组件（Base Components）
+   - 全局重置、按钮、卡片、弹窗、表单控件
+   ================================================================ */
 *{margin:0;padding:0;box-sizing:border-box;}
 /* 根治「组件自定义 display 覆盖 [hidden]」：任何带 hidden 属性的元素必须隐藏。
    背景：.llm-status/.eng-sub 等设了 display:flex，会压过浏览器对 [hidden] 的
@@ -514,21 +521,57 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 .daily-result.good{color:var(--green);}
 .daily-result.wrong{color:var(--red);}
 
-/* ===== 残局杀题 ===== */
-.pz-prompt{font-size:14px;line-height:1.8;color:var(--sub);padding:10px 12px;border-left:3px solid var(--line-2);margin-top:6px;}
+/* ===== 残局杀题（升级版） ===== */
+.pz-prompt{font-size:14px;line-height:1.8;color:var(--sub);padding:10px 12px;border-left:3px solid var(--line-2);margin-top:6px;border-radius:0 6px 6px 0;}
 .pz-prompt.good{color:var(--green);border-color:var(--green);background:rgba(124,171,135,.08);}
 .pz-prompt.wrong{color:var(--red);border-color:var(--red);background:rgba(207,87,67,.08);}
+.pz-prompt.success{color:var(--green);border-color:var(--green);background:linear-gradient(90deg,rgba(124,171,135,.12),rgba(124,171,135,.04));}
+.pz-prompt.ai-thinking{color:var(--gold);border-color:var(--gold);background:rgba(217,171,87,.08);animation:pz-pulse 1.5s ease-in-out infinite;}
+@keyframes pz-pulse{0%,100%{opacity:1}50%{opacity:0.7}}
 
-/* ===== 残局：九等难度 + 筛选条 ===== */
-.diff-dots.nine{gap:2.5px;align-items:center;}
-.diff-dots.nine i{width:7px;height:7px;}
-.diff-dots .tier-name{margin-left:9px;font-style:normal;font-size:12px;color:var(--gold);letter-spacing:.5px;white-space:nowrap;}
-.pz-tierbar{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px;}
+/* 进度条 */
+.pz-progress-bar{height:4px;background:rgba(255,255,255,.06);border-radius:2px;margin:8px 0;position:relative;overflow:hidden;}
+.pz-progress-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold-d));border-radius:2px;transition:width .3s ease;width:0;}
+.pz-progress-text{position:absolute;top:-18px;right:0;font-size:11px;color:var(--dim);font-weight:500;}
+
+/* 状态栏 */
+.pz-status-bar{display:flex;gap:16px;padding:8px 12px;border-top:1px solid var(--border);margin-top:8px;background:rgba(0,0,0,.15);border-radius:0 0 8px 8px;}
+.pz-status-item{display:flex;flex-direction:column;align-items:center;gap:2px;}
+.pz-status-label{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;}
+.pz-status-value{font-size:16px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;}
+#pzTimer.urgent{color:var(--red);animation:pz-blink 1s ease-in-out infinite;}
+@keyframes pz-blink{0%,100%{opacity:1}50%{opacity:0.5}}
+
+/* 题目信息卡片 */
+.pz-card-info{border:1px solid var(--line-2);border-radius:10px;}
+.pz-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;}
+.pz-info-item{display:flex;flex-direction:column;gap:4px;padding:8px;background:rgba(0,0,0,.2);border-radius:6px;}
+.pz-info-label{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;}
+.pz-info-value{font-size:13px;color:var(--text);font-weight:500;}
+
+/* 按钮样式 */
+.pz-btn-group{display:flex;gap:8px;margin-bottom:8px;}
+.pz-btn-nav{margin-bottom:0;}
+.pz-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;font-size:13px;font-weight:500;transition:all .2s ease;}
+.pz-btn-icon{font-size:15px;}
+.pz-btn-wrong{border-color:var(--red);color:var(--red);}
+.pz-btn-wrong:hover{background:rgba(207,87,67,.1);border-color:var(--red);}
+.pz-btn-wrong.primary{background:linear-gradient(135deg,var(--red),#a04030);color:#fff;border-color:var(--red);}
+
+/* 难度点 */
+.diff-dots.nine{gap:3px;align-items:center;}
+.diff-dots.nine i{width:8px;height:8px;border-radius:50%;display:inline-block;}
+.diff-dots .tier-name{margin-left:8px;font-style:normal;font-size:12px;color:var(--gold);letter-spacing:.5px;white-space:nowrap;font-weight:500;}
+
+/* 难度筛选条 */
+.pz-tierbar{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0;padding:8px;background:rgba(0,0,0,.2);border-radius:8px;}
 .tier-chip{appearance:none;border:1px solid var(--line-2);background:rgba(255,255,255,.02);color:var(--sub);
-  font-size:12px;line-height:1;padding:5px 10px;border-radius:999px;cursor:pointer;transition:all .15s ease;}
-.tier-chip:hover{border-color:var(--gold);color:var(--text);}
-.tier-chip.sel{background:linear-gradient(180deg,var(--gold),var(--gold-d));color:#1a1408;border-color:var(--gold);font-weight:600;}
-.board-foot.vcf{color:var(--gold);border-left:2px solid var(--gold-d);padding-left:12px;background:rgba(217,171,87,.05);border-radius:0 6px 6px 0;}
+  font-size:11px;line-height:1;padding:5px 9px;border-radius:999px;cursor:pointer;transition:all .15s ease;flex:1;min-width:32px;text-align:center;}
+.tier-chip:hover{border-color:var(--gold);color:var(--text);transform:translateY(-1px);}
+.tier-chip.sel{background:linear-gradient(135deg,var(--gold),var(--gold-d));color:#1a1408;border-color:var(--gold);font-weight:600;box-shadow:0 2px 8px rgba(217,171,87,.3);}
+
+/* VCF 题特殊样式 */
+.board-foot.vcf{color:var(--gold);border-left:2px solid var(--gold-d);padding-left:12px;background:rgba(217,171,87,.05);border-radius:0 6px 6px 0;font-weight:500;}
 
 /* ============================================================
    墨石 · 雅集 —— 高端视觉升级（覆盖层）
@@ -738,14 +781,6 @@ header::after{
 .ab-stats .lose { color: #cf5743; font-weight: 700; }
 .ab-stats .draw { color: var(--sub); font-weight: 700; }
 
-/* ===== 继续下棋模式 ===== */
-#pzContinueMode.primary{
-  background:linear-gradient(135deg,var(--gold),var(--gold-d));
-  color:#1a1408;
-  border-color:var(--gold);
-  box-shadow:0 4px 16px rgba(217,171,87,.3);
-}
-
 /* ===== 复盘倍速控制 ===== */
 .review-speed{display:flex;align-items:center;gap:6px;margin-right:auto;}
 .review-speed span{font-size:0.8em;color:var(--sub);}
@@ -786,3 +821,197 @@ header::after{
 .guide-content h3{margin:0 0 4px;font-size:14px;color:var(--gold);}
 .guide-content p{margin:0;font-size:12px;color:var(--sub);line-height:1.5;}
 
+/* ================================================================
+   P0-1f：残局动画效果
+   ================================================================ */
+.pz-stone-anim{
+  position:fixed;
+  border-radius:50%;
+  pointer-events:none;
+  z-index:9999;
+  animation:pz-stone-bounce 0.4s ease-out forwards;
+}
+@keyframes pz-stone-bounce{
+  0%{transform:scale(1.5);opacity:0;}
+  50%{transform:scale(0.9);opacity:1;}
+  100%{transform:scale(1);opacity:0.9;}
+}
+.pz-win-flash{
+  position:fixed;
+  pointer-events:none;
+  z-index:9998;
+  background:radial-gradient(circle,rgba(124,171,135,.4) 0%,transparent 70%);
+  animation:pz-win-glow 0.6s ease-out forwards;
+}
+@keyframes pz-win-glow{
+  0%{opacity:0;transform:scale(0.8);}
+  50%{opacity:1;transform:scale(1.1);}
+  100%{opacity:0;transform:scale(1.2);}
+}
+/* P0-1e：错题重练按钮 */
+#pzWrongOnlyBtn{
+  position:relative;
+  transition:all .2s;
+}
+#pzWrongOnlyBtn.has-wrong::after{
+  content:"";
+  position:absolute;
+  top:4px;
+  right:4px;
+  width:8px;
+  height:8px;
+  background:#cf5743;
+  border-radius:50%;
+  box-shadow:0 0 4px rgba(207,87,67,.8);
+}
+#pzWrongOnlyBtn.on{
+  background:rgba(207,87,67,.2);
+  border-color:#cf5743;
+  color:#cf5743;
+}
+#pzWrongOnlyBtn.on::after{
+  display:none;
+}
+
+/* P0-3c：分阶段失误统计 */
+.rs-phases{
+  font-size:12px;
+  color:var(--sub);
+  margin-top:4px;
+  padding:4px 8px;
+  background:rgba(255,255,255,.03);
+  border-radius:4px;
+}
+
+/* #5 限时/读秒 */
+.timer-display{
+  display:flex;
+  gap:12px;
+  font-size:13px;
+  color:var(--sub);
+}
+.timer-display .timer-player, .timer-display .timer-ai{
+  display:flex;
+  align-items:center;
+  gap:4px;
+}
+.timer-display b{
+  color:var(--gold);
+  font-weight:600;
+}
+.timer-display.urgent b{
+  color:#cf5743;
+  animation:pulse 1s infinite;
+}
+@keyframes pulse{
+  0%,100%{opacity:1;}
+  50%{opacity:0.5;}
+}
+/* #12 盲棋模式 */
+.blind-input{
+  margin-top:12px;
+  padding:16px;
+  background:rgba(255,255,255,.03);
+  border-radius:8px;
+  border:1px solid var(--border);
+}
+.blind-label{
+  font-size:13px;
+  color:var(--sub);
+  margin-bottom:8px;
+}
+.blind-input input{
+  width:100px;
+  padding:8px 12px;
+  font-size:16px;
+  font-family:monospace;
+  text-align:center;
+  border:1px solid var(--border);
+  border-radius:4px;
+  background:var(--bg);
+  color:var(--txt);
+  margin-right:8px;
+}
+.blind-input .btn{
+  padding:8px 16px;
+}
+.blind-log{
+  margin-top:12px;
+  max-height:120px;
+  overflow-y:auto;
+  font-size:12px;
+  color:var(--sub);
+  font-family:monospace;
+  line-height:1.6;
+}
+.blind-log .move-black{
+  color:#e6b55c;
+}
+.blind-log .move-white{
+  color:#f0c060;
+}
+.blind-log .move-ai{
+  color:var(--accent);
+}
+.blind-log .move-wrong{
+  color:#c98a2e;
+}
+.blind-log .move-win{
+  color:#7fab7f;
+  font-weight:600;
+}
+/* 盲棋模式隐藏棋盘 */
+.board-card.blind-mode .board-wrap{
+  filter:blur(8px);
+  opacity:0.3;
+  pointer-events:none;
+}
+.board-card.blind-mode .winprob{
+  display:none;
+}
+
+/* 主题解锁 */
+.tp.locked{
+  opacity:0.45;
+  filter:grayscale(0.6);
+  cursor:not-allowed;
+  position:relative;
+}
+.tp.locked .lock-req{
+  display:block;
+  font-size:9px;
+  color:#c98a2e;
+  margin-top:2px;
+}
+.tp:not(.locked):hover{
+  transform:translateY(-2px);
+  box-shadow:0 4px 12px rgba(0,0,0,.3);
+}
+.tp .sw{
+  width:100%;
+  height:24px;
+  border-radius:4px;
+  margin-bottom:4px;
+}
+.tp.wood .sw{ background:linear-gradient(135deg,#ead09a,#b17a39); }
+.tp.ink .sw{ background:linear-gradient(135deg,#243055,#0d1226); }
+.tp.star .sw{ background:linear-gradient(135deg,#2d1b4e,#0d0620); }
+.tp.neon .sw{ background:linear-gradient(135deg,#0a0a1a,#050510); border:1px solid #00ffc8; }
+.tp.jade .sw{ background:linear-gradient(135deg,#e8f5e9,#a5d6a7); }
+
+.tz-level .lv-desc{
+  display:block;
+  font-size:10px;
+  color:var(--sub);
+  margin-top:2px;
+}
+.tz-level.done .lv-desc{
+  display:none;
+}
+
+.ab-progress{
+  text-align:center;
+  color:#e6b55c;
+  margin-bottom:12px;
+  font-size:0.9em;
+}

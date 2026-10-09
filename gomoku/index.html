@@ -7,7 +7,10 @@
 <link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="%231a1e2c"/><circle cx="26" cy="32" r="13" fill="%2326221c" stroke="%23e6b55c" stroke-width="2.5"/><circle cx="41" cy="32" r="10" fill="%23f4f0e6" stroke="%23b98a52" stroke-width="2.5"/></svg>'>
 <!-- 字体使用系统本地字体(Noto Serif SC / Noto Sans SC / 思源 / 微软雅黑),不外链 CDN,确保 file:// 离线可用 -->
 <style>
-
+/* ================================================================
+   第一层：设计令牌（Design Tokens）
+   - CSS 变量、颜色、字体、间距
+   ================================================================ */
 /* ===== 设计令牌 ===== */
 :root{
 
@@ -60,6 +63,10 @@
   --serif:"Noto Serif SC","Songti SC","SimSun","STSong",serif;
   --sans:"Noto Sans SC","Microsoft YaHei","PingFang SC",sans-serif;
 }
+/* ================================================================
+   第二层：基础组件（Base Components）
+   - 全局重置、按钮、卡片、弹窗、表单控件
+   ================================================================ */
 *{margin:0;padding:0;box-sizing:border-box;}
 /* 根治「组件自定义 display 覆盖 [hidden]」：任何带 hidden 属性的元素必须隐藏。
    背景：.llm-status/.eng-sub 等设了 display:flex，会压过浏览器对 [hidden] 的
@@ -523,21 +530,57 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 .daily-result.good{color:var(--green);}
 .daily-result.wrong{color:var(--red);}
 
-/* ===== 残局杀题 ===== */
-.pz-prompt{font-size:14px;line-height:1.8;color:var(--sub);padding:10px 12px;border-left:3px solid var(--line-2);margin-top:6px;}
+/* ===== 残局杀题（升级版） ===== */
+.pz-prompt{font-size:14px;line-height:1.8;color:var(--sub);padding:10px 12px;border-left:3px solid var(--line-2);margin-top:6px;border-radius:0 6px 6px 0;}
 .pz-prompt.good{color:var(--green);border-color:var(--green);background:rgba(124,171,135,.08);}
 .pz-prompt.wrong{color:var(--red);border-color:var(--red);background:rgba(207,87,67,.08);}
+.pz-prompt.success{color:var(--green);border-color:var(--green);background:linear-gradient(90deg,rgba(124,171,135,.12),rgba(124,171,135,.04));}
+.pz-prompt.ai-thinking{color:var(--gold);border-color:var(--gold);background:rgba(217,171,87,.08);animation:pz-pulse 1.5s ease-in-out infinite;}
+@keyframes pz-pulse{0%,100%{opacity:1}50%{opacity:0.7}}
 
-/* ===== 残局：九等难度 + 筛选条 ===== */
-.diff-dots.nine{gap:2.5px;align-items:center;}
-.diff-dots.nine i{width:7px;height:7px;}
-.diff-dots .tier-name{margin-left:9px;font-style:normal;font-size:12px;color:var(--gold);letter-spacing:.5px;white-space:nowrap;}
-.pz-tierbar{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px;}
+/* 进度条 */
+.pz-progress-bar{height:4px;background:rgba(255,255,255,.06);border-radius:2px;margin:8px 0;position:relative;overflow:hidden;}
+.pz-progress-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--gold-d));border-radius:2px;transition:width .3s ease;width:0;}
+.pz-progress-text{position:absolute;top:-18px;right:0;font-size:11px;color:var(--dim);font-weight:500;}
+
+/* 状态栏 */
+.pz-status-bar{display:flex;gap:16px;padding:8px 12px;border-top:1px solid var(--border);margin-top:8px;background:rgba(0,0,0,.15);border-radius:0 0 8px 8px;}
+.pz-status-item{display:flex;flex-direction:column;align-items:center;gap:2px;}
+.pz-status-label{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;}
+.pz-status-value{font-size:16px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;}
+#pzTimer.urgent{color:var(--red);animation:pz-blink 1s ease-in-out infinite;}
+@keyframes pz-blink{0%,100%{opacity:1}50%{opacity:0.5}}
+
+/* 题目信息卡片 */
+.pz-card-info{border:1px solid var(--line-2);border-radius:10px;}
+.pz-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;}
+.pz-info-item{display:flex;flex-direction:column;gap:4px;padding:8px;background:rgba(0,0,0,.2);border-radius:6px;}
+.pz-info-label{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;}
+.pz-info-value{font-size:13px;color:var(--text);font-weight:500;}
+
+/* 按钮样式 */
+.pz-btn-group{display:flex;gap:8px;margin-bottom:8px;}
+.pz-btn-nav{margin-bottom:0;}
+.pz-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;font-size:13px;font-weight:500;transition:all .2s ease;}
+.pz-btn-icon{font-size:15px;}
+.pz-btn-wrong{border-color:var(--red);color:var(--red);}
+.pz-btn-wrong:hover{background:rgba(207,87,67,.1);border-color:var(--red);}
+.pz-btn-wrong.primary{background:linear-gradient(135deg,var(--red),#a04030);color:#fff;border-color:var(--red);}
+
+/* 难度点 */
+.diff-dots.nine{gap:3px;align-items:center;}
+.diff-dots.nine i{width:8px;height:8px;border-radius:50%;display:inline-block;}
+.diff-dots .tier-name{margin-left:8px;font-style:normal;font-size:12px;color:var(--gold);letter-spacing:.5px;white-space:nowrap;font-weight:500;}
+
+/* 难度筛选条 */
+.pz-tierbar{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0;padding:8px;background:rgba(0,0,0,.2);border-radius:8px;}
 .tier-chip{appearance:none;border:1px solid var(--line-2);background:rgba(255,255,255,.02);color:var(--sub);
-  font-size:12px;line-height:1;padding:5px 10px;border-radius:999px;cursor:pointer;transition:all .15s ease;}
-.tier-chip:hover{border-color:var(--gold);color:var(--text);}
-.tier-chip.sel{background:linear-gradient(180deg,var(--gold),var(--gold-d));color:#1a1408;border-color:var(--gold);font-weight:600;}
-.board-foot.vcf{color:var(--gold);border-left:2px solid var(--gold-d);padding-left:12px;background:rgba(217,171,87,.05);border-radius:0 6px 6px 0;}
+  font-size:11px;line-height:1;padding:5px 9px;border-radius:999px;cursor:pointer;transition:all .15s ease;flex:1;min-width:32px;text-align:center;}
+.tier-chip:hover{border-color:var(--gold);color:var(--text);transform:translateY(-1px);}
+.tier-chip.sel{background:linear-gradient(135deg,var(--gold),var(--gold-d));color:#1a1408;border-color:var(--gold);font-weight:600;box-shadow:0 2px 8px rgba(217,171,87,.3);}
+
+/* VCF 题特殊样式 */
+.board-foot.vcf{color:var(--gold);border-left:2px solid var(--gold-d);padding-left:12px;background:rgba(217,171,87,.05);border-radius:0 6px 6px 0;font-weight:500;}
 
 /* ============================================================
    墨石 · 雅集 —— 高端视觉升级（覆盖层）
@@ -747,14 +790,6 @@ header::after{
 .ab-stats .lose { color: #cf5743; font-weight: 700; }
 .ab-stats .draw { color: var(--sub); font-weight: 700; }
 
-/* ===== 继续下棋模式 ===== */
-#pzContinueMode.primary{
-  background:linear-gradient(135deg,var(--gold),var(--gold-d));
-  color:#1a1408;
-  border-color:var(--gold);
-  box-shadow:0 4px 16px rgba(217,171,87,.3);
-}
-
 /* ===== 复盘倍速控制 ===== */
 .review-speed{display:flex;align-items:center;gap:6px;margin-right:auto;}
 .review-speed span{font-size:0.8em;color:var(--sub);}
@@ -795,6 +830,200 @@ header::after{
 .guide-content h3{margin:0 0 4px;font-size:14px;color:var(--gold);}
 .guide-content p{margin:0;font-size:12px;color:var(--sub);line-height:1.5;}
 
+/* ================================================================
+   P0-1f：残局动画效果
+   ================================================================ */
+.pz-stone-anim{
+  position:fixed;
+  border-radius:50%;
+  pointer-events:none;
+  z-index:9999;
+  animation:pz-stone-bounce 0.4s ease-out forwards;
+}
+@keyframes pz-stone-bounce{
+  0%{transform:scale(1.5);opacity:0;}
+  50%{transform:scale(0.9);opacity:1;}
+  100%{transform:scale(1);opacity:0.9;}
+}
+.pz-win-flash{
+  position:fixed;
+  pointer-events:none;
+  z-index:9998;
+  background:radial-gradient(circle,rgba(124,171,135,.4) 0%,transparent 70%);
+  animation:pz-win-glow 0.6s ease-out forwards;
+}
+@keyframes pz-win-glow{
+  0%{opacity:0;transform:scale(0.8);}
+  50%{opacity:1;transform:scale(1.1);}
+  100%{opacity:0;transform:scale(1.2);}
+}
+/* P0-1e：错题重练按钮 */
+#pzWrongOnlyBtn{
+  position:relative;
+  transition:all .2s;
+}
+#pzWrongOnlyBtn.has-wrong::after{
+  content:"";
+  position:absolute;
+  top:4px;
+  right:4px;
+  width:8px;
+  height:8px;
+  background:#cf5743;
+  border-radius:50%;
+  box-shadow:0 0 4px rgba(207,87,67,.8);
+}
+#pzWrongOnlyBtn.on{
+  background:rgba(207,87,67,.2);
+  border-color:#cf5743;
+  color:#cf5743;
+}
+#pzWrongOnlyBtn.on::after{
+  display:none;
+}
+
+/* P0-3c：分阶段失误统计 */
+.rs-phases{
+  font-size:12px;
+  color:var(--sub);
+  margin-top:4px;
+  padding:4px 8px;
+  background:rgba(255,255,255,.03);
+  border-radius:4px;
+}
+
+/* #5 限时/读秒 */
+.timer-display{
+  display:flex;
+  gap:12px;
+  font-size:13px;
+  color:var(--sub);
+}
+.timer-display .timer-player, .timer-display .timer-ai{
+  display:flex;
+  align-items:center;
+  gap:4px;
+}
+.timer-display b{
+  color:var(--gold);
+  font-weight:600;
+}
+.timer-display.urgent b{
+  color:#cf5743;
+  animation:pulse 1s infinite;
+}
+@keyframes pulse{
+  0%,100%{opacity:1;}
+  50%{opacity:0.5;}
+}
+/* #12 盲棋模式 */
+.blind-input{
+  margin-top:12px;
+  padding:16px;
+  background:rgba(255,255,255,.03);
+  border-radius:8px;
+  border:1px solid var(--border);
+}
+.blind-label{
+  font-size:13px;
+  color:var(--sub);
+  margin-bottom:8px;
+}
+.blind-input input{
+  width:100px;
+  padding:8px 12px;
+  font-size:16px;
+  font-family:monospace;
+  text-align:center;
+  border:1px solid var(--border);
+  border-radius:4px;
+  background:var(--bg);
+  color:var(--txt);
+  margin-right:8px;
+}
+.blind-input .btn{
+  padding:8px 16px;
+}
+.blind-log{
+  margin-top:12px;
+  max-height:120px;
+  overflow-y:auto;
+  font-size:12px;
+  color:var(--sub);
+  font-family:monospace;
+  line-height:1.6;
+}
+.blind-log .move-black{
+  color:#e6b55c;
+}
+.blind-log .move-white{
+  color:#f0c060;
+}
+.blind-log .move-ai{
+  color:var(--accent);
+}
+.blind-log .move-wrong{
+  color:#c98a2e;
+}
+.blind-log .move-win{
+  color:#7fab7f;
+  font-weight:600;
+}
+/* 盲棋模式隐藏棋盘 */
+.board-card.blind-mode .board-wrap{
+  filter:blur(8px);
+  opacity:0.3;
+  pointer-events:none;
+}
+.board-card.blind-mode .winprob{
+  display:none;
+}
+
+/* 主题解锁 */
+.tp.locked{
+  opacity:0.45;
+  filter:grayscale(0.6);
+  cursor:not-allowed;
+  position:relative;
+}
+.tp.locked .lock-req{
+  display:block;
+  font-size:9px;
+  color:#c98a2e;
+  margin-top:2px;
+}
+.tp:not(.locked):hover{
+  transform:translateY(-2px);
+  box-shadow:0 4px 12px rgba(0,0,0,.3);
+}
+.tp .sw{
+  width:100%;
+  height:24px;
+  border-radius:4px;
+  margin-bottom:4px;
+}
+.tp.wood .sw{ background:linear-gradient(135deg,#ead09a,#b17a39); }
+.tp.ink .sw{ background:linear-gradient(135deg,#243055,#0d1226); }
+.tp.star .sw{ background:linear-gradient(135deg,#2d1b4e,#0d0620); }
+.tp.neon .sw{ background:linear-gradient(135deg,#0a0a1a,#050510); border:1px solid #00ffc8; }
+.tp.jade .sw{ background:linear-gradient(135deg,#e8f5e9,#a5d6a7); }
+
+.tz-level .lv-desc{
+  display:block;
+  font-size:10px;
+  color:var(--sub);
+  margin-top:2px;
+}
+.tz-level.done .lv-desc{
+  display:none;
+}
+
+.ab-progress{
+  text-align:center;
+  color:#e6b55c;
+  margin-bottom:12px;
+  font-size:0.9em;
+}
 
 </style>
 </head>
@@ -832,7 +1061,7 @@ header::after{
   <!-- ===================== 视图：对局 ===================== -->
   <section id="view-game" class="view active">
     <div class="game-layout">
-      <div class="board-card">
+      <div class="board-card" id="boardCard">
         <div class="board-head">
           <span class="turn-dot b" id="turnDot"></span>
           <span class="turn-label" id="turnLabel">轮到你落子</span>
@@ -862,6 +1091,12 @@ header::after{
           <div class="wp-track"><div class="wp-fill" id="wpFill"></div></div>
         </div>
         <div class="board-foot" id="gameHint">五子棋规则：黑白双方轮流落子，先连成五子（横、竖、斜）者获胜。本局为自由规则，不限禁手。</div>
+        <div class="blind-input" id="blindInput" hidden>
+          <div class="blind-label">请输入坐标（格式：列+行，如 a7 或 7a）：</div>
+          <input type="text" id="blindCoord" placeholder="如 a7 或 7a" maxlength="3" autocomplete="off">
+          <button class="btn primary" id="blindSubmit">落子</button>
+          <div class="blind-log" id="blindLog"></div>
+        </div>
       </div>
 
       <aside class="panel">
@@ -889,6 +1124,34 @@ header::after{
           <div class="seg" id="forbidSeg">
             <button class="seg-item active" data-forbid="0">无禁手<span class="mini">自由规则</span></button>
             <button class="seg-item" data-forbid="1">禁手<span class="mini">黑棋三三/四四/长连</span></button>
+          </div>
+
+          <div class="row-label">限时模式</div>
+          <div class="seg" id="timerSeg">
+            <button class="seg-item active" data-timer="0">不限时<span class="mini">自由对弈</span></button>
+            <button class="seg-item" data-timer="180">3分钟<span class="mini">每人3分</span></button>
+            <button class="seg-item" data-timer="300">5分钟<span class="mini">每人5分</span></button>
+          </div>
+
+          <div class="row-label">AI 风格</div>
+          <div class="seg" id="styleSeg">
+            <button class="seg-item" data-style="aggressive">进攻<span class="mini">主动出击</span></button>
+            <button class="seg-item active" data-style="balanced">均衡<span class="mini">攻守兼备</span></button>
+            <button class="seg-item" data-style="defensive">防守<span class="mini">稳扎稳打</span></button>
+          </div>
+
+          <div class="row-label">让子棋</div>
+          <div class="seg" id="handicapSeg">
+            <button class="seg-item active" data-handicap="0">不让<span class="mini">正常对局</span></button>
+            <button class="seg-item" data-handicap="2">让2子<span class="mini">黑让2</span></button>
+            <button class="seg-item" data-handicap="4">让4子<span class="mini">黑让4</span></button>
+            <button class="seg-item" data-handicap="6">让6子<span class="mini">黑让6</span></button>
+          </div>
+
+          <div class="row-label">盲棋模式</div>
+          <div class="seg" id="blindSeg">
+            <button class="seg-item active" data-blind="0">关闭<span class="mini">正常对弈</span></button>
+            <button class="seg-item" data-blind="1">开启<span class="mini">坐标输入</span></button>
           </div>
 
           <div class="eng-sub" id="engSub" hidden>
@@ -1127,34 +1390,66 @@ header::after{
           <span class="turn-label" id="pzTitle">残局 · 杀题</span>
           <span class="board-status"><span id="pzStep"></span></span>
         </div>
+        <div class="pz-progress-bar">
+          <div class="pz-progress-fill" id="pzProgressFill"></div>
+          <span class="pz-progress-text" id="pzProgressText"></span>
+        </div>
         <div class="board-wrap" id="puzzleBoardWrap">
           <canvas id="puzzleCanvas" role="img" aria-label="残局杀题棋盘，点击你认为必胜的一手"></canvas>
         </div>
         <div class="board-foot" id="pzDesc"></div>
+        <div class="pz-status-bar">
+          <div class="pz-status-item">
+            <span class="pz-status-label">时间</span>
+            <span class="pz-status-value" id="pzTimer">60s</span>
+          </div>
+          <div class="pz-status-item">
+            <span class="pz-status-label">手数</span>
+            <span class="pz-status-value" id="pzMoves">0</span>
+          </div>
+          <div class="pz-status-item">
+            <span class="pz-status-label">连对</span>
+            <span class="pz-status-value" id="pzStreak">0</span>
+          </div>
+        </div>
       </div>
       <aside class="panel">
-        <div class="card">
-          <div class="card-title">题目</div>
-          <div class="info-rows">
-            <div class="info-row"><span>难度</span><span class="diff-dots nine" id="pzDiff"></span></div>
+        <div class="card pz-card-info">
+          <div class="card-title">题目信息</div>
+          <div class="pz-info-grid">
+            <div class="pz-info-item">
+              <span class="pz-info-label">难度</span>
+              <span class="diff-dots nine" id="pzDiff"></span>
+            </div>
+            <div class="pz-info-item">
+              <span class="pz-info-label">分类</span>
+              <span class="pz-info-value" id="pzCat">—</span>
+            </div>
           </div>
           <div class="pz-tierbar" id="pzTierBar" aria-label="按难度筛选残局"></div>
-          <div class="pz-prompt" id="pzResult">黑先：找出必胜的一手。</div>
-          <div class="pz-stats" id="pzStats">连对 0 · 正确率 — · <span id="pzTimer"></span></div>
+          <div class="pz-prompt" id="pzResult">黑先：与 AI 对弈，获胜即可过关！</div>
         </div>
-        <div class="card">
+        <div class="card pz-card-actions">
           <div class="card-title">操作</div>
-          <div class="btn-row">
-            <button class="btn" id="pzHintBtn">提示</button>
-            <button class="btn" id="pzRetry">重试</button>
+          <div class="pz-btn-group">
+            <button class="btn pz-btn" id="pzHintBtn" title="显示提示">
+              <span class="pz-btn-icon">💡</span> 提示
+            </button>
+            <button class="btn pz-btn" id="pzRetry" title="重新开始本题">
+              <span class="pz-btn-icon">🔄</span> 重试
+            </button>
+            <button class="btn pz-btn" id="pzWrongOnlyBtn" title="只看答错的题目">
+              <span class="pz-btn-icon">📕</span> 只看错题
+            </button>
           </div>
-          <div class="btn-row" style="margin-top:10px">
-            <button class="btn" id="pzWrongMode">只练错题</button>
-            <button class="btn" id="pzContinueMode">继续下棋</button>
-          </div>
-          <div class="btn-row" style="margin-top:10px">
-            <button class="btn" id="pzPrev">上一题</button>
-            <button class="btn primary" id="pzNext">下一题</button>
+
+          <div class="pz-btn-group pz-btn-nav">
+            <button class="btn pz-btn" id="pzPrev" title="上一题">
+              <span class="pz-btn-icon">←</span> 上一题
+            </button>
+            <button class="btn pz-btn primary" id="pzNext" title="下一题">
+              下一题 <span class="pz-btn-icon">→</span>
+            </button>
           </div>
         </div>
       </aside>
@@ -1213,6 +1508,7 @@ header::after{
       <div class="rs-stars" id="rsStars"></div>
       <div class="rs-line" id="rsLine"></div>
       <div class="rs-stats" id="rsStats"></div>
+      <div class="rs-phases" id="rsPhases"></div>
     </div>
     <div class="review-body">
       <div>
@@ -1248,6 +1544,7 @@ header::after{
         <button class="btn review-speed-btn" data-speed="4">4x</button>
       </div>
       <button class="btn" id="reviewExport">导出 PNG</button>
+            <button class="btn" id="btnExportPDF">导出 PDF</button>
       <button class="btn" id="reviewAgain">再来一局</button>
       <button class="btn" id="reviewClose">关闭复盘</button>
     </div>
@@ -1307,157 +1604,8 @@ header::after{
   </div>
 </div>
 
-<!-- ===================== 擂台赛弹窗 ===================== -->
-<div class="compliance-mask" id="tournamentOverlay" role="dialog" aria-modal="true" aria-labelledby="tT">
-  <div class="card compliance-box stats-box">
-    <h2 id="tT">擂台赛</h2>
-    <p class="compliance-sub">从入门到终极，连胜晋级。输一局则重新来过。</p>
-    <div id="tournamentBody"></div>
-    <div class="compliance-foot">
-      <button class="btn primary" id="tournamentStart">开始/继续</button>
-      <button class="btn" id="tournamentReset">重置进度</button>
-      <button class="btn" id="tournamentClose">关闭</button>
-    </div>
-  </div>
-</div>
-
-<!-- ===================== 战绩 · 成就弹窗 ===================== -->
-<div class="compliance-mask" id="statsOverlay" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
-  <div class="card compliance-box stats-box">
-    <h2 id="statsTitle">战绩 · 成就</h2>
-    <p class="compliance-sub">基于本地对局记录统计，数据仅存于你的设备。</p>
-    <div id="myStats" class="pr-empty"></div>
-    <div class="compliance-foot">
-      <button class="btn primary" id="statsClose">关闭</button>
-    </div>
-  </div>
-</div>
-
-<!-- ===================== 新手引导弹窗 ===================== -->
-<div class="compliance-mask" id="guideOverlay" role="dialog" aria-modal="true" aria-labelledby="gT">
-  <div class="card compliance-box stats-box">
-    <h2 id="gT">欢迎使用五子棋</h2>
-    <p class="compliance-sub">快速了解核心功能，开始你的对弈之旅。</p>
-    <div class="guide-list">
-      <div class="guide-item">
-        <div class="guide-icon">🎮</div>
-        <div class="guide-content">
-          <h3>对弈模式</h3>
-          <p>四档 AI 难度：入门（浅搜）/ 进阶（深搜）/ 大师（大模型）/ 终极（冠军引擎）</p>
-        </div>
-      </div>
-      <div class="guide-item">
-        <div class="guide-icon">📚</div>
-        <div class="guide-content">
-          <h3>学习课程</h3>
-          <p>14 课互动教程，从基础到高级，配合棋谱回放讲解</p>
-        </div>
-      </div>
-      <div class="guide-item">
-        <div class="guide-icon">🧩</div>
-        <div class="guide-content">
-          <h3>残局杀题</h3>
-          <p>64 题九等难度，从连五到 VCF 连杀，训练战术思维</p>
-        </div>
-      </div>
-      <div class="guide-item">
-        <div class="guide-icon">🏆</div>
-        <div class="guide-content">
-          <h3>成就系统</h3>
-          <p>13 项成就等待解锁，记录你的成长历程</p>
-        </div>
-      </div>
-      <div class="guide-item">
-        <div class="guide-icon">📊</div>
-        <div class="guide-content">
-          <h3>数据报告</h3>
-          <p>胜率统计、分段位分析、进步趋势一目了然</p>
-        </div>
-      </div>
-    </div>
-    <div class="compliance-foot">
-      <button class="btn primary" id="guideClose">开始对弈</button>
-    </div>
-  </div>
-</div>
-
-<!-- ===================== 设置面板 ===================== -->
-<div class="compliance-mask" id="settingsOverlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-  <div class="card compliance-box settings-box">
-    <h2 id="settingsTitle">设置</h2>
-    <p class="compliance-sub">个性化外观与音效，修改即时生效并自动保存。</p>
-    <div class="settings-section">
-      <div class="row-label">新手引导</div>
-      <button class="btn" id="btnViewGuide" style="width:100%;">查看新手引导</button>
-    </div>
-    <div class="settings-section">
-      <div class="row-label">棋盘主题</div>
-      <div class="theme-pick" id="boardThemePick">
-        <button class="tp wood active" data-theme="wood"><span class="sw"></span>榧木</button>
-        <button class="tp ink" data-theme="ink"><span class="sw"></span>墨石</button>
-      </div>
-    </div>
-    <div class="settings-section">
-      <div class="sound-toggle">
-        <span>落子音效</span>
-        <button class="switch on" id="soundSwitch" role="switch" aria-checked="true"></button>
-      </div>
-    </div>
-
-    <div class="compliance-foot">
-      <button class="btn primary" id="settingsClose">关闭</button>
-    </div>
-  </div>
-</div>
-
 <!-- ===================== 合规弹窗：隐私 / 协议 / 数据采集 / 防沉迷 ===================== -->
-<div class="compliance-mask" id="complianceOverlay" role="dialog" aria-modal="true" aria-labelledby="complianceTitle">
-  <div class="card compliance-box">
-    <h2 id="complianceTitle">隐私与协议</h2>
-    <div class="compliance-tabs">
-      <button class="active" data-sec="privacy">隐私政策</button>
-      <button data-sec="agreement">用户协议</button>
-      <button data-sec="collect">数据采集</button>
-    </div>
-    <div class="compliance-body">
-      <div class="sec active" id="sec-privacy">
-        <p>1. 本程序为本地单机应用，全部数据（对局记录、胜率轨迹、战绩统计）默认仅保存在你的设备本地浏览器中，<b>不会上传到任何服务器</b>。</p>
-        <p>2. 大模型「大师」难度与 AI 对战通过本地代理调用商汤大模型服务，仅发送当前对局的棋盘坐标用于走子决策；不发送任何个人身份信息。</p>
-        <p>3. 你可以在「数据采集」页随时关闭对局记录的本地保存。</p>
-      </div>
-      <div class="sec" id="sec-agreement">
-        <p>1. 本程序仅供个人学习与娱乐使用，不得用于任何商业或违法违规用途。</p>
-        <p>2. 使用过程中请适度游戏、注意休息；未成年人请在监护人指导下使用。</p>
-        <p>3. 因第三方服务（大模型、离线引擎）不可用导致的异常，本程序不承担连带责任。</p>
-      </div>
-      <div class="sec" id="sec-collect">
-        <p>本程序默认在本地保存你的对局记录（落子序列、胜率轨迹），用于战绩统计与学习复盘。可随时关闭：</p>
-        <div class="compliance-switch">
-          <span>允许本地保存对局记录</span>
-          <button class="switch on" id="complianceCollect" role="switch" aria-checked="true"></button>
-        </div>
-        <p style="margin-top:10px;color:var(--sub);font-size:12px;">事件与错误日志仅用于本地排查，同样可通过「导出日志」获取。</p>
-      </div>
-    </div>
-    <div class="compliance-foot">
-      <button class="btn primary" id="complianceAgree">我已阅读并同意</button>
-      <button class="btn" id="complianceClose">暂不同意</button>
-    </div>
-  </div>
-</div>
 
-<!-- ===================== 每日挑战 ===================== -->
-<div class="compliance-mask" id="dailyOverlay" role="dialog" aria-modal="true" aria-labelledby="dailyTitle">
-  <div class="card compliance-box daily-box">
-    <h2 id="dailyTitle">每日挑战</h2>
-    <p class="compliance-sub" id="dailyHint"></p>
-    <div class="daily-board"><canvas id="dailyCanvas" width="420" height="420" role="img" aria-label="每日挑战棋盘，点选你的落子后按确定"></canvas></div>
-    <p class="daily-answer" id="dailyAnswer"></p>
-    <p class="daily-result" id="dailyResult"></p>
-    <div class="compliance-foot">
-      <button class="btn primary" id="dailySubmit">确定落子</button>
-      <button class="btn" id="dailyClose">关闭</button>
-    </div>
   </div>
 </div>
 
@@ -3471,6 +3619,80 @@ function threatShapeView(board, r, c, color){
 
 
 /* ================================================================
+   AI_REGISTRY：AI 注册表单点化
+   - 每个 AI 档位一条记录
+   - 包含：id, label, kind, engine, timeout, depth
+   - 消除 template.html、ENGINE_LABELS、AI_OPTIONS、battle 代码里的重复定义
+   ================================================================ */
+const AI_REGISTRY = [
+  {
+    id: "easy",
+    label: "入门",
+    desc: "Worker 浅搜 3 层",
+    kind: "local",
+    engine: null,
+    timeout: 2000,
+    depth: 3,
+    color: "#4a9",
+    icon: "🌱"
+  },
+  {
+    id: "hard",
+    label: "进阶",
+    desc: "Worker 深搜 4 层",
+    kind: "local",
+    engine: null,
+    timeout: 5000,
+    depth: 4,
+    color: "#4cf",
+    icon: "🌿"
+  },
+  {
+    id: "dsp",
+    label: "大师",
+    desc: "大模型 SenseNova（无 Key 时兜底本地）",
+    kind: "llm",
+    engine: null,
+    timeout: 45000,
+    depth: 0,
+    color: "#f80",
+    icon: "🌳"
+  },
+  {
+    id: "ultra",
+    label: "终极",
+    desc: "外部引擎不限时长（Rapfi 2025）",
+    kind: "engine",
+    engine: "rapfi25",
+    timeout: 300000,
+    depth: 0,
+    color: "#f44",
+    icon: "🔥"
+  }
+];
+
+/* 引擎列表（用于 ultra 档引擎选择） */
+const ENGINE_REGISTRY = [
+  { id: "rapfi", label: "弈心 Rapfi（NNUE 深度搜索）", icon: "🎯" },
+  { id: "rapfi25", label: "Rapfi 2025（Gomocup 冠军）", icon: "🏆" },
+  { id: "figrid", label: "图格里德 FIGRID（NNUE α-β）", icon: "🎮" },
+  { id: "yixin", label: "弈心 Yixin（六连冠）", icon: "👑" },
+  { id: "yixin18", label: "弈心 2018（真本尊）", icon: "📚" },
+  { id: "fusion", label: "融合·自研（本地算杀+搜索）", icon: "🧩" },
+  { id: "vote", label: "多引擎会诊（融合+引擎投票）", icon: "🗳️" }
+];
+
+/* 辅助函数 */
+function getAIOption(id){
+  return AI_REGISTRY.find(a => a.id === id);
+}
+
+function getEngineLabel(engineId){
+  const e = ENGINE_REGISTRY.find(x => x.id === engineId);
+  return e ? e.label : engineId;
+}
+
+/* ================================================================
    二、Canvas 棋盘渲染（对局 / 学习 / 复盘 / 每日挑战 共用）
 
    主题系统：window.BOARD_THEME = "wood"（榧木 · 默认）| "ink"（墨石）
@@ -3510,6 +3732,54 @@ const BOARD_THEMES = {
     w: ["#ffffff", "#eef1f8", "#c3cadf"], wHi: "rgba(255,255,255,.96)",
     mark: "#e6b55c",
     labelStroke: "rgba(0,0,0,.42)", labelFill: "#e9e2cf",
+  },
+  /* 星空：深空紫 + 星芒（10 胜解锁） */
+  star: {
+    pad: 0.052, coords: true, starfield: true,
+    base: ["#2d1b4e", "#1f1038", "#0d0620"],
+    grain: null,
+    grid: "rgba(200,180,255,.28)",
+    border: "rgba(220,200,255,.48)",
+    star: "rgba(220,200,255,.55)",
+    vignette: "rgba(10,5,30,.40)",
+    coord: "rgba(210,190,255,.50)",
+    accent: "#d4a574", accentGlow: "rgba(212,165,116,.80)",
+    b: ["#3d2d5c", "#1e1435", "#0a0615"], bHi: "rgba(200,180,255,.60)",
+    w: ["#ffffff", "#f0e8ff", "#c0b0d0"], wHi: "rgba(255,255,255,.96)",
+    mark: "#d4a574",
+    labelStroke: "rgba(0,0,0,.42)", labelFill: "#e8e0f0",
+  },
+  /* 霓虹：赛博朋克风（50 胜解锁） */
+  neon: {
+    pad: 0.052, coords: true,
+    base: ["#0a0a1a", "#050510", "#020208"],
+    grain: null,
+    grid: "rgba(0,255,200,.25)",
+    border: "rgba(0,255,200,.50)",
+    star: "rgba(0,255,200,.40)",
+    vignette: "rgba(0,50,40,.30)",
+    coord: "rgba(0,255,200,.45)",
+    accent: "#ff0066", accentGlow: "rgba(255,0,102,.80)",
+    b: ["#1a1a2e", "#0d0d1a", "#050508"], bHi: "rgba(0,255,200,.60)",
+    w: ["#ffffff", "#e0f0ff", "#a0c0d0"], wHi: "rgba(255,255,255,.96)",
+    mark: "#00ffc8",
+    labelStroke: "rgba(0,0,0,.50)", labelFill: "#00ffc8",
+  },
+  /* 翡翠：清雅绿色（100 胜解锁） */
+  jade: {
+    pad: 0.052, coords: true,
+    base: ["#e8f5e9", "#c8e6c9", "#a5d6a7"],
+    grain: "rgba(40,100,60,.15)",
+    grid: "rgba(30,80,40,.45)",
+    border: "rgba(20,60,30,.70)",
+    star: "rgba(30,80,40,.85)",
+    vignette: "rgba(20,60,30,.20)",
+    coord: "rgba(40,90,50,.55)",
+    accent: "#c62828", accentGlow: "rgba(198,40,40,.70)",
+    b: ["#1b5e20", "#0d3512", "#062008"], bHi: "rgba(180,220,180,.55)",
+    w: ["#ffffff", "#f0fff0", "#d0e8d0"], wHi: "rgba(255,255,255,.96)",
+    mark: "#c62828",
+    labelStroke: "rgba(20,50,20,.50)", labelFill: "#1b5e20",
   },
 };
 function boardTheme(){
@@ -3868,16 +4138,28 @@ if(_aiWorker){
     else r({ ok:false, err:e.data.err });
   };
 }
-/* 调用 worker：callAI("move", {...}) → Promise<{ok, ...}>；worker 不可用时返回 {ok:false} */
-function callAI(type, payload){
+/* 调用 worker：callAI("move", {...}) → Promise<{ok, ...}>；worker 不可用时返回 {ok:false}
+   opts.timeout: 超时毫秒数，超时后 resolve({ok:false, err:"timeout"}) */
+function callAI(type, payload, opts){
   return new Promise(resolve => {
     if(!_aiWorker){
       resolve({ ok:false, err:"worker unavailable" });
       return;
     }
     const id = ++_workerSeq;
-    _workerPending.set(id, resolve);
+    let timer = null;
+    const done = (res) => {
+      if(timer){ clearTimeout(timer); timer = null; }
+      _workerPending.delete(id);
+      resolve(res);
+    };
+    _workerPending.set(id, done);
     _aiWorker.postMessage({ id, type, ...payload });
+    if(opts && opts.timeout){
+      timer = setTimeout(() => {
+        done({ ok:false, err:"timeout" });
+      }, opts.timeout);
+    }
   });
 }
 
@@ -4209,7 +4491,7 @@ async function aiMoveDeepSeek(moves, opts){
       const res = await fetch(LLM_PROXY + "/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ moves: moves || Game.history.map(m => [m.r, m.c]), with_think: true, forbid }),
+        body: JSON.stringify({ moves: moves || Game.history.map(m => [m.r, m.c]), with_think: true, forbid, style: Game.style || "balanced" }),
         signal: ctl.signal,
       });
       clearTimeout(timer);
@@ -4310,6 +4592,169 @@ async function aiMoveEngine(moves, timeoutMs, opts){
 function _engineRetryWait(attempt){
   return new Promise(r => setTimeout(r, attempt === 0 ? 800 : 1500));
 }
+
+/* ================================================================
+   API 契约层：统一所有后端接口调用
+   - askMove: 大模型走子
+   - askEngine: 离线引擎走子
+   - review: 复盘分析
+   - saveGame: 保存对局
+   - listGames: 列出对局
+   - verifyGame: 验证对局
+   - stats: 获取统计
+   ================================================================ */
+const API = {
+  base: "http://127.0.0.1:8766",
+  
+  /* 大模型走子 */
+  async askMove(moves, opts = {}){
+    const forbid = opts.forbid !== undefined ? opts.forbid : (Game.forbid ? 1 : 0);
+    const body = { moves: moves || Game.history.map(m => [m.r, m.c]), with_think: true, forbid };
+    return this._fetch("/ask", body, 45000, {
+      retries: 2,
+      retryWait: attempt => attempt === 0 ? 300 : 0,
+      onTimeout: () => null,
+      onConnect: () => ProxyHealth.markOffline(),
+      onQuota: (err) => { if(typeof toast === "function") toast(err || "大模型不可用，本手使用本地 AI 兜底"); return null; }
+    });
+  },
+  
+  /* 离线引擎走子 */
+  async askEngine(moves, timeoutMs, opts = {}){
+    const eng = opts.engine || Game._engName || "rapfi";
+    const forbid = opts.forbid !== undefined ? opts.forbid : (Game.forbid ? 1 : 0);
+    const ultra = opts.ultra ? 1 : 0;
+    const effTimeout = timeoutMs || 5000;
+    const body = { moves: moves || Game.history.map(m => [m.r, m.c]), timeout: effTimeout, engine: eng, forbid, ultra };
+    return this._fetch("/ask_engine", body, effTimeout + 20000, {
+      retries: 2,
+      retryWait: attempt => attempt === 0 ? 800 : 1500,
+      onTimeout: () => null,
+      onConnect: () => ProxyHealth.markOffline(),
+      onConnect: () => {
+        const ultra = opts.ultra;
+        const h2 = ProxyHealth.waitReady(ultra ? 12000 : 7000);
+        return h2;
+      }
+    });
+  },
+  
+  /* 复盘分析 */
+  async review(moves, opts = {}){
+    const body = { moves: moves || Game.history.map(m => [m.r, m.c]) };
+    return this._fetch("/review", body, 30000, {
+      retries: 1,
+      retryWait: 500,
+      onTimeout: () => null,
+      onConnect: () => ProxyHealth.markOffline()
+    });
+  },
+  
+  /* 保存对局 */
+  async saveGame(game){
+    const body = game;
+    return this._fetch("/save_game", body, 10000, {
+      retries: 1,
+      retryWait: 500
+    });
+  },
+  
+  /* 列出对局 */
+  async listGames(params = {}){
+    const query = new URLSearchParams(params).toString();
+    return this._fetch("/list_games" + (query ? "?" + query : ""), {}, 10000, {
+      retries: 1,
+      retryWait: 500
+    });
+  },
+  
+  /* 验证对局 */
+  async verifyGame(game){
+    const body = game;
+    return this._fetch("/verify_game", body, 15000, {
+      retries: 1,
+      retryWait: 500
+    });
+  },
+  
+  /* 获取统计 */
+  async stats(params = {}){
+    const query = new URLSearchParams(params).toString();
+    return this._fetch("/game_stats" + (query ? "?" + query : ""), {}, 10000, {
+      retries: 1,
+      retryWait: 500
+    });
+  },
+  
+  /* 健康检查 */
+  async health(){
+    return this._fetch("/health", {}, 5000, {
+      retries: 0
+    });
+  },
+  
+  /* 通用 fetch 封装 */
+  async _fetch(path, body, timeoutMs, opts = {}){
+    // 连接前置检查
+    let h = await ProxyHealth.get();
+    if(h.state !== "online"){
+      h = await ProxyHealth.waitReady(opts.waitReady || 6000);
+      if(h.state !== "online"){
+        if(typeof toast === "function" && !opts._proxyOfflineWarned){
+          toast("代理未启动，本手起用内置本地算法（用桌面「五子棋」启动后会自动切回）");
+          opts._proxyOfflineWarned = true;
+          ProxyHealth.onRestore(function(){ opts._proxyOfflineWarned = false; });
+        }
+        return null;
+      }
+    }
+    
+    let lastErr = "";
+    for(let attempt = 0; attempt <= (opts.retries || 0); attempt++){
+      try{
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), timeoutMs);
+        const res = await fetch(this.base + path, {
+          method: body ? "POST" : "GET",
+          headers: body ? { "Content-Type": "application/json" } : {},
+          body: body ? JSON.stringify(body) : undefined,
+          signal: ctl.signal
+        });
+        clearTimeout(timer);
+        
+        if(!res.ok){
+          lastErr = "HTTP " + res.status;
+          if(attempt < (opts.retries || 0)){
+            await new Promise(r => setTimeout(r, opts.retryWait ? opts.retryWait(attempt) : 500));
+            continue;
+          }
+          return null;
+        }
+        
+        const data = await res.json();
+        return data;
+        
+      }catch(e){
+        if(e.name === "AbortError"){
+          lastErr = "超时";
+          if(opts.onTimeout) return opts.onTimeout();
+          break;
+        }
+        lastErr = String(e.message || e);
+        if(opts.onConnect){
+          const h2 = opts.onConnect();
+          if(h2 && h2.state === "online") continue;
+        }
+        if(attempt < (opts.retries || 0)){
+          await new Promise(r => setTimeout(r, opts.retryWait ? opts.retryWait(attempt) : 500));
+          continue;
+        }
+        return null;
+      }
+    }
+    return null;
+  }
+};
 
 /* ================================================================
    ui/llm_status：大模型状态指示灯、自动重连、难度分段同步
@@ -4453,6 +4898,224 @@ function switchEngine(name){
 }
 
 /* ================================================================
+   设置面板动态渲染：从 template.html 移到 JS，减少模板体积
+   ================================================================ */
+const SETTINGS_HTML = `
+<div class="compliance-mask" id="settingsOverlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="card compliance-box settings-box">
+    <h2 id="settingsTitle">设置</h2>
+    <p class="compliance-sub">个性化外观与音效，修改即时生效并自动保存。</p>
+    <div class="settings-section">
+      <div class="row-label">新手引导</div>
+      <button class="btn" id="btnViewGuide" style="width:100%;">查看新手引导</button>
+    </div>
+    <div class="settings-section">
+      <div class="row-label">棋盘主题</div>
+      <div class="theme-pick" id="boardThemePick">
+        <button class="tp wood active" data-theme="wood"><span class="sw"></span>榧木</button>
+        <button class="tp ink" data-theme="ink"><span class="sw"></span>墨石</button>
+        <button class="tp star locked" data-theme="star" data-req="10"><span class="sw"></span>星空<span class="lock-req">10胜</span></button>
+        <button class="tp neon locked" data-theme="neon" data-req="50"><span class="sw"></span>霓虹<span class="lock-req">50胜</span></button>
+        <button class="tp jade locked" data-theme="jade" data-req="100"><span class="sw"></span>翡翠<span class="lock-req">100胜</span></button>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="sound-toggle">
+        <span>落子音效</span>
+        <button class="switch on" id="soundSwitch" role="switch" aria-checked="true"></button>
+      </div>
+    </div>
+    <div class="compliance-foot">
+      <button class="btn primary" id="settingsClose">关闭</button>
+    </div>
+  </div>
+</div>`;
+
+function injectSettingsPanel(){
+  if($("settingsOverlay")) return; // 已存在
+  var template = document.createElement("template");
+  template.innerHTML = SETTINGS_HTML.trim();
+  document.body.appendChild(template.content.firstChild);
+}
+
+
+/* 主题解锁检查：根据胜场数更新 locked 状态 */
+function updateThemeLocks(){
+  var wins = 0;
+  try{
+    var games = JSON.parse(localStorage.getItem("gomoku_games") || "[]");
+    for(var i=0; i<games.length; i++){
+      if(games[i].result === "win") wins++;
+    }
+  }catch(e){}
+  
+  document.querySelectorAll("#boardThemePick .tp").forEach(function(btn){
+    var req = parseInt(btn.dataset.req);
+    if(req && wins >= req){
+      btn.classList.remove("locked");
+    } else {
+      btn.classList.add("locked");
+    }
+  });
+}
+
+/* 在打开设置时调用 */
+function _origOpenSettings(){
+  if(typeof openSettings === "function") return openSettings;
+  return function(){};
+}
+
+// 覆写 openSettings 以在打开时检查解锁
+var _settingsOrigOpen = window.openSettings;
+if(_settingsOrigOpen){
+  window.openSettings = function(){
+    updateThemeLocks();
+    _settingsOrigOpen.apply(this, arguments);
+  };
+}
+/* ================================================================
+   弹窗动态渲染：合规 + 每日挑战（从 template.html 移到 JS）
+   ================================================================ */
+const OVERLAYS_HTML = `
+<div class="compliance-mask" id="complianceOverlay" role="dialog" aria-modal="true" aria-labelledby="complianceTitle">
+  <div class="card compliance-box">
+    <h2 id="complianceTitle">隐私与协议</h2>
+    <div class="compliance-tabs">
+      <button class="active" data-sec="privacy">隐私政策</button>
+      <button data-sec="agreement">用户协议</button>
+      <button data-sec="collect">数据采集</button>
+    </div>
+    <div class="compliance-body">
+      <div class="sec active" id="sec-privacy">
+        <p>1. 本程序为本地单机应用，全部数据（对局记录、胜率轨迹、战绩统计）默认仅保存在你的设备本地浏览器中，<b>不会上传到任何服务器</b>。</p>
+        <p>2. 大模型「大师」难度与 AI 对战通过本地代理调用商汤大模型服务，仅发送当前对局的棋盘坐标用于走子决策；不发送任何个人身份信息。</p>
+        <p>3. 你可以在「数据采集」页随时关闭对局记录的本地保存。</p>
+      </div>
+      <div class="sec" id="sec-agreement">
+        <p>1. 本程序仅供个人学习与娱乐使用，不得用于任何商业或违法违规用途。</p>
+        <p>2. 使用过程中请适度游戏、注意休息；未成年人请在监护人指导下使用。</p>
+        <p>3. 因第三方服务（大模型、离线引擎）不可用导致的异常，本程序不承担连带责任。</p>
+      </div>
+      <div class="sec" id="sec-collect">
+        <p>本程序默认在本地保存你的对局记录（落子序列、胜率轨迹），用于战绩统计与学习复盘。可随时关闭：</p>
+        <div class="compliance-switch">
+          <span>允许本地保存对局记录</span>
+          <button class="switch on" id="complianceCollect" role="switch" aria-checked="true"></button>
+        </div>
+        <p style="margin-top:10px;color:var(--sub);font-size:12px;">事件与错误日志仅用于本地排查，同样可通过「导出日志」获取。</p>
+      </div>
+    </div>
+    <div class="compliance-foot">
+      <button class="btn primary" id="complianceAgree">我已阅读并同意</button>
+      <button class="btn" id="complianceClose">暂不同意</button>
+    </div>
+  </div>
+</div>
+
+<div class="compliance-mask" id="dailyOverlay" role="dialog" aria-modal="true" aria-labelledby="dailyTitle">
+  <div class="card compliance-box daily-box">
+    <h2 id="dailyTitle">每日挑战</h2>
+    <p class="compliance-sub" id="dailyHint"></p>
+    <div class="daily-board"><canvas id="dailyCanvas" width="420" height="420" role="img" aria-label="每日挑战棋盘，点选你的落子后按确定"></canvas></div>
+    <p class="daily-answer" id="dailyAnswer"></p>
+    <p class="daily-result" id="dailyResult"></p>
+    <div class="compliance-foot">
+      <button class="btn primary" id="dailySubmit">确定落子</button>
+      <button class="btn" id="dailyClose">关闭</button>
+    </div>
+  </div>
+</div>`;
+
+function injectOverlays(){
+  if($("complianceOverlay")) return; // 已存在
+  var template = document.createElement("template");
+  template.innerHTML = OVERLAYS_HTML.trim();
+  document.body.appendChild(template.content);
+}
+
+/* ================================================================
+   更多弹窗动态渲染：擂台赛 + 战绩 + 新手引导（从 template.html 移到 JS）
+   ================================================================ */
+const MORE_OVERLAYS_HTML = `
+<div class="compliance-mask" id="tournamentOverlay" role="dialog" aria-modal="true" aria-labelledby="tT">
+  <div class="card compliance-box stats-box">
+    <h2 id="tT">擂台赛</h2>
+    <p class="compliance-sub">从入门到终极，连胜晋级。输一局则重新来过。</p>
+    <div id="tournamentBody"></div>
+    <div class="compliance-foot">
+      <button class="btn primary" id="tournamentStart">开始/继续</button>
+      <button class="btn" id="tournamentReset">重置进度</button>
+      <button class="btn" id="tournamentClose">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="compliance-mask" id="statsOverlay" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
+  <div class="card compliance-box stats-box">
+    <h2 id="statsTitle">战绩 · 成就</h2>
+    <p class="compliance-sub">基于本地对局记录统计，数据仅存于你的设备。</p>
+    <div id="myStats" class="pr-empty"></div>
+    <div class="compliance-foot">
+      <button class="btn primary" id="statsClose">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="compliance-mask" id="guideOverlay" role="dialog" aria-modal="true" aria-labelledby="gT">
+  <div class="card compliance-box stats-box">
+    <h2 id="gT">欢迎使用五子棋</h2>
+    <p class="compliance-sub">快速了解核心功能，开始你的对弈之旅。</p>
+    <div class="guide-list">
+      <div class="guide-item">
+        <div class="guide-icon">🎮</div>
+        <div class="guide-content">
+          <h3>对弈模式</h3>
+          <p>四档 AI 难度：入门（浅搜）/ 进阶（深搜）/ 大师（大模型）/ 终极（冠军引擎）</p>
+        </div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-icon">📚</div>
+        <div class="guide-content">
+          <h3>学习课程</h3>
+          <p>14 课互动教程，从基础到高级，配合棋谱回放讲解</p>
+        </div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-icon">🧩</div>
+        <div class="guide-content">
+          <h3>残局杀题</h3>
+          <p>33 题九等难度，从连五到 VCF 连杀，训练战术思维</p>
+        </div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-icon">🏆</div>
+        <div class="guide-content">
+          <h3>成就系统</h3>
+          <p>13 项成就等待解锁，记录你的成长历程</p>
+        </div>
+      </div>
+      <div class="guide-item">
+        <div class="guide-icon">📊</div>
+        <div class="guide-content">
+          <h3>数据报告</h3>
+          <p>胜率统计、分段位分析、进步趋势一目了然</p>
+        </div>
+      </div>
+    </div>
+    <div class="compliance-foot">
+      <button class="btn primary" id="guideClose">开始对弈</button>
+    </div>
+  </div>
+</div>`;
+
+function injectMoreOverlays(){
+  if($("tournamentOverlay")) return; // 已存在
+  var template = document.createElement("template");
+  template.innerHTML = MORE_OVERLAYS_HTML.trim();
+  document.body.appendChild(template.content);
+}
+
+/* ================================================================
    五、对局状态与流程
    ================================================================ */
 const Game = {
@@ -4473,7 +5136,14 @@ const Game = {
   _probTrace: [],      // 本局每步后的黑方胜率轨迹（与 history 对齐，终局时随对局一起存档）
   _hint: null,         // B1 提示：本地 AI 建议落子点（点「提示」后标记，落子/悔棋/重开清除）
   forbid: false,        // 禁手开关：false 自由规则 / true 黑棋三三、四四、长连禁手
-
+  _timerEnabled: false,   // 限时模式开关
+  _timeLimit: 180,        // 每人限时（秒）
+  style: "balanced",      // AI 风格：aggressive | balanced | defensive
+  handicap: 0,             // 让子数：0=不让子，1-6=让 1-6 子
+  blind: 0,                // 盲棋模式：0=关闭，1=开启
+  _playerTime: 180,       // 玩家剩余时间
+  _aiTime: 180,           // AI 剩余时间
+  _timerId: null,         // 计时器 interval id
 };
 
 function newBoard(){
@@ -4483,6 +5153,166 @@ function newBoard(){
 
 
 
+
+
+/* ===== #5 限时/读秒 ===== */
+function enableTimer(enabled, limit){
+  Game._timerEnabled = enabled;
+  Game._timeLimit = limit || 180;
+  Game._playerTime = Game._timeLimit;
+  Game._aiTime = Game._timeLimit;
+  if(!enabled && Game._timerId){
+    clearInterval(Game._timerId);
+    Game._timerId = null;
+  }
+  renderTimerUI();
+}
+
+function renderTimerUI(){
+  var el = $("timerDisplay");
+  if(!el) return;
+  if(!Game._timerEnabled){
+    el.style.display = "none";
+    return;
+  }
+  el.style.display = "flex";
+  var pTime = Math.max(0, Math.floor(Game._playerTime));
+  var aTime = Math.max(0, Math.floor(Game._aiTime));
+  var pStr = Math.floor(pTime / 60) + ":" + (pTime % 60).toString().padStart(2, "0");
+  var aStr = Math.floor(aTime / 60) + ":" + (aTime % 60).toString().padStart(2, "0");
+  el.innerHTML = '<span class="timer-player">你 <b>' + pStr + '</b></span>' +
+    '<span class="timer-ai">AI <b>' + aStr + '</b></span>';
+  // 紧急状态（<30s）
+  el.classList.toggle("urgent", pTime <= 30 || aTime <= 30);
+}
+
+function startGameTimer(){
+  if(!Game._timerEnabled || Game._timerId) return;
+  Game._timerId = setInterval(function(){
+    if(Game.over) return;
+    if(Game.turn === Game.playerColor && !Game.thinking){
+      Game._playerTime--;
+    } else if(Game.turn !== Game.playerColor && Game.thinking){
+      Game._aiTime--;
+    }
+    renderTimerUI();
+    // 超时判负
+    if(Game._playerTime <= 0 && !Game.over){
+      Game.over = true;
+      endGame(Game.turn === Game.playerColor ? oppOf(Game.playerColor) : Game.playerColor, "限时判负");
+    }
+    if(Game._aiTime <= 0 && !Game.over){
+      Game.over = true;
+      endGame(Game.playerColor, "AI 超时");
+    }
+  }, 1000);
+}
+
+function stopGameTimer(){
+  if(Game._timerId){
+    clearInterval(Game._timerId);
+    Game._timerId = null;
+  }
+}
+
+
+
+/* ===== #12 盲棋模式 ===== */
+function enableBlind(enabled){
+  Game.blind = enabled ? 1 : 0;
+  var card = $("boardCard");
+  if(card){
+    card.classList.toggle("blind-mode", enabled);
+  }
+  var input = $("blindInput");
+  if(input){
+    input.hidden = !enabled;
+  }
+  if(enabled){
+    toast("盲棋模式：使用坐标输入落子（格式：a7 或 7a）");
+  } else {
+    toast("盲棋模式已关闭");
+  }
+}
+
+function submitBlindMove(){
+  var coordInput = $("blindCoord");
+  if(!coordInput) return;
+  var coord = coordInput.value.trim().toLowerCase();
+  if(!coord || coord.length < 2) return;
+  
+  // 解析坐标：支持 a7 或 7a 格式
+  var r, c;
+  var colMatch = coord.match(/[a-o]/);
+  var rowMatch = coord.match(/[1-9][0-4]/);
+  if(!colMatch || !rowMatch) return;
+  
+  c = colMatch[0].charCodeAt(0) - 97;  // a=0, b=1, ..., o=14
+  r = parseInt(rowMatch[0]) - 1;        // 1=0, 2=1, ..., 15=14
+  
+  if(r < 0 || r > 14 || c < 0 || c > 14) return;
+  
+  // 验证坐标是否合法
+  var log = $("blindLog");
+  if(log){
+    var moveEl = document.createElement('div');
+    moveEl.className = 'move-wrong';
+    moveEl.textContent = '⚠ 坐标 ' + coord.toUpperCase() + ' 无效或已占';
+    log.insertBefore(moveEl, log.firstChild);
+  }
+  coordInput.value = '';
+  
+  if(Game.board[r][c] !== 0) return;
+  
+  // 执行落子
+  var color = Game.turn;
+  placeStone(r, c);
+  
+  // 记录到日志
+  if(log){
+    var moveEl = document.createElement('div');
+    moveEl.className = color === 1 ? 'move-black' : 'move-white';
+    moveEl.textContent = '● 第 ' + (Game.history.length) + ' 手：' + coord.toUpperCase() + ' (' + (color === 1 ? '黑' : '白') + ')';
+    log.insertBefore(moveEl, log.firstChild);
+  }
+  coordInput.value = '';
+}
+
+function parseBlindCoord(coord){
+  coord = coord.trim().toLowerCase();
+  var colMatch = coord.match(/[a-o]/);
+  var rowMatch = coord.match(/[1-9][0-4]/);
+  if(!colMatch || !rowMatch) return null;
+  
+  var c = colMatch[0].charCodeAt(0) - 97;
+  var r = parseInt(rowMatch[0]) - 1;
+  
+  if(r < 0 || r > 14 || c < 0 || c > 14) return null;
+  return { r: r, c: c };
+}
+
+/* ===== #4 让子棋 ===== */
+function setHandicap(n){
+  Game.handicap = n;
+  if(n > 0){
+    // 预设黑棋让子（标准让子位置）
+    var positions = [
+      [3,3], [3,11], [11,3], [11,11],  // 四角星位
+      [7,3], [3,7], [11,7], [7,11]      // 边星位
+    ];
+    for(var i = 0; i < n && i < positions.length; i++){
+      var r = positions[i][0], c = positions[i][1];
+      if(!Game.board[r][c]){
+        Game.board[r][c] = BLACK;
+        Game.history.push({r: r, c: c, color: BLACK, handicap: true});
+      }
+    }
+    toast("让子棋：黑棋预设 " + n + " 子");
+  } else {
+    toast("让子棋已关闭");
+  }
+  renderGameCanvas();
+}
 
 /* 方案4：设置切换不再锁定，改为「进行中切换→确认弹窗→作废重开」；见各 seg 点击监听。 */
 function resetGame(){
@@ -4501,6 +5331,12 @@ function resetGame(){
   Game._probTrace = [];                // 清空胜率轨迹
   Game._hint = null;                   // 清空 AI 提示建议点
   Game._gaStart = false;               // 对局时长计时开关（首次落子开始计时）
+  stopGameTimer();                       // 停止限时计时器
+  Game._playerTime = Game._timeLimit;
+  Game._aiTime = Game._timeLimit;
+  renderTimerUI();
+  // 让子棋：重置后重新预设
+  if(Game.handicap > 0){ setHandicap(Game.handicap); }
   clearTimeout(endGame._t);
   hideOverlay();
   $("reviewOverlay").classList.remove("on");
@@ -4521,12 +5357,43 @@ function placeStone(r, c, color){
   Game.board[r][c] = color;
   Game.history.push({r, c, color});
   Game.lastMove = {r, c};
+  if(Game._timerEnabled && !Game._timerId) startGameTimer();  // 首子后启动限时
   Game._hint = null;                   // 落子后清除 AI 提示
   playStoneSound();
   const w = checkWinAt(Game.board, r, c);
   if(w){ Game.win = w; Game.over = true; }
   else if(boardFull(Game.board)){ Game.over = true; Game.win = {color:0, line:null}; }
   else{ Game.turn = oppOf(color); }
+  // 盲棋模式日志
+  if(Game.blind && color){
+    var log = $("blindLog");
+    if(log){
+      var moveEl = document.createElement('div');
+      var coord = String.fromCharCode(97 + c) + (r + 1);
+      if(color === Game.playerColor && Game.mode === "ai"){
+        moveEl.className = 'move-white';
+        moveEl.textContent = '● 你：' + coord.toUpperCase() + ' (第 ' + Game.history.length + ' 手)';
+      } else if(color !== Game.playerColor && Game.mode === "ai"){
+        moveEl.className = 'move-ai';
+        moveEl.textContent = '○ AI：' + coord.toUpperCase() + ' (第 ' + Game.history.length + ' 手)';
+      } else {
+        moveEl.className = color === 1 ? 'move-black' : 'move-white';
+        moveEl.textContent = '● ' + coord.toUpperCase() + ' (第 ' + Game.history.length + ' 手)';
+      }
+      log.insertBefore(moveEl, log.firstChild);
+    }
+  }
+  // 终局日志
+  if(Game.blind && Game.win){
+    var log = $("blindLog");
+    if(log){
+      var winEl = document.createElement('div');
+      winEl.className = 'move-win';
+      winEl.textContent = '🏆 对局结束！' + (Game.win.color === Game.playerColor ? ' 你赢了' : ' AI 获胜');
+      log.insertBefore(winEl, log.firstChild);
+    }
+  }
+
 }
 
 function endGame(winner, sub){
@@ -5179,6 +6046,59 @@ function bindGameUI(){
     toast(Game.forbid ? "禁手已开启：黑棋三三/四四/长连禁手" : "禁手已关闭：自由规则");
   });
 
+  // #5 限时模式
+  $("timerSeg").addEventListener("click", ev => {
+    const b = ev.target.closest(".seg-item"); if(!b) return;
+    if(Game.started && !Game.over && !confirm("切换限时模式将在新对局生效，当前对局将作废。确认？")) return;
+    document.querySelectorAll("#timerSeg .seg-item").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+    var limit = parseInt(b.dataset.timer);
+    enableTimer(limit > 0, limit);
+    if(limit > 0){
+      toast("限时模式：每人 " + (limit/60) + " 分钟");
+    } else {
+      toast("限时模式已关闭");
+    }
+  });
+
+  // #6 AI 风格
+  $("styleSeg").addEventListener("click", ev => {
+    const b = ev.target.closest(".seg-item"); if(!b) return;
+    document.querySelectorAll("#styleSeg .seg-item").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+    Game.style = b.dataset.style;
+    var styleNames = { aggressive: "进攻型", balanced: "均衡型", defensive: "防守型" };
+    toast("AI 风格：" + (styleNames[Game.style] || "均衡型"));
+  });
+
+  // #4 让子棋
+  $("handicapSeg").addEventListener("click", ev => {
+    const b = ev.target.closest(".seg-item"); if(!b) return;
+    if(Game.started && !Game.over && !confirm("切换让子数将在新对局生效，当前对局将作废。确认？")) return;
+    document.querySelectorAll("#handicapSeg .seg-item").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+    var n = parseInt(b.dataset.handicap);
+    setHandicap(n);
+    if(Game.started) resetGame();  // 如果已在对局中，重置
+  });
+
+  // #12 盲棋模式
+  $("blindSeg").addEventListener("click", ev => {
+    const b = ev.target.closest(".seg-item"); if(!b) return;
+    if(Game.started && !Game.over && !confirm("切换盲棋模式将在新对局生效，当前对局将作废。确认？")) return;
+    document.querySelectorAll("#blindSeg .seg-item").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+    var blind = b.dataset.blind === "1";
+    enableBlind(blind);
+    if(Game.started) resetGame();
+  });
+
+  // 盲棋提交
+  var blindSubmit = $("blindSubmit");
+  if(blindSubmit) blindSubmit.addEventListener("click", submitBlindMove);
+  var blindCoord = $("blindCoord");
+  if(blindCoord) blindCoord.addEventListener("keydown", function(e){ if(e.key === "Enter") submitBlindMove(); });
+
 
 
   // 模式
@@ -5261,6 +6181,8 @@ function bindGameUI(){
   if(btnHint) btnHint.addEventListener("click", hintMove);
   const btnExport = $("btnExport");
   if(btnExport) btnExport.addEventListener("click", exportGames);
+  const btnExportPDF = $("btnExportPDF");
+  if(btnExportPDF) btnExportPDF.addEventListener("click", exportReviewPDF);
   const btnExportSGF = $("btnExportSGF");
   if(btnExportSGF) btnExportSGF.addEventListener("click", exportSGF);
   const btnExportText = $("btnExportText");
@@ -6072,6 +6994,18 @@ function openReview(type, sub){
   loadAIReview();
 }
 
+/* P0-3c：按阶段分类失误（开局/中盘/残局） */
+function _categorizeByPhase(items, totalMoves){
+  var phases = { opening:{n:0,label:"开局(1-10手)"}, midgame:{n:0,label:"中盘(11-30手)"}, endgame:{n:0,label:"残局(31+手)"} };
+  items.forEach(function(it){
+    var n = it.n || 0;
+    if(n <= 10) phases.opening.n++;
+    else if(n <= 30) phases.midgame.n++;
+    else phases.endgame.n++;
+  });
+  return phases;
+}
+
 /* 渲染复盘结果（analyzeGame 结果来自 Worker） */
 function renderReviewWith(res, type, sub){
   const me = Game.mode === "ai" ? Game.playerColor : BLACK;
@@ -6091,6 +7025,9 @@ function renderReviewWith(res, type, sub){
       goods: gN, bads: bN, bests: bests.length,
       color: me === BLACK ? "黑" : "白",
     };
+    // P0-3c：分阶段统计
+    var phases = _categorizeByPhase(all, stats.moves);
+    stats.phases = phases;
     stars = 3;
     if(bN === 0) stars = gN >= 2 ? 5 : 4;
     else if(gN >= 2) stars = 4;
@@ -6121,6 +7058,17 @@ function renderReviewWith(res, type, sub){
   $("rsStats").textContent = "你执" + stats.color + " 共落 " + stats.moves + " 手 · 亮点 " + stats.goods +
     " · 可优化 " + stats.bads + (stats.bests ? " · 推荐 " + stats.bests : "") +
     " · AI 难度 " + (Game.mode === "ai" ? DIFF_CFG[Game.difficulty].label : "双人");
+  // P0-3c：显示分阶段失误统计
+  if(stats.phases){
+    var phaseEl = $("rsPhases");
+    if(phaseEl){
+      var phaseStr = [];
+      if(stats.phases.opening.n > 0) phaseStr.push("开局 " + stats.phases.opening.n);
+      if(stats.phases.midgame.n > 0) phaseStr.push("中盘 " + stats.phases.midgame.n);
+      if(stats.phases.endgame.n > 0) phaseStr.push("残局 " + stats.phases.endgame.n);
+      phaseEl.textContent = phaseStr.length > 0 ? "失误分布：" + phaseStr.join(" · ") : "无明显失误";
+    }
+  }
   const list = $("reviewList");
   list.innerHTML = "";
   if(all.length === 0){
@@ -6316,6 +7264,97 @@ function exportReviewPNG(){
 }
 
 /** 将棋盘绘制到指定 ctx（供 PNG 导出使用） */
+
+/** 复盘导出 PDF（通过浏览器打印功能生成 PDF） */
+function exportReviewPDF(){
+  if(!Game.history || Game.history.length === 0) return;
+  
+  // 创建打印窗口
+  var printWindow = window.open('', '_blank');
+  if(!printWindow){
+    toast('请允许弹出窗口以导出 PDF');
+    return;
+  }
+  
+  var printHTML = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>五子棋复盘</title>';
+  printHTML += '<style>';
+  printHTML += 'body{font-family:sans-serif;margin:20px;}'
+  printHTML += 'h1{text-align:center;color:#333;}'
+  printHTML += '.info{text-align:center;color:#666;margin:10px 0;}'
+  printHTML += 'canvas{display:block;margin:20px auto;}'
+  printHTML += '.moves{margin-top:20px;font-size:12px;}'
+  printHTML += '.moves h3{color:#333;}'
+  printHTML += '.moves table{width:100%;border-collapse:collapse;}'
+  printHTML += '.moves th,.moves td{border:1px solid #ddd;padding:4px 8px;text-align:center;}'
+  printHTML += '.moves th{background:#f5f5f5;}'
+  printHTML += '.moves .black{background:#333;color:#fff;}'
+  printHTML += '.moves .white{background:#fff;color:#333;}'
+  printHTML += '</style></head><body>';
+  printHTML += '<h1>五子棋复盘</h1>';
+  printHTML += '<div class="info">' + (Game.win ? '胜方：' + LABELS[Game.win.color] : '未分胜负') + ' · ' + Game.history.length + ' 手</div>';
+  printHTML += '<div id="printCanvasContainer"></div>';
+  printHTML += '<div class="moves"><h3>落子记录</h3><table><tr><th>手数</th><th>坐标</th><th>颜色</th></tr>';
+  
+  for(var i = 0; i < Game.history.length; i++){
+    var m = Game.history[i];
+    var coord = String.fromCharCode(97 + m.c) + (m.r + 1);
+    var color = m.color === 1 ? '黑' : '白';
+    var cls = m.color === 1 ? 'black' : 'white';
+    printHTML += '<tr><td>' + (i+1) + '</td><td>' + coord.toUpperCase() + '</td><td class="' + cls + '">' + color + '</td></tr>';
+  }
+  
+  printHTML += '</table></div>';
+  printHTML += '</body></html>';
+  
+  printWindow.document.write(printHTML);
+  printWindow.document.close();
+  
+  // 等待页面加载完成后绘制 Canvas
+  printWindow.onload = function(){
+    var container = printWindow.document.getElementById('printCanvasContainer');
+    var cv = printWindow.document.createElement('canvas');
+    cv.width = 600; cv.height = 600;
+    var ctx = cv.getContext('2d');
+    
+    // 绘制棋盘
+    var pad = 30;
+    var cell = (600 - pad * 2) / 14;
+    ctx.fillStyle = '#ead09a';
+    ctx.fillRect(0, 0, 600, 600);
+    ctx.strokeStyle = '#6b4a1e';
+    ctx.lineWidth = 1;
+    for(var i = 0; i < 15; i++){
+      ctx.beginPath();
+      ctx.moveTo(pad, pad + i * cell);
+      ctx.lineTo(pad + 14 * cell, pad + i * cell);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(pad + i * cell, pad);
+      ctx.lineTo(pad + i * cell, pad + 14 * cell);
+      ctx.stroke();
+    }
+    
+    // 绘制棋子
+    for(var i = 0; i < Game.history.length; i++){
+      var m = Game.history[i];
+      ctx.beginPath();
+      ctx.arc(pad + m.c * cell, pad + m.r * cell, cell * 0.42, 0, Math.PI * 2);
+      ctx.fillStyle = m.color === 1 ? '#222' : '#fff';
+      ctx.fill();
+      ctx.strokeStyle = m.color === 1 ? '#444' : '#999';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    
+    container.appendChild(cv);
+    
+    // 自动打印
+    setTimeout(function(){ printWindow.print(); }, 500);
+  };
+  
+  toast('正在生成 PDF…请等待打印窗口打开');
+}
+
 function drawBoardToCtx(ctx, history, x, y, size, winInfo){
   var pad = size * 0.05;
   var cell = (size - pad * 2) / (SIZE - 1);
@@ -7353,6 +8392,7 @@ function renderABResult(){
   
   el.hidden = false;
   el.innerHTML = '<div class="ab-result">' +
+    (AB_STATE.running ? '<div class="ab-progress">运行中... ' + AB_STATE.progress + '%</div>' : '') +
     '<div class="ab-stats">' +
       '<div>A: <span class="win">' + aWins + '胜</span></div>' +
       '<div><span class="draw">' + draws + '和</span></div>' +
@@ -7372,10 +8412,18 @@ function startABTest(){
   if(AB_STATE.running) return;
   AB_STATE.running = true;
   AB_STATE.results = [];
+  AB_STATE.progress = 0;
   var aStyle = AB_STATE.aConfig;
   var bStyle = AB_STATE.bConfig;
   var total = AB_STATE.games;
   var idx = 0;
+  
+  // 将风格映射到引擎/难度
+  function styleToEngine(style){
+    if(style === "aggressive") return { engine: "fusion", timeout: 1500 };
+    if(style === "defensive") return { engine: "figrid", timeout: 1500 };
+    return { engine: "rapfi", timeout: 1500 };  // balanced
+  }
   
   function runNext(){
     if(idx >= total || !AB_STATE.running){
@@ -7384,27 +8432,82 @@ function startABTest(){
       renderABResult();
       return;
     }
-    var aScore = Math.random() * 100;
-    var bScore = Math.random() * 100;
-    var aBonus = aStyle === "aggressive" ? 10 : (aStyle === "defensive" ? 5 : 0);
-    var bBonus = bStyle === "aggressive" ? 10 : (bStyle === "defensive" ? 5 : 0);
-    aScore += aBonus;
-    bScore += bBonus;
     
-    if(aScore > bScore) AB_STATE.results.push("a");
-    else if(bScore > aScore) AB_STATE.results.push("b");
-    else AB_STATE.results.push("draw");
+    // 使用 Battle 系统进行实际对弈
+    var aEngine = styleToEngine(aStyle);
+    var bEngine = styleToEngine(bStyle);
     
-    idx++;
-    renderABResult();
-    setTimeout(runNext, 100);
+    // 交替黑白方进行多局
+    var aIsBlack = idx % 2 === 0;
+    
+    // 简化：使用本地 AI 快速对弈（不使用大模型以加快速度）
+    _runABGame(aIsBlack ? aEngine : bEngine, aIsBlack ? bEngine : aEngine, aIsBlack)
+      .then(function(result){
+        AB_STATE.results.push(result);
+        AB_STATE.progress = Math.round((idx + 1) / total * 100);
+        idx++;
+        renderABResult();
+        setTimeout(runNext, 50);
+      });
   }
+  
+  // 单局 A/B 对弈：A 执黑/白，B 执白/黑
+  function _runABGame(aEng, bEng, aIsBlack){
+    var moves = [];
+    var maxMoves = 200;
+    var idx = 0;
+    
+    function nextMove(){
+      if(idx >= maxMoves) return Promise.resolve("draw");
+      if(moves.length > 150) return Promise.resolve("draw");  // 超过 150 手判和
+      
+      var isBlack = moves.length % 2 === 0;
+      var engine = isBlack ? aEng : bEng;
+      
+      return _abAIMove(moves, isBlack, engine)
+        .then(function(mv){
+          if(!mv) return _abAIMove(moves, isBlack, { engine: "rapfi", timeout: 1000 })
+            .then(function(mv2){ return mv2 || { r: 7, c: 7 }; });
+          moves.push([mv.r, mv.c]);
+          var win = checkWinAt(moves, mv.r, mv.c, BLACK);
+          if(win) return isBlack ? "a" : "b";
+          moves.push([mv.r, mv.c]);
+          win = checkWinAt(moves, mv.r, mv.c, WHITE);
+          if(win) return isBlack ? "b" : "a";
+          idx++;
+          return nextMove();
+        });
+    }
+    
+    return nextMove();
+  }
+  
+  // A/B 对弈用 AI 落子（本地引擎）
+  function _abAIMove(moves, isBlack, engine){
+    var b = battleBoardFromMoves(moves);
+    var me = isBlack ? BLACK : WHITE;
+    return aiMoveEngine(moves, engine.timeout, { engine: engine.engine, forbid: 0 })
+      .then(function(mv){ return mv; })
+      .catch(function(){ 
+        var res = callAI("move", { board: b, me: me, diff: "hard", history: moves.slice(), forbid: 0 });
+        return res.then(function(r){ return r.ok && r.move ? r.move : null; });
+      });
+  }
+  
   runNext();
 }
 
-/* ========== 擂台赛 ========== */
-var TZ_DIFFS = ["easy", "hard", "dsp", "ultra"];  // 4档精简
-var TZ_LABELS = ["入门", "进阶", "大师", "终极"];
+/* ========== 擂台赛：6 关递进 ========== */
+var TZ_DIFFS = ["easy", "hard", "dsp", "ultra", "easy", "hard"];  // 6 关：入门→进阶→大师→终极→进阶2→大师2
+var TZ_LABELS = ["入门", "进阶", "大师", "终极", "进阶+", "大师+"];
+var TZ_DESCS = [
+  "轻松入门，熟悉规则",
+  "四步深搜，考验基础",
+  "云端引擎，挑战思维",
+  "冠军引擎，全力推演",
+  "进阶加强，限时挑战",
+  "大师加强，终极考验"
+];
 
 function _loadTournament(){
   try{
@@ -7459,7 +8562,7 @@ function tournamentStart(){
     Game.difficulty = diff;
   }
   resetGame();
-  toast("擂台赛第 " + (s.level + 1) + " 关：" + TZ_LABELS[s.level]);
+  toast("擂台赛第 " + (s.level + 1) + " 关：" + TZ_LABELS[s.level] + " - " + TZ_DESCS[s.level]);
 }
 
 function tournamentRecord(result){
@@ -7470,7 +8573,7 @@ function tournamentRecord(result){
     s.wins++;
     s.level++;
     if(s.level >= TZ_DIFFS.length){
-      toast("🏆 恭喜！你已经征服了擂台赛全部 6 关！");
+      toast("🏆 恭喜！你已经征服了擂台赛全部 " + TZ_DIFFS.length + " 关！");
     } else {
       toast("🎉 晋级！下一关：" + TZ_LABELS[s.level]);
     }
@@ -7497,2139 +8600,266 @@ function tournamentRecord(result){
   renderProgress();
 }
 
-/* 自动生成，请勿手改。由 scripts/gen_puzzles.js 产出，共 54 题、九等难度。
+/* 自动生成，请勿手改。由 scripts/gen_puzzles.js 产出，共 33 题、九等难度。
    每题 solPts 为经 VCF 搜索 fixed 验证的全部正确首手；kill=0 一手杀，kill=1 连续冲四(VCF)。 */
 var GENERATED_PUZZLES = [
- {
-  "id": "g1_1",
-  "title": "活四必杀",
-  "diff": 1,
-  "cat": "杀题",
-  "turn": 2,
-  "kill": 0,
-  "moves": 1,
-  "need": {
-   "four": 1
-  },
-  "stones": [
-   [
-    5,
-    8,
-    1
-   ],
-   [
-    6,
-    7,
-    2
-   ],
-   [
-    7,
-    7,
-    1
-   ],
-   [
-    7,
-    8,
-    2
-   ],
-   [
-    8,
-    6,
-    2
-   ],
-   [
-    8,
-    9,
-    2
-   ],
-   [
-    9,
-    7,
-    1
-   ],
-   [
-    9,
-    8,
-    1
-   ],
-   [
-    10,
-    6,
-    2
-   ],
-   [
-    10,
-    8,
-    1
-   ],
-   [
-    11,
-    6,
-    2
-   ],
-   [
-    12,
-    6,
-    1
-   ],
-   [
-    12,
-    8,
-    1
-   ]
-  ],
-  "solPts": [
-   [
-    5,
-    6
-   ],
-   [
-    9,
-    10
-   ],
-   [
-    9,
-    6
-   ],
-   [
-    7,
-    6
-   ]
-  ],
-  "desc": "白先：一手做出两端皆空的活四，下一手必成五。",
-  "hint": "让你的四连两端都留空，对方堵不住。",
-  "solText": "参考解 (5,6)。"
- },
- {
-  "id": "g1_2",
-  "title": "一击成五",
-  "diff": 1,
-  "cat": "杀题",
-  "turn": 1,
-  "kill": 0,
-  "moves": 1,
-  "need": {
-   "five": 1
-  },
-  "stones": [
-   [
-    4,
-    3,
-    2
-   ],
-   [
-    5,
-    4,
-    2
-   ],
-   [
-    5,
-    7,
-    2
-   ],
-   [
-    6,
-    3,
-    2
-   ],
-   [
-    6,
-    4,
-    2
-   ],
-   [
-    6,
-    5,
-    1
-   ],
-   [
-    7,
-    5,
-    1
-   ],
-   [
-    7,
-    6,
-    1
-   ],
-   [
-    8,
-    3,
-    2
-   ],
-   [
-    8,
-    5,
-    1
-   ],
-   [
-    8,
-    6,
-    1
-   ],
-   [
-    9,
-    5,
-    1
-   ],
-   [
-    9,
-    8,
-    1
-   ],
-   [
-    10,
-    4,
-    2
-   ],
-   [
-    10,
-    8,
-    2
-   ],
-   [
-    11,
-    3,
-    1
-   ],
-   [
-    11,
-    6,
-    1
-   ],
-   [
-    13,
-    2,
-    2
-   ]
-  ],
-  "solPts": [
-   [
-    10,
-    5
-   ],
-   [
-    5,
-    5
-   ],
-   [
-    9,
-    6
-   ],
-   [
-    8,
-    7
-   ],
-   [
-    10,
-    6
-   ],
-   [
-    11,
-    5
-   ],
-   [
-    10,
-    9
-   ],
-   [
-    4,
-    5
-   ]
-  ],
-  "desc": "黑先：找出立即成五的一手。",
-  "hint": "四连只差一子——补缺口或端口即成五。",
-  "solText": "参考解 (10,5)。"
- },
- {
-  "id": "g1_3",
-  "title": "活四必杀",
-  "diff": 1,
-  "cat": "杀题",
-  "turn": 1,
-  "kill": 0,
-  "moves": 1,
-  "need": {
-   "four": 1
-  },
-  "stones": [
-   [
-    4,
-    7,
-    2
-   ],
-   [
-    6,
-    5,
-    1
-   ],
-   [
-    6,
-    6,
-    2
-   ],
-   [
-    7,
-    4,
-    2
-   ],
-   [
-    7,
-    6,
-    1
-   ],
-   [
-    7,
-    8,
-    2
-   ],
-   [
-    8,
-    3,
-    2
-   ],
-   [
-    8,
-    4,
-    1
-   ],
-   [
-    8,
-    5,
-    1
-   ],
-   [
-    8,
-    8,
-    1
-   ],
-   [
-    9,
-    6,
-    1
-   ],
-   [
-    9,
-    9,
-    1
-   ],
-   [
-    9,
-    10,
-    2
-   ],
-   [
-    10,
-    5,
-    1
-   ],
-   [
-    10,
-    10,
-    1
-   ],
-   [
-    10,
-    12,
-    2
-   ],
-   [
-    11,
-    4,
-    1
-   ],
-   [
-    11,
-    8,
-    2
-   ],
-   [
-    12,
-    11,
-    2
-   ],
-   [
-    13,
-    5,
-    2
-   ]
-  ],
-  "solPts": [
-   [
-    11,
-    11
-   ],
-   [
-    12,
-    3
-   ],
-   [
-    8,
-    7
-   ],
-   [
-    7,
-    5
-   ],
-   [
-    9,
-    5
-   ],
-   [
-    8,
-    6
-   ],
-   [
-    7,
-    7
-   ],
-   [
-    12,
-    12
-   ]
-  ],
-  "desc": "黑先：一手做出两端皆空的活四，下一手必成五。",
-  "hint": "让你的四连两端都留空，对方堵不住。",
-  "solText": "参考解 (11,11)。"
- },
- {
-  "id": "g1_4",
-  "title": "一击成五",
-  "diff": 1,
-  "cat": "杀题",
-  "turn": 2,
-  "kill": 0,
-  "moves": 1,
-  "need": {
-   "five": 1
-  },
-  "stones": [
-   [
-    5,
-    9,
-    1
-   ],
-   [
-    6,
-    6,
-    1
-   ],
-   [
-    6,
-    7,
-    2
-   ],
-   [
-    6,
-    8,
-    2
-   ],
-   [
-    7,
-    10,
-    1
-   ],
-   [
-    7,
-    11,
-    1
-   ],
-   [
-    8,
-    8,
-    2
-   ],
-   [
-    8,
-    9,
-    2
-   ],
-   [
-    8,
-    10,
-    2
-   ],
-   [
-    8,
-    11,
-    2
-   ],
-   [
-    9,
-    8,
-    1
-   ],
-   [
-    9,
-    9,
-    2
-   ],
-   [
-    9,
-    10,
-    1
-   ],
-   [
-    9,
-    11,
-    1
-   ],
-   [
-    10,
-    8,
-    1
-   ],
-   [
-    10,
-    9,
-    2
-   ],
-   [
-    10,
-    12,
-    1
-   ]
-  ],
-  "solPts": [
-   [
-    8,
-    7
-   ],
-   [
-    8,
-    12
-   ],
-   [
-    7,
-    9
-   ],
-   [
-    11,
-    9
-   ],
-   [
-    6,
-    9
-   ],
-   [
-    8,
-    6
-   ],
-   [
-    8,
-    13
-   ],
-   [
-    12,
-    9
-   ]
-  ],
-  "desc": "白先：找出立即成五的一手。",
-  "hint": "四连只差一子——补缺口或端口即成五。",
-  "solText": "参考解 (8,7)。"
- },
- {
-  "id": "g1_5",
-  "title": "一击成五",
-  "diff": 1,
-  "cat": "杀题",
-  "turn": 2,
-  "kill": 0,
-  "moves": 1,
-  "need": {
-   "five": 1
-  },
-  "stones": [
-   [
-    3,
-    3,
-    1
-   ],
-   [
-    4,
-    5,
-    1
-   ],
-   [
-    5,
-    5,
-    2
-   ],
-   [
-    5,
-    9,
-    1
-   ],
-   [
-    6,
-    5,
-    2
-   ],
-   [
-    6,
-    6,
-    2
-   ],
-   [
-    7,
-    4,
-    2
-   ],
-   [
-    7,
-    5,
-    2
-   ],
-   [
-    7,
-    7,
-    2
-   ],
-   [
-    7,
-    9,
-    1
-   ],
-   [
-    8,
-    5,
-    1
-   ],
-   [
-    8,
-    6,
-    1
-   ],
-   [
-    9,
-    2,
-    2
-   ],
-   [
-    9,
-    7,
-    1
-   ],
-   [
-    9,
-    9,
-    2
-   ],
-   [
-    10,
-    2,
-    1
-   ],
-   [
-    11,
-    3,
-    1
-   ]
-  ],
-  "solPts": [
-   [
-    8,
-    8
-   ],
-   [
-    7,
-    6
-   ],
-   [
-    8,
-    3
-   ],
-   [
-    5,
-    6
-   ],
-   [
-    4,
-    4
-   ],
-   [
-    7,
-    8
-   ],
-   [
-    7,
-    3
-   ],
-   [
-    10,
-    1
-   ],
-   [
-    10,
-    10
-   ]
-  ],
-  "desc": "白先：找出立即成五的一手。",
-  "hint": "四连只差一子——补缺口或端口即成五。",
-  "solText": "参考解 (8,8)。"
- },
- {
-  "id": "g1_6",
-  "title": "一击成五",
-  "diff": 1,
-  "cat": "杀题",
-  "turn": 2,
-  "kill": 0,
-  "moves": 1,
-  "need": {
-   "five": 1
-  },
-  "stones": [
-   [
-    6,
-    5,
-    1
-   ],
-   [
-    7,
-    6,
-    2
-   ],
-   [
-    7,
-    7,
-    1
-   ],
-   [
-    7,
-    8,
-    2
-   ],
-   [
-    8,
-    4,
-    1
-   ],
-   [
-    8,
-    6,
-    2
-   ],
-   [
-    8,
-    7,
-    1
-   ],
-   [
-    8,
-    8,
-    1
-   ],
-   [
-    8,
-    10,
-    1
-   ],
-   [
-    9,
-    6,
-    2
-   ],
-   [
-    9,
-    7,
-    2
-   ],
-   [
-    9,
-    9,
-    1
-   ],
-   [
-    10,
-    6,
-    2
-   ],
-   [
-    10,
-    8,
-    2
-   ],
-   [
-    11,
-    6,
-    1
-   ]
-  ],
-  "solPts": [
-   [
-    6,
-    6
-   ],
-   [
-    7,
-    5
-   ],
-   [
-    11,
-    9
-   ],
-   [
-    5,
-    6
-   ],
-   [
-    6,
-    4
-   ],
-   [
-    12,
-    10
-   ]
-  ],
-  "desc": "白先：找出立即成五的一手。",
-  "hint": "四连只差一子——补缺口或端口即成五。",
-  "solText": "参考解 (6,6)。"
- },
- {
-  "id": "g2_1",
-  "title": "四三杀",
-  "diff": 2,
-  "cat": "杀题",
-  "turn": 1,
-  "kill": 0,
-  "moves": 1,
-  "need": {
-   "four": 1,
-   "openThree": 1
-  },
-  "stones": [
-   [
-    4,
-    3,
-    2
-   ],
-   [
-    5,
-    5,
-    2
-   ],
-   [
-    5,
-    7,
-    1
-   ],
-   [
-    6,
-    5,
-    1
-   ],
-   [
-    6,
-    8,
-    1
-   ],
-   [
-    7,
-    4,
-    1
-   ],
-   [
-    7,
-    5,
-    2
-   ],
-   [
-    7,
-    7,
-    1
-   ],
-   [
-    8,
-    5,
-    2
-   ],
-   [
-    8,
-    8,
-    2
-   ],
-   [
-    9,
-    6,
-    1
-   ],
-   [
-    9,
-    7,
-    1
-   ],
-   [
-    9,
-    9,
-    2
-   ],
-   [
-    10,
-    5,
-    2
-   ]
-  ],
-  "solPts": [
-   [
-    6,
-    7
-   ]
-  ],
-  "desc": "黑先：一手同时形成冲四与活三，对方无法兼顾。",
-  "hint": "找一个点，同时点亮一条四线和一条三线。",
-  "solText": "参考解 (6,7)。"
- },
- {
-  "id": "g2_2",
-  "title": "四三杀",
-  "diff": 2,
-  "cat": "杀题",
-  "turn": 1,
-  "kill": 0,
-  "moves": 1,
-  "need": {
-   "four": 1,
-   "openThree": 1
-  },
-  "stones": [
-   [
-    6,
-    8,
-    2
-   ],
-   [
-    7,
-    6,
-    1
-   ],
-   [
-    7,
-    9,
-    1
-   ],
-   [
-    7,
-    11,
-    2
-   ],
-   [
-    8,
-    8,
-    1
-   ],
-   [
-    8,
-    10,
-    1
-   ],
-   [
-    8,
-    12,
-    2
-   ],
-   [
-    9,
-    6,
-    1
-   ],
-   [
-    9,
-    8,
-    1
-   ],
-   [
-    9,
-    9,
-    1
-   ],
-   [
-    9,
-    10,
-    2
-   ],
-   [
-    10,
-    8,
-    1
-   ],
-   [
-    10,
-    12,
-    2
-   ],
-   [
-    11,
-    7,
-    2
-   ],
-   [
-    11,
-    8,
-    2
-   ],
-   [
-    12,
-    7,
-    2
-   ]
-  ],
-  "solPts": [
-   [
-    9,
-    7
-   ]
-  ],
-  "desc": "黑先：一手同时形成冲四与活三，对方无法兼顾。",
-  "hint": "找一个点，同时点亮一条四线和一条三线。",
-  "solText": "参考解 (9,7)。"
- },
- {
-  "id": "g2_3",
-  "title": "四三杀",
-  "diff": 2,
-  "cat": "杀题",
-  "turn": 1,
-  "kill": 0,
-  "moves": 1,
-  "need": {
-   "four": 1,
-   "openThree": 1
-  },
-  "stones": [
-   [
-    5,
-    6,
-    2
-   ],
-   [
-    5,
-    7,
-    2
-   ],
-   [
-    6,
-    5,
-    2
-   ],
-   [
-    6,
-    6,
-    1
-   ],
-   [
-    6,
-    8,
-    1
-   ],
-   [
-    6,
-    11,
-    2
-   ],
-   [
-    7,
-    8,
-    1
-   ],
-   [
-    7,
-    9,
-    1
-   ],
-   [
-    8,
-    6,
-    1
-   ],
-   [
-    8,
-    8,
-    2
-   ],
-   [
-    8,
-    9,
-    1
-   ],
-   [
-    9,
-    4,
-    2
-   ],
-   [
-    9,
-    9,
-    2
-   ],
-   [
-    9,
-    11,
-    1
-   ],
-   [
-    10,
-    4,
-    1
-   ],
-   [
-    11,
-    9,
-    2
-   ]
-  ],
-  "solPts": [
-   [
-    7,
-    7
-   ],
-   [
-    8,
-    10
-   ],
-   [
-    10,
-    12
-   ]
-  ],
-  "desc": "黑先：一手同时形成冲四与活三，对方无法兼顾。",
-  "hint": "找一个点，同时点亮一条四线和一条三线。",
-  "solText": "参考解 (7,7)。"
- },
- {
-  "id": "g2_4",
-  "title": "四三杀",
-  "diff": 2,
-  "cat": "杀题",
-  "turn": 1,
-  "kill": 0,
-  "moves": 1,
-  "need": {
-   "four": 1,
-   "openThree": 1
-  },
-  "stones": [
-   [
-    4,
-    6,
-    1
-   ],
-   [
-    4,
-    8,
-    2
-   ],
-   [
-    6,
-    5,
-    1
-   ],
-   [
-    6,
-    7,
-    1
-   ],
-   [
-    7,
-    7,
-    1
-   ],
-   [
-    7,
-    8,
-    2
-   ],
-   [
-    8,
-    6,
-    1
-   ],
-   [
-    8,
-    8,
-    2
-   ],
-   [
-    9,
-    2,
-    2
-   ],
-   [
-    10,
-    4,
-    1
-   ],
-   [
-    10,
-    6,
-    2
-   ],
-   [
-    11,
-    3,
-    2
-   ]
-  ],
-  "solPts": [
-   [
-    6,
-    8
-   ]
-  ],
-  "desc": "黑先：一手同时形成冲四与活三，对方无法兼顾。",
-  "hint": "找一个点，同时点亮一条四线和一条三线。",
-  "solText": "参考解 (6,8)。"
- },
- {
-  "id": "g2_5",
-  "title": "四三杀",
-  "diff": 2,
-  "cat": "杀题",
-  "turn": 1,
-  "kill": 0,
-  "moves": 1,
-  "need": {
-   "four": 1,
-   "openThree": 1
-  },
-  "stones": [
-   [
-    2,
-    6,
-    2
-   ],
-   [
-    3,
-    7,
-    2
-   ],
-   [
-    3,
-    9,
-    2
-   ],
-   [
-    3,
-    10,
-    2
-   ],
-   [
-    4,
-    7,
-    1
-   ],
-   [
-    4,
-    9,
-    1
-   ],
-   [
-    4,
-    11,
-    2
-   ],
-   [
-    5,
-    5,
-    2
-   ],
-   [
-    5,
-    7,
-    1
-   ],
-   [
-    5,
-    8,
-    2
-   ],
-   [
-    5,
-    9,
-    1
-   ],
-   [
-    5,
-    10,
-    1
-   ],
-   [
-    6,
-    7,
-    1
-   ],
-   [
-    7,
-    6,
-    1
-   ],
-   [
-    8,
-    5,
-    2
-   ],
-   [
-    9,
-    8,
-    1
-   ]
-  ],
-  "solPts": [
-   [
-    8,
-    7
-   ]
-  ],
-  "desc": "黑先：一手同时形成冲四与活三，对方无法兼顾。",
-  "hint": "找一个点，同时点亮一条四线和一条三线。",
-  "solText": "参考解 (8,7)。"
- },
- {
-  "id": "g2_6",
-  "title": "四三杀",
-  "diff": 2,
-  "cat": "杀题",
-  "turn": 1,
-  "kill": 0,
-  "moves": 1,
-  "need": {
-   "four": 1,
-   "openThree": 1
-  },
-  "stones": [
-   [
-    5,
-    11,
-    2
-   ],
-   [
-    7,
-    7,
-    1
-   ],
-   [
-    7,
-    8,
-    2
-   ],
-   [
-    7,
-    9,
-    1
-   ],
-   [
-    8,
-    8,
-    1
-   ],
-   [
-    8,
-    9,
-    2
-   ],
-   [
-    9,
-    10,
-    2
-   ],
-   [
-    10,
-    8,
-    1
-   ],
-   [
-    10,
-    10,
-    1
-   ],
-   [
-    11,
-    11,
-    2
-   ],
-   [
-    12,
-    6,
-    1
-   ],
-   [
-    12,
-    9,
-    2
-   ]
-  ],
-  "solPts": [
-   [
-    9,
-    9
-   ]
-  ],
-  "desc": "黑先：一手同时形成冲四与活三，对方无法兼顾。",
-  "hint": "找一个点，同时点亮一条四线和一条三线。",
-  "solText": "参考解 (9,9)。"
- },
- {
-  "id": "g3_1",
-  "title": "双冲四",
-  "diff": 3,
-  "cat": "杀题",
-  "turn": 1,
-  "kill": 0,
-  "moves": 1,
-  "need": {
-   "four": 2
-  },
-  "stones": [
-   [
-    5,
-    6,
-    2
-   ],
-   [
-    6,
-    4,
-    2
-   ],
-   [
-    6,
-    5,
-    1
-   ],
-   [
-    6,
-    9,
-    2
-   ],
-   [
-    7,
-    4,
-    1
-   ],
-   [
-    7,
-    8,
-    2
-   ],
-   [
-    8,
-    5,
-    1
-   ],
-   [
-    8,
-    6,
-    1
-   ],
-   [
-    8,
-    7,
-    1
-   ],
-   [
-    8,
-    8,
-    2
-   ],
-   [
-    8,
-    9,
-    1
-   ],
-   [
-    9,
-    2,
-    1
-   ],
-   [
-    9,
-    4,
-    2
-   ],
-   [
-    9,
-    5,
-    2
-   ]
-  ],
-  "solPts": [
-   [
-    8,
-    3
-   ]
-  ],
-  "desc": "黑先：一手造出两个冲四（含跳四），对方只能堵住一处。",
-  "hint": "两条方向各差一子成四，交汇点即解。",
-  "solText": "参考解 (8,3)。"
- },
- {
-  "id": "g3_2",
-  "title": "双冲四",
-  "diff": 3,
-  "cat": "杀题",
-  "turn": 2,
-  "kill": 0,
-  "moves": 1,
-  "need": {
-   "four": 2
-  },
-  "stones": [
-   [
-    7,
-    6,
-    2
-   ],
-   [
-    8,
-    4,
-    1
-   ],
-   [
-    8,
-    5,
-    2
-   ],
-   [
-    8,
-    6,
-    1
-   ],
-   [
-    8,
-    7,
-    1
-   ],
-   [
-    8,
-    8,
-    1
-   ],
-   [
-    9,
-    3,
-    1
-   ],
-   [
-    9,
-    5,
-    1
-   ],
-   [
-    9,
-    6,
-    2
-   ],
-   [
-    9,
-    7,
-    2
-   ],
-   [
-    9,
-    11,
-    1
-   ],
-   [
-    10,
-    5,
-    2
-   ],
-   [
-    10,
-    8,
-    2
-   ],
-   [
-    10,
-    9,
-    2
-   ],
-   [
-    11,
-    8,
-    2
-   ],
-   [
-    12,
-    9,
-    1
-   ],
-   [
-    12,
-    10,
-    1
-   ]
-  ],
-  "solPts": [
-   [
-    10,
-    7
-   ]
-  ],
-  "desc": "白先：一手造出两个冲四（含跳四），对方只能堵住一处。",
-  "hint": "两条方向各差一子成四，交汇点即解。",
-  "solText": "参考解 (10,7)。"
- },
- {
-  "id": "g3_3",
-  "title": "双冲四",
-  "diff": 3,
-  "cat": "杀题",
-  "turn": 1,
-  "kill": 0,
-  "moves": 1,
-  "need": {
-   "four": 2
-  },
-  "stones": [
-   [
-    5,
-    8,
-    2
-   ],
-   [
-    6,
-    6,
-    2
-   ],
-   [
-    6,
-    8,
-    1
-   ],
-   [
-    6,
-    9,
-    2
-   ],
-   [
-    7,
-    7,
-    1
-   ],
-   [
-    7,
-    8,
-    1
-   ],
-   [
-    7,
-    11,
-    2
-   ],
-   [
-    8,
-    9,
-    2
-   ],
-   [
-    9,
-    8,
-    1
-   ],
-   [
-    9,
-    9,
-    1
-   ],
-   [
-    10,
-    10,
-    1
-   ],
-   [
-    12,
-    11,
-    2
-   ]
-  ],
-  "solPts": [
-   [
-    8,
-    8
-   ]
-  ],
-  "desc": "黑先：一手造出两个冲四（含跳四），对方只能堵住一处。",
-  "hint": "两条方向各差一子成四，交汇点即解。",
-  "solText": "参考解 (8,8)。"
- },
- {
-  "id": "g3_4",
-  "title": "双冲四",
-  "diff": 3,
-  "cat": "杀题",
-  "turn": 2,
-  "kill": 0,
-  "moves": 1,
-  "need": {
-   "four": 2
-  },
-  "stones": [
-   [
-    6,
-    9,
-    1
-   ],
-   [
-    6,
-    10,
-    1
-   ],
-   [
-    6,
-    12,
-    1
-   ],
-   [
-    7,
-    9,
-    2
-   ],
-   [
-    7,
-    14,
-    1
-   ],
-   [
-    8,
-    10,
-    2
-   ],
-   [
-    8,
-    11,
-    2
-   ],
-   [
-    8,
-    12,
-    2
-   ],
-   [
-    8,
-    13,
-    1
-   ],
-   [
-    8,
-    14,
-    2
-   ],
-   [
-    9,
-    7,
-    1
-   ],
-   [
-    9,
-    9,
-    2
-   ],
-   [
-    9,
-    10,
-    1
-   ],
-   [
-    9,
-    11,
-    1
-   ],
-   [
-    10,
-    9,
-    2
-   ]
-  ],
-  "solPts": [
-   [
-    8,
-    9
-   ]
-  ],
-  "desc": "白先：一手造出两个冲四（含跳四），对方只能堵住一处。",
-  "hint": "两条方向各差一子成四，交汇点即解。",
-  "solText": "参考解 (8,9)。"
- },
- {
-  "id": "g3_5",
-  "title": "双冲四",
-  "diff": 3,
-  "cat": "杀题",
-  "turn": 1,
-  "kill": 0,
-  "moves": 1,
-  "need": {
-   "four": 2
-  },
-  "stones": [
-   [
-    6,
-    4,
-    1
-   ],
-   [
-    7,
-    5,
-    1
-   ],
-   [
-    8,
-    4,
-    2
-   ],
-   [
-    9,
-    4,
-    2
-   ],
-   [
-    9,
-    6,
-    1
-   ],
-   [
-    9,
-    7,
-    1
-   ],
-   [
-    10,
-    5,
-    2
-   ],
-   [
-    10,
-    6,
-    1
-   ],
-   [
-    10,
-    7,
-    2
-   ],
-   [
-    10,
-    8,
-    2
-   ],
-   [
-    11,
-    9,
-    1
-   ],
-   [
-    12,
-    6,
-    1
-   ],
-   [
-    12,
-    10,
-    1
-   ],
-   [
-    12,
-    11,
-    2
-   ],
-   [
-    13,
-    6,
-    2
-   ],
-   [
-    14,
-    6,
-    2
-   ]
-  ],
-  "solPts": [
-   [
-    8,
-    6
-   ]
-  ],
-  "desc": "黑先：一手造出两个冲四（含跳四），对方只能堵住一处。",
-  "hint": "两条方向各差一子成四，交汇点即解。",
-  "solText": "参考解 (8,6)。"
- },
- {
-  "id": "g3_6",
-  "title": "双冲四",
-  "diff": 3,
-  "cat": "杀题",
-  "turn": 2,
-  "kill": 0,
-  "moves": 1,
-  "need": {
-   "four": 2
-  },
-  "stones": [
-   [
-    6,
-    10,
-    1
-   ],
-   [
-    7,
-    4,
-    1
-   ],
-   [
-    7,
-    10,
-    2
-   ],
-   [
-    8,
-    6,
-    1
-   ],
-   [
-    8,
-    7,
-    2
-   ],
-   [
-    8,
-    9,
-    1
-   ],
-   [
-    8,
-    11,
-    2
-   ],
-   [
-    9,
-    3,
-    1
-   ],
-   [
-    9,
-    5,
-    2
-   ],
-   [
-    9,
-    6,
-    2
-   ],
-   [
-    9,
-    9,
-    1
-   ],
-   [
-    10,
-    5,
-    2
-   ],
-   [
-    10,
-    13,
-    2
-   ],
-   [
-    11,
-    3,
-    2
-   ],
-   [
-    11,
-    4,
-    1
-   ],
-   [
-    11,
-    8,
-    1
-   ],
-   [
-    11,
-    14,
-    1
-   ]
-  ],
-  "solPts": [
-   [
-    6,
-    9
-   ]
-  ],
-  "desc": "白先：一手造出两个冲四（含跳四），对方只能堵住一处。",
-  "hint": "两条方向各差一子成四，交汇点即解。",
-  "solText": "参考解 (6,9)。"
- },
  {
   "id": "g4_1",
   "title": "连续冲四 · 2 手连杀",
   "diff": 4,
   "cat": "杀题",
-  "turn": 1,
+  "turn": 2,
   "kill": 1,
   "moves": 2,
   "need": null,
   "stones": [
    [
-    6,
-    9,
-    1
-   ],
-   [
-    6,
-    10,
-    2
-   ],
-   [
+    2,
     7,
-    6,
-    2
-   ],
-   [
-    7,
-    8,
     1
    ],
    [
-    7,
-    10,
-    2
-   ],
-   [
-    8,
-    9,
-    1
-   ],
-   [
-    9,
-    8,
-    2
-   ],
-   [
-    10,
-    9,
-    1
-   ],
-   [
+    3,
     11,
+    1
+   ],
+   [
+    4,
+    7,
+    1
+   ],
+   [
+    4,
+    9,
+    2
+   ],
+   [
+    4,
+    10,
+    1
+   ],
+   [
+    5,
+    9,
+    2
+   ],
+   [
+    5,
+    10,
+    1
+   ],
+   [
+    6,
+    5,
+    1
+   ],
+   [
+    6,
+    8,
+    2
+   ],
+   [
+    6,
+    11,
+    2
+   ],
+   [
+    6,
+    13,
+    1
+   ],
+   [
+    7,
     7,
     2
    ],
    [
+    7,
     12,
+    2
+   ],
+   [
+    8,
+    7,
+    2
+   ],
+   [
+    8,
     9,
+    2
+   ],
+   [
+    9,
+    11,
+    1
+   ],
+   [
+    10,
+    5,
     1
    ]
   ],
   "solPts": [
    [
-    9,
+    6,
     9
+   ],
+   [
+    7,
+    9
+   ],
+   [
+    8,
+    6
+   ],
+   [
+    9,
+    5
    ]
   ],
-  "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 2 手攻击。找出开启连杀的第一手。",
+  "desc": "白先：存在一条连续冲四（VCF）的强制必胜路线，共 2 手攻击。找出开启连杀的第一手。",
   "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (9,9)。此后连续冲四 2 手成五，对方全程只能被动封堵。"
+  "solText": "正解首手 (6,9)。此后连续冲四 2 手成五，对方全程只能被动封堵。"
  },
  {
   "id": "g4_2",
   "title": "连续冲四 · 2 手连杀",
   "diff": 4,
   "cat": "杀题",
+  "turn": 1,
+  "kill": 1,
+  "moves": 2,
+  "need": null,
+  "stones": [
+   [
+    5,
+    2,
+    2
+   ],
+   [
+    5,
+    4,
+    2
+   ],
+   [
+    5,
+    5,
+    1
+   ],
+   [
+    5,
+    8,
+    2
+   ],
+   [
+    6,
+    4,
+    1
+   ],
+   [
+    7,
+    5,
+    1
+   ],
+   [
+    7,
+    6,
+    2
+   ],
+   [
+    7,
+    7,
+    1
+   ],
+   [
+    9,
+    4,
+    2
+   ],
+   [
+    9,
+    5,
+    1
+   ],
+   [
+    9,
+    6,
+    2
+   ],
+   [
+    11,
+    5,
+    1
+   ]
+  ],
+  "solPts": [
+   [
+    8,
+    5
+   ]
+  ],
+  "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 2 手攻击。找出开启连杀的第一手。",
+  "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
+  "solText": "正解首手 (8,5)。此后连续冲四 2 手成五，对方全程只能被动封堵。"
+ },
+ {
+  "id": "g4_3",
+  "title": "连续冲四 · 2 手连杀",
+  "diff": 4,
+  "cat": "杀题",
   "turn": 2,
   "kill": 1,
   "moves": 2,
   "need": null,
   "stones": [
    [
-    3,
     2,
-    1
-   ],
-   [
-    3,
-    6,
-    1
-   ],
-   [
-    4,
-    5,
-    2
-   ],
-   [
-    4,
-    7,
-    2
-   ],
-   [
-    4,
     8,
     1
    ],
    [
-    5,
     4,
-    2
-   ],
-   [
-    5,
-    5,
-    2
-   ],
-   [
-    5,
-    6,
-    1
-   ],
-   [
-    6,
-    3,
-    1
-   ],
-   [
-    6,
-    5,
-    1
-   ],
-   [
-    6,
-    6,
-    1
-   ],
-   [
-    6,
     7,
     2
    ],
    [
-    7,
-    2,
-    1
-   ],
-   [
-    7,
-    3,
-    1
-   ],
-   [
-    7,
     5,
-    2
-   ],
-   [
-    8,
-    5,
-    2
-   ],
-   [
-    8,
-    7,
-    2
-   ],
-   [
     9,
+    1
+   ],
+   [
     6,
+    5,
+    1
+   ],
+   [
+    6,
+    7,
+    2
+   ],
+   [
+    6,
+    9,
+    2
+   ],
+   [
+    7,
+    8,
+    1
+   ],
+   [
+    8,
+    7,
+    2
+   ],
+   [
+    8,
+    8,
+    1
+   ],
+   [
+    10,
+    5,
     1
    ],
    [
@@ -9649,107 +8879,6 @@ var GENERATED_PUZZLES = [
   "solText": "正解首手 (7,7)。此后连续冲四 2 手成五，对方全程只能被动封堵。"
  },
  {
-  "id": "g4_3",
-  "title": "连续冲四 · 2 手连杀",
-  "diff": 4,
-  "cat": "杀题",
-  "turn": 1,
-  "kill": 1,
-  "moves": 2,
-  "need": null,
-  "stones": [
-   [
-    6,
-    5,
-    1
-   ],
-   [
-    7,
-    3,
-    2
-   ],
-   [
-    8,
-    5,
-    1
-   ],
-   [
-    8,
-    7,
-    1
-   ],
-   [
-    8,
-    9,
-    1
-   ],
-   [
-    8,
-    11,
-    1
-   ],
-   [
-    8,
-    12,
-    2
-   ],
-   [
-    9,
-    4,
-    2
-   ],
-   [
-    9,
-    5,
-    2
-   ],
-   [
-    9,
-    6,
-    2
-   ],
-   [
-    10,
-    5,
-    1
-   ],
-   [
-    10,
-    6,
-    1
-   ],
-   [
-    10,
-    8,
-    2
-   ],
-   [
-    11,
-    4,
-    2
-   ],
-   [
-    11,
-    6,
-    1
-   ],
-   [
-    13,
-    7,
-    2
-   ]
-  ],
-  "solPts": [
-   [
-    8,
-    8
-   ]
-  ],
-  "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 2 手攻击。找出开启连杀的第一手。",
-  "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (8,8)。此后连续冲四 2 手成五，对方全程只能被动封堵。"
- },
- {
   "id": "g4_4",
   "title": "连续冲四 · 2 手连杀",
   "diff": 4,
@@ -9761,102 +8890,138 @@ var GENERATED_PUZZLES = [
   "stones": [
    [
     5,
-    7,
+    4,
     2
    ],
    [
+    6,
+    3,
+    2
+   ],
+   [
+    6,
+    4,
+    1
+   ],
+   [
+    6,
     5,
-    9,
     1
    ],
    [
     6,
-    7,
-    2
-   ],
-   [
     6,
-    9,
     1
    ],
    [
     7,
-    8,
-    1
+    5,
+    2
    ],
    [
     7,
-    10,
+    8,
     2
    ],
    [
     8,
+    3,
+    2
+   ],
+   [
     8,
+    4,
+    2
+   ],
+   [
+    8,
+    6,
     1
    ],
    [
     9,
+    5,
+    1
+   ],
+   [
+    10,
+    5,
+    1
+   ],
+   [
+    10,
+    6,
+    1
+   ],
+   [
+    10,
     7,
     2
    ],
    [
-    9,
-    8,
-    1
-   ],
-   [
-    9,
-    10,
-    1
-   ],
-   [
     10,
     8,
-    2
-   ],
-   [
-    10,
-    9,
     1
-   ],
-   [
-    10,
-    10,
-    2
    ],
    [
     10,
     11,
+    2
+   ],
+   [
+    11,
+    5,
+    2
+   ],
+   [
+    11,
+    9,
     1
    ],
    [
-    10,
     12,
-    2
+    6,
+    1
    ],
    [
-    11,
-    8,
+    12,
+    7,
     2
    ]
   ],
   "solPts": [
    [
-    8,
-    9
+    9,
+    6
+   ],
+   [
+    11,
+    6
+   ],
+   [
+    9,
+    7
+   ],
+   [
+    7,
+    6
    ],
    [
     6,
-    8
+    7
    ],
    [
-    5,
+    12,
+    10
+   ],
+   [
+    6,
     8
    ]
   ],
   "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 2 手攻击。找出开启连杀的第一手。",
   "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (8,9)。此后连续冲四 2 手成五，对方全程只能被动封堵。"
+  "solText": "正解首手 (9,6)。此后连续冲四 2 手成五，对方全程只能被动封堵。"
  },
  {
   "id": "g4_5",
@@ -9869,29 +9034,49 @@ var GENERATED_PUZZLES = [
   "need": null,
   "stones": [
    [
+    5,
+    5,
+    2
+   ],
+   [
+    5,
+    6,
+    1
+   ],
+   [
+    5,
+    7,
+    2
+   ],
+   [
+    5,
+    8,
+    1
+   ],
+   [
+    5,
+    10,
+    2
+   ],
+   [
+    6,
+    5,
+    2
+   ],
+   [
+    6,
+    7,
+    2
+   ],
+   [
+    7,
+    7,
+    1
+   ],
+   [
+    8,
     4,
-    9,
     2
-   ],
-   [
-    5,
-    8,
-    2
-   ],
-   [
-    6,
-    5,
-    2
-   ],
-   [
-    6,
-    7,
-    1
-   ],
-   [
-    7,
-    6,
-    1
    ],
    [
     8,
@@ -9900,72 +9085,70 @@ var GENERATED_PUZZLES = [
    ],
    [
     8,
-    7,
+    6,
     1
    ],
    [
+    8,
     9,
-    5,
+    2
+   ],
+   [
+    9,
+    4,
     1
    ],
    [
     9,
     6,
-    2
+    1
    ],
    [
-    10,
-    5,
-    2
-   ],
-   [
-    10,
-    7,
+    9,
+    8,
     1
    ],
    [
     11,
-    3,
-    2
+    6,
+    1
    ],
    [
     11,
-    5,
+    8,
     2
    ],
    [
     12,
-    5,
-    1
-   ],
-   [
-    12,
-    7,
-    1
-   ],
-   [
-    13,
-    5,
+    6,
     2
    ]
   ],
   "solPts": [
    [
+    7,
+    6
+   ],
+   [
+    6,
+    6
+   ],
+   [
+    9,
+    5
+   ],
+   [
     9,
     7
    ],
    [
-    9,
-    4
-   ],
-   [
     10,
-    3
+    6
    ]
   ],
   "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 2 手攻击。找出开启连杀的第一手。",
   "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (9,7)。此后连续冲四 2 手成五，对方全程只能被动封堵。"
+  "solText": "正解首手 (7,6)。此后连续冲四 2 手成五，对方全程只能被动封堵。"
  },
  {
   "id": "g4_6",
@@ -9979,52 +9162,118 @@ var GENERATED_PUZZLES = [
   "stones": [
    [
     4,
-    8,
-    1
+    5,
+    2
    ],
    [
     4,
-    9,
-    2
-   ],
-   [
-    5,
-    6,
+    7,
     1
    ],
    [
     5,
-    7,
+    9,
     2
+   ],
+   [
+    6,
+    5,
+    1
+   ],
+   [
+    6,
+    6,
+    2
+   ],
+   [
+    6,
+    7,
+    1
    ],
    [
     6,
     8,
-    1
-   ],
-   [
-    6,
-    10,
-    1
-   ],
-   [
-    6,
-    12,
     2
    ],
    [
     7,
+    3,
+    2
+   ],
+   [
+    7,
+    8,
+    1
+   ],
+   [
+    8,
+    7,
+    1
+   ],
+   [
+    9,
+    5,
+    2
+   ],
+   [
+    10,
+    7,
+    1
+   ]
+  ],
+  "solPts": [
+   [
+    7,
+    7
+   ]
+  ],
+  "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 2 手攻击。找出开启连杀的第一手。",
+  "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
+  "solText": "正解首手 (7,7)。此后连续冲四 2 手成五，对方全程只能被动封堵。"
+ },
+ {
+  "id": "g5_1",
+  "title": "连续冲四 · 3 手连杀",
+  "diff": 5,
+  "cat": "杀题",
+  "turn": 2,
+  "kill": 1,
+  "moves": 3,
+  "need": null,
+  "stones": [
+   [
+    6,
     6,
     1
    ],
    [
-    7,
-    9,
+    8,
+    6,
     2
    ],
    [
     8,
-    10,
+    8,
+    2
+   ],
+   [
+    8,
+    11,
+    1
+   ],
+   [
+    9,
+    2,
+    1
+   ],
+   [
+    9,
+    4,
+    1
+   ],
+   [
+    9,
+    5,
     2
    ],
    [
@@ -10033,43 +9282,71 @@ var GENERATED_PUZZLES = [
     1
    ],
    [
-    11,
-    5,
+    9,
+    9,
+    2
+   ],
+   [
+    10,
+    7,
+    1
+   ],
+   [
+    10,
+    10,
     2
    ],
    [
     11,
-    6,
+    4,
+    2
+   ],
+   [
+    11,
+    7,
+    2
+   ],
+   [
+    11,
+    9,
     1
    ],
    [
     12,
-    5,
-    2
+    9,
+    1
+   ],
+   [
+    12,
+    12,
+    1
    ],
    [
     13,
-    4,
-    1
-   ],
-   [
-    14,
-    2,
+    9,
     2
    ]
   ],
   "solPts": [
    [
-    8,
+    10,
     6
+   ],
+   [
+    12,
+    8
+   ],
+   [
+    7,
+    7
    ]
   ],
-  "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 2 手攻击。找出开启连杀的第一手。",
+  "desc": "白先：存在一条连续冲四（VCF）的强制必胜路线，共 3 手攻击。找出开启连杀的第一手。",
   "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (8,6)。此后连续冲四 2 手成五，对方全程只能被动封堵。"
+  "solText": "正解首手 (10,6)。此后连续冲四 3 手成五，对方全程只能被动封堵。"
  },
  {
-  "id": "g5_1",
+  "id": "g5_2",
   "title": "连续冲四 · 3 手连杀",
   "diff": 5,
   "cat": "杀题",
@@ -10079,43 +9356,53 @@ var GENERATED_PUZZLES = [
   "need": null,
   "stones": [
    [
-    6,
-    8,
-    1
-   ],
-   [
-    6,
-    10,
-    1
-   ],
-   [
+    4,
     7,
-    9,
     2
    ],
    [
-    8,
-    7,
-    1
-   ],
-   [
-    8,
-    8,
-    1
-   ],
-   [
-    9,
     5,
+    7,
+    2
+   ],
+   [
+    6,
+    8,
+    1
+   ],
+   [
+    7,
+    9,
+    1
+   ],
+   [
+    8,
+    5,
+    1
+   ],
+   [
+    8,
+    10,
+    2
+   ],
+   [
+    9,
+    7,
     2
    ],
    [
     9,
     8,
-    2
+    1
    ],
    [
     9,
-    12,
+    10,
+    1
+   ],
+   [
+    10,
+    3,
     2
    ],
    [
@@ -10125,217 +9412,68 @@ var GENERATED_PUZZLES = [
    ],
    [
     10,
-    9,
-    1
-   ],
-   [
-    11,
-    10,
-    1
-   ],
-   [
-    11,
-    13,
-    2
-   ],
-   [
-    12,
-    7,
-    1
-   ],
-   [
-    12,
     8,
-    2
-   ],
-   [
-    12,
-    9,
-    2
-   ],
-   [
-    12,
-    11,
     1
    ],
    [
-    13,
-    11,
+    10,
+    10,
     2
    ],
    [
-    14,
-    13,
+    11,
+    7,
     2
    ]
   ],
   "solPts": [
    [
-    9,
-    7
+    8,
+    8
    ]
   ],
   "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 3 手攻击。找出开启连杀的第一手。",
   "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (9,7)。此后连续冲四 3 手成五，对方全程只能被动封堵。"
- },
- {
-  "id": "g5_2",
-  "title": "连续冲四 · 3 手连杀",
-  "diff": 5,
-  "cat": "杀题",
-  "turn": 2,
-  "kill": 1,
-  "moves": 3,
-  "need": null,
-  "stones": [
-   [
-    3,
-    11,
-    1
-   ],
-   [
-    5,
-    8,
-    2
-   ],
-   [
-    5,
-    9,
-    2
-   ],
-   [
-    6,
-    8,
-    2
-   ],
-   [
-    6,
-    11,
-    1
-   ],
-   [
-    7,
-    7,
-    1
-   ],
-   [
-    7,
-    8,
-    2
-   ],
-   [
-    7,
-    9,
-    2
-   ],
-   [
-    7,
-    10,
-    1
-   ],
-   [
-    7,
-    11,
-    2
-   ],
-   [
-    8,
-    6,
-    2
-   ],
-   [
-    8,
-    8,
-    1
-   ],
-   [
-    8,
-    9,
-    1
-   ],
-   [
-    9,
-    9,
-    1
-   ],
-   [
-    9,
-    10,
-    1
-   ],
-   [
-    10,
-    4,
-    2
-   ],
-   [
-    11,
-    3,
-    2
-   ],
-   [
-    11,
-    5,
-    1
-   ],
-   [
-    13,
-    5,
-    1
-   ]
-  ],
-  "solPts": [
-   [
-    9,
-    5
-   ],
-   [
-    4,
-    8
-   ],
-   [
-    12,
-    2
-   ]
-  ],
-  "desc": "白先：存在一条连续冲四（VCF）的强制必胜路线，共 3 手攻击。找出开启连杀的第一手。",
-  "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (9,5)。此后连续冲四 3 手成五，对方全程只能被动封堵。"
+  "solText": "正解首手 (8,8)。此后连续冲四 3 手成五，对方全程只能被动封堵。"
  },
  {
   "id": "g5_3",
   "title": "连续冲四 · 3 手连杀",
   "diff": 5,
   "cat": "杀题",
-  "turn": 2,
+  "turn": 1,
   "kill": 1,
   "moves": 3,
   "need": null,
   "stones": [
    [
-    4,
-    7,
-    1
-   ],
-   [
-    4,
-    8,
-    1
-   ],
-   [
     5,
     7,
     2
    ],
    [
     6,
+    8,
+    2
+   ],
+   [
     7,
+    6,
+    1
+   ],
+   [
+    7,
+    8,
+    1
+   ],
+   [
+    7,
+    9,
     2
    ],
    [
     8,
-    9,
+    5,
     2
    ],
    [
@@ -10345,69 +9483,71 @@ var GENERATED_PUZZLES = [
    ],
    [
     9,
+    5,
+    1
+   ],
+   [
+    9,
+    6,
+    1
+   ],
+   [
+    9,
     7,
     2
    ],
    [
-    9,
-    9,
-    2
-   ],
-   [
-    9,
     10,
+    4,
     1
    ],
    [
     10,
-    8,
-    1
-   ],
-   [
-    10,
-    9,
-    1
-   ],
-   [
-    11,
     5,
     2
    ],
    [
+    10,
+    8,
+    2
+   ],
+   [
+    11,
+    5,
+    1
+   ],
+   [
     11,
     6,
     1
    ],
    [
-    11,
-    7,
+    12,
+    4,
     2
-   ],
-   [
-    11,
-    9,
-    1
-   ],
-   [
-    11,
-    11,
-    2
-   ],
-   [
-    13,
-    6,
-    1
    ]
   ],
   "solPts": [
    [
-    7,
-    7
+    10,
+    6
+   ],
+   [
+    8,
+    6
+   ],
+   [
+    9,
+    3
+   ],
+   [
+    9,
+    2
    ]
   ],
-  "desc": "白先：存在一条连续冲四（VCF）的强制必胜路线，共 3 手攻击。找出开启连杀的第一手。",
+  "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 3 手攻击。找出开启连杀的第一手。",
   "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (7,7)。此后连续冲四 3 手成五，对方全程只能被动封堵。"
+  "solText": "正解首手 (10,6)。此后连续冲四 3 手成五，对方全程只能被动封堵。"
  },
  {
   "id": "g5_4",
@@ -10420,78 +9560,53 @@ var GENERATED_PUZZLES = [
   "need": null,
   "stones": [
    [
-    5,
     6,
+    9,
+    1
+   ],
+   [
+    7,
+    10,
+    1
+   ],
+   [
+    8,
+    5,
     2
    ],
    [
-    5,
+    8,
     7,
     2
    ],
    [
+    9,
     6,
-    4,
+    1
+   ],
+   [
+    9,
+    8,
+    1
+   ],
+   [
+    9,
+    10,
+    1
+   ],
+   [
+    9,
+    12,
     2
-   ],
-   [
-    6,
-    5,
-    1
-   ],
-   [
-    6,
-    6,
-    1
-   ],
-   [
-    6,
-    9,
-    2
-   ],
-   [
-    7,
-    9,
-    1
-   ],
-   [
-    8,
-    4,
-    1
-   ],
-   [
-    8,
-    6,
-    1
-   ],
-   [
-    8,
-    8,
-    2
-   ],
-   [
-    8,
-    11,
-    2
-   ],
-   [
-    9,
-    7,
-    1
-   ],
-   [
-    9,
-    8,
-    1
-   ],
-   [
-    9,
-    11,
-    1
    ],
    [
     10,
-    5,
+    6,
+    2
+   ],
+   [
+    10,
+    7,
     1
    ],
    [
@@ -10500,38 +9615,188 @@ var GENERATED_PUZZLES = [
     2
    ],
    [
-    11,
-    4,
+    10,
+    12,
     2
    ],
    [
     11,
     6,
+    2
+   ],
+   [
+    11,
+    8,
+    1
+   ],
+   [
+    11,
+    11,
+    2
+   ],
+   [
+    11,
+    12,
+    1
+   ],
+   [
+    12,
+    6,
     1
    ],
    [
     13,
-    5,
-    2
-   ],
-   [
-    13,
-    7,
+    6,
     2
    ]
   ],
   "solPts": [
    [
     9,
+    7
+   ],
+   [
+    8,
     9
+   ],
+   [
+    9,
+    9
+   ],
+   [
+    12,
+    9
+   ],
+   [
+    13,
+    10
    ]
   ],
   "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 3 手攻击。找出开启连杀的第一手。",
   "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (9,9)。此后连续冲四 3 手成五，对方全程只能被动封堵。"
+  "solText": "正解首手 (9,7)。此后连续冲四 3 手成五，对方全程只能被动封堵。"
  },
  {
   "id": "g5_5",
+  "title": "连续冲四 · 3 手连杀",
+  "diff": 5,
+  "cat": "杀题",
+  "turn": 1,
+  "kill": 1,
+  "moves": 3,
+  "need": null,
+  "stones": [
+   [
+    5,
+    7,
+    2
+   ],
+   [
+    5,
+    9,
+    2
+   ],
+   [
+    5,
+    10,
+    2
+   ],
+   [
+    5,
+    12,
+    2
+   ],
+   [
+    6,
+    7,
+    1
+   ],
+   [
+    6,
+    10,
+    1
+   ],
+   [
+    7,
+    9,
+    1
+   ],
+   [
+    8,
+    8,
+    2
+   ],
+   [
+    8,
+    9,
+    1
+   ],
+   [
+    9,
+    8,
+    1
+   ],
+   [
+    9,
+    9,
+    1
+   ],
+   [
+    10,
+    10,
+    1
+   ],
+   [
+    10,
+    11,
+    2
+   ],
+   [
+    11,
+    9,
+    2
+   ],
+   [
+    11,
+    10,
+    2
+   ],
+   [
+    11,
+    12,
+    1
+   ],
+   [
+    12,
+    12,
+    1
+   ],
+   [
+    13,
+    11,
+    2
+   ]
+  ],
+  "solPts": [
+   [
+    11,
+    11
+   ],
+   [
+    6,
+    9
+   ],
+   [
+    13,
+    13
+   ]
+  ],
+  "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 3 手攻击。找出开启连杀的第一手。",
+  "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
+  "solText": "正解首手 (11,11)。此后连续冲四 3 手成五，对方全程只能被动封堵。"
+ },
+ {
+  "id": "g5_6",
   "title": "连续冲四 · 3 手连杀",
   "diff": 5,
   "cat": "杀题",
@@ -10547,63 +9812,68 @@ var GENERATED_PUZZLES = [
    ],
    [
     5,
-    6,
+    8,
+    1
+   ],
+   [
+    5,
+    9,
     2
    ],
    [
     6,
+    5,
+    2
+   ],
+   [
+    6,
+    6,
+    1
+   ],
+   [
+    6,
+    9,
+    1
+   ],
+   [
+    6,
+    11,
+    2
+   ],
+   [
+    7,
+    9,
+    2
+   ],
+   [
+    8,
     4,
     1
    ],
    [
-    6,
-    6,
-    1
-   ],
-   [
-    6,
-    7,
-    2
-   ],
-   [
-    7,
-    6,
-    1
-   ],
-   [
-    7,
-    7,
-    1
-   ],
-   [
-    7,
     8,
-    2
-   ],
-   [
-    8,
-    4,
+    6,
     1
    ],
    [
     8,
-    7,
+    8,
+    1
+   ],
+   [
+    9,
+    2,
     2
    ],
    [
     9,
-    6,
+    4,
     1
    ],
    [
-    10,
-    2,
+    9,
+    5,
     1
-   ],
-   [
-    10,
-    3,
-    2
    ],
    [
     10,
@@ -10611,137 +9881,20 @@ var GENERATED_PUZZLES = [
     2
    ],
    [
-    10,
-    7,
-    1
-   ],
-   [
-    12,
-    9,
+    11,
+    4,
     2
    ]
   ],
   "solPts": [
    [
     8,
-    6
-   ],
-   [
-    7,
     5
-   ],
-   [
-    10,
-    6
    ]
   ],
   "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 3 手攻击。找出开启连杀的第一手。",
   "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (8,6)。此后连续冲四 3 手成五，对方全程只能被动封堵。"
- },
- {
-  "id": "g5_6",
-  "title": "连续冲四 · 3 手连杀",
-  "diff": 5,
-  "cat": "杀题",
-  "turn": 2,
-  "kill": 1,
-  "moves": 3,
-  "need": null,
-  "stones": [
-   [
-    2,
-    3,
-    1
-   ],
-   [
-    3,
-    10,
-    1
-   ],
-   [
-    3,
-    11,
-    1
-   ],
-   [
-    4,
-    5,
-    2
-   ],
-   [
-    4,
-    6,
-    2
-   ],
-   [
-    4,
-    8,
-    2
-   ],
-   [
-    4,
-    9,
-    1
-   ],
-   [
-    4,
-    10,
-    1
-   ],
-   [
-    5,
-    7,
-    1
-   ],
-   [
-    5,
-    9,
-    2
-   ],
-   [
-    6,
-    5,
-    1
-   ],
-   [
-    6,
-    6,
-    2
-   ],
-   [
-    6,
-    7,
-    2
-   ],
-   [
-    6,
-    8,
-    2
-   ],
-   [
-    8,
-    6,
-    1
-   ]
-  ],
-  "solPts": [
-   [
-    4,
-    7
-   ],
-   [
-    4,
-    4
-   ],
-   [
-    6,
-    10
-   ]
-  ],
-  "desc": "白先：存在一条连续冲四（VCF）的强制必胜路线，共 3 手攻击。找出开启连杀的第一手。",
-  "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (4,7)。此后连续冲四 3 手成五，对方全程只能被动封堵。"
+  "solText": "正解首手 (8,5)。此后连续冲四 3 手成五，对方全程只能被动封堵。"
  },
  {
   "id": "g6_1",
@@ -10755,18 +9908,33 @@ var GENERATED_PUZZLES = [
   "stones": [
    [
     5,
-    10,
-    1
+    9,
+    2
    ],
    [
     5,
     12,
+    2
+   ],
+   [
+    6,
+    10,
+    1
+   ],
+   [
+    7,
+    7,
+    1
+   ],
+   [
+    7,
+    9,
     1
    ],
    [
     7,
     11,
-    2
+    1
    ],
    [
     8,
@@ -10775,170 +9943,130 @@ var GENERATED_PUZZLES = [
    ],
    [
     8,
-    8,
-    1
-   ],
-   [
     9,
-    7,
-    2
-   ],
-   [
-    9,
-    8,
-    1
-   ],
-   [
-    9,
-    10,
     2
    ],
    [
     10,
-    4,
-    1
-   ],
-   [
-    10,
     8,
     1
    ],
    [
-    11,
-    6,
+    10,
+    9,
     2
    ],
    [
     11,
-    8,
-    2
-   ],
-   [
-    11,
-    10,
+    9,
     2
    ],
    [
     12,
-    5,
+    6,
     2
    ]
   ],
   "solPts": [
    [
-    6,
+    7,
     8
    ]
   ],
   "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 4 手攻击。找出开启连杀的第一手。",
   "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (6,8)。此后连续冲四 4 手成五，对方全程只能被动封堵。"
+  "solText": "正解首手 (7,8)。此后连续冲四 4 手成五，对方全程只能被动封堵。"
  },
  {
   "id": "g6_2",
   "title": "连续冲四 · 4 手连杀",
   "diff": 6,
   "cat": "杀题",
-  "turn": 2,
+  "turn": 1,
   "kill": 1,
   "moves": 4,
   "need": null,
   "stones": [
    [
+    4,
+    6,
+    2
+   ],
+   [
     5,
-    11,
+    6,
     1
    ],
    [
     6,
-    7,
-    2
-   ],
-   [
-    6,
-    9,
-    2
-   ],
-   [
-    7,
-    5,
-    1
-   ],
-   [
-    7,
-    7,
-    2
-   ],
-   [
-    7,
-    8,
-    2
-   ],
-   [
-    8,
-    2,
-    1
-   ],
-   [
-    8,
     6,
     2
    ],
    [
-    8,
     7,
-    1
-   ],
-   [
-    8,
-    9,
-    2
-   ],
-   [
-    8,
-    10,
-    1
-   ],
-   [
-    9,
-    5,
-    1
-   ],
-   [
-    9,
-    6,
-    2
-   ],
-   [
-    9,
-    10,
-    1
-   ],
-   [
-    10,
     4,
     2
    ],
    [
-    10,
+    7,
+    6,
+    1
+   ],
+   [
+    7,
     7,
     1
    ],
    [
-    11,
-    4,
+    7,
+    8,
     1
+   ],
+   [
+    7,
+    10,
+    2
+   ],
+   [
+    8,
+    7,
+    1
+   ],
+   [
+    9,
+    5,
+    1
+   ],
+   [
+    9,
+    7,
+    2
+   ],
+   [
+    11,
+    3,
+    2
+   ],
+   [
+    11,
+    5,
+    1
+   ],
+   [
+    13,
+    4,
+    2
    ]
   ],
   "solPts": [
    [
-    5,
-    6
+    7,
+    5
    ]
   ],
-  "desc": "白先：存在一条连续冲四（VCF）的强制必胜路线，共 4 手攻击。找出开启连杀的第一手。",
+  "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 4 手攻击。找出开启连杀的第一手。",
   "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (5,6)。此后连续冲四 4 手成五，对方全程只能被动封堵。"
+  "solText": "正解首手 (7,5)。此后连续冲四 4 手成五，对方全程只能被动封堵。"
  },
  {
   "id": "g6_3",
@@ -10951,39 +10079,44 @@ var GENERATED_PUZZLES = [
   "need": null,
   "stones": [
    [
+    1,
+    9,
+    1
+   ],
+   [
+    2,
+    11,
+    2
+   ],
+   [
     4,
-    6,
-    1
-   ],
-   [
-    5,
-    6,
-    1
-   ],
-   [
-    5,
-    8,
+    7,
     2
    ],
    [
-    5,
+    4,
+    9,
+    2
+   ],
+   [
+    4,
     10,
     2
    ],
    [
-    6,
-    3,
+    4,
+    11,
     1
    ],
    [
-    6,
     5,
+    11,
     2
    ],
    [
     6,
-    6,
-    1
+    7,
+    2
    ],
    [
     6,
@@ -10991,155 +10124,201 @@ var GENERATED_PUZZLES = [
     1
    ],
    [
-    7,
-    3,
+    6,
+    9,
+    1
+   ],
+   [
+    6,
+    11,
     1
    ],
    [
     7,
-    5,
+    8,
     2
    ],
    [
     7,
-    8,
+    9,
     2
    ],
    [
     8,
-    6,
-    2
+    8,
+    1
+   ],
+   [
+    8,
+    9,
+    1
    ],
    [
     9,
     6,
-    2
+    1
    ],
    [
     9,
     7,
-    1
-   ],
-   [
-    10,
-    6,
     1
    ]
   ],
   "solPts": [
    [
-    8,
-    7
+    5,
+    8
+   ],
+   [
+    4,
+    8
+   ],
+   [
+    4,
+    6
    ]
   ],
   "desc": "白先：存在一条连续冲四（VCF）的强制必胜路线，共 4 手攻击。找出开启连杀的第一手。",
   "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (8,7)。此后连续冲四 4 手成五，对方全程只能被动封堵。"
+  "solText": "正解首手 (5,8)。此后连续冲四 4 手成五，对方全程只能被动封堵。"
  },
  {
   "id": "g6_4",
   "title": "连续冲四 · 4 手连杀",
   "diff": 6,
   "cat": "杀题",
-  "turn": 1,
+  "turn": 2,
   "kill": 1,
   "moves": 4,
   "need": null,
   "stones": [
    [
-    5,
     4,
+    9,
     2
    ],
    [
     5,
+    5,
+    1
+   ],
+   [
+    5,
+    7,
+    1
+   ],
+   [
+    6,
+    7,
+    2
+   ],
+   [
+    6,
+    8,
+    2
+   ],
+   [
+    6,
+    9,
+    1
+   ],
+   [
+    7,
+    8,
+    1
+   ],
+   [
+    8,
+    7,
+    2
+   ],
+   [
+    8,
+    8,
+    2
+   ],
+   [
+    9,
+    6,
+    2
+   ],
+   [
+    9,
+    8,
+    1
+   ],
+   [
+    9,
+    9,
+    1
+   ],
+   [
+    9,
     10,
-    2
+    1
    ],
    [
-    6,
-    5,
-    2
-   ],
-   [
-    6,
+    10,
     6,
     1
    ],
    [
-    6,
+    10,
+    7,
+    2
+   ],
+   [
+    10,
+    8,
+    2
+   ],
+   [
+    10,
     9,
-    1
+    2
    ],
    [
-    6,
     11,
-    1
-   ],
-   [
-    7,
-    5,
-    1
-   ],
-   [
-    7,
-    8,
-    2
-   ],
-   [
-    7,
-    9,
-    1
-   ],
-   [
-    8,
-    7,
-    2
-   ],
-   [
-    9,
-    3,
-    2
-   ],
-   [
-    9,
-    5,
-    1
-   ],
-   [
-    9,
-    6,
-    2
-   ],
-   [
-    9,
     7,
     1
    ],
    [
     11,
-    5,
+    8,
+    2
+   ],
+   [
+    11,
+    9,
     1
    ],
    [
     12,
-    3,
-    2
+    9,
+    1
    ]
   ],
   "solPts": [
    [
+    9,
+    7
+   ],
+   [
     10,
-    5
+    10
    ],
    [
     8,
-    8
+    5
+   ],
+   [
+    10,
+    11
    ]
   ],
-  "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 4 手攻击。找出开启连杀的第一手。",
+  "desc": "白先：存在一条连续冲四（VCF）的强制必胜路线，共 4 手攻击。找出开启连杀的第一手。",
   "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (10,5)。此后连续冲四 4 手成五，对方全程只能被动封堵。"
+  "solText": "正解首手 (9,7)。此后连续冲四 4 手成五，对方全程只能被动封堵。"
  },
  {
   "id": "g6_5",
@@ -11153,112 +10332,86 @@ var GENERATED_PUZZLES = [
   "stones": [
    [
     3,
+    6,
+    2
+   ],
+   [
     3,
+    7,
     2
    ],
    [
-    5,
     4,
-    2
-   ],
-   [
-    5,
-    5,
+    8,
     1
    ],
    [
-    6,
     4,
-    2
-   ],
-   [
-    6,
-    6,
-    1
-   ],
-   [
-    6,
     9,
     1
    ],
    [
-    6,
+    4,
     10,
+    2
+   ],
+   [
+    5,
+    6,
+    1
+   ],
+   [
+    5,
+    9,
+    1
+   ],
+   [
+    5,
+    10,
+    2
+   ],
+   [
+    6,
+    6,
+    2
+   ],
+   [
+    7,
+    4,
     1
    ],
    [
     7,
-    6,
+    8,
+    1
+   ],
+   [
+    8,
+    12,
     2
    ],
    [
-    7,
     9,
+    5,
     2
    ],
    [
-    7,
+    9,
     10,
-    2
+    1
    ],
    [
-    7,
+    9,
+    11,
+    1
+   ],
+   [
+    10,
     11,
     2
-   ],
-   [
-    8,
-    6,
-    2
-   ],
-   [
-    8,
-    7,
-    1
-   ],
-   [
-    8,
-    8,
-    1
-   ],
-   [
-    8,
-    9,
-    1
-   ],
-   [
-    9,
-    8,
-    1
-   ],
-   [
-    9,
-    9,
-    2
-   ],
-   [
-    9,
-    10,
-    1
    ]
   ],
   "solPts": [
-   [
-    7,
-    7
-   ],
-   [
-    8,
-    10
-   ],
-   [
-    6,
-    8
-   ],
-   [
-    8,
-    11
-   ],
    [
     6,
     7
@@ -11266,7 +10419,7 @@ var GENERATED_PUZZLES = [
   ],
   "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 4 手攻击。找出开启连杀的第一手。",
   "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (7,7)。此后连续冲四 4 手成五，对方全程只能被动封堵。"
+  "solText": "正解首手 (6,7)。此后连续冲四 4 手成五，对方全程只能被动封堵。"
  },
  {
   "id": "g6_6",
@@ -11279,23 +10432,23 @@ var GENERATED_PUZZLES = [
   "need": null,
   "stones": [
    [
-    5,
-    9,
-    1
-   ],
-   [
     6,
-    10,
+    4,
     2
    ],
    [
-    7,
-    9,
+    6,
+    8,
     1
    ],
    [
     7,
-    11,
+    5,
+    1
+   ],
+   [
+    7,
+    7,
     2
    ],
    [
@@ -11305,6 +10458,11 @@ var GENERATED_PUZZLES = [
    ],
    [
     8,
+    4,
+    1
+   ],
+   [
+    8,
     5,
     1
    ],
@@ -11315,177 +10473,199 @@ var GENERATED_PUZZLES = [
    ],
    [
     8,
-    8,
+    9,
     2
    ],
    [
-    8,
-    10,
+    9,
+    2,
+    2
+   ],
+   [
+    9,
+    4,
+    2
+   ],
+   [
+    9,
+    6,
     1
    ],
    [
     9,
+    7,
+    1
+   ],
+   [
+    10,
     3,
-    2
-   ],
-   [
-    9,
-    4,
     1
    ],
    [
-    9,
-    5,
-    1
-   ],
-   [
-    9,
+    10,
     6,
-    1
-   ],
-   [
-    9,
-    8,
-    2
-   ],
-   [
-    10,
-    4,
-    2
-   ],
-   [
-    10,
-    5,
-    1
-   ],
-   [
-    10,
-    9,
     2
    ],
    [
     11,
-    5,
+    8,
     2
    ]
   ],
   "solPts": [
    [
-    7,
-    7
-   ],
-   [
-    7,
-    5
-   ],
-   [
-    6,
+    8,
     8
    ],
    [
-    6,
-    5
+    10,
+    8
    ]
   ],
   "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 4 手攻击。找出开启连杀的第一手。",
   "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (7,7)。此后连续冲四 4 手成五，对方全程只能被动封堵。"
+  "solText": "正解首手 (8,8)。此后连续冲四 4 手成五，对方全程只能被动封堵。"
  },
  {
   "id": "g7_1",
   "title": "连续冲四 · 5 手连杀",
   "diff": 7,
   "cat": "杀题",
-  "turn": 2,
+  "turn": 1,
   "kill": 1,
   "moves": 5,
   "need": null,
   "stones": [
    [
-    5,
-    8,
+    3,
+    10,
     2
    ],
    [
-    7,
-    7,
+    3,
+    11,
+    2
+   ],
+   [
+    4,
+    4,
+    2
+   ],
+   [
+    4,
+    5,
+    2
+   ],
+   [
+    4,
+    6,
+    2
+   ],
+   [
+    4,
+    11,
+    2
+   ],
+   [
+    5,
+    5,
     1
    ],
    [
-    7,
+    5,
     8,
+    1
+   ],
+   [
+    5,
+    9,
+    1
+   ],
+   [
+    6,
+    6,
+    1
+   ],
+   [
+    6,
+    11,
     2
    ],
    [
-    8,
+    7,
     4,
     1
    ],
    [
+    7,
+    7,
+    1
+   ],
+   [
+    7,
+    8,
+    1
+   ],
+   [
+    7,
+    9,
+    2
+   ],
+   [
+    8,
+    2,
+    2
+   ],
+   [
     8,
     5,
     2
    ],
    [
     8,
-    7,
-    2
-   ],
-   [
     9,
-    7,
     1
    ],
    [
     9,
-    8,
-    2
-   ],
-   [
-    9,
-    9,
-    2
-   ],
-   [
-    9,
-    10,
-    1
-   ],
-   [
-    9,
-    11,
+    4,
     1
    ],
    [
     10,
     3,
     1
-   ],
-   [
-    11,
-    6,
-    1
-   ],
-   [
-    11,
-    7,
-    2
-   ],
-   [
-    12,
-    6,
-    1
    ]
   ],
   "solPts": [
    [
+    5,
+    6
+   ],
+   [
+    5,
+    7
+   ],
+   [
+    7,
+    6
+   ],
+   [
     8,
     8
+   ],
+   [
+    7,
+    5
+   ],
+   [
+    9,
+    9
    ]
   ],
-  "desc": "白先：存在一条连续冲四（VCF）的强制必胜路线，共 5 手攻击。找出开启连杀的第一手。",
+  "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 5 手攻击。找出开启连杀的第一手。",
   "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (8,8)。此后连续冲四 5 手成五，对方全程只能被动封堵。"
+  "solText": "正解首手 (5,6)。此后连续冲四 5 手成五，对方全程只能被动封堵。"
  },
  {
   "id": "g7_2",
@@ -11499,23 +10679,48 @@ var GENERATED_PUZZLES = [
   "stones": [
    [
     4,
+    6,
+    2
+   ],
+   [
+    4,
+    8,
+    2
+   ],
+   [
+    4,
     10,
+    1
+   ],
+   [
+    5,
+    3,
     2
    ],
    [
     5,
-    11,
+    5,
     2
    ],
    [
-    6,
+    5,
     6,
     1
    ],
    [
-    6,
-    7,
+    5,
+    8,
     1
+   ],
+   [
+    6,
+    4,
+    1
+   ],
+   [
+    6,
+    5,
+    2
    ],
    [
     6,
@@ -11523,98 +10728,53 @@ var GENERATED_PUZZLES = [
     1
    ],
    [
-    6,
-    9,
-    2
-   ],
-   [
-    6,
-    10,
-    1
-   ],
-   [
     7,
-    8,
-    1
-   ],
-   [
-    7,
-    9,
-    1
-   ],
-   [
-    7,
-    10,
-    2
-   ],
-   [
-    8,
-    7,
-    1
-   ],
-   [
-    8,
-    9,
-    1
-   ],
-   [
-    9,
     6,
     1
    ],
    [
-    9,
-    7,
-    2
+    8,
+    4,
+    1
    ],
    [
-    9,
+    8,
+    6,
+    1
+   ],
+   [
+    8,
     10,
     2
    ],
    [
     10,
-    7,
+    5,
     2
    ],
    [
     10,
-    8,
-    2
-   ],
-   [
-    11,
-    7,
-    2
-   ],
-   [
-    11,
-    8,
-    1
-   ],
-   [
-    13,
-    8,
+    6,
     2
    ]
   ],
   "solPts": [
    [
-    5,
+    6,
     6
    ],
    [
-    10,
-    5
+    7,
+    7
    ],
    [
-    6,
-    5
+    9,
+    6
    ]
   ],
   "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 5 手攻击。找出开启连杀的第一手。",
   "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (5,6)。此后连续冲四 5 手成五，对方全程只能被动封堵。"
+  "solText": "正解首手 (6,6)。此后连续冲四 5 手成五，对方全程只能被动封堵。"
  },
  {
   "id": "g7_3",
@@ -11628,7 +10788,7 @@ var GENERATED_PUZZLES = [
   "stones": [
    [
     4,
-    3,
+    5,
     2
    ],
    [
@@ -11637,24 +10797,14 @@ var GENERATED_PUZZLES = [
     2
    ],
    [
-    4,
-    8,
+    5,
+    6,
     2
    ],
    [
-    5,
+    6,
     4,
-    1
-   ],
-   [
-    5,
-    6,
-    1
-   ],
-   [
-    5,
-    8,
-    1
+    2
    ],
    [
     6,
@@ -11665,6 +10815,11 @@ var GENERATED_PUZZLES = [
     6,
     6,
     1
+   ],
+   [
+    7,
+    2,
+    2
    ],
    [
     7,
@@ -11677,53 +10832,117 @@ var GENERATED_PUZZLES = [
     2
    ],
    [
-    7,
-    8,
-    2
-   ],
-   [
-    7,
-    9,
-    2
-   ],
-   [
     8,
     6,
+    1
+   ],
+   [
+    8,
+    7,
+    1
+   ],
+   [
+    8,
+    8,
     2
    ],
    [
     9,
+    2,
+    1
+   ],
+   [
+    9,
     6,
+    1
+   ],
+   [
+    9,
+    8,
+    2
+   ],
+   [
+    10,
+    4,
     1
    ]
   ],
   "solPts": [
    [
-    5,
-    5
+    7,
+    6
    ],
    [
     8,
     3
+   ],
+   [
+    10,
+    6
    ]
   ],
   "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 5 手攻击。找出开启连杀的第一手。",
   "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (5,5)。此后连续冲四 5 手成五，对方全程只能被动封堵。"
+  "solText": "正解首手 (7,6)。此后连续冲四 5 手成五，对方全程只能被动封堵。"
  },
  {
   "id": "g7_4",
   "title": "连续冲四 · 5 手连杀",
   "diff": 7,
   "cat": "杀题",
-  "turn": 1,
+  "turn": 2,
   "kill": 1,
   "moves": 5,
   "need": null,
   "stones": [
    [
+    2,
+    8,
+    1
+   ],
+   [
+    2,
+    9,
+    1
+   ],
+   [
+    3,
+    8,
+    1
+   ],
+   [
+    3,
+    9,
+    2
+   ],
+   [
+    4,
+    3,
+    1
+   ],
+   [
+    4,
+    5,
+    2
+   ],
+   [
+    4,
+    8,
+    2
+   ],
+   [
     4,
     9,
+    1
+   ],
+   [
+    5,
+    6,
+    1
+   ],
+   [
+    5,
+    7,
     2
    ],
    [
@@ -11733,92 +10952,52 @@ var GENERATED_PUZZLES = [
    ],
    [
     6,
-    8,
+    6,
     1
    ],
    [
+    6,
     7,
-    3,
     2
    ],
    [
     7,
+    7,
+    2
+   ],
+   [
+    8,
+    3,
+    1
+   ],
+   [
+    8,
     5,
-    1
+    2
    ],
    [
+    8,
     7,
-    7,
-    2
-   ],
-   [
-    8,
-    6,
     1
-   ],
-   [
-    8,
-    8,
-    1
-   ],
-   [
-    8,
-    10,
-    1
-   ],
-   [
-    9,
-    1,
-    2
-   ],
-   [
-    9,
-    3,
-    1
-   ],
-   [
-    9,
-    6,
-    1
-   ],
-   [
-    9,
-    7,
-    2
-   ],
-   [
-    10,
-    8,
-    1
-   ],
-   [
-    10,
-    9,
-    2
-   ],
-   [
-    11,
-    9,
-    2
    ]
   ],
   "solPts": [
    [
-    8,
+    4,
     7
    ],
    [
-    9,
-    8
+    5,
+    5
    ],
    [
-    7,
-    8
+    2,
+    10
    ]
   ],
-  "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 5 手攻击。找出开启连杀的第一手。",
+  "desc": "白先：存在一条连续冲四（VCF）的强制必胜路线，共 5 手攻击。找出开启连杀的第一手。",
   "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (8,7)。此后连续冲四 5 手成五，对方全程只能被动封堵。"
+  "solText": "正解首手 (4,7)。此后连续冲四 5 手成五，对方全程只能被动封堵。"
  },
  {
   "id": "g7_5",
@@ -11832,112 +11011,98 @@ var GENERATED_PUZZLES = [
   "stones": [
    [
     5,
-    6,
-    2
-   ],
-   [
-    6,
-    6,
-    1
-   ],
-   [
-    6,
-    7,
-    2
-   ],
-   [
-    7,
-    7,
-    1
-   ],
-   [
-    7,
-    8,
-    2
-   ],
-   [
-    8,
-    8,
-    2
-   ],
-   [
-    8,
-    9,
-    1
-   ],
-   [
-    8,
-    10,
-    1
-   ],
-   [
-    8,
-    12,
-    1
-   ],
-   [
-    9,
-    9,
-    1
-   ],
-   [
-    9,
     11,
     2
    ],
    [
-    10,
+    6,
+    4,
+    2
+   ],
+   [
+    6,
+    6,
+    1
+   ],
+   [
+    7,
+    5,
+    2
+   ],
+   [
+    7,
+    6,
+    2
+   ],
+   [
+    7,
+    7,
+    1
+   ],
+   [
+    7,
+    9,
+    1
+   ],
+   [
+    7,
     10,
     1
    ],
    [
-    10,
-    11,
+    7,
+    12,
     2
    ],
    [
-    10,
-    12,
+    8,
+    7,
     1
    ],
    [
-    10,
-    14,
+    8,
+    9,
     2
    ],
    [
-    11,
-    11,
+    8,
+    10,
     1
    ],
    [
-    12,
-    14,
+    8,
+    11,
     2
    ],
    [
-    13,
-    12,
+    9,
+    8,
+    1
+   ],
+   [
+    9,
+    9,
     2
+   ],
+   [
+    10,
+    9,
+    1
    ]
   ],
   "solPts": [
    [
-    8,
-    11
+    7,
+    8
    ],
    [
-    12,
-    12
-   ],
-   [
-    8,
-    13
+    11,
+    10
    ]
   ],
   "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 5 手攻击。找出开启连杀的第一手。",
   "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (8,11)。此后连续冲四 5 手成五，对方全程只能被动封堵。"
+  "solText": "正解首手 (7,8)。此后连续冲四 5 手成五，对方全程只能被动封堵。"
  },
  {
   "id": "g7_6",
@@ -11950,94 +11115,94 @@ var GENERATED_PUZZLES = [
   "need": null,
   "stones": [
    [
-    6,
-    5,
-    1
-   ],
-   [
-    7,
-    5,
-    2
-   ],
-   [
-    7,
-    7,
-    2
-   ],
-   [
-    8,
-    4,
-    2
-   ],
-   [
     8,
     6,
-    2
+    1
    ],
    [
     8,
     7,
-    1
+    2
    ],
    [
     8,
+    9,
+    2
+   ],
+   [
     8,
-    2
-   ],
-   [
-    9,
-    3,
-    1
-   ],
-   [
-    9,
-    5,
-    2
-   ],
-   [
-    9,
-    9,
-    2
-   ],
-   [
-    9,
     10,
     1
    ],
    [
-    10,
+    9,
     4,
     1
    ],
    [
+    9,
+    9,
+    2
+   ],
+   [
+    9,
+    10,
+    2
+   ],
+   [
     10,
     5,
-    1
+    2
    ],
    [
     10,
     6,
-    1
+    2
    ],
    [
     10,
+    9,
+    2
+   ],
+   [
+    11,
+    7,
+    1
+   ],
+   [
+    11,
+    8,
+    1
+   ],
+   [
+    11,
+    9,
+    1
+   ],
+   [
+    12,
+    7,
+    1
+   ],
+   [
+    12,
     10,
     1
    ]
   ],
   "solPts": [
    [
-    6,
-    6
+    10,
+    8
    ],
    [
     6,
-    8
+    9
    ]
   ],
   "desc": "白先：存在一条连续冲四（VCF）的强制必胜路线，共 5 手攻击。找出开启连杀的第一手。",
   "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (6,6)。此后连续冲四 5 手成五，对方全程只能被动封堵。"
+  "solText": "正解首手 (10,8)。此后连续冲四 5 手成五，对方全程只能被动封堵。"
  },
  {
   "id": "g8_1",
@@ -12050,98 +11215,108 @@ var GENERATED_PUZZLES = [
   "need": null,
   "stones": [
    [
+    3,
+    7,
+    1
+   ],
+   [
+    3,
+    8,
+    1
+   ],
+   [
     4,
-    6,
-    1
-   ],
-   [
-    5,
-    5,
-    1
-   ],
-   [
-    5,
-    6,
-    1
-   ],
-   [
-    5,
-    7,
-    2
-   ],
-   [
-    5,
-    8,
-    1
-   ],
-   [
-    5,
-    9,
-    1
-   ],
-   [
-    6,
     5,
     2
    ],
    [
-    6,
-    7,
-    2
-   ],
-   [
-    6,
-    9,
-    2
-   ],
-   [
-    7,
-    5,
-    1
-   ],
-   [
-    7,
+    4,
     7,
     1
    ],
    [
-    7,
+    4,
     8,
     2
    ],
    [
-    8,
+    5,
+    5,
+    2
+   ],
+   [
+    5,
     7,
     2
    ],
    [
-    8,
+    5,
     9,
     2
    ],
    [
-    9,
     6,
+    4,
+    1
+   ],
+   [
+    6,
+    8,
+    1
+   ],
+   [
+    6,
+    10,
+    2
+   ],
+   [
+    7,
+    6,
+    2
+   ],
+   [
+    7,
+    12,
+    1
+   ],
+   [
+    8,
+    10,
+    1
+   ],
+   [
+    9,
+    4,
+    2
+   ],
+   [
+    9,
+    5,
+    1
+   ],
+   [
+    9,
+    8,
     1
    ]
   ],
   "solPts": [
    [
-    6,
+    5,
     8
    ],
    [
-    5,
-    10
+    7,
+    11
    ],
    [
-    9,
-    10
+    8,
+    12
    ]
   ],
   "desc": "白先：存在一条连续冲四（VCF）的强制必胜路线，共 6 手攻击。找出开启连杀的第一手。",
   "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (6,8)。此后连续冲四 6 手成五，对方全程只能被动封堵。"
+  "solText": "正解首手 (5,8)。此后连续冲四 6 手成五，对方全程只能被动封堵。"
  },
  {
   "id": "g8_2",
@@ -12154,112 +11329,245 @@ var GENERATED_PUZZLES = [
   "need": null,
   "stones": [
    [
-    6,
+    4,
+    3,
+    1
+   ],
+   [
+    4,
     4,
     2
    ],
    [
     6,
-    6,
-    1
-   ],
-   [
-    7,
-    7,
-    1
-   ],
-   [
-    8,
-    4,
+    2,
     2
    ],
    [
-    8,
+    6,
+    4,
+    1
+   ],
+   [
+    6,
     5,
     2
    ],
    [
-    9,
     6,
+    9,
+    2
+   ],
+   [
+    7,
+    2,
+    2
+   ],
+   [
+    7,
+    5,
+    1
+   ],
+   [
+    7,
+    6,
+    1
+   ],
+   [
+    7,
+    8,
+    2
+   ],
+   [
+    8,
+    4,
+    1
+   ],
+   [
+    8,
+    6,
+    2
+   ],
+   [
+    8,
+    7,
+    1
+   ],
+   [
+    9,
+    3,
+    2
+   ],
+   [
+    9,
+    5,
     1
    ],
    [
     9,
     8,
+    1
+   ],
+   [
+    10,
+    3,
     2
    ],
    [
     10,
-    6,
+    4,
     1
    ],
    [
     10,
-    8,
-    1
-   ],
-   [
-    10,
-    10,
-    1
-   ],
-   [
-    10,
-    12,
-    1
-   ],
-   [
-    10,
-    14,
-    2
-   ],
-   [
-    12,
     7,
     2
    ],
    [
-    12,
+    11,
+    3,
+    1
+   ]
+  ],
+  "solPts": [
+   [
+    9,
+    4
+   ],
+   [
     10,
+    9
+   ],
+   [
+    12,
+    2
+   ]
+  ],
+  "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 6 手攻击。找出开启连杀的第一手。",
+  "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
+  "solText": "正解首手 (9,4)。此后连续冲四 6 手成五，对方全程只能被动封堵。"
+ },
+ {
+  "id": "g8_3",
+  "title": "连续冲四 · 6 手连杀",
+  "diff": 8,
+  "cat": "杀题",
+  "turn": 1,
+  "kill": 1,
+  "moves": 6,
+  "need": null,
+  "stones": [
+   [
+    3,
+    12,
+    2
+   ],
+   [
+    4,
+    10,
+    1
+   ],
+   [
+    4,
+    11,
+    2
+   ],
+   [
+    5,
+    5,
+    2
+   ],
+   [
+    5,
+    7,
+    1
+   ],
+   [
+    6,
+    3,
+    2
+   ],
+   [
+    6,
+    5,
+    1
+   ],
+   [
+    6,
+    6,
+    1
+   ],
+   [
+    6,
+    9,
+    1
+   ],
+   [
+    6,
+    10,
+    1
+   ],
+   [
+    7,
+    7,
+    2
+   ],
+   [
+    7,
+    8,
+    1
+   ],
+   [
+    7,
+    9,
+    2
+   ],
+   [
+    7,
+    12,
+    2
+   ],
+   [
+    8,
+    9,
+    2
+   ],
+   [
+    8,
+    10,
+    1
+   ],
+   [
+    8,
+    12,
+    1
+   ],
+   [
+    9,
+    6,
     2
    ]
   ],
   "solPts": [
    [
-    10,
-    7
-   ],
-   [
-    8,
-    6
-   ],
-   [
-    7,
-    6
-   ],
-   [
-    10,
-    9
-   ],
-   [
-    8,
+    6,
     8
    ],
    [
-    9,
-    9
+    6,
+    7
    ],
    [
-    10,
-    11
+    5,
+    10
    ]
   ],
   "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 6 手攻击。找出开启连杀的第一手。",
   "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (10,7)。此后连续冲四 6 手成五，对方全程只能被动封堵。"
+  "solText": "正解首手 (6,8)。此后连续冲四 6 手成五，对方全程只能被动封堵。"
  },
  {
-  "id": "g8_3",
+  "id": "g8_4",
   "title": "连续冲四 · 7 手连杀",
   "diff": 8,
   "cat": "杀题",
@@ -12270,27 +11578,22 @@ var GENERATED_PUZZLES = [
   "stones": [
    [
     4,
-    8,
-    2
-   ],
-   [
-    5,
     7,
-    1
-   ],
-   [
-    6,
-    2,
     2
    ],
    [
     6,
-    6,
+    8,
     1
    ],
    [
     6,
     9,
+    2
+   ],
+   [
+    7,
+    6,
     2
    ],
    [
@@ -12305,23 +11608,28 @@ var GENERATED_PUZZLES = [
    ],
    [
     8,
-    4,
+    6,
     1
    ],
    [
     8,
-    5,
-    2
+    7,
+    1
    ],
    [
     8,
-    6,
+    9,
+    1
+   ],
+   [
+    8,
+    10,
     2
    ],
    [
     9,
     5,
-    1
+    2
    ],
    [
     9,
@@ -12330,229 +11638,116 @@ var GENERATED_PUZZLES = [
    ],
    [
     10,
-    5,
+    6,
     2
    ],
    [
     10,
-    8,
+    7,
     2
    ]
   ],
   "solPts": [
    [
-    7,
-    5
-   ],
-   [
     8,
+    8
+   ],
+   [
+    5,
     7
    ],
    [
-    6,
-    7
-   ],
-   [
-    9,
-    3
+    5,
+    9
    ]
   ],
   "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 7 手攻击。找出开启连杀的第一手。",
   "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (7,5)。此后连续冲四 7 手成五，对方全程只能被动封堵。"
- },
- {
-  "id": "g8_4",
-  "title": "连续冲四 · 6 手连杀",
-  "diff": 8,
-  "cat": "杀题",
-  "turn": 1,
-  "kill": 1,
-  "moves": 6,
-  "need": null,
-  "stones": [
-   [
-    4,
-    6,
-    1
-   ],
-   [
-    4,
-    8,
-    1
-   ],
-   [
-    4,
-    10,
-    1
-   ],
-   [
-    5,
-    5,
-    2
-   ],
-   [
-    5,
-    10,
-    2
-   ],
-   [
-    6,
-    6,
-    1
-   ],
-   [
-    6,
-    10,
-    1
-   ],
-   [
-    6,
-    11,
-    2
-   ],
-   [
-    6,
-    12,
-    1
-   ],
-   [
-    7,
-    8,
-    2
-   ],
-   [
-    8,
-    8,
-    1
-   ],
-   [
-    8,
-    9,
-    2
-   ],
-   [
-    8,
-    10,
-    2
-   ],
-   [
-    8,
-    12,
-    2
-   ],
-   [
-    9,
-    12,
-    2
-   ],
-   [
-    10,
-    10,
-    1
-   ]
-  ],
-  "solPts": [
-   [
-    9,
-    9
-   ],
-   [
-    4,
-    9
-   ],
-   [
-    7,
-    7
-   ]
-  ],
-  "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 6 手攻击。找出开启连杀的第一手。",
-  "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (9,9)。此后连续冲四 6 手成五，对方全程只能被动封堵。"
+  "solText": "正解首手 (8,8)。此后连续冲四 7 手成五，对方全程只能被动封堵。"
  },
  {
   "id": "g8_5",
   "title": "连续冲四 · 7 手连杀",
   "diff": 8,
   "cat": "杀题",
-  "turn": 2,
+  "turn": 1,
   "kill": 1,
   "moves": 7,
   "need": null,
   "stones": [
    [
-    2,
+    3,
+    8,
+    2
+   ],
+   [
+    4,
+    6,
+    2
+   ],
+   [
+    5,
+    6,
+    1
+   ],
+   [
+    5,
     8,
     1
    ],
    [
-    3,
-    3,
-    1
-   ],
-   [
-    3,
     5,
+    10,
     1
    ],
    [
-    3,
+    5,
     12,
     1
    ],
    [
-    4,
-    6,
-    2
-   ],
-   [
-    4,
-    10,
-    2
-   ],
-   [
     5,
-    4,
-    1
-   ],
-   [
-    5,
-    5,
-    2
-   ],
-   [
-    5,
-    8,
-    2
-   ],
-   [
-    6,
-    3,
-    1
-   ],
-   [
-    6,
-    6,
-    1
-   ],
-   [
-    6,
-    8,
+    14,
     2
    ],
    [
     7,
-    10,
-    1
-   ],
-   [
-    8,
-    7,
+    5,
     2
    ],
    [
+    7,
+    6,
+    1
+   ],
+   [
+    7,
+    7,
+    1
+   ],
+   [
+    7,
     8,
+    1
+   ],
+   [
+    7,
     9,
+    1
+   ],
+   [
+    7,
+    10,
+    2
+   ],
+   [
+    7,
+    12,
+    2
+   ],
+   [
+    9,
+    4,
     2
    ],
    [
@@ -12561,48 +11756,58 @@ var GENERATED_PUZZLES = [
     2
    ],
    [
-    10,
-    7,
+    9,
+    9,
     1
+   ],
+   [
+    9,
+    10,
+    2
    ]
   ],
   "solPts": [
    [
-    7,
-    8
+    5,
+    7
    ],
    [
-    8,
-    8
+    5,
+    9
    ]
   ],
-  "desc": "白先：存在一条连续冲四（VCF）的强制必胜路线，共 7 手攻击。找出开启连杀的第一手。",
+  "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 7 手攻击。找出开启连杀的第一手。",
   "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (7,8)。此后连续冲四 7 手成五，对方全程只能被动封堵。"
+  "solText": "正解首手 (5,7)。此后连续冲四 7 手成五，对方全程只能被动封堵。"
  },
  {
   "id": "g8_6",
   "title": "连续冲四 · 6 手连杀",
   "diff": 8,
   "cat": "杀题",
-  "turn": 2,
+  "turn": 1,
   "kill": 1,
   "moves": 6,
   "need": null,
   "stones": [
    [
     4,
-    7,
-    1
+    5,
+    2
    ],
    [
     4,
-    8,
+    7,
     1
    ],
    [
     5,
     5,
+    1
+   ],
+   [
+    5,
+    6,
     1
    ],
    [
@@ -12617,25 +11822,40 @@ var GENERATED_PUZZLES = [
    ],
    [
     6,
-    6,
-    2
-   ],
-   [
-    7,
-    7,
-    2
-   ],
-   [
-    7,
-    8,
-    1
-   ],
-   [
-    8,
     4,
     1
    ],
    [
+    6,
+    6,
+    1
+   ],
+   [
+    6,
+    7,
+    2
+   ],
+   [
+    6,
+    8,
+    2
+   ],
+   [
+    7,
+    7,
+    2
+   ],
+   [
+    8,
+    3,
+    2
+   ],
+   [
+    8,
+    4,
+    1
+   ],
+   [
     8,
     6,
     2
@@ -12643,55 +11863,157 @@ var GENERATED_PUZZLES = [
    [
     8,
     8,
-    2
-   ],
-   [
-    8,
-    9,
-    2
-   ],
-   [
-    8,
-    10,
     1
    ],
    [
     9,
-    6,
-    1
+    8,
+    2
    ],
    [
-    9,
     10,
-    2
+    4,
+    1
    ],
    [
     10,
     6,
-    1
-   ],
-   [
-    10,
-    9,
     1
    ]
   ],
   "solPts": [
    [
-    8,
-    7
-   ],
-   [
-    9,
-    9
+    7,
+    4
    ]
   ],
-  "desc": "白先：存在一条连续冲四（VCF）的强制必胜路线，共 6 手攻击。找出开启连杀的第一手。",
+  "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 6 手攻击。找出开启连杀的第一手。",
   "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (8,7)。此后连续冲四 6 手成五，对方全程只能被动封堵。"
+  "solText": "正解首手 (7,4)。此后连续冲四 6 手成五，对方全程只能被动封堵。"
  },
  {
   "id": "g9_1",
+  "title": "连续冲四 · 11 手连杀",
+  "diff": 9,
+  "cat": "杀题",
+  "turn": 1,
+  "kill": 1,
+  "moves": 11,
+  "need": null,
+  "stones": [
+   [
+    3,
+    7,
+    2
+   ],
+   [
+    4,
+    4,
+    2
+   ],
+   [
+    4,
+    9,
+    1
+   ],
+   [
+    5,
+    6,
+    1
+   ],
+   [
+    5,
+    7,
+    1
+   ],
+   [
+    6,
+    6,
+    2
+   ],
+   [
+    6,
+    7,
+    2
+   ],
+   [
+    6,
+    8,
+    1
+   ],
+   [
+    7,
+    4,
+    1
+   ],
+   [
+    7,
+    8,
+    2
+   ],
+   [
+    7,
+    9,
+    2
+   ],
+   [
+    8,
+    5,
+    2
+   ],
+   [
+    8,
+    6,
+    1
+   ],
+   [
+    8,
+    7,
+    1
+   ],
+   [
+    9,
+    4,
+    1
+   ],
+   [
+    9,
+    6,
+    1
+   ],
+   [
+    9,
+    7,
+    2
+   ],
+   [
+    10,
+    5,
+    1
+   ],
+   [
+    10,
+    8,
+    2
+   ],
+   [
+    11,
+    6,
+    2
+   ]
+  ],
+  "solPts": [
+   [
+    11,
+    4
+   ]
+  ],
+  "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 11 手攻击。找出开启连杀的第一手。",
+  "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
+  "solText": "正解首手 (11,4)。此后连续冲四 11 手成五，对方全程只能被动封堵。"
+ },
+ {
+  "id": "g9_2",
   "title": "连续冲四 · 8 手连杀",
   "diff": 9,
   "cat": "杀题",
@@ -12701,214 +12023,89 @@ var GENERATED_PUZZLES = [
   "need": null,
   "stones": [
    [
-    5,
     8,
-    2
+    7,
+    1
    ],
    [
-    6,
+    8,
+    8,
+    1
+   ],
+   [
+    9,
     4,
-    2
+    1
    ],
    [
-    6,
+    9,
     5,
-    1
-   ],
-   [
-    6,
-    6,
-    1
-   ],
-   [
-    6,
-    7,
-    2
-   ],
-   [
-    7,
-    5,
-    1
-   ],
-   [
-    7,
-    7,
-    1
-   ],
-   [
-    7,
-    8,
-    2
-   ],
-   [
-    8,
-    4,
-    2
-   ],
-   [
-    8,
-    6,
-    1
-   ],
-   [
-    8,
-    7,
-    1
-   ],
-   [
-    8,
-    9,
-    2
-   ],
-   [
-    9,
-    7,
-    1
-   ],
-   [
-    9,
-    8,
     2
    ],
    [
     10,
-    4,
+    3,
+    1
+   ],
+   [
+    10,
+    5,
+    1
+   ],
+   [
+    10,
+    7,
     1
    ],
    [
     11,
     3,
     2
+   ],
+   [
+    11,
+    5,
+    2
+   ],
+   [
+    12,
+    3,
+    2
+   ],
+   [
+    12,
+    7,
+    1
+   ],
+   [
+    12,
+    8,
+    2
+   ],
+   [
+    13,
+    8,
+    2
+   ],
+   [
+    14,
+    8,
+    2
    ]
   ],
   "solPts": [
    [
-    6,
-    8
+    11,
+    6
    ],
    [
     9,
-    5
-   ],
-   [
-    10,
     7
-   ],
-   [
-    10,
-    8
-   ],
-   [
-    11,
-    7
-   ],
-   [
-    11,
-    9
    ]
   ],
   "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 8 手攻击。找出开启连杀的第一手。",
   "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (6,8)。此后连续冲四 8 手成五，对方全程只能被动封堵。"
- },
- {
-  "id": "g9_2",
-  "title": "连续冲四 · 9 手连杀",
-  "diff": 9,
-  "cat": "杀题",
-  "turn": 1,
-  "kill": 1,
-  "moves": 9,
-  "need": null,
-  "stones": [
-   [
-    4,
-    8,
-    2
-   ],
-   [
-    5,
-    10,
-    2
-   ],
-   [
-    6,
-    8,
-    1
-   ],
-   [
-    6,
-    10,
-    1
-   ],
-   [
-    6,
-    12,
-    1
-   ],
-   [
-    8,
-    4,
-    1
-   ],
-   [
-    8,
-    6,
-    1
-   ],
-   [
-    9,
-    2,
-    2
-   ],
-   [
-    9,
-    8,
-    1
-   ],
-   [
-    10,
-    2,
-    2
-   ],
-   [
-    10,
-    6,
-    2
-   ],
-   [
-    10,
-    8,
-    1
-   ],
-   [
-    11,
-    6,
-    2
-   ],
-   [
-    12,
-    9,
-    2
-   ]
-  ],
-  "solPts": [
-   [
-    6,
-    9
-   ],
-   [
-    6,
-    11
-   ],
-   [
-    8,
-    8
-   ]
-  ],
-  "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 9 手攻击。找出开启连杀的第一手。",
-  "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (6,9)。此后连续冲四 9 手成五，对方全程只能被动封堵。"
+  "solText": "正解首手 (11,6)。此后连续冲四 8 手成五，对方全程只能被动封堵。"
  },
  {
   "id": "g9_3",
@@ -12921,552 +12118,116 @@ var GENERATED_PUZZLES = [
   "need": null,
   "stones": [
    [
-    0,
+    3,
     5,
     2
    ],
    [
-    2,
-    7,
+    3,
+    6,
+    2
+   ],
+   [
+    4,
+    5,
     1
-   ],
-   [
-    3,
-    7,
-    2
-   ],
-   [
-    4,
-    3,
-    2
-   ],
-   [
-    4,
-    4,
-    2
    ],
    [
     4,
     6,
-    1
+    2
    ],
    [
     5,
-    5,
+    4,
     1
    ],
    [
+    6,
+    3,
+    1
+   ],
+   [
+    6,
+    7,
+    2
+   ],
+   [
+    7,
+    4,
+    1
+   ],
+   [
+    7,
     5,
+    2
+   ],
+   [
     8,
+    5,
     1
    ],
    [
-    5,
     9,
+    4,
     1
    ],
    [
-    6,
-    3,
-    1
-   ],
-   [
-    6,
-    7,
-    2
-   ],
-   [
-    6,
     9,
-    2
-   ],
-   [
-    8,
-    3,
-    2
-   ],
-   [
-    8,
-    5,
-    1
-   ],
-   [
-    8,
-    7,
+    6,
     2
    ],
    [
     10,
-    7,
+    3,
     1
+   ],
+   [
+    11,
+    2,
+    2
    ]
   ],
   "solPts": [
    [
-    5,
-    6
+    8,
+    4
    ],
    [
-    7,
-    4
+    5,
+    2
+   ],
+   [
+    8,
+    1
    ]
   ],
   "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 8 手攻击。找出开启连杀的第一手。",
   "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (5,6)。此后连续冲四 8 手成五，对方全程只能被动封堵。"
- },
- {
-  "id": "g9_4",
-  "title": "连续冲四 · 8 手连杀",
-  "diff": 9,
-  "cat": "杀题",
-  "turn": 2,
-  "kill": 1,
-  "moves": 8,
-  "need": null,
-  "stones": [
-   [
-    6,
-    4,
-    1
-   ],
-   [
-    6,
-    5,
-    1
-   ],
-   [
-    6,
-    7,
-    1
-   ],
-   [
-    7,
-    5,
-    2
-   ],
-   [
-    7,
-    6,
-    2
-   ],
-   [
-    8,
-    6,
-    2
-   ],
-   [
-    8,
-    7,
-    2
-   ],
-   [
-    8,
-    8,
-    1
-   ],
-   [
-    8,
-    9,
-    2
-   ],
-   [
-    8,
-    10,
-    1
-   ],
-   [
-    9,
-    5,
-    2
-   ],
-   [
-    9,
-    7,
-    2
-   ],
-   [
-    9,
-    9,
-    2
-   ],
-   [
-    10,
-    6,
-    1
-   ],
-   [
-    10,
-    7,
-    1
-   ],
-   [
-    11,
-    5,
-    2
-   ],
-   [
-    11,
-    7,
-    1
-   ],
-   [
-    11,
-    9,
-    1
-   ],
-   [
-    13,
-    5,
-    1
-   ]
-  ],
-  "solPts": [
-   [
-    9,
-    8
-   ],
-   [
-    9,
-    6
-   ],
-   [
-    8,
-    5
-   ],
-   [
-    10,
-    5
-   ]
-  ],
-  "desc": "白先：存在一条连续冲四（VCF）的强制必胜路线，共 8 手攻击。找出开启连杀的第一手。",
-  "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (9,8)。此后连续冲四 8 手成五，对方全程只能被动封堵。"
- },
- {
-  "id": "g9_5",
-  "title": "连续冲四 · 9 手连杀",
-  "diff": 9,
-  "cat": "杀题",
-  "turn": 1,
-  "kill": 1,
-  "moves": 9,
-  "need": null,
-  "stones": [
-   [
-    5,
-    6,
-    2
-   ],
-   [
-    7,
-    6,
-    1
-   ],
-   [
-    8,
-    6,
-    1
-   ],
-   [
-    8,
-    8,
-    2
-   ],
-   [
-    8,
-    10,
-    2
-   ],
-   [
-    9,
-    6,
-    1
-   ],
-   [
-    9,
-    8,
-    1
-   ],
-   [
-    9,
-    9,
-    2
-   ],
-   [
-    10,
-    5,
-    2
-   ],
-   [
-    10,
-    6,
-    2
-   ],
-   [
-    10,
-    8,
-    1
-   ],
-   [
-    10,
-    12,
-    2
-   ],
-   [
-    11,
-    2,
-    2
-   ],
-   [
-    11,
-    4,
-    1
-   ],
-   [
-    11,
-    5,
-    1
-   ],
-   [
-    11,
-    8,
-    1
-   ],
-   [
-    12,
-    9,
-    2
-   ],
-   [
-    12,
-    10,
-    1
-   ]
-  ],
-  "solPts": [
-   [
-    11,
-    9
-   ],
-   [
-    11,
-    7
-   ],
-   [
-    13,
-    8
-   ]
-  ],
-  "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 9 手攻击。找出开启连杀的第一手。",
-  "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (11,9)。此后连续冲四 9 手成五，对方全程只能被动封堵。"
- },
- {
-  "id": "g9_6",
-  "title": "连续冲四 · 9 手连杀",
-  "diff": 9,
-  "cat": "杀题",
-  "turn": 1,
-  "kill": 1,
-  "moves": 9,
-  "need": null,
-  "stones": [
-   [
-    3,
-    8,
-    2
-   ],
-   [
-    4,
-    6,
-    2
-   ],
-   [
-    5,
-    6,
-    2
-   ],
-   [
-    5,
-    7,
-    1
-   ],
-   [
-    5,
-    8,
-    1
-   ],
-   [
-    6,
-    7,
-    2
-   ],
-   [
-    6,
-    8,
-    1
-   ],
-   [
-    6,
-    9,
-    1
-   ],
-   [
-    7,
-    5,
-    2
-   ],
-   [
-    8,
-    7,
-    1
-   ],
-   [
-    9,
-    6,
-    2
-   ],
-   [
-    9,
-    7,
-    2
-   ],
-   [
-    9,
-    8,
-    1
-   ],
-   [
-    9,
-    10,
-    1
-   ],
-   [
-    9,
-    12,
-    1
-   ],
-   [
-    10,
-    9,
-    2
-   ]
-  ],
-  "solPts": [
-   [
-    7,
-    8
-   ],
-   [
-    8,
-    8
-   ],
-   [
-    9,
-    9
-   ],
-   [
-    8,
-    11
-   ],
-   [
-    7,
-    10
-   ],
-   [
-    9,
-    11
-   ]
-  ],
-  "desc": "黑先：存在一条连续冲四（VCF）的强制必胜路线，共 9 手攻击。找出开启连杀的第一手。",
-  "hint": "VCF 的第一手必然是冲四（让对方不得不堵）——从成四点入手。",
-  "solText": "正解首手 (7,8)。此后连续冲四 9 手成五，对方全程只能被动封堵。"
+  "solText": "正解首手 (8,4)。此后连续冲四 8 手成五，对方全程只能被动封堵。"
  }
 ];
 
 /* ================================================================
-   残局 / 杀题模式（九等难度）
-   题库 = 人工精编 10 题（HAND_PUZZLES）+ 自动生成 36 题（GENERATED_PUZZLES，
-   来自 scripts/gen_puzzles.js，经 worker VCF 搜索逐点 fixed 验证）。
+   残局 / 杀题模式（九等难度）- 闯关模式
+   题库 = 自动生成题（GENERATED_PUZZLES，当前 33 题，来自 scripts/gen_puzzles.js，
+   经 worker VCF 搜索逐点 fixed 验证）+ 人工精编题（HAND_PUZZLES，当前为空、预留）。
+   高难度题库（VCT / 8-9 等、rapfi25 交叉验证）正在重构，见 scripts/gen_puzzles_hard.js
+   与根目录《残局模式重做计划.md》；题数与分级一律以 scripts/check_docs.js 实测为准。
 
-   判定方式（玩家只需找出"必胜的第一手"即过关）：
-   - kill=0 一手杀：落子成五 / 达到 need 棋型（threatShapeView=threatOf，识别跳四/跳活三，
-     与 AI 同源，天然接受等价好手）；再以完备解集合 solPts 兜底。
-   - kill=1 连续冲四（VCF）：落子命中 solPts。solPts 是该局面"所有能开启强制
-     连杀的首手"的完备集合（VCF 第一手必为冲四，生成时已穷举全部冲四候选并
-     逐一 fixed 验证），因此不会漏掉正确手，也不会把错手判对。过关后展示连杀
-     手数，不要求玩家走完整个强制序列。
-   提示：一手杀枚举空点找达标点；VCF 题直接给一个 solPts 点。
-   本模块不新增任何搜索；多步杀的正确性在题库生成阶段离线保证。
+   判定方式（玩家需和 AI 下完整局并获胜即过关）：
+   - 默认启用继续下棋模式，玩家落子后 AI 自动回应
+   - AI 难度：hard（深度 4 层）
+   - 玩家获胜 = 过关，AI 获胜 = 失败
+   - 闯关进度持久化到 localStorage
+
    ================================================================ */
 
 /* 九等难度名（1 入门 … 9 炼狱） */
 var TIER_NAMES = ["", "入门", "初级", "中级", "进阶", "高级", "精英", "大师", "地狱", "炼狱"];
 
 /* 人工精编题（stones 色值 1=黑 2=白；turn=解题方；solPts=正确首手 [r,c] 列表） */
-var HAND_PUZZLES = [
-  { id:"k1", title:"活四成五",   diff:1, cat:"进攻", turn:BLACK, kill:0, moves:1, need:{five:1},
-    stones:[[8,6,1],[8,7,1],[8,8,1],[8,9,1],[7,7,2],[9,7,2]],
-    solPts:[[8,5],[8,10]],
-    desc:"黑已有活四（两端皆空）。走出成五的一手。",
-    hint:"活四两端任一落子即成五——先找哪条线是四连。",
-    solText:"c8 行黑已四连，补 8,5 或 8,10 任一端口即成五。" },
-  { id:"k2", title:"横跳四补五", diff:1, cat:"进攻", turn:BLACK, kill:0, moves:1, need:{five:1},
-    stones:[[7,6,1],[7,7,1],[7,8,1],[7,10,1],[7,11,1],[8,8,2],[9,9,2]],
-    solPts:[[7,9]],
-    desc:"黑在第 7 行有跳形四连（XX.XX）。补上断点即成五。",
-    hint:"中间缺一格——落在缺口上，五子横贯。",
-    solText:"落下 (7,9) 把 7,6-7,11 接成五连。" },
-  { id:"k3", title:"竖跳四补五", diff:1, cat:"进攻", turn:BLACK, kill:0, moves:1, need:{five:1},
-    stones:[[7,6,1],[7,7,1],[7,9,1],[7,10,1],[8,7,2],[6,7,2],[9,6,2]],
-    solPts:[[7,8]],
-    desc:"黑在第 7 行有跳形四连（X.XXX 形，缺 7,8）。补断成五。",
-    hint:"四子在同一条线上，找中间的空位。",
-    solText:"落下 (7,8) 把 7,6-7,10 接成五连。" },
-  { id:"k4", title:"横四补五", diff:1, cat:"进攻", turn:BLACK, kill:0, moves:1, need:{five:1},
-    stones:[[7,8,1],[7,9,1],[7,10,1],[7,11,1],[7,12,2],[6,9,2],[5,5,2]],
-    solPts:[[7,7]],
-    desc:"黑已有四连，一端被白挡。补另一端成五。",
-    hint:"四连只有一端是空口。",
-    solText:"黑 7,8-7,11 四连，右端被白挡，落 (7,7) 成五。" },
-  { id:"k9", title:"白先活四", diff:1, cat:"进攻", turn:WHITE, kill:0, moves:1, need:{five:1},
-    stones:[[4,4,2],[4,5,2],[4,6,2],[4,7,2],[5,5,1],[6,5,1],[3,6,1]],
-    solPts:[[4,3],[4,8]],
-    desc:"白先。白在第 4 行有四连，补端点成五。",
-    hint:"白方四连在 4,4-4,7，两端口补一个。",
-    solText:"白 4,4-4,7 四连，落 4,3 或 4,8 皆成五。" },
-  { id:"k7", title:"斜活四补五", diff:1, cat:"进攻", turn:BLACK, kill:0, moves:1, need:{five:1},
-    stones:[[7,6,1],[8,7,1],[9,8,1],[10,9,1],[9,6,2],[10,7,2],[8,8,2]],
-    solPts:[[6,5],[11,10]],
-    desc:"黑沿右下斜线四连。补端点成五。",
-    hint:"斜线上的四连，缺口在左下或右上端。",
-    solText:"斜线 7,6→10,9 四连，两端皆空，落 6,5 或 11,10 成五。" },
-  { id:"k10", title:"斜四一端堵", diff:1, cat:"进攻", turn:BLACK, kill:0, moves:1, need:{five:1},
-    stones:[[4,4,1],[5,5,1],[6,6,1],[7,7,1],[8,8,2],[5,6,2],[6,3,2]],
-    solPts:[[3,3]],
-    desc:"黑沿主对角线四连，右端被白挡。补另一端成五。",
-    hint:"主对角线 4,4→7,7，堵的是右下端，补左上端。",
-    solText:"黑 4,4,5,5,6,6,7,7 四连，(8,8) 被白堵，落 (3,3) 成五。" },
-  { id:"k5", title:"四三组合杀", diff:2, cat:"进攻", turn:BLACK, kill:0, moves:1, need:{four:1, openThree:1},
-    stones:[[7,8,1],[7,9,1],[7,10,1],[5,7,1],[6,7,1],[7,11,2],[4,4,2],[10,3,2]],
-    solPts:[[7,7]],
-    desc:"一手同时做出「冲四 + 活三」（四三杀）。",
-    hint:"这一手要同时点亮两条线：一条成四、一条成三。",
-    solText:"落 (7,7)：横向成冲四、竖向成活三——白顾及不暇，四三必胜。" },
-  { id:"k6", title:"双活三", diff:3, cat:"进攻", turn:BLACK, kill:0, moves:1, need:{openThree:2},
-    stones:[[7,7,1],[7,8,1],[6,9,1],[8,9,1],[10,9,2],[9,7,2],[8,8,2]],
-    solPts:[[7,9]],
-    desc:"一手同时造出两个活三——白无法双防，必败。",
-    hint:"两个活三的交汇点，就是这一手。",
-    solText:"落 (7,9)：横向与竖向同时成活三，白只能堵一个。" },
-  { id:"k8", title:"双冲四", diff:3, cat:"进攻", turn:BLACK, kill:0, moves:1, need:{four:2},
-    stones:[[7,8,1],[7,9,1],[7,10,1],[5,7,1],[6,7,1],[8,7,1],[7,11,2],[4,7,2]],
-    solPts:[[7,7]],
-    desc:"一手同时做出两个冲四——白只能堵一个，另一路必成五。",
-    hint:"横、竖各差一子成四，交汇点即解。",
-    solText:"落 (7,7)：横向、竖向同时成冲四——双杀。" },
-];
+var HAND_PUZZLES = [];
 
 /* 合并题库：按难度升序，同难度人工题在前。 */
 var PUZZLE_ALL = (function(){
@@ -13487,7 +12248,7 @@ var Puzzle = {
   wrongs: [],
   hinted: false,
   /* P0-1d/e：连续答题统计 + 错题重练 */
-  _wrongMode: false,   // 是否「只练错题」模式
+
   _streak: 0,          // 当前连对数
   _total: 0,           // 总答题数
   _correct: 0,         // 答对数
@@ -13495,11 +12256,53 @@ var Puzzle = {
   _timeLeft: 0,        // 剩余秒数
   _timeLimit: 60,      // 每题限时（秒）
   _timer: null,        // setInterval id
-  /* 继续下棋模式 */
-  _continueMode: false,  // 是否启用继续下棋模式
-  _continueGame: null,   // 继续下棋的对局对象
-  _aiThinking: false,    // AI 正在思考
+  /* 继续下棋模式（默认启用） */
+  _game: null,         // 对局对象
+  _aiThinking: false,  // AI 正在思考
+  _aiTimeoutId: null,  // AI 超时跟踪
+  /* 闯关进度 */
+  _progress: null,     // 进度对象 { completed: [], current: 0 }
+  _currentLevel: 0,    // 当前关卡（1-based）
+  _totalLevels: 0,     // 总关卡数
+  _wrongOnly: false,    // 只看错题模式
+  _showSolution: false,  // 显示答案
 };
+
+/* 闯关进度持久化到 localStorage */
+function _pzLoadProgress(){
+  try{ return JSON.parse(localStorage.getItem("gomoku_puzzle_progress") || "{}"); }catch(e){ return {}; }
+}
+function _pzSaveProgress(p){
+  try{ localStorage.setItem("gomoku_puzzle_progress", JSON.stringify(p)); }catch(e){}
+}
+function _pzGetCurrentLevel(){
+  var prog = _pzLoadProgress();
+  return (prog.current || 0) + 1;
+}
+function _pzMarkLevelComplete(level){
+  var prog = _pzLoadProgress();
+  if(!prog.completed) prog.completed = [];
+  if(prog.completed.indexOf(level) < 0) prog.completed.push(level);
+  prog.current = level;
+  _pzSaveProgress(prog);
+}
+function _pzIsLevelComplete(level){
+  var prog = _pzLoadProgress();
+  return prog.completed && prog.completed.indexOf(level) >= 0;
+}
+
+/* P0-1e：错题重练模式切换 */
+function toggleWrongOnly(){
+  Puzzle._wrongOnly = !Puzzle._wrongOnly;
+  var btn = $("pzWrongOnlyBtn");
+  if(btn){
+    btn.classList.toggle("on", Puzzle._wrongOnly);
+    btn.textContent = Puzzle._wrongOnly ? "✓ 只看错题" : "只看错题";
+  }
+  Puzzle.index = 0;
+  renderPuzzle();
+}
+
 /* 错题 id 持久化到 localStorage（P0-1e） */
 function _pzLoadWrong(){
   try{ return JSON.parse(localStorage.getItem("gomoku_puzzle_wrong") || "[]"); }catch(e){ return []; }
@@ -13530,57 +12333,56 @@ function PuzzleStartTimer(){
     _renderTimer();
     if(Puzzle._timeLeft <= 0){
       PuzzleStopTimer();
-      if(!Puzzle.solved){
-        var pr = $("pzResult");
-        if(pr){ pr.textContent = "⏰ 超时！这题记入错题。"; pr.className = "pz-result wrong"; }
-        trackPuzzle(false, curPuzzle().id);
-      }
+      Puzzle.solved = true;
+      drawPuzzleSolved(-1, -1);
+      var pr = $("pzResult");
+      if(pr){ pr.textContent = "⏰ 时间到！"; pr.className = "pz-prompt wrong"; }
+      trackPuzzle(false, p.id);
     }
   }, 1000);
 }
 function PuzzleStopTimer(){
   if(Puzzle._timer){ clearInterval(Puzzle._timer); Puzzle._timer = null; }
-  Puzzle._timeLeft = 0;
 }
 function _renderTimer(){
   var el = $("pzTimer");
-  if(!el) return;
-  if(!Puzzle._timer){ el.textContent = ""; return; }
-  var m = Math.floor(Puzzle._timeLeft / 60), s = Puzzle._timeLeft % 60;
-  el.textContent = "⏱ " + m + ":" + (s < 10 ? "0" : "") + s;
-  el.style.color = Puzzle._timeLeft <= 10 ? "#e57373" : "var(--sub)";
+  if(el){
+    el.textContent = Puzzle._timeLeft + "s";
+    el.className = Puzzle._timeLeft <= 10 ? "pz-timer urgent" : "pz-timer";
+  }
 }
 
-function puzzleMeets(need, sh){
-  if(!need) return false;
-  return (!need.five || sh.five >= need.five)
-      && (!need.four || sh.four >= need.four)
-      && (!need.openThree || sh.openThree >= need.openThree);
+/* 获取当前可见题列表（根据 tier 筛选） */
+function visiblePuzzles(){
+  var all = PUZZLE_ALL.slice();
+
+  if(Puzzle.tier > 0){
+    all = all.filter(function(p){ return p.diff === Puzzle.tier; });
+  }
+  return all;
+}
+function curPuzzle(){
+  var list = visiblePuzzles();
+  return list[Math.min(Puzzle.index, list.length - 1)];
 }
 function buildPuzzleBoard(p){
   var b = newBoard();
-  for(var i=0;i<p.stones.length;i++){
-    var s = p.stones[i];
-    b[s[0]][s[1]] = s[2] === 1 ? BLACK : WHITE;
-  }
+  p.stones.forEach(function(s){ b[s[0]][s[1]] = s[2]; });
   return b;
-}
-function visiblePuzzles(){
-  var list = Puzzle.tier === 0 ? PUZZLE_ALL : PUZZLE_ALL.filter(function(p){ return p.diff === Puzzle.tier; });
-  if(Puzzle._wrongMode) list = list.filter(_pzIsWrong);
-  return list;
-}
-function curPuzzle(){ var v = visiblePuzzles(); return v[Puzzle.index] || v[0]; }
-
-/* 九等难度点（9 颗）+ 难度名 */
-function dotsOf(n){
-  var out = "";
-  for(var i=1;i<=9;i++) out += '<i class="' + (i<=n?"on":"") + '"></i>';
-  return out;
 }
 
 function renderPuzzle(){
   var list = visiblePuzzles();
+  if(list.length === 0){
+    // 没有题目时显示提示信息
+    var pr = $("pzResult");
+    if(pr){ pr.textContent = "暂无题目，请切换难度或关闭错题模式。"; pr.className = "pz-prompt"; }
+    var nb = $("pzNext"); if(nb) nb.disabled = true;
+    var pb = $("pzPrev"); if(pb) pb.disabled = true;
+    var pf = $("pzProgressFill"); if(pf) pf.style.width = "0%";
+    var pt = $("pzProgressText"); if(pt) pt.textContent = "";
+    return;
+  }
   if(Puzzle.index >= list.length) Puzzle.index = Math.max(0, list.length-1);
   var p = curPuzzle();
   Puzzle.board = buildPuzzleBoard(p);
@@ -13588,15 +12390,42 @@ function renderPuzzle(){
   Puzzle.solved = false;
   Puzzle.wrongs = [];
   Puzzle.hinted = false;
+  Puzzle._game = null;
+  Puzzle._aiThinking = false;
+  Puzzle._moveCount = 0;
+  if(Puzzle._aiTimeoutId){ clearTimeout(Puzzle._aiTimeoutId); Puzzle._aiTimeoutId = null; }
+  
+  // 闯关进度
+  Puzzle._totalLevels = PUZZLE_ALL.length;
+  Puzzle._currentLevel = Puzzle.index + 1;
+  
   var t = $("pzTitle");  if(t) t.textContent = "残局 · " + p.title;
-  var d = $("pzDiff");   if(d) d.innerHTML = dotsOf(p.diff) + '<em class="tier-name">' + TIER_NAMES[p.diff] + " · 第" + p.diff + "等</em>";
+  var d = $("pzDiff");   if(d) d.innerHTML = dotsOf(p.diff) + '<em class="tier-name">' + TIER_NAMES[p.diff] + "</em>";
+  var cat = $("pzCat");  if(cat) cat.textContent = p.cat || "—";
   var de = $("pzDesc");  if(de){ de.textContent = p.desc; de.className = "board-foot" + (p.kill===1 ? " vcf" : ""); }
-  var s = $("pzStep");   if(s) s.textContent = "第 " + (Puzzle.index + 1) + " / " + list.length + " 题";
+  var s = $("pzStep");   if(s) s.textContent = "第 " + Puzzle._currentLevel + " / " + Puzzle._totalLevels + " 关";
   var dot = $("pzDot");  if(dot) dot.className = "turn-dot " + (p.turn===BLACK?"b":"w");
+  
+  // 进度条
+  var pf = $("pzProgressFill");
+  var pt = $("pzProgressText");
+  if(pf){
+    var pct = Math.round(Puzzle._currentLevel / Puzzle._totalLevels * 100);
+    pf.style.width = pct + "%";
+  }
+  if(pt){
+    pt.textContent = Puzzle._currentLevel + "/" + Puzzle._totalLevels;
+  }
+  
+  // 状态栏
+  var mv = $("pzMoves"); if(mv) mv.textContent = "0";
+  var st = $("pzStreak"); if(st) st.textContent = Puzzle._streak || 0;
+  
   var pr = $("pzResult");
   if(pr){
-    pr.textContent = (Puzzle.turn === BLACK ? "黑先" : "白先") + "：找出必胜的一手。" + (p.kill===1 ? "（连续冲四 " + p.moves + " 手连杀）" : "");
-    pr.className = "pz-result";
+    var levelStatus = _pzIsLevelComplete(Puzzle._currentLevel) ? " ✅ 已通关" : "";
+    pr.textContent = (Puzzle.turn === BLACK ? "🌑 黑先" : "⚪ 白先") + "：与 AI 对弈，获胜即可过关！" + levelStatus;
+    pr.className = "pz-prompt";
   }
   var nb = $("pzNext"); if(nb) nb.disabled = Puzzle.index >= list.length - 1;
   var pb = $("pzPrev"); if(pb) pb.disabled = Puzzle.index <= 0;
@@ -13604,7 +12433,6 @@ function renderPuzzle(){
   PuzzleStartTimer();
   renderPuzzleStats();
 }
-
 /* 难度筛选条：全部 + 九等 */
 function buildTierBar(){
   var bar = $("pzTierBar");
@@ -13635,7 +12463,11 @@ function drawPuzzle(){
   }
   if(Puzzle.hinted && !Puzzle.solved){
     var ks = killingPoints();
-    opts.marks = (opts.marks || []).concat(ks.slice(0,1).map(function(k){ return { r:k.r, c:k.c, type:"ring", color:"rgba(217,171,87,.95)" }; }));
+    opts.marks = (opts.marks || []).concat(ks.slice(0,1).map(function(k){ return { r:k.r, c:k.c, type:"ring", color:"rgb(124,171,135,.7)" }; }));
+  }
+  if(Puzzle._showSolution && p.solPts && p.solPts.length > 0){
+    var sol = p.solPts[0];
+    opts.marks = (opts.marks || []).concat([{ r:sol[0], c:sol[1], type:"ring", color:"rgb(124,171,135,.9)" }]);
   }
   renderCanvas($("puzzleCanvas"), Puzzle.board, opts);
 }
@@ -13653,267 +12485,284 @@ function killingPoints(){
   }
   return out;
 }
+
+/* P0-1f：题面动画 - 落子弹跳 + 获胜闪光 */
+function _animateStonePlace(canvas, r, c, color){
+  if(!canvas) return;
+  var rect = canvas.getBoundingClientRect();
+  var m = boardMetrics(rect.width);
+  var x = rect.left + m.pad + c * m.cell;
+  var y = rect.top + m.pad + r * m.cell;
+  // 创建弹跳动画元素
+  var anim = document.createElement("div");
+  anim.className = "pz-stone-anim";
+  anim.style.left = (x - 12) + "px";
+  anim.style.top = (y - 12) + "px";
+  anim.style.width = "24px";
+  anim.style.height = "24px";
+  anim.style.background = color === BLACK ? "#1a1a1a" : "#f5f1e6";
+  anim.style.border = color === BLACK ? "2px solid #e6b55c" : "2px solid #b98950";
+  document.body.appendChild(anim);
+  setTimeout(function(){ anim.remove(); }, 400);
+}
+
+function _animateWinFlash(canvas){
+  if(!canvas) return;
+  var flash = document.createElement("div");
+  flash.className = "pz-win-flash";
+  flash.style.left = canvas.getBoundingClientRect().left + "px";
+  flash.style.top = canvas.getBoundingClientRect().top + "px";
+  flash.style.width = canvas.getBoundingClientRect().width + "px";
+  flash.style.height = canvas.getBoundingClientRect().height + "px";
+  document.body.appendChild(flash);
+  setTimeout(function(){ flash.remove(); }, 600);
+}
+
 function onPuzzleClick(ev){
   if(Puzzle.solved) return;
+  if(Puzzle._aiThinking) return;
+  if(!Puzzle.board) return;
   var cv = $("puzzleCanvas"), rect = cv.getBoundingClientRect();
   var x = ev.clientX - rect.left, y = ev.clientY - rect.top, W = rect.width;
   var m = boardMetrics(W), pad = m.pad, cell = m.cell;
   var c = Math.round((x - pad) / cell), r = Math.round((y - pad) / cell);
   if(r<0||r>=15||c<0||c>=15) return;
   if(Puzzle.board[r][c]) return;
+
   var p = curPuzzle();
   Puzzle.board[r][c] = Puzzle.turn;
-  // 正确判定：一手杀看棋型（接受等价好手）；多步杀看完备 solPts 集合。
-  var byShape = false;
-  if(p.kill===0){
-    byShape = !!checkWinAt(Puzzle.board, r, c)
-           || puzzleMeets(p.need, threatShapeView(Puzzle.board, r, c, Puzzle.turn));
-  }
-  var bySol = (p.solPts||[]).some(function(s){ return s[0]===r && s[1]===c; });
-  var ok = byShape || bySol;
-  if(ok){
+  Puzzle._moveCount = (Puzzle._moveCount || 0) + 1;
+
+  // 更新手数显示
+  var mv = $("pzMoves"); if(mv) mv.textContent = Puzzle._moveCount;
+
+  // 检查玩家是否获胜
+  var playerWon = !!checkWinAt(Puzzle.board, r, c);
+  if(playerWon){
     Puzzle.solved = true;
     drawPuzzleSolved(r, c);
     var pr = $("pzResult");
     if(pr){
-      var head = p.kill===1 ? "✓ 关键手！你找到了开启连杀的第一手。" : "✓ 正确！";
-      if(Puzzle._continueMode){
-        head += " 继续下棋模式已开启，AI 将回应你的走法。";
-      }
-      pr.textContent = head + p.solText;
-      pr.className = "pz-result good";
+      pr.textContent = "🎉 恭喜你！第 " + Puzzle._currentLevel + " 关通关！";
+      pr.className = "pz-prompt success";
     }
     PuzzleStopTimer();
+    _pzMarkLevelComplete(Puzzle._currentLevel);
     trackPuzzle(true, p.id);
-    // 继续下棋模式：找到关键手后启动 AI 对弈
-    if(Puzzle._continueMode && !p.kill){
-      _startContinueGame(r, c);
-    }
-  }else{
-    Puzzle.board[r][c] = 0;
-    Puzzle.wrongs.push({ r:r, c:c });
-    drawPuzzle();
-    var pe = $("pzResult");
-    if(pe){ pe.textContent = "这手不是必胜手，再想想。" + (Puzzle.hinted ? "" : "（可点「提示」）"); pe.className = "pz-result wrong"; }
-    trackPuzzle(false, p.id);
+    return;
   }
+
+  // 检查 AI 是否获胜（玩家落子后 AI 不会赢，但检查以防万一）
+  // 切换回合，触发 AI
+  Puzzle.turn = oppOf(Puzzle.turn);
+  drawPuzzle();
+
+  // 启动 AI 思考
+  Puzzle._aiThinking = true;
+  var pr = $("pzResult");
+  if(pr){
+    pr.textContent = "AI 思考中...";
+    pr.className = "pz-prompt ai-thinking";
+  }
+
+  // 延迟执行 AI，让 UI 更新
+  Puzzle._aiTimeoutId = setTimeout(function(){
+    Puzzle._aiTimeoutId = null;
+    _aiContinueMove();
+  }, 500);
 }
+
 function drawPuzzleSolved(rr, cc){
-  var opts = { marks:[{ r:rr, c:cc, type:"ring", color:"#7cab87" }] };
+  var opts = { marks:[] };
+  if(rr >= 0){
+    opts.marks.push({ r:rr, c:cc, type:"ring", color:"#7cab87" });
+  }
   renderCanvas($("puzzleCanvas"), Puzzle.board, opts);
 }
+
 /* 继续下棋：从残局位置启动 AI 对弈（默认 hard 难度） */
-function _startContinueGame(lastR, lastC){
-  try{
-    var p = curPuzzle();
-    // 创建游戏对象
-    var game = {
-      board: Puzzle.board.map(function(row){ return row.slice(); }),
-      history: [],
-      turn: oppOf(p.turn),  // AI 走另一手
-      difficulty: "hard",  // 默认中级难度
-      mode: "ai",
-      playerColor: p.turn,  // 玩家执解题方的颜色
-      started: true,
-      over: false
-    };
-    
-    // 将已走的棋子加入历史
-    var moveNum = 1;
-    for(var r=0;r<15;r++){
-      for(var c=0;c<15;c++){
-        if(game.board[r][c]){
-          game.history.push({ r:r, c:c, color:game.board[r][c], num:moveNum++ });
-        }
-      }
-    }
-    
-    Puzzle._continueGame = game;
-    Puzzle._aiThinking = true;
-    
-    var pr = $("pzResult");
-    if(pr){
-      pr.textContent = "✓ 关键手！AI 正在思考下一手...（默认 hard 难度）";
-      pr.className = "pz-result good";
-    }
-    
-    // 延迟执行 AI 思考，让 UI 更新
-    setTimeout(function(){
-      _aiContinueMove();
-    }, 500);
-    
-  }catch(e){
-    console.error("继续下棋启动失败:", e);
-    toast("继续下棋启动失败：" + (e.message || e));
-  }
+function _startContinueGame(r, c){
+  // 此函数不再使用，保留向后兼容
+  // 现在默认就是继续下棋模式
 }
 
 /* AI 继续走子 */
 function _aiContinueMove(){
-  if(!Puzzle._continueGame || Puzzle._continueGame.over) return;
-  if(!Puzzle._aiThinking) return;
-  
-  var game = Puzzle._continueGame;
-  var board = game.board;
-  
-  // 使用 Worker 进行 AI 搜索（hard 难度 = depth 4）
-  var searchResult = null;
-  try{
-    // 调用本地 AI 引擎
-    if(typeof AIWorker !== "undefined" && AIWorker){
-      AIWorker.postMessage({
-        type: "search",
-        board: board,
-        turn: game.turn,
-        depth: 4,  // hard 难度
-        root: 15
-      });
-      AIWorker.onmessage = function(ev){
-        if(ev.data.type === "result"){
-          searchResult = ev.data;
-          _applyAIMove(searchResult);
-        }
-      };
+  if(Puzzle.solved || Puzzle._aiThinking) return;
+
+  var board = Puzzle.board;
+
+  // 使用 Worker 进行 AI 搜索（easy 难度 = depth 3，快速响应）
+  callAI("move", { board: board, me: Puzzle.turn, diff: "easy", history: Puzzle._game ? Puzzle._game.history : [] }, { timeout: 3000 }).then(function(res){
+    if(res.ok && res.r !== undefined && res.c !== undefined){
+      _applyAIMove({ r:res.r, c:res.c });
     }else{
-      // 兜底：使用简单启发式
-      var move = _simpleAIMove(board, game.turn);
+      var move = _simpleAIMove(board, Puzzle.turn);
       _applyAIMove({ r:move[0], c:move[1] });
     }
-  }catch(e){
+  }).catch(function(e){
     console.error("AI 搜索失败:", e);
-    // 使用简单启发式
-    var move = _simpleAIMove(board, game.turn);
+    var move = _simpleAIMove(board, Puzzle.turn);
     _applyAIMove({ r:move[0], c:move[1] });
-  }
+  });
 }
 
 /* 应用 AI 走子 */
 function _applyAIMove(move){
-  if(!Puzzle._continueGame || Puzzle._continueGame.over) return;
+  if(Puzzle.solved) return;
   if(!move) return;
-  
-  var game = Puzzle._continueGame;
-  var board = game.board;
+
+  var board = Puzzle.board;
   var r = move.r, c = move.c;
-  
+
   if(board[r][c]){
     // 如果位置已有棋子，跳过
-    setTimeout(_aiContinueMove, 100);
+    Puzzle._aiTimeoutId = setTimeout(_aiContinueMove, 100);
     return;
   }
-  
+
   // 落子
-  board[r][c] = game.turn;
-  game.history.push({ r:r, c:c, color:game.turn, num:game.history.length + 1 });
-  
-  // 检查胜负
-  var winner = checkWin(board, r, c) ? game.turn : 0;
-  if(winner){
-    game.over = true;
+  board[r][c] = Puzzle.turn;
+  Puzzle._moveCount = (Puzzle._moveCount || 0) + 1;
+
+  // 更新手数显示
+  var mv = $("pzMoves"); if(mv) mv.textContent = Puzzle._moveCount;
+
+  // 检查 AI 是否获胜
+  var aiWon = !!checkWinAt(board, r, c);
+  if(aiWon){
+    Puzzle.solved = true;
     var pr = $("pzResult");
     if(pr){
-      var resultText = winner === game.playerColor ? "🎉 你赢了！" : "🤖 AI 获胜！";
-      pr.textContent = resultText + " 继续下棋模式结束。点击「重试」重新开始。";
-      pr.className = "pz-result " + (winner === game.playerColor ? "good" : "bad");
+      pr.textContent = "🤖 AI 获胜！第 " + Puzzle._currentLevel + " 关失败，点击「重试」重新开始。";
+      pr.className = "pz-prompt bad";
     }
+    PuzzleStopTimer();
+    trackPuzzle(false, curPuzzle().id);
   }else{
     // 切换回合
-    game.turn = oppOf(game.turn);
+    Puzzle.turn = oppOf(Puzzle.turn);
     var pr = $("pzResult");
     if(pr){
       pr.textContent = "AI 落子 (" + (r+1) + "," + (c+1) + ")。轮到你走...";
-      pr.className = "pz-result";
+      pr.className = "pz-prompt";
     }
   }
-  
+
   // 重绘棋盘
   drawPuzzle();
   Puzzle._aiThinking = false;
+  if(Puzzle._aiTimeoutId){ clearTimeout(Puzzle._aiTimeoutId); Puzzle._aiTimeoutId = null; }
 }
 
 /* 简单 AI 启发式（兜底） */
 function _simpleAIMove(board, turn){
   var best = null, bestScore = -Infinity;
-  for(var r=0;r<15;r++){
-    for(var c=0;c<15;c++){
-      if(board[r][c]) continue;
-      board[r][c] = turn;
-      var score = 0;
-      // 简单评估：检查周围威胁
-      for(var dr=-2;dr<=2;dr++){
-        for(var dc=-2;dc<=2;dc++){
-          if(dr===0 && dc===0) continue;
-          var nr=r+dr, nc=c+dc;
-          if(nr<0||nr>=15||nc<0||nc>=15) continue;
-          if(board[nr][nc] === turn) score += 10;
-          else if(board[nr][nc] === oppOf(turn)) score -= 10;
-        }
-      }
-      board[r][c] = 0;
-      if(score > bestScore){
-        bestScore = score;
-        best = [r, c];
-      }
+  // 优先检查有子的点周围
+  var candidates = [];
+  var hasNeighbor = function(r, c){
+    for(var dr=-2;dr<=2;dr++) for(var dc=-2;dc<=2;dc++){
+      if(dr===0 && dc===0) continue;
+      var nr=r+dr, nc=c+dc;
+      if(nr>=0 && nr<15 && nc>=0 && nc<15 && board[nr][nc]) return true;
+    }
+    return false;
+  };
+  for(var r=0;r<15;r++) for(var c=0;c<15;c++){
+    if(!board[r][c] && hasNeighbor(r, c)) candidates.push([r, c]);
+  }
+  // 如果没有候选点，选中心
+  if(!candidates.length) candidates.push([7, 7]);
+  for(var i=0;i<candidates.length;i++){
+    var r=candidates[i][0], c=candidates[i][1];
+    board[r][c] = turn;
+    var score = 0;
+    // 使用威胁评估
+    try{
+      var sh = threatShapeView(board, r, c, turn);
+      if(sh.five) score += 1000000;
+      if(sh.four) score += 10000;
+      if(sh.openThree) score += 1000;
+    }catch(e){}
+    board[r][c] = 0;
+    if(score > bestScore){
+      bestScore = score;
+      best = [r, c];
     }
   }
   return best || [7, 7];
 }
 
-function trackPuzzle(ok, pid){
-  try{ if(typeof GA !== "undefined" && GA && GA.track) GA.track("puzzle", { ok: ok }); }catch(e){}
-  /* P0-1d：连续答题统计 */
-  var st = _pzLoadStats();
-  st.total = (st.total || 0) + 1;
-  if(ok){ st.correct = (st.correct || 0) + 1; st.streak = (st.streak || 0) + 1; }
-  else{ st.streak = 0; }
-  Puzzle._streak = st.streak; Puzzle._total = st.total; Puzzle._correct = st.correct;
-  _pzSaveStats(st);
-  /* P0-1e：错题 id 记录/清除 */
-  if(pid){
-    var wrong = _pzLoadWrong();
-    if(ok){ var i = wrong.indexOf(pid); if(i >= 0) wrong.splice(i, 1); }
-    else if(wrong.indexOf(pid) < 0) wrong.push(pid);
-    _pzSaveWrong(wrong);
+/* 棋型满足判定：need={five:1} / {four:1,openThree:1} / {openThree:2} / {four:2} */
+function puzzleMeets(need, sh){
+  for(var k in need){
+    if((sh[k]||0) < need[k]) return false;
   }
+  return true;
+}
+
+/* 点状难度点：1 绿 2 蓝 3 黄 4 橙 5 红 */
+function dotsOf(n){
+  var colors = ["", "#7cab87", "#6e92b8", "#d9ab57", "#e08b4f", "#cf5743"];
+  var col = colors[Math.min(5, n)];
+  var html = "";
+  for(var i=0;i<n;i++) html += '<span class="pd" style="background:'+col+'"></span>';
+  return html;
+}
+
+/* P0-1：显示正确答案（答错后） */
+function showSolution(){
+  var p = curPuzzle();
+  if(!p || !p.solPts || p.solPts.length === 0) return;
+  var pr = $("pzResult");
+  if(!pr) return;
+  var sol = p.solPts[0];
+  pr.innerHTML = '<span>💡 参考答案：第 ' + (sol[0]+1) + ' 行第 ' + (sol[1]+1) + ' 列</span> ' +
+    '<button class="btn pz-btn-small" id="pzShowSolBtn">显示</button> ' +
+    '<button class="btn pz-btn-small" id="pzHideSolBtn">隐藏</button>';
+  var sb = $("pzShowSolBtn"), hb = $("pzHideSolBtn");
+  if(sb) sb.addEventListener("click", function(){ Puzzle._showSolution = true; drawPuzzle(); });
+  if(hb) hb.addEventListener("click", function(){ Puzzle._showSolution = false; drawPuzzle(); renderPuzzle(); });
+}
+
+/* 追踪答题（连对 + 统计） */
+function trackPuzzle(correct, id){
+  Puzzle._total++;
+  if(correct){
+    Puzzle._correct++;
+    Puzzle._streak++;
+    // 从错题列表移除
+    var wrong = _pzLoadWrong();
+    var idx = wrong.indexOf(id);
+    if(idx >= 0){ wrong.splice(idx, 1); _pzSaveWrong(wrong); }
+  }else{
+    Puzzle._streak = 0;
+    // 加入错题列表
+    var wrong = _pzLoadWrong();
+    if(wrong.indexOf(id) < 0){ wrong.push(id); _pzSaveWrong(wrong); }
+  }
+  _pzSaveStats({ streak:Puzzle._streak, total:Puzzle._total, correct:Puzzle._correct });
   renderPuzzleStats();
 }
-/* P0-1d：渲染连续答题统计 */
+
 function renderPuzzleStats(){
-  var el = $("pzStats"); if(!el) return;
   var st = _pzLoadStats();
-  var wrongCount = _pzLoadWrong().length;
-  var total = st.total || 0, correct = st.correct || 0, streak = st.streak || 0;
-  var rate = total > 0 ? Math.round(correct / total * 100) + "%" : "—";
-  el.textContent = "连对 " + streak + " · 正确率 " + rate + (wrongCount > 0 ? " · 错题 " + wrongCount : "");
+  var streak = st.streak || 0;
+  var streakEl = $("pzStreak"); if(streakEl) streakEl.textContent = streak;
 }
+
 function bindPuzzleUI(){
   buildTierBar();
   var cv = $("puzzleCanvas");
   if(cv && !cv._pzBound){ cv._pzBound = true; cv.addEventListener("click", onPuzzleClick); }
-  var h = $("pzHintBtn");  if(h)  h.addEventListener("click", function(){ if(Puzzle.solved) return; Puzzle.hinted = true; drawPuzzle(); });
-  var r = $("pzRetry");    if(r)  r.addEventListener("click", renderPuzzle);
-  var pv = $("pzPrev");    if(pv) pv.addEventListener("click", function(){ if(Puzzle.index > 0){ Puzzle.index--; renderPuzzle(); } });
-  var nx = $("pzNext");    if(nx) nx.addEventListener("click", function(){ if(Puzzle.index < visiblePuzzles().length - 1){ Puzzle.index++; renderPuzzle(); } });
-  /* P0-1e：错题重练模式切换 */
-  var wm = $("pzWrongMode");
-  if(wm) wm.addEventListener("click", function(){
-    var wrong = _pzLoadWrong();
-    if(wrong.length === 0 && !Puzzle._wrongMode){ toast("暂无错题，先答错几题再回来练"); return; }
-    Puzzle._wrongMode = !Puzzle._wrongMode;
-    wm.classList.toggle("primary", Puzzle._wrongMode);
-    wm.textContent = Puzzle._wrongMode ? "返回全部" : "只练错题";
-    Puzzle.index = 0;
-    renderPuzzle();
-  });
-  
-  /* 继续下棋模式切换 */
-  var cm = $("pzContinueMode");
-  if(cm) cm.addEventListener("click", function(){
-    Puzzle._continueMode = !Puzzle._continueMode;
-    cm.classList.toggle("primary", Puzzle._continueMode);
-    cm.textContent = Puzzle._continueMode ? "继续下棋" : "继续下棋";
-    toast(Puzzle._continueMode ? "继续下棋模式：找到关键手后可继续与 AI 对弈" : "继续下棋模式：关闭");
-  });
+  var h = $("pzHintBtn");  if(h && !h._pzBound){ h._pzBound = true; h.addEventListener("click", function(){ if(Puzzle.solved) return; Puzzle.hinted = true; drawPuzzle(); }); }
+  var r = $("pzRetry");    if(r && !r._pzBound){ r._pzBound = true; r.addEventListener("click", renderPuzzle); }
+  var pv = $("pzPrev");    if(pv && !pv._pzBound){ pv._pzBound = true; pv.addEventListener("click", function(){ if(Puzzle.index > 0){ Puzzle.index--; renderPuzzle(); } }); }
+  var nx = $("pzNext");    if(nx && !nx._pzBound){ nx._pzBound = true; nx.addEventListener("click", function(){ if(Puzzle.index < visiblePuzzles().length - 1){ Puzzle.index++; renderPuzzle(); } }); }
+
+
+
+
   /* 初始化统计显示 */
   var st = _pzLoadStats();
   Puzzle._streak = st.streak || 0; Puzzle._total = st.total || 0; Puzzle._correct = st.correct || 0;
@@ -13922,7 +12771,6 @@ function bindPuzzleUI(){
 
 /* 向后兼容别名：旧测试/文档检查/e2e 仍引用 PUZZLE_SET 表示"当前全部残局题"。 */
 var PUZZLE_SET = PUZZLE_ALL;
-
 /* ================================================================
    ui/compliance：运营与合规层
    - 埋点 track()：对局开始/难度切换/复盘查看/导出等事件写 localStorage 事件日志
@@ -14484,6 +13332,9 @@ resetGame();
 /* 合规底子 + 战绩/成就/每日挑战 初始化 */
 if(typeof GA !== "undefined" && GA.initCompliance) GA.initCompliance();   // 埋点/崩溃上报/隐私弹窗/采集开关/防沉迷
 if(typeof bindProgressUI === "function") bindProgressUI();                 // 战绩渲染 + 每日挑战
+if(typeof injectSettingsPanel === "function") injectSettingsPanel();
+if(typeof injectOverlays === "function") injectOverlays();
+if(typeof injectMoreOverlays === "function") injectMoreOverlays(); // 1.6 设置面板动态渲染
 if(typeof initFocusTraps === "function") initFocusTraps();                  // 1.8 焦点陷阱
 
 /* 擂台赛初始化 */
@@ -14561,6 +13412,31 @@ if(typeof initFocusTraps === "function") initFocusTraps();                  // 1
   function onHide(){
     if(byeSent) return;                    // pagehide 与 beforeunload 双保险，只发一次
     byeSent = true;
+    
+    /* 清理 AI Worker（终止所有计算） */
+    try{
+      if(typeof _aiWorker !== "undefined" && _aiWorker){
+        _aiWorker.terminate();
+      }
+    }catch(e){}
+    
+    /* 停止所有定时器（残局计时、AI 超时等） */
+    try{
+      if(typeof PuzzleStopTimer === "function") PuzzleStopTimer();
+      if(typeof Puzzle !== "undefined" && Puzzle._aiTimeoutId){
+        clearTimeout(Puzzle._aiTimeoutId);
+        Puzzle._aiTimeoutId = null;
+      }
+    }catch(e){}
+    
+    /* 清理 Worker 待处理消息 */
+    try{
+      if(typeof _workerPending !== "undefined"){
+        _workerPending.clear();
+      }
+    }catch(e){}
+    
+    /* 通知代理页面关闭 */
     send("/bye");
   }
   window.addEventListener("pagehide", onHide);

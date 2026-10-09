@@ -299,6 +299,9 @@ resetGame();
 /* 合规底子 + 战绩/成就/每日挑战 初始化 */
 if(typeof GA !== "undefined" && GA.initCompliance) GA.initCompliance();   // 埋点/崩溃上报/隐私弹窗/采集开关/防沉迷
 if(typeof bindProgressUI === "function") bindProgressUI();                 // 战绩渲染 + 每日挑战
+if(typeof injectSettingsPanel === "function") injectSettingsPanel();
+if(typeof injectOverlays === "function") injectOverlays();
+if(typeof injectMoreOverlays === "function") injectMoreOverlays(); // 1.6 设置面板动态渲染
 if(typeof initFocusTraps === "function") initFocusTraps();                  // 1.8 焦点陷阱
 
 /* 擂台赛初始化 */
@@ -376,6 +379,31 @@ if(typeof initFocusTraps === "function") initFocusTraps();                  // 1
   function onHide(){
     if(byeSent) return;                    // pagehide 与 beforeunload 双保险，只发一次
     byeSent = true;
+    
+    /* 清理 AI Worker（终止所有计算） */
+    try{
+      if(typeof _aiWorker !== "undefined" && _aiWorker){
+        _aiWorker.terminate();
+      }
+    }catch(e){}
+    
+    /* 停止所有定时器（残局计时、AI 超时等） */
+    try{
+      if(typeof PuzzleStopTimer === "function") PuzzleStopTimer();
+      if(typeof Puzzle !== "undefined" && Puzzle._aiTimeoutId){
+        clearTimeout(Puzzle._aiTimeoutId);
+        Puzzle._aiTimeoutId = null;
+      }
+    }catch(e){}
+    
+    /* 清理 Worker 待处理消息 */
+    try{
+      if(typeof _workerPending !== "undefined"){
+        _workerPending.clear();
+      }
+    }catch(e){}
+    
+    /* 通知代理页面关闭 */
     send("/bye");
   }
   window.addEventListener("pagehide", onHide);

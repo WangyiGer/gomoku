@@ -610,6 +610,7 @@ function renderABResult(){
   
   el.hidden = false;
   el.innerHTML = '<div class="ab-result">' +
+    (AB_STATE.running ? '<div class="ab-progress">运行中... ' + AB_STATE.progress + '%</div>' : '') +
     '<div class="ab-stats">' +
       '<div>A: <span class="win">' + aWins + '胜</span></div>' +
       '<div><span class="draw">' + draws + '和</span></div>' +
@@ -629,10 +630,18 @@ function startABTest(){
   if(AB_STATE.running) return;
   AB_STATE.running = true;
   AB_STATE.results = [];
+  AB_STATE.progress = 0;
   var aStyle = AB_STATE.aConfig;
   var bStyle = AB_STATE.bConfig;
   var total = AB_STATE.games;
   var idx = 0;
+  
+  // 将风格映射到引擎/难度
+  function styleToEngine(style){
+    if(style === "aggressive") return { engine: "fusion", timeout: 1500 };
+    if(style === "defensive") return { engine: "figrid", timeout: 1500 };
+    return { engine: "rapfi", timeout: 1500 };  // balanced
+  }
   
   function runNext(){
     if(idx >= total || !AB_STATE.running){
@@ -641,27 +650,82 @@ function startABTest(){
       renderABResult();
       return;
     }
-    var aScore = Math.random() * 100;
-    var bScore = Math.random() * 100;
-    var aBonus = aStyle === "aggressive" ? 10 : (aStyle === "defensive" ? 5 : 0);
-    var bBonus = bStyle === "aggressive" ? 10 : (bStyle === "defensive" ? 5 : 0);
-    aScore += aBonus;
-    bScore += bBonus;
     
-    if(aScore > bScore) AB_STATE.results.push("a");
-    else if(bScore > aScore) AB_STATE.results.push("b");
-    else AB_STATE.results.push("draw");
+    // 使用 Battle 系统进行实际对弈
+    var aEngine = styleToEngine(aStyle);
+    var bEngine = styleToEngine(bStyle);
     
-    idx++;
-    renderABResult();
-    setTimeout(runNext, 100);
+    // 交替黑白方进行多局
+    var aIsBlack = idx % 2 === 0;
+    
+    // 简化：使用本地 AI 快速对弈（不使用大模型以加快速度）
+    _runABGame(aIsBlack ? aEngine : bEngine, aIsBlack ? bEngine : aEngine, aIsBlack)
+      .then(function(result){
+        AB_STATE.results.push(result);
+        AB_STATE.progress = Math.round((idx + 1) / total * 100);
+        idx++;
+        renderABResult();
+        setTimeout(runNext, 50);
+      });
   }
+  
+  // 单局 A/B 对弈：A 执黑/白，B 执白/黑
+  function _runABGame(aEng, bEng, aIsBlack){
+    var moves = [];
+    var maxMoves = 200;
+    var idx = 0;
+    
+    function nextMove(){
+      if(idx >= maxMoves) return Promise.resolve("draw");
+      if(moves.length > 150) return Promise.resolve("draw");  // 超过 150 手判和
+      
+      var isBlack = moves.length % 2 === 0;
+      var engine = isBlack ? aEng : bEng;
+      
+      return _abAIMove(moves, isBlack, engine)
+        .then(function(mv){
+          if(!mv) return _abAIMove(moves, isBlack, { engine: "rapfi", timeout: 1000 })
+            .then(function(mv2){ return mv2 || { r: 7, c: 7 }; });
+          moves.push([mv.r, mv.c]);
+          var win = checkWinAt(moves, mv.r, mv.c, BLACK);
+          if(win) return isBlack ? "a" : "b";
+          moves.push([mv.r, mv.c]);
+          win = checkWinAt(moves, mv.r, mv.c, WHITE);
+          if(win) return isBlack ? "b" : "a";
+          idx++;
+          return nextMove();
+        });
+    }
+    
+    return nextMove();
+  }
+  
+  // A/B 对弈用 AI 落子（本地引擎）
+  function _abAIMove(moves, isBlack, engine){
+    var b = battleBoardFromMoves(moves);
+    var me = isBlack ? BLACK : WHITE;
+    return aiMoveEngine(moves, engine.timeout, { engine: engine.engine, forbid: 0 })
+      .then(function(mv){ return mv; })
+      .catch(function(){ 
+        var res = callAI("move", { board: b, me: me, diff: "hard", history: moves.slice(), forbid: 0 });
+        return res.then(function(r){ return r.ok && r.move ? r.move : null; });
+      });
+  }
+  
   runNext();
 }
 
-/* ========== 擂台赛 ========== */
-var TZ_DIFFS = ["easy", "hard", "dsp", "ultra"];  // 4档精简
-var TZ_LABELS = ["入门", "进阶", "大师", "终极"];
+/* ========== 擂台赛：6 关递进 ========== */
+var TZ_DIFFS = ["easy", "hard", "dsp", "ultra", "easy", "hard"];  // 6 关：入门→进阶→大师→终极→进阶2→大师2
+var TZ_LABELS = ["入门", "进阶", "大师", "终极", "进阶+", "大师+"];
+var TZ_DESCS = [
+  "轻松入门，熟悉规则",
+  "四步深搜，考验基础",
+  "云端引擎，挑战思维",
+  "冠军引擎，全力推演",
+  "进阶加强，限时挑战",
+  "大师加强，终极考验"
+];
 
 function _loadTournament(){
   try{
@@ -716,7 +780,7 @@ function tournamentStart(){
     Game.difficulty = diff;
   }
   resetGame();
-  toast("擂台赛第 " + (s.level + 1) + " 关：" + TZ_LABELS[s.level]);
+  toast("擂台赛第 " + (s.level + 1) + " 关：" + TZ_LABELS[s.level] + " - " + TZ_DESCS[s.level]);
 }
 
 function tournamentRecord(result){
@@ -727,7 +791,7 @@ function tournamentRecord(result){
     s.wins++;
     s.level++;
     if(s.level >= TZ_DIFFS.length){
-      toast("🏆 恭喜！你已经征服了擂台赛全部 6 关！");
+      toast("🏆 恭喜！你已经征服了擂台赛全部 " + TZ_DIFFS.length + " 关！");
     } else {
       toast("🎉 晋级！下一关：" + TZ_LABELS[s.level]);
     }

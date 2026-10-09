@@ -25,6 +25,7 @@ MAIN_PARTS = [
     "core/consts.js",        # 纯常量与棋盘工具（主线程/Worker 共用）
     "core/constants.js",     # UI 工具：$ / colorName（全局严格模式在此开启）
     "core/rules.js",         # 胜负检测 + 禁手 + 棋型评估 + 胜率映射 + DIFF_CFG（单点维护）
+    "core/ai_registry.js",   # AI 注册表单点化（AI_REGISTRY + ENGINE_REGISTRY）
     "ui/board_render.js",    # Canvas 星空棋盘渲染（含 STAR_POINTS）
     "ai/worker_client.js",   # 本地 Worker 生命周期 + callAI
     "ui/sound.js",           # 落子音效
@@ -32,7 +33,11 @@ MAIN_PARTS = [
     "ai/winprob.js",         # 实时胜率封装 winProb（评估栈已在 core/rules.js）
     "ai/proxy_health.js",    # 本地代理在线状态统一管理（探测/冷启动等待/离线复检恢复）
     "ai/remote_move.js",     # 大模型 /ask、引擎 /ask_engine（走子前查 ProxyHealth）
+    "api/api.js",            # API 契约层：统一所有后端接口调用
     "ui/llm_status.js",      # 大模型状态灯/自动重连/难度同步
+    "ui/settings.js",        # 设置面板动态渲染（从 template.html 移到 JS）
+    "ui/overlays.js",        # 合规 + 每日挑战弹窗动态渲染（从 template.html 移到 JS）
+    "ui/more.js",            # 擂台赛 + 战绩 + 新手引导弹窗动态渲染（从 template.html 移到 JS）
     "features/game.js",      # 对局状态与落子流程
     "ui/play_ui.js",         # 对局界面事件绑定
     "features/review.js",    # 复盘点评
@@ -91,9 +96,11 @@ def minify():
     """用 node + terser 压缩 index.html -> index.min.html（部署用）。
     terser 未安装时提示 npm i -D terser 并跳过，不影响 index.html 本身。"""
     import subprocess
+    import shutil
     mjs = os.path.join(HERE, "scripts", "minify.js")
+    node_path = shutil.which("node") or r"E:\heima\node\node.exe"
     try:
-        r = subprocess.run(["node", mjs, OUT, MIN_OUT],
+        r = subprocess.run([node_path, mjs, OUT, MIN_OUT],
                            capture_output=True, encoding="utf-8", errors="replace", timeout=180)
         if r.returncode == 0:
             print("minify:", (r.stdout or "").strip())

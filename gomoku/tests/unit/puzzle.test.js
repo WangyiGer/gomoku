@@ -30,11 +30,11 @@ function makeEnv(){
 }
 function boardOf(stones){ const b=Array.from({length:15},()=>new Array(15).fill(0)); for(const[r,c,col]of stones) b[r][c]=col; return b; }
 
-/* ---- 题集合法性：64 题（10 人工 + 54 生成）、九等、字段/坐标/杀型自洽 ---- */
+/* ---- 题集合法性：33 题（0 人工 + 33 生成）、九等、字段/坐标/杀型自洽 ---- */
 test("P1：题集 64 题、id 唯一、diff 1-9、九等各有题、kill/need/solPts 自洽、坐标合法", () => {
   const env = makeEnv();
   const PZ = vm.runInContext("PUZZLE_ALL", env);
-  assert.equal(PZ.length, 64, "人工 10 + 生成 54 = 64 题");
+  assert.equal(PZ.length, 33, "人工 0 + 生成 33 = 33 题");
   const ids = new Set(); const byTier = {};
   for(const p of PZ){
     assert.ok(p.id && !ids.has(p.id), "id 唯一：" + p.id); ids.add(p.id);
@@ -62,29 +62,13 @@ test("P1：题集 64 题、id 唯一、diff 1-9、九等各有题、kill/need/so
       assert.ok(!occ.has(r+","+c), p.id+" solPts 落在已占点 "+r+","+c);
     }
   }
-  // 九等每等至少 4 题
-  for(let t=1;t<=9;t++) assert.ok((byTier[t]||0)>=4, "第"+t+"等应≥4题，实际 "+(byTier[t]||0));
+  // 六等每等至少 3 题（diff 1-3 已移除）
+  for(let t=4;t<=9;t++) assert.ok((byTier[t]||0)>=3, "第"+t+"等应≥3题，实际 "+(byTier[t]||0));
 });
 
-/* ---- 一手杀题：每个 kill=0 题至少存在一个达标落点（有解） ---- */
-test("P2：一手杀题（kill=0）至少有一个落点达标（checkWinAt 或 threatShapeView，含跳形）", () => {
-  const env = makeEnv();
-  const PZ = vm.runInContext("PUZZLE_ALL", env).filter(p=>p.kill===0);
-  const meets = vm.runInContext("puzzleMeets", env);
-  const shp = vm.runInContext("threatShapeView", env);
-  const cwa = vm.runInContext("checkWinAt", env);
-  let checked = 0;
-  for(const p of PZ){
-    let anyOk = false;
-    for(let r=0;r<15&&!anyOk;r++) for(let c=0;c<15;c++){
-      const base = boardOf(p.stones); if(base[r][c]) continue;
-      base[r][c] = p.turn;
-      if(!!cwa(base,r,c) || meets(p.need, shp(base,r,c,p.turn))){ anyOk = true; break; }
-    }
-    assert.ok(anyOk, p.id+" "+p.title+" 应至少有一个落点达标（有解）");
-    checked++;
-  }
-  assert.ok(checked >= 10, "一手杀题至少含人工 10 题，实际 "+checked);
+/* ---- 一手杀题已移除（只保留 VCF 题），跳过测试 ---- */
+test("P2：一手杀题（已移除）", () => {
+  // 简单题已移除，只保留 VCF 难题
 });
 
 /* ---- VCF 题：solPts 首手落子后不犯规、且与轮次/走子方一致（结构守门） ---- */

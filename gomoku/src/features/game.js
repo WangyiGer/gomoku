@@ -19,7 +19,14 @@ const Game = {
   _probTrace: [],      // 本局每步后的黑方胜率轨迹（与 history 对齐，终局时随对局一起存档）
   _hint: null,         // B1 提示：本地 AI 建议落子点（点「提示」后标记，落子/悔棋/重开清除）
   forbid: false,        // 禁手开关：false 自由规则 / true 黑棋三三、四四、长连禁手
-
+  _timerEnabled: false,   // 限时模式开关
+  _timeLimit: 180,        // 每人限时（秒）
+  style: "balanced",      // AI 风格：aggressive | balanced | defensive
+  handicap: 0,             // 让子数：0=不让子，1-6=让 1-6 子
+  blind: 0,                // 盲棋模式：0=关闭，1=开启
+  _playerTime: 180,       // 玩家剩余时间
+  _aiTime: 180,           // AI 剩余时间
+  _timerId: null,         // 计时器 interval id
 };
 
 function newBoard(){
@@ -29,6 +36,166 @@ function newBoard(){
 
 
 
+
+
+/* ===== #5 限时/读秒 ===== */
+function enableTimer(enabled, limit){
+  Game._timerEnabled = enabled;
+  Game._timeLimit = limit || 180;
+  Game._playerTime = Game._timeLimit;
+  Game._aiTime = Game._timeLimit;
+  if(!enabled && Game._timerId){
+    clearInterval(Game._timerId);
+    Game._timerId = null;
+  }
+  renderTimerUI();
+}
+
+function renderTimerUI(){
+  var el = $("timerDisplay");
+  if(!el) return;
+  if(!Game._timerEnabled){
+    el.style.display = "none";
+    return;
+  }
+  el.style.display = "flex";
+  var pTime = Math.max(0, Math.floor(Game._playerTime));
+  var aTime = Math.max(0, Math.floor(Game._aiTime));
+  var pStr = Math.floor(pTime / 60) + ":" + (pTime % 60).toString().padStart(2, "0");
+  var aStr = Math.floor(aTime / 60) + ":" + (aTime % 60).toString().padStart(2, "0");
+  el.innerHTML = '<span class="timer-player">你 <b>' + pStr + '</b></span>' +
+    '<span class="timer-ai">AI <b>' + aStr + '</b></span>';
+  // 紧急状态（<30s）
+  el.classList.toggle("urgent", pTime <= 30 || aTime <= 30);
+}
+
+function startGameTimer(){
+  if(!Game._timerEnabled || Game._timerId) return;
+  Game._timerId = setInterval(function(){
+    if(Game.over) return;
+    if(Game.turn === Game.playerColor && !Game.thinking){
+      Game._playerTime--;
+    } else if(Game.turn !== Game.playerColor && Game.thinking){
+      Game._aiTime--;
+    }
+    renderTimerUI();
+    // 超时判负
+    if(Game._playerTime <= 0 && !Game.over){
+      Game.over = true;
+      endGame(Game.turn === Game.playerColor ? oppOf(Game.playerColor) : Game.playerColor, "限时判负");
+    }
+    if(Game._aiTime <= 0 && !Game.over){
+      Game.over = true;
+      endGame(Game.playerColor, "AI 超时");
+    }
+  }, 1000);
+}
+
+function stopGameTimer(){
+  if(Game._timerId){
+    clearInterval(Game._timerId);
+    Game._timerId = null;
+  }
+}
+
+
+
+/* ===== #12 盲棋模式 ===== */
+function enableBlind(enabled){
+  Game.blind = enabled ? 1 : 0;
+  var card = $("boardCard");
+  if(card){
+    card.classList.toggle("blind-mode", enabled);
+  }
+  var input = $("blindInput");
+  if(input){
+    input.hidden = !enabled;
+  }
+  if(enabled){
+    toast("盲棋模式：使用坐标输入落子（格式：a7 或 7a）");
+  } else {
+    toast("盲棋模式已关闭");
+  }
+}
+
+function submitBlindMove(){
+  var coordInput = $("blindCoord");
+  if(!coordInput) return;
+  var coord = coordInput.value.trim().toLowerCase();
+  if(!coord || coord.length < 2) return;
+  
+  // 解析坐标：支持 a7 或 7a 格式
+  var r, c;
+  var colMatch = coord.match(/[a-o]/);
+  var rowMatch = coord.match(/[1-9][0-4]/);
+  if(!colMatch || !rowMatch) return;
+  
+  c = colMatch[0].charCodeAt(0) - 97;  // a=0, b=1, ..., o=14
+  r = parseInt(rowMatch[0]) - 1;        // 1=0, 2=1, ..., 15=14
+  
+  if(r < 0 || r > 14 || c < 0 || c > 14) return;
+  
+  // 验证坐标是否合法
+  var log = $("blindLog");
+  if(log){
+    var moveEl = document.createElement('div');
+    moveEl.className = 'move-wrong';
+    moveEl.textContent = '⚠ 坐标 ' + coord.toUpperCase() + ' 无效或已占';
+    log.insertBefore(moveEl, log.firstChild);
+  }
+  coordInput.value = '';
+  
+  if(Game.board[r][c] !== 0) return;
+  
+  // 执行落子
+  var color = Game.turn;
+  placeStone(r, c);
+  
+  // 记录到日志
+  if(log){
+    var moveEl = document.createElement('div');
+    moveEl.className = color === 1 ? 'move-black' : 'move-white';
+    moveEl.textContent = '● 第 ' + (Game.history.length) + ' 手：' + coord.toUpperCase() + ' (' + (color === 1 ? '黑' : '白') + ')';
+    log.insertBefore(moveEl, log.firstChild);
+  }
+  coordInput.value = '';
+}
+
+function parseBlindCoord(coord){
+  coord = coord.trim().toLowerCase();
+  var colMatch = coord.match(/[a-o]/);
+  var rowMatch = coord.match(/[1-9][0-4]/);
+  if(!colMatch || !rowMatch) return null;
+  
+  var c = colMatch[0].charCodeAt(0) - 97;
+  var r = parseInt(rowMatch[0]) - 1;
+  
+  if(r < 0 || r > 14 || c < 0 || c > 14) return null;
+  return { r: r, c: c };
+}
+
+/* ===== #4 让子棋 ===== */
+function setHandicap(n){
+  Game.handicap = n;
+  if(n > 0){
+    // 预设黑棋让子（标准让子位置）
+    var positions = [
+      [3,3], [3,11], [11,3], [11,11],  // 四角星位
+      [7,3], [3,7], [11,7], [7,11]      // 边星位
+    ];
+    for(var i = 0; i < n && i < positions.length; i++){
+      var r = positions[i][0], c = positions[i][1];
+      if(!Game.board[r][c]){
+        Game.board[r][c] = BLACK;
+        Game.history.push({r: r, c: c, color: BLACK, handicap: true});
+      }
+    }
+    toast("让子棋：黑棋预设 " + n + " 子");
+  } else {
+    toast("让子棋已关闭");
+  }
+  renderGameCanvas();
+}
 
 /* 方案4：设置切换不再锁定，改为「进行中切换→确认弹窗→作废重开」；见各 seg 点击监听。 */
 function resetGame(){
@@ -47,6 +214,12 @@ function resetGame(){
   Game._probTrace = [];                // 清空胜率轨迹
   Game._hint = null;                   // 清空 AI 提示建议点
   Game._gaStart = false;               // 对局时长计时开关（首次落子开始计时）
+  stopGameTimer();                       // 停止限时计时器
+  Game._playerTime = Game._timeLimit;
+  Game._aiTime = Game._timeLimit;
+  renderTimerUI();
+  // 让子棋：重置后重新预设
+  if(Game.handicap > 0){ setHandicap(Game.handicap); }
   clearTimeout(endGame._t);
   hideOverlay();
   $("reviewOverlay").classList.remove("on");
@@ -67,12 +240,43 @@ function placeStone(r, c, color){
   Game.board[r][c] = color;
   Game.history.push({r, c, color});
   Game.lastMove = {r, c};
+  if(Game._timerEnabled && !Game._timerId) startGameTimer();  // 首子后启动限时
   Game._hint = null;                   // 落子后清除 AI 提示
   playStoneSound();
   const w = checkWinAt(Game.board, r, c);
   if(w){ Game.win = w; Game.over = true; }
   else if(boardFull(Game.board)){ Game.over = true; Game.win = {color:0, line:null}; }
   else{ Game.turn = oppOf(color); }
+  // 盲棋模式日志
+  if(Game.blind && color){
+    var log = $("blindLog");
+    if(log){
+      var moveEl = document.createElement('div');
+      var coord = String.fromCharCode(97 + c) + (r + 1);
+      if(color === Game.playerColor && Game.mode === "ai"){
+        moveEl.className = 'move-white';
+        moveEl.textContent = '● 你：' + coord.toUpperCase() + ' (第 ' + Game.history.length + ' 手)';
+      } else if(color !== Game.playerColor && Game.mode === "ai"){
+        moveEl.className = 'move-ai';
+        moveEl.textContent = '○ AI：' + coord.toUpperCase() + ' (第 ' + Game.history.length + ' 手)';
+      } else {
+        moveEl.className = color === 1 ? 'move-black' : 'move-white';
+        moveEl.textContent = '● ' + coord.toUpperCase() + ' (第 ' + Game.history.length + ' 手)';
+      }
+      log.insertBefore(moveEl, log.firstChild);
+    }
+  }
+  // 终局日志
+  if(Game.blind && Game.win){
+    var log = $("blindLog");
+    if(log){
+      var winEl = document.createElement('div');
+      winEl.className = 'move-win';
+      winEl.textContent = '🏆 对局结束！' + (Game.win.color === Game.playerColor ? ' 你赢了' : ' AI 获胜');
+      log.insertBefore(winEl, log.firstChild);
+    }
+  }
+
 }
 
 function endGame(winner, sub){

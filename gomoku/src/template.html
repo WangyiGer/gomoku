@@ -42,7 +42,7 @@
   <!-- ===================== 视图：对局 ===================== -->
   <section id="view-game" class="view active">
     <div class="game-layout">
-      <div class="board-card">
+      <div class="board-card" id="boardCard">
         <div class="board-head">
           <span class="turn-dot b" id="turnDot"></span>
           <span class="turn-label" id="turnLabel">轮到你落子</span>
@@ -72,6 +72,12 @@
           <div class="wp-track"><div class="wp-fill" id="wpFill"></div></div>
         </div>
         <div class="board-foot" id="gameHint">五子棋规则：黑白双方轮流落子，先连成五子（横、竖、斜）者获胜。本局为自由规则，不限禁手。</div>
+        <div class="blind-input" id="blindInput" hidden>
+          <div class="blind-label">请输入坐标（格式：列+行，如 a7 或 7a）：</div>
+          <input type="text" id="blindCoord" placeholder="如 a7 或 7a" maxlength="3" autocomplete="off">
+          <button class="btn primary" id="blindSubmit">落子</button>
+          <div class="blind-log" id="blindLog"></div>
+        </div>
       </div>
 
       <aside class="panel">
@@ -99,6 +105,34 @@
           <div class="seg" id="forbidSeg">
             <button class="seg-item active" data-forbid="0">无禁手<span class="mini">自由规则</span></button>
             <button class="seg-item" data-forbid="1">禁手<span class="mini">黑棋三三/四四/长连</span></button>
+          </div>
+
+          <div class="row-label">限时模式</div>
+          <div class="seg" id="timerSeg">
+            <button class="seg-item active" data-timer="0">不限时<span class="mini">自由对弈</span></button>
+            <button class="seg-item" data-timer="180">3分钟<span class="mini">每人3分</span></button>
+            <button class="seg-item" data-timer="300">5分钟<span class="mini">每人5分</span></button>
+          </div>
+
+          <div class="row-label">AI 风格</div>
+          <div class="seg" id="styleSeg">
+            <button class="seg-item" data-style="aggressive">进攻<span class="mini">主动出击</span></button>
+            <button class="seg-item active" data-style="balanced">均衡<span class="mini">攻守兼备</span></button>
+            <button class="seg-item" data-style="defensive">防守<span class="mini">稳扎稳打</span></button>
+          </div>
+
+          <div class="row-label">让子棋</div>
+          <div class="seg" id="handicapSeg">
+            <button class="seg-item active" data-handicap="0">不让<span class="mini">正常对局</span></button>
+            <button class="seg-item" data-handicap="2">让2子<span class="mini">黑让2</span></button>
+            <button class="seg-item" data-handicap="4">让4子<span class="mini">黑让4</span></button>
+            <button class="seg-item" data-handicap="6">让6子<span class="mini">黑让6</span></button>
+          </div>
+
+          <div class="row-label">盲棋模式</div>
+          <div class="seg" id="blindSeg">
+            <button class="seg-item active" data-blind="0">关闭<span class="mini">正常对弈</span></button>
+            <button class="seg-item" data-blind="1">开启<span class="mini">坐标输入</span></button>
           </div>
 
           <div class="eng-sub" id="engSub" hidden>
@@ -337,34 +371,66 @@
           <span class="turn-label" id="pzTitle">残局 · 杀题</span>
           <span class="board-status"><span id="pzStep"></span></span>
         </div>
+        <div class="pz-progress-bar">
+          <div class="pz-progress-fill" id="pzProgressFill"></div>
+          <span class="pz-progress-text" id="pzProgressText"></span>
+        </div>
         <div class="board-wrap" id="puzzleBoardWrap">
           <canvas id="puzzleCanvas" role="img" aria-label="残局杀题棋盘，点击你认为必胜的一手"></canvas>
         </div>
         <div class="board-foot" id="pzDesc"></div>
+        <div class="pz-status-bar">
+          <div class="pz-status-item">
+            <span class="pz-status-label">时间</span>
+            <span class="pz-status-value" id="pzTimer">60s</span>
+          </div>
+          <div class="pz-status-item">
+            <span class="pz-status-label">手数</span>
+            <span class="pz-status-value" id="pzMoves">0</span>
+          </div>
+          <div class="pz-status-item">
+            <span class="pz-status-label">连对</span>
+            <span class="pz-status-value" id="pzStreak">0</span>
+          </div>
+        </div>
       </div>
       <aside class="panel">
-        <div class="card">
-          <div class="card-title">题目</div>
-          <div class="info-rows">
-            <div class="info-row"><span>难度</span><span class="diff-dots nine" id="pzDiff"></span></div>
+        <div class="card pz-card-info">
+          <div class="card-title">题目信息</div>
+          <div class="pz-info-grid">
+            <div class="pz-info-item">
+              <span class="pz-info-label">难度</span>
+              <span class="diff-dots nine" id="pzDiff"></span>
+            </div>
+            <div class="pz-info-item">
+              <span class="pz-info-label">分类</span>
+              <span class="pz-info-value" id="pzCat">—</span>
+            </div>
           </div>
           <div class="pz-tierbar" id="pzTierBar" aria-label="按难度筛选残局"></div>
-          <div class="pz-prompt" id="pzResult">黑先：找出必胜的一手。</div>
-          <div class="pz-stats" id="pzStats">连对 0 · 正确率 — · <span id="pzTimer"></span></div>
+          <div class="pz-prompt" id="pzResult">黑先：与 AI 对弈，获胜即可过关！</div>
         </div>
-        <div class="card">
+        <div class="card pz-card-actions">
           <div class="card-title">操作</div>
-          <div class="btn-row">
-            <button class="btn" id="pzHintBtn">提示</button>
-            <button class="btn" id="pzRetry">重试</button>
+          <div class="pz-btn-group">
+            <button class="btn pz-btn" id="pzHintBtn" title="显示提示">
+              <span class="pz-btn-icon">💡</span> 提示
+            </button>
+            <button class="btn pz-btn" id="pzRetry" title="重新开始本题">
+              <span class="pz-btn-icon">🔄</span> 重试
+            </button>
+            <button class="btn pz-btn" id="pzWrongOnlyBtn" title="只看答错的题目">
+              <span class="pz-btn-icon">📕</span> 只看错题
+            </button>
           </div>
-          <div class="btn-row" style="margin-top:10px">
-            <button class="btn" id="pzWrongMode">只练错题</button>
-            <button class="btn" id="pzContinueMode">继续下棋</button>
-          </div>
-          <div class="btn-row" style="margin-top:10px">
-            <button class="btn" id="pzPrev">上一题</button>
-            <button class="btn primary" id="pzNext">下一题</button>
+
+          <div class="pz-btn-group pz-btn-nav">
+            <button class="btn pz-btn" id="pzPrev" title="上一题">
+              <span class="pz-btn-icon">←</span> 上一题
+            </button>
+            <button class="btn pz-btn primary" id="pzNext" title="下一题">
+              下一题 <span class="pz-btn-icon">→</span>
+            </button>
           </div>
         </div>
       </aside>
@@ -423,6 +489,7 @@
       <div class="rs-stars" id="rsStars"></div>
       <div class="rs-line" id="rsLine"></div>
       <div class="rs-stats" id="rsStats"></div>
+      <div class="rs-phases" id="rsPhases"></div>
     </div>
     <div class="review-body">
       <div>
@@ -458,6 +525,7 @@
         <button class="btn review-speed-btn" data-speed="4">4x</button>
       </div>
       <button class="btn" id="reviewExport">导出 PNG</button>
+            <button class="btn" id="btnExportPDF">导出 PDF</button>
       <button class="btn" id="reviewAgain">再来一局</button>
       <button class="btn" id="reviewClose">关闭复盘</button>
     </div>
@@ -517,157 +585,8 @@
   </div>
 </div>
 
-<!-- ===================== 擂台赛弹窗 ===================== -->
-<div class="compliance-mask" id="tournamentOverlay" role="dialog" aria-modal="true" aria-labelledby="tT">
-  <div class="card compliance-box stats-box">
-    <h2 id="tT">擂台赛</h2>
-    <p class="compliance-sub">从入门到终极，连胜晋级。输一局则重新来过。</p>
-    <div id="tournamentBody"></div>
-    <div class="compliance-foot">
-      <button class="btn primary" id="tournamentStart">开始/继续</button>
-      <button class="btn" id="tournamentReset">重置进度</button>
-      <button class="btn" id="tournamentClose">关闭</button>
-    </div>
-  </div>
-</div>
-
-<!-- ===================== 战绩 · 成就弹窗 ===================== -->
-<div class="compliance-mask" id="statsOverlay" role="dialog" aria-modal="true" aria-labelledby="statsTitle">
-  <div class="card compliance-box stats-box">
-    <h2 id="statsTitle">战绩 · 成就</h2>
-    <p class="compliance-sub">基于本地对局记录统计，数据仅存于你的设备。</p>
-    <div id="myStats" class="pr-empty"></div>
-    <div class="compliance-foot">
-      <button class="btn primary" id="statsClose">关闭</button>
-    </div>
-  </div>
-</div>
-
-<!-- ===================== 新手引导弹窗 ===================== -->
-<div class="compliance-mask" id="guideOverlay" role="dialog" aria-modal="true" aria-labelledby="gT">
-  <div class="card compliance-box stats-box">
-    <h2 id="gT">欢迎使用五子棋</h2>
-    <p class="compliance-sub">快速了解核心功能，开始你的对弈之旅。</p>
-    <div class="guide-list">
-      <div class="guide-item">
-        <div class="guide-icon">🎮</div>
-        <div class="guide-content">
-          <h3>对弈模式</h3>
-          <p>四档 AI 难度：入门（浅搜）/ 进阶（深搜）/ 大师（大模型）/ 终极（冠军引擎）</p>
-        </div>
-      </div>
-      <div class="guide-item">
-        <div class="guide-icon">📚</div>
-        <div class="guide-content">
-          <h3>学习课程</h3>
-          <p>14 课互动教程，从基础到高级，配合棋谱回放讲解</p>
-        </div>
-      </div>
-      <div class="guide-item">
-        <div class="guide-icon">🧩</div>
-        <div class="guide-content">
-          <h3>残局杀题</h3>
-          <p>64 题九等难度，从连五到 VCF 连杀，训练战术思维</p>
-        </div>
-      </div>
-      <div class="guide-item">
-        <div class="guide-icon">🏆</div>
-        <div class="guide-content">
-          <h3>成就系统</h3>
-          <p>13 项成就等待解锁，记录你的成长历程</p>
-        </div>
-      </div>
-      <div class="guide-item">
-        <div class="guide-icon">📊</div>
-        <div class="guide-content">
-          <h3>数据报告</h3>
-          <p>胜率统计、分段位分析、进步趋势一目了然</p>
-        </div>
-      </div>
-    </div>
-    <div class="compliance-foot">
-      <button class="btn primary" id="guideClose">开始对弈</button>
-    </div>
-  </div>
-</div>
-
-<!-- ===================== 设置面板 ===================== -->
-<div class="compliance-mask" id="settingsOverlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-  <div class="card compliance-box settings-box">
-    <h2 id="settingsTitle">设置</h2>
-    <p class="compliance-sub">个性化外观与音效，修改即时生效并自动保存。</p>
-    <div class="settings-section">
-      <div class="row-label">新手引导</div>
-      <button class="btn" id="btnViewGuide" style="width:100%;">查看新手引导</button>
-    </div>
-    <div class="settings-section">
-      <div class="row-label">棋盘主题</div>
-      <div class="theme-pick" id="boardThemePick">
-        <button class="tp wood active" data-theme="wood"><span class="sw"></span>榧木</button>
-        <button class="tp ink" data-theme="ink"><span class="sw"></span>墨石</button>
-      </div>
-    </div>
-    <div class="settings-section">
-      <div class="sound-toggle">
-        <span>落子音效</span>
-        <button class="switch on" id="soundSwitch" role="switch" aria-checked="true"></button>
-      </div>
-    </div>
-
-    <div class="compliance-foot">
-      <button class="btn primary" id="settingsClose">关闭</button>
-    </div>
-  </div>
-</div>
-
 <!-- ===================== 合规弹窗：隐私 / 协议 / 数据采集 / 防沉迷 ===================== -->
-<div class="compliance-mask" id="complianceOverlay" role="dialog" aria-modal="true" aria-labelledby="complianceTitle">
-  <div class="card compliance-box">
-    <h2 id="complianceTitle">隐私与协议</h2>
-    <div class="compliance-tabs">
-      <button class="active" data-sec="privacy">隐私政策</button>
-      <button data-sec="agreement">用户协议</button>
-      <button data-sec="collect">数据采集</button>
-    </div>
-    <div class="compliance-body">
-      <div class="sec active" id="sec-privacy">
-        <p>1. 本程序为本地单机应用，全部数据（对局记录、胜率轨迹、战绩统计）默认仅保存在你的设备本地浏览器中，<b>不会上传到任何服务器</b>。</p>
-        <p>2. 大模型「大师」难度与 AI 对战通过本地代理调用商汤大模型服务，仅发送当前对局的棋盘坐标用于走子决策；不发送任何个人身份信息。</p>
-        <p>3. 你可以在「数据采集」页随时关闭对局记录的本地保存。</p>
-      </div>
-      <div class="sec" id="sec-agreement">
-        <p>1. 本程序仅供个人学习与娱乐使用，不得用于任何商业或违法违规用途。</p>
-        <p>2. 使用过程中请适度游戏、注意休息；未成年人请在监护人指导下使用。</p>
-        <p>3. 因第三方服务（大模型、离线引擎）不可用导致的异常，本程序不承担连带责任。</p>
-      </div>
-      <div class="sec" id="sec-collect">
-        <p>本程序默认在本地保存你的对局记录（落子序列、胜率轨迹），用于战绩统计与学习复盘。可随时关闭：</p>
-        <div class="compliance-switch">
-          <span>允许本地保存对局记录</span>
-          <button class="switch on" id="complianceCollect" role="switch" aria-checked="true"></button>
-        </div>
-        <p style="margin-top:10px;color:var(--sub);font-size:12px;">事件与错误日志仅用于本地排查，同样可通过「导出日志」获取。</p>
-      </div>
-    </div>
-    <div class="compliance-foot">
-      <button class="btn primary" id="complianceAgree">我已阅读并同意</button>
-      <button class="btn" id="complianceClose">暂不同意</button>
-    </div>
-  </div>
-</div>
 
-<!-- ===================== 每日挑战 ===================== -->
-<div class="compliance-mask" id="dailyOverlay" role="dialog" aria-modal="true" aria-labelledby="dailyTitle">
-  <div class="card compliance-box daily-box">
-    <h2 id="dailyTitle">每日挑战</h2>
-    <p class="compliance-sub" id="dailyHint"></p>
-    <div class="daily-board"><canvas id="dailyCanvas" width="420" height="420" role="img" aria-label="每日挑战棋盘，点选你的落子后按确定"></canvas></div>
-    <p class="daily-answer" id="dailyAnswer"></p>
-    <p class="daily-result" id="dailyResult"></p>
-    <div class="compliance-foot">
-      <button class="btn primary" id="dailySubmit">确定落子</button>
-      <button class="btn" id="dailyClose">关闭</button>
-    </div>
   </div>
 </div>
 

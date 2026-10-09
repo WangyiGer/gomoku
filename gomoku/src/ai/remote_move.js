@@ -41,7 +41,7 @@ async function aiMoveDeepSeek(moves, opts){
       const res = await fetch(LLM_PROXY + "/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ moves: moves || Game.history.map(m => [m.r, m.c]), with_think: true, forbid }),
+        body: JSON.stringify({ moves: moves || Game.history.map(m => [m.r, m.c]), with_think: true, forbid, style: Game.style || "balanced" }),
         signal: ctl.signal,
       });
       clearTimeout(timer);

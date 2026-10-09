@@ -309,6 +309,18 @@ function openReview(type, sub){
   loadAIReview();
 }
 
+/* P0-3c：按阶段分类失误（开局/中盘/残局） */
+function _categorizeByPhase(items, totalMoves){
+  var phases = { opening:{n:0,label:"开局(1-10手)"}, midgame:{n:0,label:"中盘(11-30手)"}, endgame:{n:0,label:"残局(31+手)"} };
+  items.forEach(function(it){
+    var n = it.n || 0;
+    if(n <= 10) phases.opening.n++;
+    else if(n <= 30) phases.midgame.n++;
+    else phases.endgame.n++;
+  });
+  return phases;
+}
+
 /* 渲染复盘结果（analyzeGame 结果来自 Worker） */
 function renderReviewWith(res, type, sub){
   const me = Game.mode === "ai" ? Game.playerColor : BLACK;
@@ -328,6 +340,9 @@ function renderReviewWith(res, type, sub){
       goods: gN, bads: bN, bests: bests.length,
       color: me === BLACK ? "黑" : "白",
     };
+    // P0-3c：分阶段统计
+    var phases = _categorizeByPhase(all, stats.moves);
+    stats.phases = phases;
     stars = 3;
     if(bN === 0) stars = gN >= 2 ? 5 : 4;
     else if(gN >= 2) stars = 4;
@@ -358,6 +373,17 @@ function renderReviewWith(res, type, sub){
   $("rsStats").textContent = "你执" + stats.color + " 共落 " + stats.moves + " 手 · 亮点 " + stats.goods +
     " · 可优化 " + stats.bads + (stats.bests ? " · 推荐 " + stats.bests : "") +
     " · AI 难度 " + (Game.mode === "ai" ? DIFF_CFG[Game.difficulty].label : "双人");
+  // P0-3c：显示分阶段失误统计
+  if(stats.phases){
+    var phaseEl = $("rsPhases");
+    if(phaseEl){
+      var phaseStr = [];
+      if(stats.phases.opening.n > 0) phaseStr.push("开局 " + stats.phases.opening.n);
+      if(stats.phases.midgame.n > 0) phaseStr.push("中盘 " + stats.phases.midgame.n);
+      if(stats.phases.endgame.n > 0) phaseStr.push("残局 " + stats.phases.endgame.n);
+      phaseEl.textContent = phaseStr.length > 0 ? "失误分布：" + phaseStr.join(" · ") : "无明显失误";
+    }
+  }
   const list = $("reviewList");
   list.innerHTML = "";
   if(all.length === 0){
@@ -553,6 +579,97 @@ function exportReviewPNG(){
 }
 
 /** 将棋盘绘制到指定 ctx（供 PNG 导出使用） */
+
+/** 复盘导出 PDF（通过浏览器打印功能生成 PDF） */
+function exportReviewPDF(){
+  if(!Game.history || Game.history.length === 0) return;
+  
+  // 创建打印窗口
+  var printWindow = window.open('', '_blank');
+  if(!printWindow){
+    toast('请允许弹出窗口以导出 PDF');
+    return;
+  }
+  
+  var printHTML = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>五子棋复盘</title>';
+  printHTML += '<style>';
+  printHTML += 'body{font-family:sans-serif;margin:20px;}'
+  printHTML += 'h1{text-align:center;color:#333;}'
+  printHTML += '.info{text-align:center;color:#666;margin:10px 0;}'
+  printHTML += 'canvas{display:block;margin:20px auto;}'
+  printHTML += '.moves{margin-top:20px;font-size:12px;}'
+  printHTML += '.moves h3{color:#333;}'
+  printHTML += '.moves table{width:100%;border-collapse:collapse;}'
+  printHTML += '.moves th,.moves td{border:1px solid #ddd;padding:4px 8px;text-align:center;}'
+  printHTML += '.moves th{background:#f5f5f5;}'
+  printHTML += '.moves .black{background:#333;color:#fff;}'
+  printHTML += '.moves .white{background:#fff;color:#333;}'
+  printHTML += '</style></head><body>';
+  printHTML += '<h1>五子棋复盘</h1>';
+  printHTML += '<div class="info">' + (Game.win ? '胜方：' + LABELS[Game.win.color] : '未分胜负') + ' · ' + Game.history.length + ' 手</div>';
+  printHTML += '<div id="printCanvasContainer"></div>';
+  printHTML += '<div class="moves"><h3>落子记录</h3><table><tr><th>手数</th><th>坐标</th><th>颜色</th></tr>';
+  
+  for(var i = 0; i < Game.history.length; i++){
+    var m = Game.history[i];
+    var coord = String.fromCharCode(97 + m.c) + (m.r + 1);
+    var color = m.color === 1 ? '黑' : '白';
+    var cls = m.color === 1 ? 'black' : 'white';
+    printHTML += '<tr><td>' + (i+1) + '</td><td>' + coord.toUpperCase() + '</td><td class="' + cls + '">' + color + '</td></tr>';
+  }
+  
+  printHTML += '</table></div>';
+  printHTML += '</body></html>';
+  
+  printWindow.document.write(printHTML);
+  printWindow.document.close();
+  
+  // 等待页面加载完成后绘制 Canvas
+  printWindow.onload = function(){
+    var container = printWindow.document.getElementById('printCanvasContainer');
+    var cv = printWindow.document.createElement('canvas');
+    cv.width = 600; cv.height = 600;
+    var ctx = cv.getContext('2d');
+    
+    // 绘制棋盘
+    var pad = 30;
+    var cell = (600 - pad * 2) / 14;
+    ctx.fillStyle = '#ead09a';
+    ctx.fillRect(0, 0, 600, 600);
+    ctx.strokeStyle = '#6b4a1e';
+    ctx.lineWidth = 1;
+    for(var i = 0; i < 15; i++){
+      ctx.beginPath();
+      ctx.moveTo(pad, pad + i * cell);
+      ctx.lineTo(pad + 14 * cell, pad + i * cell);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(pad + i * cell, pad);
+      ctx.lineTo(pad + i * cell, pad + 14 * cell);
+      ctx.stroke();
+    }
+    
+    // 绘制棋子
+    for(var i = 0; i < Game.history.length; i++){
+      var m = Game.history[i];
+      ctx.beginPath();
+      ctx.arc(pad + m.c * cell, pad + m.r * cell, cell * 0.42, 0, Math.PI * 2);
+      ctx.fillStyle = m.color === 1 ? '#222' : '#fff';
+      ctx.fill();
+      ctx.strokeStyle = m.color === 1 ? '#444' : '#999';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    
+    container.appendChild(cv);
+    
+    // 自动打印
+    setTimeout(function(){ printWindow.print(); }, 500);
+  };
+  
+  toast('正在生成 PDF…请等待打印窗口打开');
+}
+
 function drawBoardToCtx(ctx, history, x, y, size, winInfo){
   var pad = size * 0.05;
   var cell = (size - pad * 2) / (SIZE - 1);
