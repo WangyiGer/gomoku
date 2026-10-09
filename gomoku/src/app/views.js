@@ -19,6 +19,7 @@ const VIEWS = [
   { id: "learn",  label: "学习",       mount: function(){ renderLessonList(); renderLesson(); } },
   { id: "battle", label: "AI 对战",    mount: function(){ renderBattle(); } },
   { id: "puzzle", label: "残局",       mount: function(){ renderPuzzle(); }, unmount: function(){ if(typeof PuzzleStopTimer === "function") PuzzleStopTimer(); } },
+  { id: "lab",    label: "研究",       mount: function(){ renderLab(); } },
   { id: "report", label: "棋力报告",   mount: function(){ renderReport(); } },
 ];
 

@@ -78,7 +78,7 @@ function ProgressCompute(){
   return { games: games.length, wins: wins, winRate: winRate, streak: streak, ach: ach, rank: rank };
 }
 
-/* 渲染：完整内容进战绩弹窗 #myStats，紧凑摘要进侧栏 #statsSummary */
+/* 渲染：战绩/成就完整内容进战绩弹窗 #myStats（侧栏战绩入口已按需求移除） */
 function renderProgress(){
   var box = $("myStats"); if(!box) return;
   var s = ProgressCompute();
@@ -101,13 +101,6 @@ function renderProgress(){
       return '<span class="pr-ach-item' + (on ? " on" : "") + '" title="' + a.name + '：' + a.desc + '">' +
         a.name + '</span>';
     }).join("") + '</div>';
-  /* 侧栏紧凑摘要：段位 · 胜率 · 成就进度（一眼可见，详情点开弹窗） */
-  var sum = $("statsSummary");
-  if(sum){
-    sum.innerHTML = s.games === 0 ? '尚未对弈，点「查看战绩与成就」了解段位规则'
-      : '<b>' + s.rank.name + '</b><span class="stats-sep">·</span>胜率 ' + pct + '%' +
-        '<span class="stats-sep">·</span>成就 ' + achCount + '/' + ACHIEVEMENTS.length;
-  }
 }
 
 function ProgressRefresh(){ renderProgress(); }
@@ -804,16 +797,17 @@ function tournamentRecord(result){
   renderTournament();
 }
 
-/* 战绩·成就弹窗：按钮打开（打开即刷新最新统计）/ 关闭按钮 / 点遮罩 / ESC 关闭 */
-  var _stOpen = $("statsOpen"), _stMask = $("statsOverlay");
-  if(_stOpen && _stMask){
-    _stOpen.addEventListener("click", function(){ renderProgress(); _stMask.classList.add("on"); });
-    var _stClose = $("statsClose");
-    if(_stClose) _stClose.addEventListener("click", function(){ _stMask.classList.remove("on"); });
-    _stMask.addEventListener("click", function(ev){ if(ev.target === _stMask) _stMask.classList.remove("on"); });
-    document.addEventListener("keydown", function(ev){
-      if(ev.key === "Escape" && _stMask.classList.contains("on")) _stMask.classList.remove("on");
-    });
-  }
+/* 战绩·成就弹窗的侧栏入口已按需求移除（#statsOpen/#statsSummary 不再渲染）；此处仅初始化一次统计 */
   renderProgress();
+
+  /* 名局回放 / A·B 测试 / 擂台赛的状态与函数都定义在本初始化函数作用域内，
+     必须暴露到全局，供 main.js 的弹窗绑定与 game.js 的终局回调访问；
+     否则外部会 ReferenceError（A/B）或因 typeof 守卫而静默失效（名局/擂台/成绩记录）。 */
+  globalThis.AB_STATE = AB_STATE;
+  globalThis.renderABResult = renderABResult;
+  globalThis.startABTest = startABTest;
+  globalThis.renderFamousGames = renderFamousGames;
+  globalThis.renderTournament = renderTournament;
+  globalThis.tournamentStart = tournamentStart;
+  globalThis.tournamentRecord = tournamentRecord;
 }

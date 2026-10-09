@@ -1015,3 +1015,12 @@ header::after{
   margin-bottom:12px;
   font-size:0.9em;
 }
+
+/* ===== 研究室（局面编辑器）输入控件 ===== */
+.lab-code{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--border);
+  background:rgba(10,13,24,.55);color:var(--text);padding:10px;font-size:12px;line-height:1.5;
+  font-family:ui-monospace,Consolas,Menlo,monospace;resize:vertical;margin-bottom:8px;}
+.lab-input{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--border);
+  background:rgba(10,13,24,.55);color:var(--text);padding:9px 10px;font-size:13px;margin:4px 0 6px;}
+.lab-code:focus,.lab-input:focus{outline:none;border-color:var(--gold);}
+.lab-input option{background:var(--panel);color:var(--text);}

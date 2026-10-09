@@ -145,6 +145,8 @@ function _renderTimer(){
 /* 获取当前可见题列表（根据 tier 筛选） */
 function visiblePuzzles(){
   var all = PUZZLE_ALL.slice();
+  // 合并研究室保存的自定义残局题（运行时拼接，不改变内置题库数量口径）
+  if(typeof _loadCustomPuzzles === "function") all = all.concat(_loadCustomPuzzles());
 
   if(Puzzle.tier > 0){
     all = all.filter(function(p){ return p.diff === Puzzle.tier; });
@@ -185,8 +187,8 @@ function renderPuzzle(){
   Puzzle._moveCount = 0;
   if(Puzzle._aiTimeoutId){ clearTimeout(Puzzle._aiTimeoutId); Puzzle._aiTimeoutId = null; }
   
-  // 闯关进度
-  Puzzle._totalLevels = PUZZLE_ALL.length;
+  // 闯关进度（按当前筛选可见总数，含研究室自定义题）
+  Puzzle._totalLevels = list.length;
   Puzzle._currentLevel = Puzzle.index + 1;
   
   var t = $("pzTitle");  if(t) t.textContent = "残局 · " + p.title;

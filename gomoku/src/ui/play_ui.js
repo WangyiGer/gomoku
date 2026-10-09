@@ -323,16 +323,8 @@ function bindGameUI(){
   $("btnUndo").addEventListener("click", undo);
   const btnHint = $("btnHint");
   if(btnHint) btnHint.addEventListener("click", hintMove);
-  const btnExport = $("btnExport");
-  if(btnExport) btnExport.addEventListener("click", exportGames);
   const btnExportPDF = $("btnExportPDF");
   if(btnExportPDF) btnExportPDF.addEventListener("click", exportReviewPDF);
-  const btnExportSGF = $("btnExportSGF");
-  if(btnExportSGF) btnExportSGF.addEventListener("click", exportSGF);
-  const btnExportText = $("btnExportText");
-  if(btnExportText) btnExportText.addEventListener("click", exportGameText);
-  const btnImportSGF = $("btnImportSGF");
-  if(btnImportSGF) btnImportSGF.addEventListener("click", importSGF);
   const btnFavorite = $("btnFavorite");
   if(btnFavorite) btnFavorite.addEventListener("click", toggleFavorite);
 

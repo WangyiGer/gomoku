@@ -229,6 +229,75 @@ function resetGame(){
   renderGameUI();
   renderGameCanvas();
 }
+/* ================================================================
+   从任意局面初始化一局 —— 局面编辑器 / What-if 分支 / SGF 复现 / 续盘 的统一入口
+   cfg: { board?, history?, turn, mode, playerColor, difficulty, engName?,
+          forbid?, handicap?, style?, whatif? }
+   · 传 board：以给定静态棋盘为准（自由摆局；history 可选，仅供开局库/展示）
+   · 不传 board：由 history 逐手重放
+   · 置 started=true；人机局若轮到 AI 会自动 scheduleAI()
+   ================================================================ */
+function loadPosition(cfg){
+  cfg = cfg || {};
+  resetGame();
+  var board;
+  if(cfg.board){
+    board = cfg.board.map(function(row){ return row.slice(); });
+  }else if(cfg.history && cfg.history.length){
+    board = newBoard();
+    cfg.history.forEach(function(m){ if(inBoard(m.r, m.c)) board[m.r][m.c] = m.color; });
+  }else{
+    board = newBoard();
+  }
+  Game.board = board;
+  Game.history = (cfg.history || []).map(function(m){ return { r:m.r, c:m.c, color:m.color }; });
+  Game.turn = cfg.turn === WHITE ? WHITE : BLACK;
+  Game.mode = cfg.mode === "pvp" ? "pvp" : "ai";
+  Game.playerColor = cfg.playerColor === WHITE ? WHITE : BLACK;
+  if(cfg.difficulty) Game.difficulty = cfg.difficulty;
+  if(cfg.engName) Game._engName = cfg.engName;
+  Game.forbid = !!cfg.forbid;
+  Game.handicap = cfg.handicap || 0;
+  Game.style = cfg.style || Game.style;
+  Game._whatif = cfg.whatif || null;
+  var last = Game.history.length ? Game.history[Game.history.length - 1] : null;
+  Game.lastMove = last ? { r:last.r, c:last.c } : null;
+  Game.win = null; Game.over = false; Game.thinking = false; Game.started = true;
+  Game._probTrace = []; Game._hint = null; Game._reviewType = null; Game._reviewSub = "";
+  stopGameTimer();
+  Game._playerTime = Game._timeLimit; Game._aiTime = Game._timeLimit; renderTimerUI();
+  /* 同步右侧分段控件，避免面板显示与实际局面不符 */
+  _syncSegActive("modeSeg", "mode", Game.mode);
+  _syncSegActive("sideSeg", "side", Game.playerColor);
+  _syncSegActive("diffSeg", "diff", Game.difficulty);
+  _syncSegActive("forbidSeg", "forbid", Game.forbid ? 1 : 0);
+  var isAI = Game.mode === "ai";
+  var sideSeg = $("sideSeg"), sideLabel = $("sideLabel"), diffSeg = $("diffSeg"), diffLabel = $("diffLabel");
+  if(sideSeg) sideSeg.style.display = isAI ? "" : "none";
+  if(sideLabel) sideLabel.style.display = isAI ? "" : "none";
+  if(diffSeg) diffSeg.style.display = isAI ? "" : "none";
+  if(diffLabel) diffLabel.style.display = isAI ? "" : "none";
+  var engSub = $("engSub"); if(engSub) engSub.style.display = (Game.difficulty === "eng") ? "" : "none";
+  var sb = $("btnStartGame"); if(sb){ sb.textContent = "对局中"; sb.disabled = true; }
+  hideOverlay();
+  var rv = $("reviewOverlay"); if(rv) rv.classList.remove("on");
+  $("gameHint").textContent = Game._whatif
+    ? "推演模式：从第 " + (Game._whatif.basePly || 0) + " 手分叉，本局结果不计入战绩。"
+    : "已载入研究室局面，继续对弈。";
+  if(typeof renderGameUI === "function") renderGameUI();
+  renderGameCanvas();
+  if(Game.mode === "ai" && Game.turn !== Game.playerColor) scheduleAI();
+  return true;
+}
+/* 同步某个 .seg 分段控件的高亮（按 data-* 值匹配） */
+function _syncSegActive(containerId, dataKey, val){
+  var box = $(containerId); if(!box) return;
+  var items = box.querySelectorAll(".seg-item");
+  for(var i = 0; i < items.length; i++){
+    items[i].classList.toggle("active", String(items[i].dataset[dataKey]) === String(val));
+  }
+}
+
 function isPlayerTurn(){
   if(Game.mode === "pvp") return !Game.over && !Game.thinking;
   return Game.turn === Game.playerColor && !Game.over && !Game.thinking;
@@ -491,26 +560,41 @@ function importSGF(){
   input.click();
 }
 
-/* 解析 SGF 格式 */
+/* 解析 SGF 棋谱（Gomoku/Renju：B[xy]/W[xy]，x=列字母 a-o，y=行字母 a-o，均 0 起）
+   兼容 AB[]/AW[] 预置子（摆局/让子棋谱）。返回 { moves:[{r,c,color}], forbid, playerColor } 或 null。 */
 function _parseSGF(text){
-  // 简单 SGF 解析：提取 moves
+  if(!text) return null;
   var moves = [];
-  var match = text.match(/;B[((d)+)]/g) || [];
-  match.forEach(function(m){
-    var nums = m.match(/d+/g);
-    if(nums && nums.length >= 2){
-      moves.push([parseInt(nums[1]), parseInt(nums[0]), 1]); // [r, c, color]
-    }
-  });
+  var pushPt = function(cx, cy, color){
+    if(!cx || !cy) return;
+    var c = cx.charCodeAt(0) - 97, r = cy.charCodeAt(0) - 97;   // 第一字母=列=c，第二字母=行=r
+    if(r >= 0 && r < SIZE && c >= 0 && c < SIZE) moves.push({ r:r, c:c, color:color });
+  };
+  /* 1) 预置子 AB[...] / AW[...]（一个属性可含多个 [xy]），排在最前 */
+  var setupRe = /A([BW])((?:\s*\[[a-o]?[a-o]?\])+)/g, sm;
+  var setup = [];
+  while((sm = setupRe.exec(text)) !== null){
+    var color = sm[1] === "B" ? BLACK : WHITE;
+    var ptRe = /\[([a-o]?)([a-o]?)\]/g, pm;
+    while((pm = ptRe.exec(sm[2])) !== null) setup.push({ c:pm[1], r:pm[2], color:color });
+  }
+  setup.forEach(function(s){ pushPt(s.c, s.r, s.color); });
+  /* 2) 顺序着法 ;B[xy] / ;W[xy] */
+  var moveRe = /;([BW])\s*\[\s*([a-o]?)\s*([a-o]?)\s*\]/g, mm;
+  while((mm = moveRe.exec(text)) !== null){
+    pushPt(mm[2], mm[3], mm[1] === "B" ? BLACK : WHITE);
+  }
   if(moves.length === 0) return null;
-  
+  var forbid = /RU\s*\[\s*(Renju|RENJU|renju)\s*\]/.test(text);
+  var firstColor = moves[0].color;
   return {
     ts: Date.now(),
     difficulty: "imported",
-    playerColor: 1,
-    result: "win",
+    playerColor: firstColor,
+    forbid: forbid,
+    result: "import",
     total: moves.length,
-    moves: moves.map(function(m, i){ return { r:m[0], c:m[1], color:m[2] }; })
+    moves: moves
   };
 }
 

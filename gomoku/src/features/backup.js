@@ -14,6 +14,7 @@ var GROWTH_KEYS = [
   "gomoku_puzzle_progress",  // 残局闯关进度
   "gomoku_puzzle_wrong",     // 残局错题本
   "gomoku_puzzle_stats",     // 残局连续答题统计
+  "gomoku_custom_puzzles",   // 研究室保存的自定义残局题
   "gomoku_board_theme",      // 棋盘主题偏好
   "gomoku_guide_seen"        // 新手引导是否已看
 ];
