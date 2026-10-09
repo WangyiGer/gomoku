@@ -46,6 +46,10 @@ _probe*
 _kill_orphans*
 _*_tmp*
 *.tmp
+# 工程根目录（gomoku/）一次性语法排查脚本；正式门禁是 scripts/check_syntax.js
+/check_index.js
+/check_syntax.js
+/check_syntax2.js
 # 残局/VCT 排查一次性脚本（无文档引用、可重建，不入库）
 scripts/_pz_*
 scripts/_diag_base.js
