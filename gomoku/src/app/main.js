@@ -1,6 +1,15 @@
 /* ================================================================
    十、初始化
    ================================================================ */
+
+/* 动态面板必须先于一切 bind*UI() 注入 DOM：设置、合规·每日挑战、擂台·战绩·新手引导等弹窗
+   已从 template.html 移到 JS 动态渲染（settings/overlays/more.js）。若注入晚于 bindGameUI()，
+   #settingsOverlay / #soundSwitch / #guideOverlay 等元素此刻尚不存在，addEventListener 会空指针，
+   导致 bindGameUI 整段中断（齿轮打不开设置、音效开关绑不上、新手引导被跳过）。三个 inject 均幂等。 */
+if(typeof injectSettingsPanel === "function") injectSettingsPanel();
+if(typeof injectOverlays === "function") injectOverlays();
+if(typeof injectMoreOverlays === "function") injectMoreOverlays();
+
 bindGameUI();
 initStarfield();
 bindLearnUI();
@@ -299,10 +308,7 @@ resetGame();
 /* 合规底子 + 战绩/成就/每日挑战 初始化 */
 if(typeof GA !== "undefined" && GA.initCompliance) GA.initCompliance();   // 埋点/崩溃上报/隐私弹窗/采集开关/防沉迷
 if(typeof bindProgressUI === "function") bindProgressUI();                 // 战绩渲染 + 每日挑战
-if(typeof injectSettingsPanel === "function") injectSettingsPanel();
-if(typeof injectOverlays === "function") injectOverlays();
-if(typeof injectMoreOverlays === "function") injectMoreOverlays(); // 1.6 设置面板动态渲染
-if(typeof initFocusTraps === "function") initFocusTraps();                  // 1.8 焦点陷阱
+if(typeof initFocusTraps === "function") initFocusTraps();                  // 1.8 焦点陷阱（动态面板已在文件头部、bind*UI 之前注入）
 
 /* 擂台赛初始化 */
 (function(){

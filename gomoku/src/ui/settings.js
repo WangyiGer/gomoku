@@ -26,6 +26,15 @@ const SETTINGS_HTML = `
         <button class="switch on" id="soundSwitch" role="switch" aria-checked="true"></button>
       </div>
     </div>
+    <div class="settings-section">
+      <div class="row-label">成长数据备份（换机 / 清缓存不丢战绩）</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" id="btnExportBackup" style="flex:1;">导出备份</button>
+        <button class="btn" id="btnImportBackup" style="flex:1;">导入备份</button>
+      </div>
+      <input type="file" id="backupFileInput" accept="application/json,.json" style="display:none;">
+      <p class="compliance-sub" style="margin-top:8px;">包含对局、残局进度与错题、擂台赛、主题偏好；不含账号与合规授权（换机需重新同意）。</p>
+    </div>
     <div class="compliance-foot">
       <button class="btn primary" id="settingsClose">关闭</button>
     </div>
@@ -60,17 +69,17 @@ function updateThemeLocks(){
   });
 }
 
-/* 在打开设置时调用 */
-function _origOpenSettings(){
-  if(typeof openSettings === "function") return openSettings;
-  return function(){};
+/* 打开 / 关闭设置面板（具名全局入口，供齿轮按钮及其他模块调用）。
+   打开时刷新棋盘主题解锁状态（按累计胜场解锁星空 / 霓虹 / 翡翠）。
+   面板由 injectSettingsPanel() 动态注入，main.js 在所有 bind*UI 之前完成注入。 */
+function openSettings(){
+  updateThemeLocks();
+  var m = $("settingsOverlay");
+  if(m) m.classList.add("on");
 }
-
-// 覆写 openSettings 以在打开时检查解锁
-var _settingsOrigOpen = window.openSettings;
-if(_settingsOrigOpen){
-  window.openSettings = function(){
-    updateThemeLocks();
-    _settingsOrigOpen.apply(this, arguments);
-  };
+function closeSettings(){
+  var m = $("settingsOverlay");
+  if(m) m.classList.remove("on");
 }
+window.openSettings = openSettings;
+window.closeSettings = closeSettings;

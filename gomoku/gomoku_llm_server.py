@@ -274,6 +274,9 @@ def db_save_game(rec):
     """存一局完整对局记录到 SQLite；rec: dict（moves 为 [[r,c,color],...]）。
     去重：与已存对局落子序列完全一致时跳过插入，返回 (None, existing_id, True)。"""
     mh = moves_hash(rec.get("moves") or [])
+    # meta 兼容 dict（HTTP body 经 JSON 解析后）与已是 JSON 文本两种形态，避免对字符串二次编码
+    _meta_raw = rec.get("meta")
+    _meta_json = _meta_raw if isinstance(_meta_raw, str) else json.dumps(_meta_raw or {}, ensure_ascii=False)
     with DB_LOCK:
         conn = sqlite3.connect(DB_PATH)
         try:
@@ -300,7 +303,7 @@ def db_save_game(rec):
                     int(rec.get("forbid") or 0),
                     json.dumps(rec.get("moves") or [], ensure_ascii=False),
                     json.dumps(rec.get("win_probs") or [], ensure_ascii=False),
-                    json.dumps(rec.get("meta") or {}, ensure_ascii=False),
+                    _meta_json,
                     mh,
                     str(rec.get("user_id") or "local"),
                 ),
@@ -364,15 +367,39 @@ def db_game_stats():
     conn = sqlite3.connect(DB_PATH)
     try:
         rows = conn.execute(
-            "SELECT black_ai, white_ai, result, winner, total, forbid, ts"
+            "SELECT black_ai, white_ai, result, winner, total, forbid, ts, meta"
             " FROM games WHERE deleted=0"
         ).fetchall()
-        total = len(rows)
+        total = 0
         black_wins = white_wins = draws = 0
         sum_total = 0
         forbid_total = 0
         by_match = {}
-        for black_ai, white_ai, result, winner, total_m, forbid, ts in rows:
+        # 玩家人机对局（任一方为 "player"）独立汇总，不进引擎对战榜，
+        # 避免污染 AI 组合胜率与后续离线 Elo 评级。
+        p_total = p_wins = p_draws = p_losses = p_forbid = 0
+        p_by_diff = {}
+        for black_ai, white_ai, result, winner, total_m, forbid, ts, meta in rows:
+            if black_ai == "player" or white_ai == "player":
+                p_total += 1
+                if forbid:
+                    p_forbid += 1
+                player_color = 1 if black_ai == "player" else 2   # 玩家执黑→winner=1 为玩家胜
+                diff = "?"
+                try:
+                    diff = str(json.loads(meta or "{}").get("difficulty") or "?")
+                except Exception:
+                    pass
+                d = p_by_diff.setdefault(diff, {"n": 0, "w": 0, "l": 0, "d": 0})
+                d["n"] += 1
+                if winner == player_color:
+                    p_wins += 1; d["w"] += 1
+                elif winner == 0:
+                    p_draws += 1; d["d"] += 1
+                else:
+                    p_losses += 1; d["l"] += 1
+                continue
+            total += 1
             sum_total += (total_m or 0)
             if forbid:
                 forbid_total += 1
@@ -403,11 +430,18 @@ def db_game_stats():
             })
         match_list.sort(key=lambda x: -x["n"])
         return {
+            # AI vs AI（引擎对战榜）
             "total": total,
             "black_wins": black_wins, "white_wins": white_wins, "draws": draws,
             "avg_total": round(sum_total / total, 1) if total else 0,
             "forbid_total": forbid_total,
             "by_match": match_list,
+            # 玩家人机对局（独立汇总；胜负按玩家执子颜色还原，按难度分组）
+            "player": {
+                "total": p_total, "wins": p_wins, "losses": p_losses, "draws": p_draws,
+                "win_rate": round(p_wins / p_total, 3) if p_total else 0,
+                "forbid_total": p_forbid, "by_difficulty": p_by_diff,
+            },
         }
     finally:
         conn.close()

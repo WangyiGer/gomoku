@@ -190,12 +190,6 @@ const DIFF_CFG = {
   ultra:  { label:"终极", root:0, depth:0, jitter:0 },    // 外部引擎不限时，附引擎选择
 };
 
-/* AI_REGISTRY：所有 AI 相关配置单点定义（改这里即可全局生效） */
-const AI_REGISTRY = {
-  DIFF_CFG: DIFF_CFG,
-  defaultDifficulty: "easy",
-};
-
 /* 统计过 (r,c) 的 4 条线上棋型数（调用前 board[r][c] 须已置为落子方）。
    返回 {five,four,openThree}：成五 / 冲四·活四 / 活三 的条数（仅计实体连续连，
    跳四/跳三暂不识别——题库出题已规避）。用于「残局杀题」判定一手是否构成必胜形：

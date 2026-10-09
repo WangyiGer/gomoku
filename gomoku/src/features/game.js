@@ -354,7 +354,41 @@ function saveGameRecord(winner){
     list.push(rec);
     if(list.length > 100) list = list.slice(-100);        // 只保留最近 100 局
     localStorage.setItem("gomoku_games", JSON.stringify(list));
+    saveGameRemote(rec);   // 人机局异步归档到本地 SQLite（离线/异常静默，localStorage 已兜底）
   }catch(e){ /* localStorage 不可用（隐私模式等）时静默，不影响对局 */ }
+}
+
+/* 人机对局额外归档到本地 SQLite（经代理 /save_game），供后期棋力 / 提示词分析。
+   到达此处时已通过 saveGameRecord 的采集门控（GA.collect && GA.agreed）；
+   玩家侧记 "player"、AI 侧记档位或引擎名，以区别于 AI 对战(battle)数据。
+   代理离线 / 未启动 / 任何异常一律静默，绝不阻塞终局与复盘（localStorage 已完整兜底）。 */
+function saveGameRemote(rec){
+  try{
+    if(rec.mode !== "ai") return;                        // 双人对战(pvp)不入 SQLite
+    var diff = rec.difficulty || "hard";
+    var engName = (diff === "ultra") ? (Game._engName || "rapfi") : null;
+    var aiLabel = diff === "ultra" ? (engName || "rapfi") : diff;  // 终极=具体引擎；大师=dsp；入门/进阶=档位
+    var playerIsBlack = rec.playerColor === BLACK;
+    var body = {
+      ts: rec.ts,
+      moves: rec.moves,                                  // [[r,c,color],...]
+      win_probs: rec.winProbs || [],
+      black_ai: playerIsBlack ? "player" : aiLabel,
+      white_ai: playerIsBlack ? aiLabel : "player",
+      timeout_ms: 0,
+      forbid: rec.forbid ? 1 : 0,
+      result: rec.result,                                // 玩家视角 win/lose/draw
+      winner: rec.winner || 0,                           // 1黑 2白 0和（引擎榜按颜色聚合）
+      total: rec.total,
+      meta: { source: "player", mode: "ai", playerColor: rec.playerColor, difficulty: diff, engineName: engName, client: "web" }
+    };
+    var base = (typeof LLM_PROXY !== "undefined" ? LLM_PROXY : "http://127.0.0.0.1:8766");
+    fetch(base + "/save_game", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }).then(function(r){ return (r && r.ok) ? r.json() : null; }).catch(function(){});
+  }catch(e){ /* 任何异常静默：localStorage 已完整兜底 */ }
 }
 function exportGames(){
   try{

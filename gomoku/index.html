@@ -1822,12 +1822,6 @@ const DIFF_CFG = {
   ultra:  { label:"终极", root:0, depth:0, jitter:0 },    // 外部引擎不限时，附引擎选择
 };
 
-/* AI_REGISTRY：所有 AI 相关配置单点定义（改这里即可全局生效） */
-const AI_REGISTRY = {
-  DIFF_CFG: DIFF_CFG,
-  defaultDifficulty: "easy",
-};
-
 /* 统计过 (r,c) 的 4 条线上棋型数（调用前 board[r][c] 须已置为落子方）。
    返回 {five,four,openThree}：成五 / 冲四·活四 / 活三 的条数（仅计实体连续连，
    跳四/跳三暂不识别——题库出题已规避）。用于「残局杀题」判定一手是否构成必胜形：
@@ -3543,12 +3537,6 @@ const DIFF_CFG = {
   ultra:  { label:"终极", root:0, depth:0, jitter:0 },    // 外部引擎不限时，附引擎选择
 };
 
-/* AI_REGISTRY：所有 AI 相关配置单点定义（改这里即可全局生效） */
-const AI_REGISTRY = {
-  DIFF_CFG: DIFF_CFG,
-  defaultDifficulty: "easy",
-};
-
 /* 统计过 (r,c) 的 4 条线上棋型数（调用前 board[r][c] 须已置为落子方）。
    返回 {five,four,openThree}：成五 / 冲四·活四 / 活三 的条数（仅计实体连续连，
    跳四/跳三暂不识别——题库出题已规避）。用于「残局杀题」判定一手是否构成必胜形：
@@ -4925,6 +4913,15 @@ const SETTINGS_HTML = `
         <button class="switch on" id="soundSwitch" role="switch" aria-checked="true"></button>
       </div>
     </div>
+    <div class="settings-section">
+      <div class="row-label">成长数据备份（换机 / 清缓存不丢战绩）</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" id="btnExportBackup" style="flex:1;">导出备份</button>
+        <button class="btn" id="btnImportBackup" style="flex:1;">导入备份</button>
+      </div>
+      <input type="file" id="backupFileInput" accept="application/json,.json" style="display:none;">
+      <p class="compliance-sub" style="margin-top:8px;">包含对局、残局进度与错题、擂台赛、主题偏好；不含账号与合规授权（换机需重新同意）。</p>
+    </div>
     <div class="compliance-foot">
       <button class="btn primary" id="settingsClose">关闭</button>
     </div>
@@ -4959,20 +4956,20 @@ function updateThemeLocks(){
   });
 }
 
-/* 在打开设置时调用 */
-function _origOpenSettings(){
-  if(typeof openSettings === "function") return openSettings;
-  return function(){};
+/* 打开 / 关闭设置面板（具名全局入口，供齿轮按钮及其他模块调用）。
+   打开时刷新棋盘主题解锁状态（按累计胜场解锁星空 / 霓虹 / 翡翠）。
+   面板由 injectSettingsPanel() 动态注入，main.js 在所有 bind*UI 之前完成注入。 */
+function openSettings(){
+  updateThemeLocks();
+  var m = $("settingsOverlay");
+  if(m) m.classList.add("on");
 }
-
-// 覆写 openSettings 以在打开时检查解锁
-var _settingsOrigOpen = window.openSettings;
-if(_settingsOrigOpen){
-  window.openSettings = function(){
-    updateThemeLocks();
-    _settingsOrigOpen.apply(this, arguments);
-  };
+function closeSettings(){
+  var m = $("settingsOverlay");
+  if(m) m.classList.remove("on");
 }
+window.openSettings = openSettings;
+window.closeSettings = closeSettings;
 /* ================================================================
    弹窗动态渲染：合规 + 每日挑战（从 template.html 移到 JS）
    ================================================================ */
@@ -5471,7 +5468,41 @@ function saveGameRecord(winner){
     list.push(rec);
     if(list.length > 100) list = list.slice(-100);        // 只保留最近 100 局
     localStorage.setItem("gomoku_games", JSON.stringify(list));
+    saveGameRemote(rec);   // 人机局异步归档到本地 SQLite（离线/异常静默，localStorage 已兜底）
   }catch(e){ /* localStorage 不可用（隐私模式等）时静默，不影响对局 */ }
+}
+
+/* 人机对局额外归档到本地 SQLite（经代理 /save_game），供后期棋力 / 提示词分析。
+   到达此处时已通过 saveGameRecord 的采集门控（GA.collect && GA.agreed）；
+   玩家侧记 "player"、AI 侧记档位或引擎名，以区别于 AI 对战(battle)数据。
+   代理离线 / 未启动 / 任何异常一律静默，绝不阻塞终局与复盘（localStorage 已完整兜底）。 */
+function saveGameRemote(rec){
+  try{
+    if(rec.mode !== "ai") return;                        // 双人对战(pvp)不入 SQLite
+    var diff = rec.difficulty || "hard";
+    var engName = (diff === "ultra") ? (Game._engName || "rapfi") : null;
+    var aiLabel = diff === "ultra" ? (engName || "rapfi") : diff;  // 终极=具体引擎；大师=dsp；入门/进阶=档位
+    var playerIsBlack = rec.playerColor === BLACK;
+    var body = {
+      ts: rec.ts,
+      moves: rec.moves,                                  // [[r,c,color],...]
+      win_probs: rec.winProbs || [],
+      black_ai: playerIsBlack ? "player" : aiLabel,
+      white_ai: playerIsBlack ? aiLabel : "player",
+      timeout_ms: 0,
+      forbid: rec.forbid ? 1 : 0,
+      result: rec.result,                                // 玩家视角 win/lose/draw
+      winner: rec.winner || 0,                           // 1黑 2白 0和（引擎榜按颜色聚合）
+      total: rec.total,
+      meta: { source: "player", mode: "ai", playerColor: rec.playerColor, difficulty: diff, engineName: engName, client: "web" }
+    };
+    var base = (typeof LLM_PROXY !== "undefined" ? LLM_PROXY : "http://127.0.0.0.1:8766");
+    fetch(base + "/save_game", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }).then(function(r){ return (r && r.ok) ? r.json() : null; }).catch(function(){});
+  }catch(e){ /* 任何异常静默：localStorage 已完整兜底 */ }
 }
 function exportGames(){
   try{
@@ -6026,12 +6057,13 @@ function bindGameUI(){
   // 设置面板开关（齿轮按钮 → 打开；关闭按钮/点击遮罩/ESC → 关闭）
   var _sBtn = $("settingsBtn"), _sMask = $("settingsOverlay");
   if(_sBtn && _sMask){
-    _sBtn.addEventListener("click", function(){ _sMask.classList.add("on"); });
+    // 统一走 settings.js 的具名入口 openSettings/closeSettings（打开时会刷新主题解锁状态）
+    _sBtn.addEventListener("click", function(){ if(typeof openSettings === "function") openSettings(); else _sMask.classList.add("on"); });
     var _sClose = $("settingsClose");
-    if(_sClose) _sClose.addEventListener("click", function(){ _sMask.classList.remove("on"); });
-    _sMask.addEventListener("click", function(ev){ if(ev.target === _sMask) _sMask.classList.remove("on"); });
+    if(_sClose) _sClose.addEventListener("click", function(){ if(typeof closeSettings === "function") closeSettings(); else _sMask.classList.remove("on"); });
+    _sMask.addEventListener("click", function(ev){ if(ev.target === _sMask){ if(typeof closeSettings === "function") closeSettings(); else _sMask.classList.remove("on"); } });
     document.addEventListener("keydown", function(ev){
-      if(ev.key === "Escape" && _sMask.classList.contains("on")) _sMask.classList.remove("on");
+      if(ev.key === "Escape" && _sMask.classList.contains("on")){ if(typeof closeSettings === "function") closeSettings(); else _sMask.classList.remove("on"); }
     });
   }
 
@@ -8599,6 +8631,189 @@ function tournamentRecord(result){
   }
   renderProgress();
 }
+
+/* ================================================================
+   成长数据备份 / 恢复（换机、清缓存不丢战绩）
+   - 导出：把本地成长相关 localStorage 打包成一个 JSON 文件下载
+   - 导入：校验为本产品备份后按键合并——对局/错题等数组去重合并，
+           进度/统计/擂台等对象以本机已有值优先浅合并，主题等标量仅在本机为空时采用
+   - 纯前端、离线、不联网；不备份合规同意状态（换机需重新同意隐私协议）
+   - 入口按钮在设置面板「成长数据备份」，事件在 document 上委托（面板为动态注入）
+   ================================================================ */
+
+/* 纳入备份的本地键白名单（对局也是成就/段位/胜率的数据来源，故一并备份） */
+var GROWTH_KEYS = [
+  "gomoku_games",            // 人机 / 双人对局记录
+  "gomoku_tournament",       // 擂台赛进度
+  "gomoku_puzzle_progress",  // 残局闯关进度
+  "gomoku_puzzle_wrong",     // 残局错题本
+  "gomoku_puzzle_stats",     // 残局连续答题统计
+  "gomoku_board_theme",      // 棋盘主题偏好
+  "gomoku_guide_seen"        // 新手引导是否已看
+];
+var BACKUP_MAGIC = "gomoku-growth-backup";
+var BACKUP_VERSION = 1;
+var GROWTH_GAMES_KEEP = 100;  // 与 saveGameRecord 的本地存档上限保持一致
+
+function _gbRead(key){ try{ return localStorage.getItem(key); }catch(e){ return null; } }
+function _gbWrite(key, val){ try{ localStorage.setItem(key, val); }catch(e){} }
+function _gbParse(raw, fallback){
+  try{ var v = JSON.parse(raw); return (v === null || v === undefined) ? fallback : v; }
+  catch(e){ return fallback; }
+}
+function _gbIsEmpty(raw){
+  return raw === null || raw === undefined || raw === "" || raw === "[]" || raw === "{}";
+}
+function _gbPad2(n){ n = String(n); return n.length < 2 ? "0" + n : n; }
+
+/* 导出：打包非空成长键为单个 JSON 并触发下载 */
+function exportGrowthBackup(){
+  try{
+    var data = {};
+    var nonEmpty = 0;
+    for(var i = 0; i < GROWTH_KEYS.length; i++){
+      var k = GROWTH_KEYS[i];
+      var raw = _gbRead(k);
+      if(!_gbIsEmpty(raw)){ data[k] = raw; nonEmpty++; }
+    }
+    if(!nonEmpty){
+      if(typeof toast === "function") toast("暂无成长数据可备份，先下几局或做几道残局吧");
+      return;
+    }
+    var payload = {
+      magic: BACKUP_MAGIC, version: BACKUP_VERSION, app: "gomoku",
+      exportedAt: new Date().toISOString(), data: data
+    };
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    var d = new Date();
+    var name = "gomoku-backup-" + d.getFullYear() + _gbPad2(d.getMonth() + 1) + _gbPad2(d.getDate()) + ".json";
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 3000);
+    if(typeof toast === "function") toast("成长备份已导出（对局 / 残局 / 擂台 / 主题）");
+  }catch(e){
+    if(typeof toast === "function") toast("导出失败：" + (e.message || e));
+  }
+}
+
+/* 通用数组合并去重：keyFn 给出元素唯一键，保留首次出现顺序（本机在前） */
+function _gbMergeArray(oldArr, impArr, keyFn){
+  var seen = {};
+  var out = [];
+  var pushUniq = function(arr){
+    for(var i = 0; i < arr.length; i++){
+      var key = keyFn(arr[i]);
+      if(!Object.prototype.hasOwnProperty.call(seen, key)){ seen[key] = 1; out.push(arr[i]); }
+    }
+  };
+  pushUniq(oldArr);
+  pushUniq(impArr);
+  return out;
+}
+
+/* 对局唯一键：优先 id，其次 ts，最后落子序列内容指纹 */
+function _gbGameKey(g){
+  if(g && g.id) return "id:" + g.id;
+  if(g && g.ts) return "ts:" + g.ts;
+  return "mv:" + JSON.stringify((g && g.moves) || []);
+}
+
+/* 错题唯一键：元素可能是字符串 id 或对象 */
+function _gbWrongKey(x){
+  if(x && typeof x === "object") return "w:" + (x.id !== undefined ? String(x.id) : JSON.stringify(x));
+  return "w:" + String(x);
+}
+
+/* 普通对象浅合并：本机已有键优先，导入值只补缺失键（不回退本机较新进度） */
+function _gbMergeObj(oldObj, impObj){
+  var out = {};
+  var k;
+  for(k in impObj){ if(Object.prototype.hasOwnProperty.call(impObj, k)) out[k] = impObj[k]; }
+  for(k in oldObj){ if(Object.prototype.hasOwnProperty.call(oldObj, k)) out[k] = oldObj[k]; }
+  return out;
+}
+
+/* 按白名单把备份 data 合并进 localStorage，返回新增数量汇报 */
+function _gbApplyBackup(data){
+  var report = { games: 0, wrong: 0 };
+  for(var i = 0; i < GROWTH_KEYS.length; i++){
+    var k = GROWTH_KEYS[i];
+    if(!Object.prototype.hasOwnProperty.call(data, k)) continue;   // 只接受白名单键
+    var impVal = _gbParse(data[k], null);
+    var oldVal = _gbParse(_gbRead(k), null);
+
+    if(k === "gomoku_games" && Array.isArray(impVal)){
+      var oldGames = Array.isArray(oldVal) ? oldVal : [];
+      var mergedGames = _gbMergeArray(oldGames, impVal, _gbGameKey);
+      report.games = Math.max(0, mergedGames.length - oldGames.length);
+      if(mergedGames.length > GROWTH_GAMES_KEEP) mergedGames = mergedGames.slice(-GROWTH_GAMES_KEEP);
+      _gbWrite(k, JSON.stringify(mergedGames));
+    } else if(k === "gomoku_puzzle_wrong" && Array.isArray(impVal)){
+      var oldWrong = Array.isArray(oldVal) ? oldVal : [];
+      var mergedWrong = _gbMergeArray(oldWrong, impVal, _gbWrongKey);
+      report.wrong = Math.max(0, mergedWrong.length - oldWrong.length);
+      _gbWrite(k, JSON.stringify(mergedWrong));
+    } else if(impVal && typeof impVal === "object" && !Array.isArray(impVal)){
+      var base = (oldVal && typeof oldVal === "object" && !Array.isArray(oldVal)) ? oldVal : {};
+      _gbWrite(k, JSON.stringify(_gbMergeObj(base, impVal)));
+    } else {
+      /* 标量（主题、引导标记）：仅当本机为空时采用导入值，不覆盖本机当前选择 */
+      if(_gbIsEmpty(_gbRead(k))) _gbWrite(k, String(impVal));
+    }
+  }
+  return report;
+}
+
+/* 导入：读取用户选择的备份文件 → 校验 magic → 合并 → 刷新界面 */
+function importGrowthBackup(file){
+  if(!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    var p;
+    try{ p = JSON.parse(reader.result); }
+    catch(e){ if(typeof toast === "function") toast("导入失败：备份文件已损坏或不是 JSON"); return; }
+    if(!p || p.magic !== BACKUP_MAGIC || !p.data || typeof p.data !== "object"){
+      if(typeof toast === "function") toast("文件不是有效的五子棋成长备份");
+      return;
+    }
+    try{
+      var r = _gbApplyBackup(p.data);
+      if(typeof toast === "function"){
+        toast("备份已导入：新增对局 " + r.games + " 局、错题 " + r.wrong + " 道，战绩已刷新");
+      }
+      if(typeof ProgressRefresh === "function") ProgressRefresh();
+      if(typeof updateThemeLocks === "function") updateThemeLocks();
+    }catch(e){
+      if(typeof toast === "function") toast("导入失败：" + (e.message || e));
+    }
+  };
+  reader.onerror = function(){ if(typeof toast === "function") toast("读取备份文件失败"); };
+  reader.readAsText(file);
+}
+
+/* 事件委托：设置面板是动态注入的，直接在 document 上绑定一次即可 */
+(function(){
+  function bindBackup(){
+    document.addEventListener("click", function(e){
+      if(!e.target || !e.target.closest) return;
+      if(e.target.closest("#btnExportBackup")){ exportGrowthBackup(); return; }
+      if(e.target.closest("#btnImportBackup")){
+        var fi = document.getElementById("backupFileInput");
+        if(fi) fi.click();
+      }
+    });
+    document.addEventListener("change", function(e){
+      if(e.target && e.target.id === "backupFileInput"){
+        if(e.target.files && e.target.files[0]) importGrowthBackup(e.target.files[0]);
+        e.target.value = "";   // 复位，允许再次选择同一个文件
+      }
+    });
+  }
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", bindBackup);
+  else bindBackup();
+})();
 
 /* 自动生成，请勿手改。由 scripts/gen_puzzles.js 产出，共 33 题、九等难度。
    每题 solPts 为经 VCF 搜索 fixed 验证的全部正确首手；kill=0 一手杀，kill=1 连续冲四(VCF)。 */
@@ -13034,6 +13249,15 @@ function bindViewRouter(){
 /* ================================================================
    十、初始化
    ================================================================ */
+
+/* 动态面板必须先于一切 bind*UI() 注入 DOM：设置、合规·每日挑战、擂台·战绩·新手引导等弹窗
+   已从 template.html 移到 JS 动态渲染（settings/overlays/more.js）。若注入晚于 bindGameUI()，
+   #settingsOverlay / #soundSwitch / #guideOverlay 等元素此刻尚不存在，addEventListener 会空指针，
+   导致 bindGameUI 整段中断（齿轮打不开设置、音效开关绑不上、新手引导被跳过）。三个 inject 均幂等。 */
+if(typeof injectSettingsPanel === "function") injectSettingsPanel();
+if(typeof injectOverlays === "function") injectOverlays();
+if(typeof injectMoreOverlays === "function") injectMoreOverlays();
+
 bindGameUI();
 initStarfield();
 bindLearnUI();
@@ -13332,10 +13556,7 @@ resetGame();
 /* 合规底子 + 战绩/成就/每日挑战 初始化 */
 if(typeof GA !== "undefined" && GA.initCompliance) GA.initCompliance();   // 埋点/崩溃上报/隐私弹窗/采集开关/防沉迷
 if(typeof bindProgressUI === "function") bindProgressUI();                 // 战绩渲染 + 每日挑战
-if(typeof injectSettingsPanel === "function") injectSettingsPanel();
-if(typeof injectOverlays === "function") injectOverlays();
-if(typeof injectMoreOverlays === "function") injectMoreOverlays(); // 1.6 设置面板动态渲染
-if(typeof initFocusTraps === "function") initFocusTraps();                  // 1.8 焦点陷阱
+if(typeof initFocusTraps === "function") initFocusTraps();                  // 1.8 焦点陷阱（动态面板已在文件头部、bind*UI 之前注入）
 
 /* 擂台赛初始化 */
 (function(){

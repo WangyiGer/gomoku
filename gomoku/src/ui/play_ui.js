@@ -169,12 +169,13 @@ function bindGameUI(){
   // 设置面板开关（齿轮按钮 → 打开；关闭按钮/点击遮罩/ESC → 关闭）
   var _sBtn = $("settingsBtn"), _sMask = $("settingsOverlay");
   if(_sBtn && _sMask){
-    _sBtn.addEventListener("click", function(){ _sMask.classList.add("on"); });
+    // 统一走 settings.js 的具名入口 openSettings/closeSettings（打开时会刷新主题解锁状态）
+    _sBtn.addEventListener("click", function(){ if(typeof openSettings === "function") openSettings(); else _sMask.classList.add("on"); });
     var _sClose = $("settingsClose");
-    if(_sClose) _sClose.addEventListener("click", function(){ _sMask.classList.remove("on"); });
-    _sMask.addEventListener("click", function(ev){ if(ev.target === _sMask) _sMask.classList.remove("on"); });
+    if(_sClose) _sClose.addEventListener("click", function(){ if(typeof closeSettings === "function") closeSettings(); else _sMask.classList.remove("on"); });
+    _sMask.addEventListener("click", function(ev){ if(ev.target === _sMask){ if(typeof closeSettings === "function") closeSettings(); else _sMask.classList.remove("on"); } });
     document.addEventListener("keydown", function(ev){
-      if(ev.key === "Escape" && _sMask.classList.contains("on")) _sMask.classList.remove("on");
+      if(ev.key === "Escape" && _sMask.classList.contains("on")){ if(typeof closeSettings === "function") closeSettings(); else _sMask.classList.remove("on"); }
     });
   }
 
