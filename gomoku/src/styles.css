@@ -34,12 +34,12 @@
   --bg1:#0f1119;
   --panel:#161923;
   --panel2:#1d212e;
-  --line:rgba(212,182,124,.15);
-  --line-2:rgba(212,182,124,.30);
+  --line:rgba(212,182,124,.28);
+  --line-2:rgba(212,182,124,.46);
   --text:#ece3d1;
   --txt:#ece3d1;
-  --sub:#a89d87;
-  --dim:#6e6657;
+  --sub:#b8ac93;
+  --dim:#8a8168;
   --gold:#d9ab57;
   --gold-d:#a87f36;
   --red:#cf5743;
@@ -76,9 +76,13 @@ body{
   color:var(--text);
   min-height:100vh;
   -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
   text-rendering:optimizeLegibility;
+  -webkit-tap-highlight-color:transparent;
 }
 button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
+/* canvas 统一高质量渲染：缩放时保持锐利清晰 */
+canvas{image-rendering:auto;image-rendering:-webkit-optimize-contrast;image-rendering:crisp-edges;}
 ::selection{background:rgba(230,181,92,.35);}
 
 /* ===== 顶栏 ===== */
@@ -176,7 +180,7 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
   position:relative;width:100%;aspect-ratio:1;border-radius:12px;overflow:hidden;
   box-shadow:inset 0 0 0 1px rgba(0,0,0,.2), 0 8px 24px rgba(0,0,0,.3);
 }
-.board-wrap canvas{display:block;width:100%;height:100%;}
+.board-wrap canvas{display:block;width:100%;height:100%;image-rendering:auto;image-rendering:-webkit-optimize-contrast;}
 .overlay{
   position:absolute;inset:0;display:none;align-items:center;justify-content:center;
   background:rgba(18,20,29,.72);backdrop-filter:blur(3px);z-index:5;
@@ -313,7 +317,7 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
   width:100%;max-width:540px;margin:0 auto;border-radius:12px;overflow:hidden;
   border:1px solid rgba(0,0,0,.35);box-shadow:0 10px 30px rgba(0,0,0,.35);
 }
-.learn-board-wrap canvas{display:block;width:100%;height:auto;}
+.learn-board-wrap canvas{display:block;width:100%;height:auto;image-rendering:auto;image-rendering:-webkit-optimize-contrast;}
 .replay-bar{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:16px;flex-wrap:wrap;}
 .ctl-btn{
   width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;
@@ -380,7 +384,7 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 .rs-stats{font-size:12px;color:var(--sub);}
 .review-body{display:grid;grid-template-columns:400px 1fr;gap:22px;align-items:start;}
 .review-board-wrap{background:rgba(0,0,0,.22);border:1px solid rgba(230,181,92,.22);border-radius:12px;padding:10px;}
-.review-board-wrap canvas{display:block;width:100%;height:auto;}
+.review-board-wrap canvas{display:block;width:100%;height:auto;image-rendering:auto;image-rendering:-webkit-optimize-contrast;}
 .review-legend{display:flex;gap:16px;justify-content:center;margin-top:8px;font-size:12px;color:var(--sub);}
 .review-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px;}
 .legend-good i{background:#58c97b;box-shadow:0 0 6px rgba(88,201,123,.8);}
@@ -421,7 +425,7 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 .review-chart{margin:0 0 12px;padding:10px 12px;border:1px solid rgba(95,168,224,.25);border-radius:10px;background:rgba(0,0,0,.18);}
 .review-chart-title{font-size:12px;font-weight:800;letter-spacing:.12em;color:#5fa8e0;margin-bottom:6px;display:flex;align-items:center;gap:6px;}
 .review-chart-title::before{content:"图";display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;background:rgba(95,168,224,.18);color:#5fa8e0;font-size:11px;font-weight:900;}
-.review-chart canvas{display:block;width:100%;height:auto;border-radius:6px;}
+.review-chart canvas{display:block;width:100%;height:auto;border-radius:6px;image-rendering:auto;}
 .review-chart-legend{display:flex;gap:14px;justify-content:center;margin-top:6px;font-size:11px;color:var(--sub);}
 .review-chart-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px;}
 .chart-legend-good i{background:#58c97b;box-shadow:0 0 5px rgba(88,201,123,.7);}
@@ -515,7 +519,7 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 .compliance-foot{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;}
 .daily-box{max-width:520px;text-align:center;}
 .daily-board{width:100%;display:flex;justify-content:center;margin:6px 0;}
-.daily-board canvas{max-width:380px;width:100%;height:auto;border-radius:12px;}
+.daily-board canvas{max-width:380px;width:100%;height:auto;border-radius:12px;image-rendering:auto;image-rendering:-webkit-optimize-contrast;}
 .daily-answer{font-size:13px;color:var(--sub);min-height:20px;margin:8px 0 2px;}
 .daily-result{font-size:14px;font-weight:700;min-height:20px;}
 .daily-result.good{color:var(--green);}
@@ -960,11 +964,12 @@ header::after{
   color:#7fab7f;
   font-weight:600;
 }
-/* 盲棋模式隐藏棋盘 */
+/* 盲棋模式：棋盘保持可见、可点击（棋子由 renderCanvas 统一渲染为同色，隐藏真实归属）；
+   只隐藏会直接暴露黑白优劣分布的胜率条 */
 .board-card.blind-mode .board-wrap{
-  filter:blur(8px);
-  opacity:0.3;
-  pointer-events:none;
+  filter:none;
+  opacity:1;
+  pointer-events:auto;
 }
 .board-card.blind-mode .winprob{
   display:none;

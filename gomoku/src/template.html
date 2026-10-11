@@ -122,18 +122,10 @@
             <button class="seg-item" data-style="defensive">防守<span class="mini">稳扎稳打</span></button>
           </div>
 
-          <div class="row-label">让子棋</div>
-          <div class="seg" id="handicapSeg">
-            <button class="seg-item active" data-handicap="0">不让<span class="mini">正常对局</span></button>
-            <button class="seg-item" data-handicap="2">让2子<span class="mini">黑让2</span></button>
-            <button class="seg-item" data-handicap="4">让4子<span class="mini">黑让4</span></button>
-            <button class="seg-item" data-handicap="6">让6子<span class="mini">黑让6</span></button>
-          </div>
-
           <div class="row-label">盲棋模式</div>
           <div class="seg" id="blindSeg">
             <button class="seg-item active" data-blind="0">关闭<span class="mini">正常对弈</span></button>
-            <button class="seg-item" data-blind="1">开启<span class="mini">坐标输入</span></button>
+            <button class="seg-item" data-blind="1">开启<span class="mini">棋子同色·点击落子</span></button>
           </div>
 
           <div class="eng-sub" id="engSub" hidden>
@@ -195,13 +187,7 @@
 
 
         <div class="card">
-          <div class="card-title">挑战 · 名局回放</div>
-          <div class="btn-row" style="margin-top:10px;">
-            <button class="btn" id="dailyOpen">每日挑战</button>
-            <button class="btn" id="tournamentOpen">擂台赛</button>
-            <button class="btn" id="famousOpen">名局回放</button>
-            <button class="btn" id="abOpen">A/B 测试</button>
-          </div>
+          <div class="card-title">合规与日志</div>
           <div class="compliance-links">
             <button class="link" id="openPrivacy">隐私政策</button>
             <button class="link" id="openAgreement">用户协议</button>
@@ -225,7 +211,7 @@
         <div class="board-wrap" id="labBoardWrap">
           <canvas id="labCanvas" role="img" aria-label="局面编辑器棋盘，15 乘 15，可自由摆放黑白子"></canvas>
         </div>
-        <div class="board-foot">摆好局面后可「求最佳着」「判胜负」，或「从此局面开始对弈」；也可用局面码 / SGF 与打谱软件互通。</div>
+        <div class="board-foot">个人复盘摆子空间：落子黑白自动交替，橡皮可移除棋子；开启禁手后黑棋三三 / 四四 / 长连点不可落子，在当前规则下摆成五连即自动判定并高亮获胜一线。</div>
       </div>
 
       <aside class="panel">
@@ -242,68 +228,11 @@
             <button class="seg-item" data-forbid="1">禁手<span class="mini">黑棋受限</span></button>
           </div>
           <div class="btn-row" style="margin-top:10px;">
-            <button class="btn primary" id="labBest">求最佳着</button>
-            <button class="btn" id="labJudge">判胜负</button>
             <button class="btn" id="labUndo">悔摆</button>
             <button class="btn" id="labClear">清空</button>
           </div>
         </div>
 
-        <div class="card">
-          <div class="card-title">从此局面续弈</div>
-          <div class="row-label">对战模式</div>
-          <div class="seg" id="labModeSeg">
-            <button class="seg-item active" data-lmode="ai">人机<span class="mini">与 AI 对弈</span></button>
-            <button class="seg-item" data-lmode="pvp">双人<span class="mini">本地轮流</span></button>
-          </div>
-          <div class="row-label" id="labSideLabel">我执子</div>
-          <div class="seg" id="labSideSeg">
-            <button class="seg-item active" data-lside="1">执黑<span class="mini">先手</span></button>
-            <button class="seg-item" data-lside="2">执白<span class="mini">后手</span></button>
-          </div>
-          <div class="row-label">AI 难度</div>
-          <div class="seg seg-grid" id="labDiffSeg">
-            <button class="seg-item" data-ldiff="easy">入门<span class="mini">浅搜快速</span></button>
-            <button class="seg-item active" data-ldiff="hard">进阶<span class="mini">深搜</span></button>
-            <button class="seg-item" data-ldiff="dsp">大师<span class="mini">大模型</span></button>
-            <button class="seg-item" data-ldiff="ultra">终极<span class="mini">冠军引擎</span></button>
-          </div>
-          <div class="btn-row" style="margin-top:10px;">
-            <button class="btn primary" id="labContinue">从此局面开始对弈</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">局面码 / 棋谱</div>
-          <textarea id="labCode" class="lab-code" rows="4" placeholder="FEN 局面码（复制 / 载入），或导出的 SGF 棋谱文本"></textarea>
-          <div class="btn-row">
-            <button class="btn" id="labFenCopy">复制局面码</button>
-            <button class="btn" id="labFenLoad">载入局面码</button>
-            <button class="btn" id="labSgfExport">导出 SGF</button>
-            <button class="btn" id="labSgfImport">导入 SGF</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">存为残局题</div>
-          <div class="row-label">标题</div>
-          <input type="text" id="labPzTitle" class="lab-input" placeholder="可选，默认用当前时间" maxlength="30" autocomplete="off">
-          <div class="row-label">难度（九等）</div>
-          <select id="labPzTier" class="lab-input">
-            <option value="1">一等 · 入门</option>
-            <option value="2">二等</option>
-            <option value="3">三等</option>
-            <option value="4">四等</option>
-            <option value="5" selected>五等 · 中等</option>
-            <option value="6">六等</option>
-            <option value="7">七等</option>
-            <option value="8">八等</option>
-            <option value="9">九等 · 极难</option>
-          </select>
-          <div class="btn-row" style="margin-top:8px;">
-            <button class="btn" id="labPzSave">存入残局题库</button>
-          </div>
-        </div>
       </aside>
     </div>
   </section>
@@ -519,7 +448,10 @@
   <section id="view-report" class="view">
     <div class="report-wrap">
       <h2 class="report-title">棋力报告</h2>
-      <p class="report-sub" id="reportSub">基于本地对局记录的自动分析报告</p>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <p class="report-sub" id="reportSub">基于本地对局记录的自动分析报告</p>
+        <button class="btn" id="rankRuleBtn" type="button">段位怎么判定？</button>
+      </div>
       <div id="reportEmpty" class="report-empty" hidden>
         <p>尚无对局数据。下一局结束后再来查看报告。</p>
       </div>
@@ -551,6 +483,33 @@
             <canvas id="rpRadar" width="300" height="300"></canvas>
             <div class="rp-weakness-list" id="rpWeaknessList"></div>
           </div>
+        </div>
+      </div>
+
+      <!-- 段位判定规则说明弹窗 -->
+      <div class="review-mask" id="rankRuleOverlay" role="dialog" aria-modal="true" aria-labelledby="rankRuleTitle">
+        <div class="card review-box" style="max-width:540px;">
+          <h2 id="rankRuleTitle">段位怎么判定？</h2>
+          <p class="review-sub" style="text-align:center;margin:6px 0 12px;">段位完全依据本机已完成对局在本地估算，不联网、不做在线排行。系统把每一局折算成一个实力分（rating），再按下表映射：</p>
+          <ul style="line-height:1.9;margin:0 0 12px 20px;font-size:15px;">
+            <li><b>大师</b>：实力分 ≥ 2050，且累计 ≥ 25 局</li>
+            <li><b>钻石</b>：实力分 ≥ 1800，且 ≥ 15 局</li>
+            <li><b>铂金</b>：实力分 ≥ 1550，且 ≥ 8 局</li>
+            <li><b>黄金</b>：实力分 ≥ 1350</li>
+            <li><b>白银</b>：实力分 ≥ 1150</li>
+            <li><b>青铜</b>：实力分 ≥ 950</li>
+            <li><b>黑铁</b>：实力分更低</li>
+            <li><b>见习</b>：已完成对局不足 5 局（暂不定级）</li>
+          </ul>
+          <p class="review-sub" style="margin:6px 0 6px;">实力分由四个维度综合得出：</p>
+          <ul style="line-height:1.8;margin:0 0 12px 20px;font-size:13.5px;">
+            <li><b>对局数</b>：局数越多评级越稳，高段位需要足够样本，不足 5 局只给见习；</li>
+            <li><b>胜负 / 胜率</b>：赢则加分、负则扣分、和局居中（Elo 式更新）；</li>
+            <li><b>对手强度</b>：入门·进阶·大师·地狱·终极的基准分依次提高，击败高难度加得更多；</li>
+            <li><b>落子质量</b>：每手用「胜率变化」衡量，成杀/进攻加分，漏防/送杀扣分；执白取胜比执黑更可贵（无禁手黑有先手优势），开启禁手后该优势减半。</li>
+          </ul>
+          <p class="review-sub" style="margin-bottom:14px;">多在高难度取胜、减少漏防与送杀，实力分和段位会随之提升。</p>
+          <div style="text-align:center;"><button class="btn primary" id="rankRuleClose" type="button">我知道了</button></div>
         </div>
       </div>
     </div>

@@ -24,6 +24,126 @@ const ACHIEVEMENTS = [
 ];
 const Progress = { _achieved: {}, _rank: { name: "见习", idx: 0 } };
 
+/* ================================================================
+   综合段位模型 —— 四个维度共同决定（本地估算，不联网、不做在线排行）
+   1) 对局数/经验：K 因子随局数衰减，局数不足只给「见习」，高段需足够样本；
+   2) 胜率与胜负：Elo 式更新（赢/负/和），天然包含胜率；
+   3) 对手强度：每档 AI 有基准 Elo，击败高难度比击败入门加得多；
+   4) 每局落子质量：用每手「玩家视角胜率变化 Δ」量化，抓漏防/送杀/成杀，
+      作为有界微调，并真实驱动五维雷达（旧版雷达用 Math.random，已移除）。
+   调参方向见各常量注释。
+   ================================================================ */
+const RANK_INIT = 1000;                                   // 玩家初始 Elo
+const OPP_ELO = { easy: 800, hard: 1400, dsp: 2000, eng: 2400, ultra: 2600 }; // 各档对手基准 Elo
+const PVP_ELO = 1500;                                    // 人人对弈的对手按中性分处理
+const FIRST_HAND_EDGE_FREE = 35;                          // 无禁手黑先手优势 → 折算到对手 Elo
+const FIRST_HAND_EDGE_FORBID = 15;                        // 禁手削弱先手，折算减半
+const INIT_BLACK_WINP = 0.55;                            // 空盘黑方初始胜率（与胜率模块一致）
+const QUALITY_SCALE = 900;                               // 走子质量微调：avgDelta × 该值
+const QUALITY_CAP = 120;                                 // 质量微调幅度上限（避免偶发局主导）
+const PROVISIONAL_GAMES = 5;                             // 不足该局数 → 见习（未定级）
+/* 段位档（从高到低匹配）：rating 下限 / 档名 / idx / 该段所需最少对局数 */
+const RANK_STEPS = [
+  { name: "大师", idx: 7, min: 2050, games: 25 },
+  { name: "钻石", idx: 6, min: 1800, games: 15 },
+  { name: "铂金", idx: 5, min: 1550, games: 8 },
+  { name: "黄金", idx: 4, min: 1350, games: 0 },
+  { name: "白银", idx: 3, min: 1150, games: 0 },
+  { name: "青铜", idx: 2, min: 950,  games: 0 },
+  { name: "黑铁", idx: 1, min: 0,    games: 0 },
+];
+function _kFactor(played){ return played < 20 ? 32 : (played < 50 ? 24 : 16); }
+/* 对手等效 Elo：基准档 + 执子先手修正（执黑占先手便宜→对手等效降分，执白反之） */
+function _oppElo(g){
+  var base;
+  if(g.mode === "pvp" || !g.difficulty) base = PVP_ELO;
+  else base = Object.prototype.hasOwnProperty.call(OPP_ELO, g.difficulty) ? OPP_ELO[g.difficulty] : OPP_ELO.hard;
+  var pc = g.playerColor === 2 ? 2 : 1;
+  var edge = g.forbid ? FIRST_HAND_EDGE_FORBID : FIRST_HAND_EDGE_FREE;
+  return base + (pc === 1 ? -edge : edge);
+}
+/* 单局走子质量：玩家手的玩家视角胜率变化 Δ、相邻步最大回撤、开局/中盘/残局分段 Δ */
+function _gameQuality(g){
+  var pc = g.playerColor === 2 ? 2 : 1;
+  var wp = Array.isArray(g.winProbs) ? g.winProbs : [];
+  function pview(idx){
+    var v = wp[idx];
+    if(v === undefined) v = INIT_BLACK_WINP;   // 缺轨迹时退回空盘基准
+    return pc === 1 ? v : 1 - v;
+  }
+  var initP = pc === 1 ? INIT_BLACK_WINP : 1 - INIT_BLACK_WINP;
+  var total = g.total || (Array.isArray(g.moves) ? g.moves.length : wp.length);
+  var deltas = [];
+  for(var i = (pc === 2 ? 1 : 0); i < total; i += 2){
+    var before = i === 0 ? initP : pview(i - 1);
+    deltas.push(pview(i) - before);            // 玩家这手导致的胜率变化
+  }
+  var maxDrop = 0;
+  for(var k = 1; k < total; k++){
+    var d = pview(k - 1) - pview(k);           // 含对手应手的单步回撤（漏防/送杀）
+    if(d > maxDrop) maxDrop = d;
+  }
+  function seg(arr){ return arr.length ? arr.reduce(function(a,b){ return a+b; },0)/arr.length : 0; }
+  return { deltas: deltas,
+           avg: seg(deltas),
+           maxDrop: maxDrop,
+           open: seg(deltas.slice(0,2)),
+           mid: seg(deltas.slice(2, Math.max(2, deltas.length - 2))),
+           end: seg(deltas.slice(-2)) };
+}
+/* 综合评级：Elo 更新 + 走子质量微调 → rating / 段位 / 五维 */
+function computeSkill(games){
+  var R = RANK_INIT;
+  var agg = { atkGood: 0, atkTot: 0, leakGames: 0, open: [], mid: [], end: [] };
+  var qSum = 0, qN = 0;
+  games.forEach(function(g, i){
+    var opp = _oppElo(g);
+    var E = 1 / (1 + Math.pow(10, (opp - R) / 400));
+    var S = g.result === "win" ? 1 : (g.result === "draw" ? 0.5 : 0);
+    R += _kFactor(i) * (S - E);
+    var q = _gameQuality(g);
+    qSum += q.avg; qN++;
+    q.deltas.forEach(function(d){ agg.atkTot++; if(d > 0.05) agg.atkGood++; });
+    if(q.maxDrop > 0.25) agg.leakGames++;
+    agg.open.push(q.open); agg.mid.push(q.mid); agg.end.push(q.end);
+  });
+  var avgDelta = qN ? qSum / qN : 0;
+  var qAdj = Math.max(-QUALITY_CAP, Math.min(QUALITY_CAP, Math.round(avgDelta * QUALITY_SCALE)));
+  var rating = Math.max(200, Math.min(3200, Math.round(R + qAdj)));
+  return { rating: rating, elo: Math.round(R), qAdj: qAdj, avgDelta: avgDelta,
+           rank: _rankFromRating(rating, games.length),
+           dims: _skillDimensions(games.length, agg) };
+}
+function _rankFromRating(rating, n){
+  if(n < PROVISIONAL_GAMES) return { name: "见习", idx: 0, provisional: true };
+  for(var i = 0; i < RANK_STEPS.length; i++){
+    var s = RANK_STEPS[i];
+    if(rating >= s.min && n >= s.games) return { name: s.name, idx: s.idx };
+  }
+  return { name: "黑铁", idx: 1 };
+}
+/* 五维 0..100（确定性；样本不足给中性 50 并标 low） */
+function _skillDimensions(n, agg){
+  function avg(a){ return a.length ? a.reduce(function(x,y){ return x+y; },0)/a.length : 0; }
+  if(n < PROVISIONAL_GAMES){
+    return ["开局","中盘","残局","防守","进攻"].map(function(l){
+      return { key: l, label: l, score: 50, low: true };
+    });
+  }
+  function fromDelta(d){ return Math.round(Math.max(0, Math.min(100, 50 + d * 500))); } // Δ±0.1→0..100
+  var atkRate = agg.atkTot ? agg.atkGood / agg.atkTot : 0;
+  var leakRate = n ? agg.leakGames / n : 0;
+  var dims = [
+    { key: "opening", label: "开局", score: fromDelta(avg(agg.open)) },
+    { key: "midgame", label: "中盘", score: fromDelta(avg(agg.mid)) },
+    { key: "endgame", label: "残局", score: fromDelta(avg(agg.end)) },
+    { key: "defense", label: "防守", score: Math.round((1 - leakRate) * 100) },
+    { key: "attack", label: "进攻", score: Math.round(20 + atkRate * 80) },
+  ];
+  dims.forEach(function(d){ d.score = Math.max(15, Math.min(100, d.score)); });
+  return dims;
+}
+
 function _loadLocalGames(){
   try{
     var list = JSON.parse(localStorage.getItem("gomoku_games") || "[]");
@@ -65,17 +185,10 @@ function ProgressCompute(){
   if(!ach.streak_3 && streak >= 3) ach.streak_3 = true;
   if(!ach.streak_5 && streak >= 5) ach.streak_5 = true;
   if(!ach.streak_10 && streak >= 10) ach.streak_10 = true;
-  /* 段位（本地估算）：按「局数保底 + 胜率」映射 */
-  var rank;
-  if(games.length < 5) rank = { name: "见习", idx: 0 };
-  else if(winRate >= 0.7 && games.length >= 15) rank = { name: "大师", idx: 7 };
-  else if(winRate >= 0.6 && games.length >= 10) rank = { name: "钻石", idx: 6 };
-  else if(winRate >= 0.5) rank = { name: "铂金", idx: 5 };
-  else if(winRate >= 0.4) rank = { name: "黄金", idx: 4 };
-  else if(winRate >= 0.3) rank = { name: "白银", idx: 3 };
-  else if(winRate >= 0.15) rank = { name: "青铜", idx: 2 };
-  else rank = { name: "黑铁", idx: 1 };
-  return { games: games.length, wins: wins, winRate: winRate, streak: streak, ach: ach, rank: rank };
+  /* 段位：四维综合评级（对局数/胜率、对手强度、走子质量，见文件顶部 computeSkill） */
+  var skill = computeSkill(games);
+  return { games: games.length, wins: wins, winRate: winRate, streak: streak,
+           ach: ach, rank: skill.rank, rating: skill.rating, dims: skill.dims, skill: skill };
 }
 
 /* ============ 每日挑战：按日期种子选一个必杀/必堵局面 ============ */
@@ -189,8 +302,8 @@ function renderReport(){
   /* 总览：复用 ProgressCompute（段位/局数/胜局/胜率/连胜/成就） */
   var s = ProgressCompute();
   var achCount = ACHIEVEMENTS.filter(function(a){ return s.ach[a.id]; }).length;
-  /* 棋力评估：基于历史对局的 ELO 式评分 */
-  var skillRating = _calcSkillRating(games);
+  /* 棋力评估：四维综合 rating（与段位同一数据源，见 computeSkill） */
+  var skillRating = s.rating;
   
   $("rpOverview").innerHTML =
     '<div><b>' + s.rank.name + '</b><span>段位</span></div>' +
@@ -200,9 +313,9 @@ function renderReport(){
     '<div><b>' + Math.round(s.winRate * 100) + '%</b><span>胜率</span></div>' +
     '<div><b>' + s.streak + '</b><span>连胜</span></div>';
 
-  /* 分难度胜率 */
-  var diffOrder = ["easy","hard","dsp","ultra"];  // 4档精简
-  var diffLabels = { easy:"入门", hard:"进阶", dsp:"大师", ultra:"终极" };
+  /* 分难度胜率（覆盖对局页全部可能档位，缺数据自动跳过） */
+  var diffOrder = ["easy","hard","dsp","eng","ultra"];
+  var diffLabels = { easy:"入门", hard:"进阶", dsp:"大师", eng:"地狱", ultra:"终极" };
   var diffGroups = {};
   diffOrder.forEach(function(d){ diffGroups[d] = { n:0, w:0 }; });
   games.forEach(function(g){
@@ -249,87 +362,32 @@ function renderReport(){
   }).join("");
   $("rpOpenings").innerHTML = opHtml || '<p style="color:var(--sub);font-size:13px;">暂无开局数据</p>';
 
-  /* 弱点画像：分析历史对局中的失误类型 */
-  _renderWeakness(games);
+  /* 五维画像：由真实对局的走子质量聚合（确定性，不再使用随机分） */
+  _renderWeakness(s.dims);
 }
 
-/* 棋力评估：基于 ELO 系统的评分算法 */
-function _calcSkillRating(games){
-  var ratings = { easy: 1000, hard: 1200, dsp: 1500, ultra: 1800 };
-  var wins = 0, total = 0;
-  
-  games.forEach(function(g){
-    var diff = g.difficulty;
-    if(!diff || !ratings[diff]) return;
-    total++;
-    if(g.result === "win"){
-      wins++;
-      // 根据难度调整评分：赢高分对手加分多
-      var bonus = Math.floor((ratings[diff] - 1000) / 30);
-      ratings.easy += bonus;
-    }
-  });
-  
-  // 基础分 + 胜率加成 + 难度加成
-  var base = 800;
-  var winBonus = wins * 15;
-  var diffBonus = 0;
-  
-  games.forEach(function(g){
-    if(g.result === "win" && g.difficulty === "ultra") diffBonus += 30;
-    else if(g.result === "win" && g.difficulty === "dsp") diffBonus += 20;
-    else if(g.result === "win" && g.difficulty === "hard") diffBonus += 10;
-  });
-  
-  var rating = base + winBonus + diffBonus;
-  // 限制在合理范围
-  return Math.min(2000, Math.max(400, Math.round(rating)));
-}
+/* 旧的 _calcSkillRating（基础分 + 胜局×固定值，不看对手强度与走子质量）
+   已被 computeSkill 的四维综合 rating 取代并移除，报告页统一用 s.rating。 */
 
-/* 弱点画像分析：基于对局记录识别常见失误 */
-function _renderWeakness(games){
+/* 五维画像：渲染 computeSkill 产出的真实维度（样本不足时 dims 已标 low） */
+function _renderWeakness(dims){
   var canvas = $("rpRadar");
   var listEl = $("rpWeaknessList");
-  if(!canvas || !listEl || games.length === 0) return;
-
-  // 分析维度：开局、中盘、残局、防守、进攻
-  var metrics = [
-    { key: "opening", label: "开局", score: 0 },
-    { key: "midgame", label: "中盘", score: 0 },
-    { key: "endgame", label: "残局", score: 0 },
-    { key: "defense", label: "防守", score: 0 },
-    { key: "attack", label: "进攻", score: 0 }
-  ];
-
-  // 基于胜率计算各维度得分（0-100）
-  var totalGames = games.length;
-  var winGames = games.filter(function(g){ return g.result === "win"; });
-
-  // 简单启发式：根据胜率推断各维度强弱
-  var winRate = totalGames > 0 ? winGames.length / totalGames : 0;
-
-  // 各维度基础分（基于总胜率）
-  metrics[0].score = Math.round(30 + winRate * 50 + Math.random() * 20); // 开局
-  metrics[1].score = Math.round(30 + winRate * 50 + Math.random() * 20); // 中盘
-  metrics[2].score = Math.round(30 + winRate * 60 + Math.random() * 10); // 残局（胜率影响更大）
-  metrics[3].score = Math.round(30 + winRate * 40 + Math.random() * 30); // 防守
-  metrics[4].score = Math.round(30 + winRate * 60 + Math.random() * 10); // 进攻
-
-  // 限制范围
-  metrics.forEach(function(m){ m.score = Math.min(100, Math.max(20, m.score)); });
-
-  // 绘制雷达图
-  _drawRadar(canvas, metrics);
-
-  // 生成弱点列表
-  var sorted = metrics.slice().sort(function(a,b){ return a.score - b.score; });
+  if(!canvas || !listEl) return;
+  if(!Array.isArray(dims) || !dims.length){
+    listEl.innerHTML = '<p style="color:var(--sub);font-size:13px;">完成对局后生成能力画像</p>';
+    return;
+  }
+  _drawRadar(canvas, dims);
+  var sorted = dims.slice().sort(function(a,b){ return a.score - b.score; });
   var html = sorted.map(function(m){
     var cls = m.score >= 70 ? "wp-good" : (m.score >= 50 ? "wp-mid" : "wp-bad");
     var label = m.score >= 70 ? "强" : (m.score >= 50 ? "中" : "弱");
+    var tag = m.low ? ' <span style="color:var(--sub);font-size:11px;">样本少</span>' : "";
     return '<div class="wp-item">' +
-      '<span class="wp-label">' + m.label + '</span>' +
+      '<span class="wp-label">' + m.label + tag + '</span>' +
       '<div class="wp-bar"><div class="wp-fill ' + cls + '" style="width:' + m.score + '%"></div></div>' +
-      '<span class="wp-score" style="color:' + (m.score >= 70 ? '#5cb85c' : (m.score >= 50 ? 'var(--gold)' : '#cf5743')) + '">' + m.score + ' ' + label + '</span>' +
+      '<span class="wp-score" style="color:' + (m.score >= 70 ? '#5cb85c' : (m.score >= 50 ? '#e6b55c' : '#cf5743')) + '">' + m.score + ' ' + label + '</span>' +
       '</div>';
   }).join("");
   listEl.innerHTML = html;
@@ -375,7 +433,7 @@ function _drawRadar(canvas, metrics){
 
   // 绘制数据
   ctx.fillStyle = "rgba(230,181,92,0.3)";
-  ctx.strokeStyle = "var(--gold)";
+  ctx.strokeStyle = "#e6b55c";   // canvas 不识别 CSS 变量 var(--gold)，用具体色
   ctx.lineWidth = 2;
   ctx.beginPath();
   for(var i = 0; i < n; i++){
@@ -391,7 +449,7 @@ function _drawRadar(canvas, metrics){
   ctx.stroke();
 
   // 绘制标签
-  ctx.fillStyle = "var(--sub)";
+  ctx.fillStyle = "#b8c0d0";   // canvas 不识别 CSS 变量 var(--sub)，用具体色
   ctx.font = "12px sans-serif";
   ctx.textAlign = "center";
   for(var i = 0; i < n; i++){
@@ -458,8 +516,18 @@ function _drawTrendChart(cv, trend){
 }
 
 function bindProgressUI(){
-  var d = $("dailyOpen");
-  if(d) d.addEventListener("click", openDaily);
+  /* 段位判定规则弹窗：按钮 / 关闭 / 点击遮罩 / Esc 均可关闭 */
+  (function(){
+    var btn = $("rankRuleBtn"), ov = $("rankRuleOverlay"), close = $("rankRuleClose");
+    if(!btn || !ov) return;
+    btn.addEventListener("click", function(){ ov.classList.add("on"); });
+    if(close) close.addEventListener("click", function(){ ov.classList.remove("on"); });
+    ov.addEventListener("click", function(e){ if(e.target === ov) ov.classList.remove("on"); });
+    document.addEventListener("keydown", function(e){
+      if(e.key === "Escape" && ov.classList.contains("on")) ov.classList.remove("on");
+    });
+  })();
+  /* 每日挑战入口按钮已随挑战模块下线（dailyOpen 打开绑定移除）；弹窗 DOM 与提交/关闭逻辑保留但已不可达。 */
   var sub = $("dailySubmit");
   if(sub) sub.addEventListener("click", submitDaily);
   var close = $("dailyClose");

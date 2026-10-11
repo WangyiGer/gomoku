@@ -1,7 +1,8 @@
-/* tests/unit/puzzle.test.js — 残局杀题：题集合法性（九等46题）+ 一手杀判定 + VCF 题库结构 + 反向对照
+/* tests/unit/puzzle.test.js — 残局杀题：100 道网络真题题集合法性 + VCF/VCT 结构 + 棋型判定
    用法：node --test tests/unit/puzzle.test.js
-   说明：VCF 多步杀的"首手确实必胜"由 scripts/verify_puzzles.js 离线用 worker VCF 搜索逐点
-   fixed 验证（36/36 PASS）；本文件只校验前端数据结构与一手杀棋型判定。 */
+   说明：真题来自日本東海連珠会 6×6 詰連珠官方答案页，由 scripts/gen_real_puzzles.js 解析、
+   scripts/_check_real.js 做坐标/子数/首手与 AdvcData 交叉验证；本文件校验前端数据结构与
+   棋型判定（threatShapeView/checkWinAt）。真题无一手杀题（kill=0），P2/P4 仅保留占位。 */
 const { test } = require("node:test");
 const assert = require("node:assert");
 const vm = require("node:vm");
@@ -30,64 +31,71 @@ function makeEnv(){
 }
 function boardOf(stones){ const b=Array.from({length:15},()=>new Array(15).fill(0)); for(const[r,c,col]of stones) b[r][c]=col; return b; }
 
-/* ---- 题集合法性：33 题（0 人工 + 33 生成）、九等、字段/坐标/杀型自洽 ---- */
-test("P1：题集 64 题、id 唯一、diff 1-9、九等各有题、kill/need/solPts 自洽、坐标合法", () => {
+/* ---- 题集合法性：100 道真题、九等、字段/坐标/杀型/溯源自洽 ---- */
+test("P1：题集 100 道真题、id 唯一、diff 1-9、九等各有题、kill/solPts/source 自洽、坐标合法", () => {
   const env = makeEnv();
   const PZ = vm.runInContext("PUZZLE_ALL", env);
-  assert.equal(PZ.length, 33, "人工 0 + 生成 33 = 33 题");
+  assert.equal(PZ.length, 100, "真题题库应为 100 道，实际 " + PZ.length);
   const ids = new Set(); const byTier = {};
   for(const p of PZ){
     assert.ok(p.id && !ids.has(p.id), "id 唯一：" + p.id); ids.add(p.id);
     assert.ok(p.diff>=1 && p.diff<=9, p.id+" diff 越界(1-9)："+p.diff);
     byTier[p.diff] = (byTier[p.diff]||0)+1;
     assert.ok(p.title && p.desc && p.hint && p.solText, p.id+" 文案缺");
-    assert.ok(p.kill===0 || p.kill===1, p.id+" kill 非法");
+    assert.ok(p.kill===1 || p.kill===2, p.id+" 真题 kill 应为 1(VCF)/2(VCT)，实际 "+p.kill);
+    assert.equal(p.turn, 1, p.id+" 真题当前只收黑先题");
+    assert.ok((p.time|0) > 0, p.id+" 缺限时 time");
+    assert.ok(p.source && p.source.code, p.id+" 缺溯源 source.code");
+    assert.ok(p.source.lvl===2 || p.source.lvl===3, p.id+" 真题应全为官方 level-2/3，实际 "+p.source.lvl);
     assert.ok(Array.isArray(p.solPts) && p.solPts.length>=1, p.id+" solPts 为空");
-    if(p.kill===0){
-      assert.ok(p.need && (p.need.five||p.need.four||p.need.openThree), p.id+" 一手杀 need 空");
-      assert.equal(p.moves, 1, p.id+" 一手杀 moves 应为 1");
-    }else{
-      assert.ok(p.moves>=2, p.id+" VCF 连杀手数应 ≥2，实际 "+p.moves);
-      assert.ok(p.diff>=4, p.id+" VCF 多步杀应在 4 等及以上");
-    }
+    assert.ok(p.moves>=1 && p.moves===p.source.attMoves, p.id+" moves 应等于官方攻杀手数 attMoves："+p.moves+"/"+p.source.attMoves);
     const occ = new Set();
     for(const [r,c,col] of p.stones){
-      assert.ok(r>=0&&r<15&&c>=0&&c<15, p.id+" 坐标越界 "+r+","+c);
+      assert.ok(r>=4&&r<=10&&c>=4&&c<=10, p.id+" 真题子力应在 6×6 居中作战区(4..10) "+r+","+c);
       assert.ok(col===1||col===2, p.id+" 颜色非法 "+col);
       const k=r+","+c; assert.ok(!occ.has(k), p.id+" 重复占位 "+k); occ.add(k);
     }
-    // solPts 必须是空位（未被 stones 占用）且坐标合法
+    // solPts 必须是空位（未被 stones 占用）且在作战区
     for(const [r,c] of p.solPts){
       assert.ok(r>=0&&r<15&&c>=0&&c<15, p.id+" solPts 越界 "+r+","+c);
       assert.ok(!occ.has(r+","+c), p.id+" solPts 落在已占点 "+r+","+c);
     }
   }
-  // 六等每等至少 3 题（diff 1-3 已移除）
-  for(let t=4;t<=9;t++) assert.ok((byTier[t]||0)>=3, "第"+t+"等应≥3题，实际 "+(byTier[t]||0));
+  // 九等每等至少 10 题（实际 1 等 12、其余各 11）
+  for(let t=1;t<=9;t++) assert.ok((byTier[t]||0)>=10, "第"+t+"等应≥10题，实际 "+(byTier[t]||0));
 });
 
-/* ---- 一手杀题已移除（只保留 VCF 题），跳过测试 ---- */
-test("P2：一手杀题（已移除）", () => {
-  // 简单题已移除，只保留 VCF 难题
-});
-
-/* ---- VCF 题：solPts 首手落子后不犯规、且与轮次/走子方一致（结构守门） ---- */
-test("P3：VCF 题（kill=1）solPts 非空、全为空位、难度与连杀手数单调对应", () => {
+/* ---- 真题无一手杀题（kill=0），占位保留 ---- */
+test("P2：一手杀题（真题题库无 kill=0）", () => {
   const env = makeEnv();
-  const PZ = vm.runInContext("PUZZLE_ALL", env).filter(p=>p.kill===1);
-  assert.ok(PZ.length >= 24, "生成 VCF 题应 ≥24（4-9 等各 4），实际 "+PZ.length);
-  for(const p of PZ){
+  const one = vm.runInContext("PUZZLE_ALL", env).filter(p=>p.kill===0);
+  assert.equal(one.length, 0, "真题题库不应含一手杀题，实际 "+one.length);
+});
+
+/* ---- VCF/VCT 真题结构守门：数量、首手空位、类型与溯源一致 ---- */
+test("P3：VCF 20 / VCT 80，solPts 非空且为空位，source.kind 与 kill 一致", () => {
+  const env = makeEnv();
+  const all = vm.runInContext("PUZZLE_ALL", env);
+  const vcf = all.filter(p=>p.kill===1);
+  const vct = all.filter(p=>p.kill===2);
+  assert.equal(vcf.length, 20, "真题 VCF 应为 20，实际 "+vcf.length);
+  assert.equal(vct.length, 80, "真题 VCT 应为 80，实际 "+vct.length);
+  for(const p of vcf){
     const occ = new Set(p.stones.map(s=>s[0]+","+s[1]));
-    for(const [r,c] of p.solPts) assert.ok(!occ.has(r+","+c), p.id+" solPts 已占 ");
-    // 难度分级与 moves 对应表
-    const m=p.moves, t=p.diff;
-    const expect = m===2?4:m===3?5:m===4?6:m===5?7:(m===6||m===7)?8:(m>=8?9:0);
-    assert.equal(t, expect, p.id+" moves="+m+" 应归第"+expect+"等，实际 "+t);
+    for(const [r,c] of p.solPts) assert.ok(!occ.has(r+","+c), p.id+" VCF solPts 已占 ");
+    assert.equal(p.source.kind, "VCF", p.id+" kill=1 但 source.kind 非 VCF");
+    assert.ok(p.moves>=4, p.id+" VCF 攻杀手数应 ≥4，实际 "+p.moves);
+  }
+  for(const p of vct){
+    const occ = new Set(p.stones.map(s=>s[0]+","+s[1]));
+    for(const [r,c] of p.solPts) assert.ok(!occ.has(r+","+c), p.id+" VCT solPts 已占 ");
+    assert.equal(p.source.kind, "VCT", p.id+" kill=2 但 source.kind 非 VCT");
   }
 });
 
-/* ---- 反向对照：一手杀题随机 5 个非答案点不达标（防"整盘皆杀"坏题） ---- */
-test("P4：一手杀题随机 5 个非达标点判错（反向对照）", () => {
+/* ---- 反向对照（仅对旧一手杀题 kill=0；真题无此类题，集合为空自然通过；
+   真题首手唯一性/正确性由 scripts/_check_real.js 用 AdvcData 交叉验证） ---- */
+test("P4：一手杀题随机 5 个非达标点判错（反向对照；真题无一手杀，空集合）", () => {
   const env = makeEnv();
   const PZ = vm.runInContext("PUZZLE_ALL", env).filter(p=>p.kill===0);
   const meets = vm.runInContext("puzzleMeets", env);

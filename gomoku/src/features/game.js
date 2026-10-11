@@ -107,12 +107,14 @@ function enableBlind(enabled){
   if(card){
     card.classList.toggle("blind-mode", enabled);
   }
+  /* 输入改为直接点击棋盘：坐标文本输入框不再弹出
+     （submitBlindMove / parseBlindCoord 底层保留，将来若恢复坐标输入可直接用） */
   var input = $("blindInput");
   if(input){
-    input.hidden = !enabled;
+    input.hidden = true;
   }
   if(enabled){
-    toast("盲棋模式：使用坐标输入落子（格式：a7 或 7a）");
+    toast("盲棋模式：直接点击棋盘落子，所有棋子显示为全黑，请凭记忆判断归属");
   } else {
     toast("盲棋模式已关闭");
   }
@@ -218,8 +220,8 @@ function resetGame(){
   Game._playerTime = Game._timeLimit;
   Game._aiTime = Game._timeLimit;
   renderTimerUI();
-  // 让子棋：重置后重新预设
-  if(Game.handicap > 0){ setHandicap(Game.handicap); }
+  // 让子模式已下线：重开一律恢复为不让子，避免旧本地存档残留让子预设
+  Game.handicap = 0;
   clearTimeout(endGame._t);
   hideOverlay();
   $("reviewOverlay").classList.remove("on");
@@ -658,10 +660,14 @@ async function scheduleAI(){
     placeStone(move.r, move.c, Game.turn);
     if(move && move.think){
       $("gameHint").textContent = "AI 这手（" + LABELS[move.c] + (15 - move.r) + "）的思考：" + move.think;
+    }else if(Game.difficulty === "dsp"){
+      $("gameHint").textContent = "大师·大模型模式：请先启动本地代理服务（五子棋.bat）；未连接时本局自动兜底本地算法。";
     }else{
-      $("gameHint").textContent = Game.difficulty === "dsp"
-        ? "大师·大模型模式：请先启动本地代理服务（五子棋.bat）；未连接时本局自动兜底本地算法。"
-        : "五子棋规则：黑白双方轮流落子，先连成五子（横、竖、斜）者获胜。本局为自由规则，不限禁手。";
+      // 本地引擎/内置算法不返回思考文案：这里必须按当前禁手状态给提示，
+      // 不能硬编码「自由规则」，否则禁手局 AI 走完一手后提示会被错误重置成不限禁手。
+      $("gameHint").textContent = Game.forbid
+        ? "禁手规则：黑棋禁止三三、四四与长连（白棋不受限），先连成五子者获胜。轮到你落子。"
+        : "五子棋规则：黑白轮流落子，先连成五子（横、竖、斜）者获胜，本局为自由规则、不限禁手。轮到你落子。";
     }
     Game.thinking = false;
     // 隐藏取消按钮

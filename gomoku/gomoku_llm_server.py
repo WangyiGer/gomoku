@@ -127,7 +127,14 @@ _last_bye = time.time()               # 最近一次页面数归零时刻（初�
 _shutdown_started = False
 PAGE_BYE_GRACE = 300          # 页面全关后保留 5 分钟再退出（原 5s 太激进，用户切窗口/刷新后再开就连接不上）
 STARTUP_GRACE = 15             # 启动宽限期：刚启动无页面接入时不自杀，等用户打开页面             # 页面全关后的宽限期（秒）
-HEARTBEAT_TIMEOUT = 90         # 有页面但无任何请求的心跳超时（秒）
+# 有页面登记（pages>0）但长时间无任何请求时的「页面崩溃」兜底超时。
+# 不能设太短：浏览器对后台标签页会激进节流 setInterval（后台约 5 分钟后定时器最低
+# 降到约 1 次/5 分钟），系统休眠/睡眠时定时器更是完全冻结。若此处只有几十秒，用户
+# 切到别的窗口办事、看视频或电脑休眠片刻，代理就会误判页面崩溃而自杀，回到页面时
+# 表现为「引擎连不上 / 对局存档失败」。正常关闭页面由 /bye→pages=0→PAGE_BYE_GRACE
+# 在 5 分钟内释放内存；这里的 1800s 仅兜底「页面真崩溃 / 长时间挂起且没发 /bye」，
+# 不影响正常关页面的内存释放。
+HEARTBEAT_TIMEOUT = 1800       # 有页面但无请求的崩溃兜底超时（秒）= 30 分钟
 GUARD_INTERVAL = 5
 # 离线脚本 / 对弈台 / 蒸馏保活开关：设置环境变量 GOMOKU_KEEP_ALIVE=1 时，代理不因
 # “无浏览器页面 / 心跳超时”自退出，供 engine_match、distill_openings 等 headless 长任务使用。
@@ -561,7 +568,7 @@ def config_int(key, env_name, default):
 CONFIG = load_config()
 PORT = config_int("port", "LLM_PORT", 8766)
 API_KEY = config_str("api_key", "SENSENOVA_API_KEY", "")
-MODEL = config_str("model", "LLM_MODEL", "deepseek-v4-pro")
+MODEL = config_str("model", "LLM_MODEL", "deepseek-v4-flash")
 TIMEOUT = config_int("timeout", "LLM_TIMEOUT", 90)
 
 
@@ -1227,7 +1234,7 @@ ENGINE_SPECS = {
         "who_mode": "engine_color",
     },
     "yixin": {
-        "dir": "../yixin", "exe": "engine.exe",
+        "dir": "engine_rapfi", "exe": "engine.exe",
         "label": "弈心 Yixin（六冠王·Rapfi 内核）",
         "need_stop": True,            # Rapfi 家族：INFO 触发 pondering，需 STOP 打断
         "who_mode": "fixed",
@@ -1729,11 +1736,18 @@ class Handler(BaseHTTPRequestHandler):
                     picked = score_candidates(b, me, cands)
                     if (picked and picked[1] != move and b[picked[1][0]][picked[1][1]] == EMPTY
                             and not (forbid and me == BLACK and is_forbidden(b, picked[1][0], picked[1][1]))):
+                        old_label = coord_label(*move)
+                        new_move = picked[1]
+                        new_label = coord_label(*new_move)
                         log("候选精算：%d 个候选中 %s（分 %d）优于 %s，已替换"
-                            % (len(cands), coord_label(*picked[1]), picked[0], coord_label(*move)))
-                        move = picked[1]
+                            % (len(cands), new_label, picked[0], old_label))
+                        move = new_move
                         if think:
-                            think = think[:70] + "（系统精算复核后选优）"
+                            # 明确告知最终落点已由精算从模型首选改为净分更高的点，避免前端
+                            # 标题坐标（新点）与模型理由（仍在讲旧点）不一致而让用户困惑。
+                            think = ("系统精算复核：模型首选 %s，但 %s 的全盘威胁净分更高（%d 分），"
+                                     "已改下 %s。模型思路：%s"
+                                     % (old_label, new_label, picked[0], new_label, think[:60]))
                 log("大模型落子 (%d,%d)%s" % (move[0], move[1],
                     ("，理由：" + think) if think else ""))
                 self._send({"ok": True, "move": {"r": move[0], "c": move[1]}, "think": think})

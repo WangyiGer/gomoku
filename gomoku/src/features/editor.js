@@ -1,13 +1,14 @@
 /* ================================================================
    features/editor：局面编辑器（研究室）
    ----------------------------------------------------------------
-   自由摆出任意 15×15 局面：切换 黑 / 白 / 橡皮 摆子，
-   · 求 AI 最佳着（Worker move，ghost 标记 + 胜率）
-   · 判胜负 / 黑棋禁手点（rules.checkWinAt / isForbidden）
-   · 从此局面让 AI 或双人续弈（统一走 game.js 的 loadPosition）
-   · FEN 风格局面码、标准 SGF 的导入导出（SGF 解析复用修好的 _parseSGF）
-   · 存为自定义残局题（gomoku_custom_puzzles，残局视图运行时合并）
-   渲染完全复用 ui/board_render.renderCanvas（hint=最佳点，winLine=五连），不另写绘制。
+   自由摆出任意 15×15 局面：切换 黑 / 白 / 橡皮 摆子，黑白交替落子。
+   · 自动判胜负：落子 / 悔摆 / 清空 / 切换规则后全盘扫描五连（rules.checkWinAt），
+     命中即高亮连线并提示，无「手动判胜负」按钮。
+   · 黑棋禁手点统计（rules.isForbidden，仅在禁手规则下显示）。
+   · 渲染完全复用 ui/board_render.renderCanvas（winLine=五连），不另写绘制。
+   研究室只做个人复盘摆子空间，不含对弈、AI 难度、局面码 / 棋谱导入导出。
+   （求最佳着 labBestMove、续弈 labContinue、纯局面码 encode/decode、game.js _parseSGF
+     等底层能力暂保留在文件中，但研究室已无对应按钮入口。）
    ================================================================ */
 var Editor = {
   board: null,
@@ -89,8 +90,7 @@ function renderLab(){
   if(!$("labCanvas")) return;
   if(!Editor.board) labNewBoard();
   if(!Editor.bound) labBind();
-  labRender();
-  labRefreshInfo();
+  labAutoJudge();   // 进入研究视图时按当前局面自动识别一次五连
 }
 function labRender(){
   var cv = $("labCanvas"); if(!cv || !Editor.board) return;
@@ -134,12 +134,21 @@ function onLabClick(ev){
   }else{
     if(cur) return;
     var col = Editor.turn;             // 落子模式：按当前手别放子，随后黑白自动交替
+    /* 禁手规则：黑棋三三 / 四四 / 长连点拦截——不落子、不换手，并提示禁手类型 */
+    if(col === BLACK && Editor.forbid){
+      var kind = forbiddenKind(Editor.board, r, c);  // 临时放子判定后自动还原
+      if(kind){
+        labRefreshInfo("黑棋「" + kind + "」属禁手点，禁手规则下不可落子，请另选合法点");
+        toast("黑棋" + kind + "禁手，该点不能落子");
+        return;
+      }
+    }
     Editor.board[r][c] = col;
     Editor.stack.push({ r:r, c:c, color:col, removed:false });
     Editor.turn = oppOf(col);
   }
-  Editor.last = { r:r, c:c }; Editor.best = null; Editor.judge = null;
-  labRender(); labRefreshInfo();
+  Editor.last = { r:r, c:c }; Editor.best = null;
+  labAutoJudge();
 }
 function labUndo(){
   var op = Editor.stack.pop();
@@ -151,13 +160,13 @@ function labUndo(){
     var o = Editor.stack[i];
     if(!o.removed){ last = { r:o.r, c:o.c }; break; }
   }
-  Editor.last = last; Editor.best = null; Editor.judge = null;
-  labRender(); labRefreshInfo("已悔摆");
+  Editor.last = last; Editor.best = null;
+  labAutoJudge("已悔摆");
 }
 function labClear(){
   labNewBoard(); Editor.stack = []; Editor.turn = BLACK;
-  Editor.last = null; Editor.best = null; Editor.judge = null;
-  labRender(); labRefreshInfo("已清空");
+  Editor.last = null; Editor.best = null;
+  labAutoJudge("已清空");
 }
 
 /* ---------- 求最佳着 ---------- */
@@ -187,32 +196,70 @@ function labBestMove(){
   }).catch(function(){ labRefreshInfo("求最佳着失败"); });
 }
 
-/* ---------- 判胜负 / 禁手点 ---------- */
-function labJudge(){
-  var found = null;
-  for(var r = 0; r < SIZE && !found; r++){
+/* ---------- 自动判胜（研究室只做复盘识别：当前规则下五连即胜，无需手动按钮） ---------- */
+function labDetectWin(){
+  for(var r = 0; r < SIZE; r++){
     for(var c = 0; c < SIZE; c++){
-      if(Editor.board[r][c]){
-        var w = checkWinAt(Editor.board, r, c);
-        if(w){ found = w; break; }
+      var color = Editor.board[r][c];
+      if(!color) continue;
+      if(color === WHITE || !Editor.forbid){
+        var w = checkWinAt(Editor.board, r, c);   // 白棋 / 自由规则：≥5 即胜（白不受禁手限制）
+        if(w) return w;
+      }else{
+        var line5 = labExactFive(r, c);           // 禁手规则黑棋：仅恰好五连胜，长连属禁手不算
+        if(line5) return { color:BLACK, line:line5 };
       }
     }
   }
-  Editor.judge = found; Editor.best = null; labRender();
+  return null;
+}
+/* 禁手规则下黑棋：某方向连续黑子恰好为 5 才返回这 5 点；长连(≥6)返回 null */
+function labExactFive(r, c){
+  for(var d = 0; d < DIRS.length; d++){
+    var dr = DIRS[d][0], dc = DIRS[d][1], cnt = 1, line = [[r,c]];
+    var rr = r + dr, cc = c + dc;
+    while(inBoard(rr,cc) && Editor.board[rr][cc] === BLACK){ cnt++; line.push([rr,cc]); rr += dr; cc += dc; }
+    rr = r - dr; cc = c - dc;
+    while(inBoard(rr,cc) && Editor.board[rr][cc] === BLACK){ cnt++; line.unshift([rr,cc]); rr -= dr; cc -= dc; }
+    if(cnt === 5) return line;
+  }
+  return null;
+}
+/* 禁手规则下扫描是否已存在黑棋长连（多为无禁手摆好后切换规则所致）；
+   返回最长连子数，无则 0。用于在信息栏提示这是禁手局面、不判胜。 */
+function labExistingLong(){
+  var best = 0;
+  for(var r = 0; r < SIZE; r++) for(var c = 0; c < SIZE; c++){
+    if(Editor.board[r][c] !== BLACK) continue;
+    for(var d = 0; d < DIRS.length; d++){
+      var dr = DIRS[d][0], dc = DIRS[d][1], cnt = 1;
+      var rr = r + dr, cc = c + dc;
+      while(inBoard(rr,cc) && Editor.board[rr][cc] === BLACK){ cnt++; rr += dr; cc += dc; }
+      rr = r - dr; cc = c - dc;
+      while(inBoard(rr,cc) && Editor.board[rr][cc] === BLACK){ cnt++; rr -= dr; cc -= dc; }
+      if(cnt >= 6 && cnt > best) best = cnt;
+    }
+  }
+  return best;
+}
+/* 每次摆子 / 悔摆 / 清空 / 载入 / 切换规则后调用：有五连则高亮获胜一线并提示；
+   禁手规则下若已存在黑长连（非法历史局面）则提示、不判胜；否则安静刷新 */
+function labAutoJudge(extraMsg){
+  var found = labDetectWin();
+  Editor.judge = found; Editor.best = null;
+  labRender();
   if(found){
     labRefreshInfo((found.color === BLACK ? "黑方" : "白方") + " 已成五连，"
       + labCoord(found.line[0][0], found.line[0][1]) + " 一线获胜");
     return;
   }
-  var msg = "未分胜负";
-  if(Editor.forbid && Editor.turn === BLACK){
-    var n = 0;
-    for(var rr = 0; rr < SIZE; rr++) for(var cc = 0; cc < SIZE; cc++){
-      if(!Editor.board[rr][cc] && isForbidden(Editor.board, rr, cc)) n++;
-    }
-    msg += "；黑方当前有 " + n + " 个禁手点";
+  var note = extraMsg || null;
+  if(Editor.forbid){
+    var longN = labExistingLong();
+    if(longN) note = "当前局面黑棋已有 " + longN + " 连长连，禁手规则下属禁手、不判胜"
+                  + (note ? "　｜　" + note : "");
   }
-  labRefreshInfo(msg);
+  labRefreshInfo(note);
 }
 
 /* ---------- 从此局面续弈 ---------- */
@@ -246,111 +293,15 @@ function labContinue(){
   if(typeof showView === "function") showView("game");
 }
 
-/* ---------- FEN 复制 / 载入 ---------- */
-function labCopyFEN(){
-  var s = encodePosition(Editor.board, Editor.turn, Editor.forbid);
-  var box = $("labCode"); if(box) box.value = s;
-  try{
-    if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(s); toast("局面码已复制"); return;
-    }
-  }catch(e){}
-  toast("局面码已生成，可在文本框手动复制");
-}
-function labLoadFEN(){
-  var box = $("labCode"); if(!box) return;
-  try{
-    var dec = decodePosition(box.value);
-    Editor.board = dec.board; Editor.turn = dec.turn; Editor.forbid = dec.forbid;
-    Editor.stack = [];   // 粘贴的静态局面无法还原摆子顺序，重建操作栈
-    for(var r = 0; r < SIZE; r++) for(var c = 0; c < SIZE; c++){
-      if(Editor.board[r][c]) Editor.stack.push({ r:r, c:c, color:Editor.board[r][c], removed:false });
-    }
-    Editor.last = null; Editor.best = null; Editor.judge = null;
-    labSyncSegs(); labRender(); labRefreshInfo("已载入局面码");
-  }catch(e){ toast("局面码解析失败：" + (e.message || e)); }
-}
-
-/* ---------- SGF 导出 / 导入 ---------- */
-function labBuildSGFText(){
-  var cols = "abcdefghijklmno";
-  var s = "(;GM[4]FF[4]CA[UTF-8]SZ[15]" + (Editor.forbid ? "RU[Renju]" : "RU[Gomoku]") + "\n";
-  labHistory().forEach(function(m){
-    s += ";" + (m.color === BLACK ? "B" : "W") + "[" + cols[m.c] + cols[m.r] + "]";
-  });
-  return s + ")";
-}
-function labExportSGF(){
-  if(!labHistory().length){ toast("棋盘为空"); return; }
-  var text = labBuildSGFText();
-  var box = $("labCode"); if(box) box.value = text;
-  try{
-    var blob = new Blob([text], { type: "application/x-sgf;charset=utf-8" });
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = "gomoku-position.sgf";
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 3000);
-  }catch(e){}
-  toast("已导出 SGF，同时写入文本框");
-}
-function labLoadMoves(moves, forbid){
-  var b = newBoard(), stack = [];
-  moves.forEach(function(m){
-    if(inBoard(m.r, m.c) && !b[m.r][m.c]){
-      b[m.r][m.c] = m.color;
-      stack.push({ r:m.r, c:m.c, color:m.color, removed:false });
-    }
-  });
-  Editor.board = b; Editor.stack = stack; Editor.forbid = !!forbid;
-  var last = moves.length ? moves[moves.length - 1] : null;
-  Editor.last = last ? { r:last.r, c:last.c } : null;
-  Editor.turn = last ? oppOf(last.color) : BLACK;
-  Editor.best = null; Editor.judge = null;
-  labSyncSegs(); labRender(); labRefreshInfo("已导入棋谱 " + moves.length + " 手");
-}
-function labImportSGF(){
-  var inp = document.createElement("input");
-  inp.type = "file"; inp.accept = ".sgf,.txt";
-  inp.addEventListener("change", function(e){
-    var f = e.target.files[0]; if(!f) return;
-    var rd = new FileReader();
-    rd.onload = function(ev){
-      var rec = _parseSGF(ev.target.result);
-      if(!rec || !rec.moves.length){ toast("SGF 解析失败或不含着法"); return; }
-      labLoadMoves(rec.moves, rec.forbid);
-    };
-    rd.readAsText(f);
-  });
-  inp.click();
-}
-
-/* ---------- 存为自定义残局题 ---------- */
-function labSavePuzzle(){
-  if(!Editor.best){ toast("请先点「求最佳着」确定本题关键手，再存为残局题"); return; }
-  var title = ($("labPzTitle") && $("labPzTitle").value.trim())
-           || ("自定义残局 " + new Date().toLocaleString());
-  var tier = parseInt(($("labPzTier") && $("labPzTier").value) || "5", 10);
-  var stones = [];
-  for(var r = 0; r < SIZE; r++) for(var c = 0; c < SIZE; c++){
-    if(Editor.board[r][c]) stones.push([r, c, Editor.board[r][c]]);
-  }
-  var p = {
-    id: "cus-" + Date.now(), title: title, diff: tier, cat: "自定义",
-    turn: Editor.turn, kill: 1, moves: stones.length, need: null,
-    stones: stones, solPts: [[Editor.best.r, Editor.best.c]],
-    desc: "研究室保存的自定义局面", from: "editor"
-  };
-  var list = _loadCustomPuzzles(); list.push(p); _saveCustomPuzzles(list);
-  toast("已存为残局题（" + tier + " 等），可在残局视图对应难度找到");
-}
+/* 局面码 / SGF 导入导出、存为残局题的「界面入口」已随研究室精简移除
+   （研究室只保留个人复盘摆子空间）。为不破坏既有能力，本文件上方仍保留纯局面
+   编解码工具 encodePosition / decodePosition；game.js 的 _parseSGF 仍可解析 SGF 文本，
+   将来若恢复棋谱互通可直接复用，无需重写。 */
 
 /* ---------- 分段控件 ---------- */
 function labSyncSegs(){
   _labSegSet("labToolSeg", "tool", Editor.tool);
   _labSegSet("labForbidSeg", "forbid", Editor.forbid ? 1 : 0);
-  _labSegSet("labModeSeg", "lmode", Editor._mode || "ai");
-  _labSegSet("labSideSeg", "lside", Editor._side || BLACK);
-  _labSegSet("labDiffSeg", "ldiff", Editor.diff);
 }
 function _labSegSet(id, key, val){
   var box = $(id); if(!box) return;
@@ -371,35 +322,12 @@ function labBind(){
   $("labForbidSeg").addEventListener("click", function(e){
     var b = e.target.closest(".seg-item"); if(!b) return;
     Editor.forbid = b.dataset.forbid === "1"; _labSegSet("labForbidSeg", "forbid", Editor.forbid ? 1 : 0);
-    Editor.best = null; Editor.judge = null; labRender(); labRefreshInfo();
-  });
-  $("labModeSeg").addEventListener("click", function(e){
-    var b = e.target.closest(".seg-item"); if(!b) return;
-    Editor._mode = b.dataset.lmode; _labSegSet("labModeSeg", "lmode", Editor._mode);
-    var sideBox = $("labSideSeg"), sideLabel = $("labSideLabel");
-    if(sideBox) sideBox.style.display = (Editor._mode === "pvp") ? "none" : "";
-    if(sideLabel) sideLabel.style.display = (Editor._mode === "pvp") ? "none" : "";
-  });
-  $("labSideSeg").addEventListener("click", function(e){
-    var b = e.target.closest(".seg-item"); if(!b) return;
-    Editor._side = parseInt(b.dataset.lside, 10); _labSegSet("labSideSeg", "lside", Editor._side);
-  });
-  $("labDiffSeg").addEventListener("click", function(e){
-    var b = e.target.closest(".seg-item"); if(!b) return;
-    Editor.diff = b.dataset.ldiff; _labSegSet("labDiffSeg", "ldiff", Editor.diff);
+    Editor.best = null;
+    labAutoJudge();   // 切换规则后按新规则重新识别五连
   });
 
-  $("labBest").addEventListener("click", labBestMove);
-  $("labJudge").addEventListener("click", labJudge);
-  $("labContinue").addEventListener("click", labContinue);
   $("labUndo").addEventListener("click", labUndo);
   $("labClear").addEventListener("click", labClear);
-  $("labFenCopy").addEventListener("click", labCopyFEN);
-  $("labFenLoad").addEventListener("click", labLoadFEN);
-  $("labSgfExport").addEventListener("click", labExportSGF);
-  $("labSgfImport").addEventListener("click", labImportSGF);
-  $("labPzSave").addEventListener("click", labSavePuzzle);
 
-  Editor._mode = "ai"; Editor._side = BLACK;
   labSyncSegs();
 }

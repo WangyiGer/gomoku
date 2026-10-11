@@ -31,9 +31,12 @@ function boardFull(board){
   return true;
 }
 
-/* ---- 禁手检测（仅黑棋）：三三 / 四四 / 长连 ---- */
-function isForbidden(board, r, c){
-  if(board[r][c]) return false;
+/* ---- 禁手检测（仅黑棋）：三三 / 四四 / 长连 ----
+   forbiddenKind 返回具体禁手类型（"长连"/"四四"/"三三"），合法点返回 null；
+   会临时在 (r,c) 放黑子再还原，调用前该点必须为空。
+   isForbidden 是其布尔包装，供对局 / Worker 使用，行为与历史完全一致。 */
+function forbiddenKind(board, r, c){
+  if(board[r][c]) return null;
   board[r][c] = BLACK;
   let fours = 0, threes = 0;
   for(const [dr,dc] of DIRS){
@@ -42,7 +45,7 @@ function isForbidden(board, r, c){
     while(inBoard(rr,cc) && board[rr][cc] === BLACK){ cnt++; rr -= dr; cc -= dc; }
     rr = r + dr; cc = c + dc;
     while(inBoard(rr,cc) && board[rr][cc] === BLACK){ cnt++; rr += dr; cc += dc; }
-    if(cnt >= 6){ board[r][c] = EMPTY; return true; }
+    if(cnt >= 6){ board[r][c] = EMPTY; return "长连"; }
     const cells = [];
     for(let k = -4; k <= 4; k++){
       const nr = r + dr*k, nc = c + dc*k;
@@ -53,9 +56,12 @@ function isForbidden(board, r, c){
     if(hasLiveThreePat(s)) threes++;
   }
   board[r][c] = EMPTY;
-  if(fours >= 2) return true;
-  if(threes >= 2) return true;
-  return false;
+  if(fours >= 2) return "四四";
+  if(threes >= 2) return "三三";
+  return null;
+}
+function isForbidden(board, r, c){
+  return forbiddenKind(board, r, c) !== null;
 }
 function hasFourPat(s){
   for(let i = 0; i <= 4; i++){

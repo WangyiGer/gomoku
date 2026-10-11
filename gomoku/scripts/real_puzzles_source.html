@@ -1,0 +1,4091 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<title>6x6-Board Renju Problems</title>
+<meta name='viewport' content='initial-scale=1 width=device-width'>
+<link rel='stylesheet' href='./jsE/JirTa.css'>
+<style>
+table#border        { border: 1px solid black }
+table#border td, th { border: 1px solid gray }
+
+.VCTsml { font-size:85%; }
+.mfPop  { display:none; position:absolute;
+          top:0.8em; left:0em; }
+a.icn:hover { position:relative; text-decoration:none; }
+a.icn:hover .mfPop { display:block; padding:0 0 0 5px; width:75px;
+          color:#008; background-color:rgba(220,255,255,0.9);
+          border:orange solid 1px; }
+ul.inlnULx  { display:block; margin:16px; padding:0px; }
+.inlnULx li { display:inline-block; margin:3px 6px; padding:0 0 0 0;
+              font-family:Arial, Helvetica, sans-serif; }
+.inlnULx li:hover { background-color:#ff9; color:blue; font-weight:bold; }
+</style>
+<script src='js21/cnvsBrdES.js'></script>
+<script>BSize=6;</script>
+</head>
+
+<body>
+
+<h2>6x6-Board Renju Problems</h2>
+
+<p>Go games use 19x19-boards.
+In Go problems world, we find 4x4-board Go problems.
+4x4 boards are very small, but many wonderful problems are provided.
+</p>
+
+<p>How about Renju?
+15x15-boards are used in Renju games.
+In Renju problems world,
+minimum size is 5 in the sense that Five can be made, but
+we cannot make Three on 5x5-boards.
+Therefore on 5x5-boards
+we cannot make Renju problems of 'Black to play and win', and
+we can only make such Renju problems that
+White will make 4-4 or force Black to play forbidden 4-4.
+It is true that 6x6-boards are really minimum in Renju problems world.
+</p>
+
+<p>In this site,
+many Renju problems on minimum 6x6-boards are shown.
+It is expected to solve them by your own efforts.
+Some supports are provided in order to enjoy solving those problems.
+</p>
+<ul>
+<li>In 'hint' field, a simple hint is provided.
+You may get some inspiration from the hint.
+Level of the problem is shown.
+Level-1 is easy, level-2 is middle and level-3 is advanced.
+<li>You can use 'try to solve' mode.
+In this mode you try to solve problems interactively, that is,
+you get a hint for each move or when you request it.
+You will understand how to use this mode from 'Control => Help' menu.
+<li>You may see the solution in solution page
+ by clicking '>' button followed by 'solution' button.
+</ul>
+
+<nav>
+<table style='width:98%'>
+<tr><td style='width:12%' class='emR'>Contents</td>
+    <td><a href='#6x6'>On 6x6-Board Problems</a></td><td></td></tr>
+<tr><td></td><td><a href='#VCT'>VCT Problems</a></td><td></td></tr>
+<tr><td></td><td><a href='#VCF'>VCF Problems</a></td><td></td></tr>
+<tr><td></td><td><a href='#misc'>Miscellaneous Problems</a></td><td></td></tr>
+<tr><td></td><td colspan=2><a href='#booklet'>Booklets of 6x6-Board Problems</a></td></tr>
+<!--
+<tr><td></td><td><a href='#Web'>Related Web pages</a></td><td></td></tr>
+-->
+<tr><td></td><td></td>
+    <td class='sml8R'><a href='6x6E/history.html'>history</a></td></tr>
+</table>
+</nav>
+
+<section>
+<h2 id='6x6'>On 6x6-Board Problems</h2>
+
+<p>The rule of 6x6-board Renju problems is weakened
+by removing some of real game elements.
+For example,
+the condition on numbers of Black and White stones are not required.
+It is possible that no defensive stones are on a board.
+It is impossible that a Black stone is at a center of the board
+(6x6-board has not a center).
+</p>
+
+<p>
+<img class='floatR' src='./img/6roban.jpg' alt='a sample of 6x6-problem'>
+Although the 6x6-board is very small,
+many good offensive and defensive tactics found in normal Renju games
+can be also found in 6x6-board problems.
+We can say that
+those problems are suitable for learning and enjoying such tactics
+in the condensed form.
+Furthermore, by using small boards we get such merit as
+good training for complete looking-ahead or calculation about all variations.
+Those problems, however, occasionally require
+a little different sense from that of normal Renju,
+so it is also a good idea that one enjoys them comfortably
+as intelligent puzzles
+of a joyful field in the large world of Renju.
+</p>
+
+<h3>Terms </h3>
+
+<ul>
+<li>VCT : Victory by Continuous Threats
+<li>VCF : Victory by Continuous Fours
+<li>Threat : Three, Four, Mise-move, or Fukumi-move
+<li>Mise-move : a move which threatens to make 4-3
+<li>Fukumi-move : a move which threatens to play VCF
+<li>Nori-move :  a move which may be able to
+ block opponent's VCF, VCT or Threat by making a counter-Threat
+<li>Overline : an unbroken row consisting of six or more stones of the same color.
+Forbidden for Black, but one of winning patterns for White.
+</ul>
+</section>
+
+<section>
+<h2 id='VCT'>VCT Problems</h2>
+
+<p>
+Blk means 'Black to play and win', and
+Wht means 'White to play and win'.
+(m, n) means that there are m Black stones and n White stones in the problem.
+</p>
+
+
+<p>Problems in the above table is arranged in the order of creation.
+If you wish to solve from easy problems to difficult, or
+if you have an interest in solving difficult problems only, for example,
+you can use next table.
+In the next table, all problems are classified into three levels,
+that is, level-1 (easy), level-2 (middle) and level-3 (advanced).
+Furthermore problems are sorted from easy to difficult in each level.
+Note that the degree of difficulty is based on the subjectivity of the author.
+</p>
+
+<h4>c001〜c020</h4>
+
+<ul class='inlnULx'>
+
+<li><a class='icn' href='6x6E/c0a.html?001'>
+<canvas id='c001'>
+B 01 01 06 06
+. . . . . . 
+. . O . . . 
+x . x . . . 
+. O O . . . 
+. O . . . . 
+O . . . . . 
+</canvas><script>showBoard('c001');</script>
+<span class='mfPop'><span class='VCTsml'>c001 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0a.html?002'>
+<canvas id='c002'>
+B 01 01 06 06
+. . . . . . 
+O . . O O . 
+. . . . . . 
+. . . . x . 
+. . . O O x 
+. x . . . . 
+</canvas><script>showBoard('c002');</script>
+<span class='mfPop'><span class='VCTsml'>c002 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0a.html?003'>
+<canvas id='c003'>
+B 01 01 06 06
+. . x . x . 
+x . . . O . 
+. O . . x O 
+. . . O O . 
+x O . . . O 
+. x . . . . 
+</canvas><script>showBoard('c003');</script>
+<span class='mfPop'><span class='VCTsml'>c003 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0a.html?004'>
+<canvas id='c004'>
+B 01 01 06 06
+. . x x . . 
+. . O . . . 
+. . x . x O 
+. O . . O O 
+. O . . x . 
+. . . . . . 
+</canvas><script>showBoard('c004');</script>
+<span class='mfPop'><span class='VCTsml'>c004 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0a.html?005'>
+<canvas id='c005'>
+B 01 01 06 06
+. . . . . . 
+. x . . x . 
+. x O . x . 
+. O O . . . 
+O . . O . . 
+. . . . . . 
+</canvas><script>showBoard('c005');</script>
+<span class='mfPop'><span class='VCTsml'>c005 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0a.html?006'>
+<canvas id='c006'>
+B 01 01 06 06
+. x x . . . 
+x . O . . . 
+. . x . . x 
+. . . O . . 
+x O . O O . 
+. . O . O . 
+</canvas><script>showBoard('c006');</script>
+<span class='mfPop'><span class='VCTsml'>c006 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0a.html?007'>
+<canvas id='c007'>
+B 01 01 06 06
+. O . . . . 
+x . . x . . 
+. . . . . . 
+x x O . . . 
+. O O . . . 
+O O . x . . 
+</canvas><script>showBoard('c007');</script>
+<span class='mfPop'><span class='VCTsml'>c007 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0a.html?008'>
+<canvas id='c008'>
+B 01 01 06 06
+. O . . . . 
+. O O . . . 
+O O x x . . 
+. . . . O x 
+. . . O . . 
+. . . . . . 
+</canvas><script>showBoard('c008');</script>
+<span class='mfPop'><span class='VCTsml'>c008 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0a.html?009'>
+<canvas id='c009'>
+B 01 01 06 06
+. . O . . . 
+. . . . . . 
+. . O . . . 
+. x O . O . 
+. O . . . x 
+. . . . . . 
+</canvas><script>showBoard('c009');</script>
+<span class='mfPop'><span class='VCTsml'>c009 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0a.html?010'>
+<canvas id='c010'>
+B 01 01 06 06
+O . . . . . 
+. . x x . . 
+. . . x O . 
+. . x O O x 
+. . . x . x 
+. O O . . . 
+</canvas><script>showBoard('c010');</script>
+<span class='mfPop'><span class='VCTsml'>c010 Lvl-2 </span>White</span></a>
+</span></a>
+
+<li><a class='icn' href='6x6E/c0a.html?011'>
+<canvas id='c011'>
+B 01 01 06 06
+. . . . . . 
+. x x . . . 
+. . . . . . 
+. . . . O . 
+. O x . . . 
+. . . . . . 
+</canvas><script>showBoard('c011');</script>
+<span class='mfPop'><span class='VCTsml'>c011 Lvl-1 </span>White</span></a>
+
+<li><a class='icn' href='6x6E/c0a.html?012'>
+<canvas id='c012'>
+B 01 01 06 06
+. . . . . . 
+O . . O x . 
+. O . . . . 
+. . . . . . 
+. x . . x . 
+. . . . . O 
+</canvas><script>showBoard('c012');</script>
+<span class='mfPop'><span class='VCTsml'>c012 Lvl-3 </span>White</span></a>
+
+<li><a class='icn' href='6x6E/c0a.html?013'>
+<canvas id='c013'>
+B 01 01 06 06
+. . . . . . 
+. . . x x . 
+O O . . O . 
+. . . . . . 
+. . O . O . 
+. . . x . . 
+</canvas><script>showBoard('c013');</script>
+<span class='mfPop'><span class='VCTsml'>c013 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0a.html?014'>
+<canvas id='c014'>
+B 01 01 06 06
+. . O O . . 
+O O O . . . 
+. x . . x . 
+. O x O x . 
+. . O . . . 
+. O O . . . 
+</canvas><script>showBoard('c014');</script>
+<span class='mfPop'><span class='VCTsml'>c014 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0a.html?015'>
+<canvas id='c015'>
+B 01 01 06 06
+. O . . x . 
+. O . x O . 
+. O . x . . 
+. . O O O . 
+. . . x . . 
+x . O O . . 
+</canvas><script>showBoard('c015');</script>
+<span class='mfPop'><span class='VCTsml'>c015 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0a.html?016'>
+<canvas id='c016'>
+B 01 01 06 06
+. . x x . . 
+. . . . O . 
+x . . . . . 
+O O . . . x 
+O O O . . x 
+. . x . x . 
+</canvas><script>showBoard('c016');</script>
+<span class='mfPop'><span class='VCTsml'>c016 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0a.html?017'>
+<canvas id='c017'>
+B 01 01 06 06
+. x . x . . 
+. . O . . . 
+. x . x O . 
+. . . O O . 
+. O O . . . 
+x . . . . . 
+</canvas><script>showBoard('c017');</script>
+<span class='mfPop'><span class='VCTsml'>c017 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0a.html?018'>
+<canvas id='c018'>
+B 01 01 06 06
+. . . . . . 
+O O . . . . 
+. . . . . . 
+. x O x . . 
+. . O . O . 
+. . . . . . 
+</canvas><script>showBoard('c018');</script>
+<span class='mfPop'><span class='VCTsml'>c018 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0a.html?019'>
+<canvas id='c019'>
+B 01 01 06 06
+. . . . . . 
+. O . . . . 
+x . . . . . 
+. . O . O x 
+x O . O x x 
+. . . . . . 
+</canvas><script>showBoard('c019');</script>
+<span class='mfPop'><span class='VCTsml'>c019 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0a.html?020'>
+<canvas id='c020'>
+B 01 01 06 06
+. . . . . x 
+. . . . O . 
+. . O . . . 
+x O O . O . 
+. O x . . O 
+x . x x . . 
+</canvas><script>showBoard('c020');</script>
+<span class='mfPop'><span class='VCTsml'>c020 Lvl-3 </span>Black</span></a>
+
+</ul>
+
+<h4>c021〜c040</h4>
+
+<ul class='inlnULx'>
+
+<li><a class='icn' href='6x6E/c0b.html?021'>
+<canvas id='c021'>
+B 01 01 06 06
+. . . . . . 
+. O . . . O 
+. . . . . . 
+x x O . x . 
+x O O x . . 
+. . . x . . 
+</canvas><script>showBoard('c021');</script>
+<span class='mfPop'><span class='VCTsml'>c021 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0b.html?022'>
+<canvas id='c022'>
+B 01 01 06 06
+. . . . . . 
+. . . O O O 
+. x . . x O 
+. . . . O . 
+. . O . O . 
+. . x x . . 
+</canvas><script>showBoard('c022');</script>
+<span class='mfPop'><span class='VCTsml'>c022 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0b.html?023'>
+<canvas id='c023'>
+B 01 01 06 06
+. x . . . . 
+x . x . . . 
+. O O . . . 
+. . O O . . 
+. O . O . . 
+O x . . O . 
+</canvas><script>showBoard('c023');</script>
+<span class='mfPop'><span class='VCTsml'>c023 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0b.html?024'>
+<canvas id='c024'>
+B 01 01 06 06
+. . O . x . 
+. O . O O x 
+. . . . O . 
+x . . . . . 
+x . O x O . 
+. . . . x . 
+</canvas><script>showBoard('c024');</script>
+<span class='mfPop'><span class='VCTsml'>c024 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0b.html?025'>
+<canvas id='c025'>
+B 01 01 06 06
+. x . . . x 
+. O O . . . 
+. . x O . . 
+. . O x O . 
+. . . O . . 
+. x . . . . 
+</canvas><script>showBoard('c025');</script>
+<span class='mfPop'><span class='VCTsml'>c025 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0b.html?026'>
+<canvas id='c026'>
+B 01 01 06 06
+. x . O . . 
+. O . . O . 
+. . . . O . 
+. x . . . . 
+x . . O . x 
+. . . . . . 
+</canvas><script>showBoard('c026');</script>
+<span class='mfPop'><span class='VCTsml'>c026 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0b.html?027'>
+<canvas id='c027'>
+B 01 01 06 06
+O . . x x . 
+. O . . . . 
+O O O . . . 
+. x . . . . 
+. O . . . . 
+. x . x . . 
+</canvas><script>showBoard('c027');</script>
+<span class='mfPop'><span class='VCTsml'>c027 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0b.html?028'>
+<canvas id='c028'>
+B 01 01 06 06
+. . x . . x 
+x . . . x . 
+. . O . O . 
+. . . O O . 
+. . . x . x 
+. O . . . . 
+</canvas><script>showBoard('c028');</script>
+<span class='mfPop'><span class='VCTsml'>c028 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0b.html?029'>
+<canvas id='c029'>
+B 01 01 06 06
+. x . x . . 
+. . . O . . 
+. x O O . . 
+. . O . . . 
+. . O . . . 
+. O x x . . 
+</canvas><script>showBoard('c029');</script>
+<span class='mfPop'><span class='VCTsml'>c029 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0b.html?030'>
+<canvas id='c030'>
+B 01 01 06 06
+x x . . . . 
+. O . . . . 
+x . O . x . 
+. x O O . . 
+. . O . . . 
+. . x . x . 
+ </canvas><script>showBoard('c030');</script>
+<span class='mfPop'><span class='VCTsml'>c030 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0b.html?031'>
+<canvas id='c031'>
+B 01 01 06 06
+. . . . x . 
+. . . O . O 
+. . O . . . 
+. . O O x . 
+x . . . x . 
+. O . . . . 
+</canvas><script>showBoard('c031');</script>
+<span class='mfPop'><span class='VCTsml'>c031 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0b.html?032'>
+<canvas id='c032'>
+B 01 01 06 06
+. . . . O . 
+. . . . . . 
+. . O . . . 
+. O x . . . 
+. O O . . . 
+. . . . x . 
+</canvas><script>showBoard('c032');</script>
+<span class='mfPop'><span class='VCTsml'>c032 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0b.html?033'>
+<canvas id='c033'>
+B 01 01 06 06
+x x . x O x 
+x . . O . . 
+. . . . . . 
+. . . O O . 
+. O O . . . 
+. . . . x x 
+</canvas><script>showBoard('c033');</script>
+<span class='mfPop'><span class='VCTsml'>c033 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0b.html?034'>
+<canvas id='c034'>
+B 01 01 06 06
+. . . . O . 
+. . x O O . 
+. O O x . . 
+. . x . . . 
+. . O O . . 
+. . . . . . 
+</canvas><script>showBoard('c034');</script>
+<span class='mfPop'><span class='VCTsml'>c034 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0b.html?035'>
+<canvas id='c035'>
+B 01 01 06 06
+. . . . x . 
+. . O O . . 
+. . . . x O 
+. O O . . . 
+. . x O . . 
+x . . . O . 
+</canvas><script>showBoard('c035');</script>
+<span class='mfPop'><span class='VCTsml'>c035 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0b.html?036'>
+<canvas id='c036'>
+B 01 01 06 06
+. . . . . . 
+x . x . O . 
+. O . . . . 
+. x . . . . 
+x . . O O O 
+. . x . . . 
+</canvas><script>showBoard('c036');</script>
+<span class='mfPop'><span class='VCTsml'>c036 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0b.html?037'>
+<canvas id='c037'>
+B 01 01 06 06
+. . . . . . 
+. x . x . . 
+. x . O . . 
+. . . O O O 
+x . . . O . 
+. O O . . . 
+</canvas><script>showBoard('c037');</script>
+<span class='mfPop'><span class='VCTsml'>c037 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0b.html?038'>
+<canvas id='c038'>
+B 01 01 06 06
+. . . . . . 
+O O . O . . 
+. O . O . . 
+O x x . . . 
+O . . . . . 
+x . . . . . 
+</canvas><script>showBoard('c038');</script>
+<span class='mfPop'><span class='VCTsml'>c038 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0b.html?039'>
+<canvas id='c039'>
+B 01 01 06 06
+. . x . . . 
+. O . . O x 
+. . . O . . 
+x . . . . . 
+O . O . . . 
+. O . . . . 
+</canvas><script>showBoard('c039');</script>
+<span class='mfPop'><span class='VCTsml'>c039 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0b.html?040'>
+<canvas id='c040'>
+B 01 01 06 06
+. . . . . . 
+. O . O . . 
+x O x O x . 
+x . x . O . 
+. . . . O . 
+. . O . . . 
+</canvas><script>showBoard('c040');</script>
+<span class='mfPop'><span class='VCTsml'>c040 Lvl-2 </span>Black</span></a>
+
+</ul>
+
+<h4>c041〜c060</h4>
+
+<ul class='inlnULx'>
+
+<li><a class='icn' href='6x6E/c0c.html?041'>
+<canvas id='c041'>
+B 01 01 06 06
+. . . . . . 
+. . . . O x 
+x . O . O x 
+. O . . . . 
+O . x O . . 
+x O . . x . 
+</canvas><script>showBoard('c041');</script>
+<span class='mfPop'><span class='VCTsml'>c041 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0c.html?042'>
+<canvas id='c042'>
+B 01 01 06 06
+. . . . . . 
+O O O . . . 
+. x . . . . 
+. . O x O O 
+. O . . O . 
+. . . x . . 
+</canvas><script>showBoard('c042');</script>
+<span class='mfPop'><span class='VCTsml'>c042 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0c.html?043'>
+<canvas id='c043'>
+B 01 01 06 06
+. . . . . . 
+O . x . x . 
+. O . . . . 
+. O O . . . 
+. O . . . . 
+. x x . . . 
+</canvas><script>showBoard('c043');</script>
+<span class='mfPop'><span class='VCTsml'>c043 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0c.html?044'>
+<canvas id='c044'>
+B 01 01 06 06
+. . . . . x 
+. O O . . . 
+. x O x . x 
+. . . . . . 
+O O . . . . 
+. . . x x . 
+</canvas><script>showBoard('c044');</script>
+<span class='mfPop'><span class='VCTsml'>c044 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0c.html?045'>
+<canvas id='c045'>
+B 01 01 06 06
+x . . . O . 
+. . O . . . 
+. x . . x x 
+. O . . O . 
+. O . . O . 
+. . x . . . 
+</canvas><script>showBoard('c045');</script>
+<span class='mfPop'><span class='VCTsml'>c045 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0c.html?046'>
+<canvas id='c046'>
+B 01 01 06 06
+. . . O x . 
+. . x . . x 
+x . . . . . 
+. . . O O . 
+x O O O . . 
+. x . . . . 
+</canvas><script>showBoard('c046');</script>
+<span class='mfPop'><span class='VCTsml'>c046 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0c.html?047'>
+<canvas id='c047'>
+B 01 01 06 06
+. . . . . . 
+x O . O O . 
+. O . x x . 
+. . . . O . 
+. . . x O O 
+. . . . . . 
+</canvas><script>showBoard('c047');</script>
+<span class='mfPop'><span class='VCTsml'>c047 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0c.html?048'>
+<canvas id='c048'>
+B 01 01 06 06
+. . x . . . 
+. . . . . . 
+. . O O . x 
+. . . . . . 
+x O O x . . 
+. . . O O . 
+</canvas><script>showBoard('c048');</script>
+<span class='mfPop'><span class='VCTsml'>c048 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0c.html?049'>
+<canvas id='c049'>
+B 01 01 06 06
+. O x . x . 
+x O . . . O 
+x . x O x O 
+. O . . . . 
+. . . . . . 
+. . . . x . 
+</canvas><script>showBoard('c049');</script>
+<span class='mfPop'><span class='VCTsml'>c049 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0c.html?050'>
+<canvas id='c050'>
+B 01 01 06 06
+. . . . x . 
+. . O O O x 
+x . x . O . 
+x O . x O . 
+. . O . . . 
+. . x . . x 
+ </canvas><script>showBoard('c050');</script>
+<span class='mfPop'><span class='VCTsml'>c050 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0c.html?051'>
+<canvas id='c051'>
+B 01 01 06 06
+. . x . . . 
+x O O O . . 
+. O . . x . 
+x . O . . . 
+O . x . . . 
+. . . x . . 
+</canvas><script>showBoard('c051');</script>
+<span class='mfPop'><span class='VCTsml'>c051 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0c.html?052'>
+<canvas id='c052'>
+B 01 01 06 06
+x . . . x . 
+. O O . . . 
+x . O . O . 
+x . . O . O 
+. . . O x . 
+. x . . . . 
+</canvas><script>showBoard('c052');</script>
+<span class='mfPop'><span class='VCTsml'>c052 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0c.html?053'>
+<canvas id='c053'>
+B 01 01 06 06
+. . . . . x 
+x . . . . . 
+. . O . . . 
+x O x . O . 
+. . . . O . 
+. O . . . . 
+</canvas><script>showBoard('c053');</script>
+<span class='mfPop'><span class='VCTsml'>c053 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0c.html?054'>
+<canvas id='c054'>
+B 01 01 06 06
+. . . . . . 
+. O . O x . 
+O x . . x . 
+. . O . . x 
+O . . O . . 
+. . . . . . 
+</canvas><script>showBoard('c054');</script>
+<span class='mfPop'><span class='VCTsml'>c054 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0c.html?055'>
+<canvas id='c055'>
+B 01 01 06 06
+O . . . . . 
+x . . O . . 
+. O . . x . 
+. . . . O x 
+. O . O . . 
+x . x . . . 
+</canvas><script>showBoard('c055');</script>
+<span class='mfPop'><span class='VCTsml'>c055 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0c.html?056'>
+<canvas id='c056'>
+B 01 01 06 06
+. . . . . x 
+. . . x O . 
+. O . . . . 
+. O . O . . 
+. . x . O . 
+. . O . . . 
+</canvas><script>showBoard('c056');</script>
+<span class='mfPop'><span class='VCTsml'>c056 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0c.html?057'>
+<canvas id='c057'>
+B 01 01 06 06
+. O . . . x 
+. . . . . x 
+. . O O . . 
+. . O . O . 
+. O x . O . 
+x x . . . . 
+</canvas><script>showBoard('c057');</script>
+<span class='mfPop'><span class='VCTsml'>c057 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0c.html?058'>
+<canvas id='c058'>
+B 01 01 06 06
+. x . . . . 
+. . O . . . 
+. O x . . . 
+. O O x O . 
+. . . x O . 
+. . . . . . 
+</canvas><script>showBoard('c058');</script>
+<span class='mfPop'><span class='VCTsml'>c058 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0c.html?059'>
+<canvas id='c059'>
+B 01 01 06 06
+. x x . . . 
+x . x . . . 
+. O . . . . 
+. . x O O x 
+. . . . O . 
+. O . x . . 
+</canvas><script>showBoard('c059');</script>
+<span class='mfPop'><span class='VCTsml'>c059 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0c.html?060'>
+<canvas id='c060'>
+B 01 01 06 06
+O . x . . . 
+. . O . O . 
+. x O . . . 
+x x . . . . 
+O O . . . . 
+. x . x . . 
+</canvas><script>showBoard('c060');</script>
+<span class='mfPop'><span class='VCTsml'>c060 Lvl-2 </span>Black</span></a>
+
+</ul>
+
+<h4>c061〜c080</h4>
+
+<ul class='inlnULx'>
+
+<li><a class='icn' href='6x6E/c0d.html?061'>
+<canvas id='c061'>
+B 01 01 06 06
+. . . . . . 
+. . x . . . 
+O . x O . x 
+. . . . O . 
+O . . O x . 
+. . . . O . 
+</canvas><script>showBoard('c061');</script>
+<span class='mfPop'><span class='VCTsml'>c061 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0d.html?062'>
+<canvas id='c062'>
+B 01 01 06 06
+. . . . . . 
+x . . O O O 
+. x O x . . 
+. x . . . x 
+. O . . . O 
+. O . . . . 
+</canvas><script>showBoard('c062');</script>
+<span class='mfPop'><span class='VCTsml'>c062 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0d.html?063'>
+<canvas id='c063'>
+B 01 01 06 06
+. . . O . . 
+. . . O . . 
+. . O x x . 
+. . O . O . 
+. O . x x . 
+. . . O . . 
+</canvas><script>showBoard('c063');</script>
+<span class='mfPop'><span class='VCTsml'>c063 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0d.html?064'>
+<canvas id='c064'>
+B 01 01 06 06
+. . . . x . 
+. . O . O . 
+. . . x O . 
+. x . . . . 
+. . . O . . 
+. . O x O . 
+</canvas><script>showBoard('c064');</script>
+<span class='mfPop'><span class='VCTsml'>c064 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0d.html?065'>
+<canvas id='c065'>
+B 01 01 06 06
+. . x . . . 
+x O . . . O 
+. . . . O O 
+. O x x . . 
+O . x . O . 
+. . O . . . 
+</canvas><script>showBoard('c065');</script>
+<span class='mfPop'><span class='VCTsml'>c065 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0d.html?066'>
+<canvas id='c066'>
+B 01 01 06 06
+. . . . . . 
+. . x . . x 
+. . O O . . 
+. O . x O . 
+O . . O O . 
+. . . . . . 
+</canvas><script>showBoard('c066');</script>
+<span class='mfPop'><span class='VCTsml'>c066 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0d.html?067'>
+<canvas id='c067'>
+B 01 01 06 06
+. . . . x . 
+. O . . . O 
+. . . . O x 
+. O x O . . 
+. . . . . O 
+. . x . . . 
+</canvas><script>showBoard('c067');</script>
+<span class='mfPop'><span class='VCTsml'>c067 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0d.html?068'>
+<canvas id='c068'>
+B 01 01 06 06
+. . . . x . 
+. O . . O . 
+x . O . O x 
+x . O . . . 
+. . x . . . 
+. . . O . . 
+</canvas><script>showBoard('c068');</script>
+<span class='mfPop'><span class='VCTsml'>c068 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0d.html?069'>
+<canvas id='c069'>
+B 01 01 06 06
+. . . . . . 
+. . O . x . 
+. . . . O O 
+. . . . x x 
+O . . O O . 
+x . . . . . 
+</canvas><script>showBoard('c069');</script>
+<span class='mfPop'><span class='VCTsml'>c069 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0d.html?070'>
+<canvas id='c070'>
+B 01 01 06 06
+x . . . x . 
+x . O . . . 
+. . . . x . 
+. . . O . . 
+. O O O x O 
+. . x . . . 
+</canvas><script>showBoard('c070');</script>
+<span class='mfPop'><span class='VCTsml'>c070 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0d.html?071'>
+<canvas id='c071'>
+B 01 01 06 06
+. . . . . . 
+x . x x . . 
+x . . O . O 
+. . O O . x 
+. . . . O x 
+. . x . . . 
+</canvas><script>showBoard('c071');</script>
+<span class='mfPop'><span class='VCTsml'>c071 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0d.html?072'>
+<canvas id='c072'>
+B 01 01 06 06
+. . . . . O 
+. . . . . . 
+. . O . . . 
+. . . x O . 
+. O . . O . 
+. x O x . . 
+</canvas><script>showBoard('c072');</script>
+<span class='mfPop'><span class='VCTsml'>c072 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0d.html?073'>
+<canvas id='c073'>
+B 01 01 06 06
+. x O . . . 
+. . . . O . 
+. . . . O . 
+. . . O x . 
+. O O . . . 
+. x . x . . 
+</canvas><script>showBoard('c073');</script>
+<span class='mfPop'><span class='VCTsml'>c073 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0d.html?074'>
+<canvas id='c074'>
+B 01 01 06 06
+. . . . . O 
+. . O . O . 
+. . . . . . 
+. . . O O . 
+O . x . x . 
+. x . . . . 
+</canvas><script>showBoard('c074');</script>
+<span class='mfPop'><span class='VCTsml'>c074 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0d.html?075'>
+<canvas id='c075'>
+B 01 01 06 06
+. . . . . . 
+. O O x . . 
+O O . O . . 
+x x . . x . 
+. . O . O . 
+O O . . . . 
+</canvas><script>showBoard('c075');</script>
+<span class='mfPop'><span class='VCTsml'>c075 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0d.html?076'>
+<canvas id='c076'>
+B 01 01 06 06
+. . x x . . 
+. . . . . . 
+O O O . . . 
+. O . . . . 
+. O . . . x 
+. x . . . . 
+</canvas><script>showBoard('c076');</script>
+<span class='mfPop'><span class='VCTsml'>c076 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0d.html?077'>
+<canvas id='c077'>
+B 01 01 06 06
+. . . . x . 
+. . . . O x 
+O . . . O . . 
+. . O . . . 
+. . . . O . 
+. x x . . . 
+</canvas><script>showBoard('c077');</script>
+<span class='mfPop'><span class='VCTsml'>c077 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0d.html?078'>
+<canvas id='c078'>
+B 01 01 06 06
+. . . . . . 
+x O . . . . 
+. . O . O O 
+. x . . x x 
+. O . . . O 
+. x . . x . 
+</canvas><script>showBoard('c078');</script>
+<span class='mfPop'><span class='VCTsml'>c078 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0d.html?079'>
+<canvas id='c079'>
+B 01 01 06 06
+. . . x x . 
+. O O . . . 
+. O . . . . 
+O x . . . . 
+O O . O . . 
+. x x . . . 
+</canvas><script>showBoard('c079');</script>
+<span class='mfPop'><span class='VCTsml'>c079 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0d.html?080'>
+<canvas id='c080'>
+B 01 01 06 06
+. O . . . . 
+. x . . . x 
+. . . . . x 
+x O O O . . 
+. O . x O . 
+. . . . . . 
+</canvas><script>showBoard('c080');</script>
+<span class='mfPop'><span class='VCTsml'>c080 Lvl-1 </span>Black</span></a>
+
+</ul>
+
+<h4>c081〜c100</h4>
+
+<ul class='inlnULx'>
+
+<li><a class='icn' href='6x6E/c0e.html?081'>
+<canvas id='c081'>
+B 01 01 06 06
+. . x x . . 
+. . O O . x 
+x . . O O x 
+x O O O . . 
+. . . . . . 
+. . . . . . 
+</canvas><script>showBoard('c081');</script>
+<span class='mfPop'><span class='VCTsml'>c081 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0e.html?082'>
+<canvas id='c082'>
+B 01 01 06 06
+. O x . . . 
+. . . . . . 
+. . x O . x 
+O . . O O . 
+. . x . . . 
+. x . . . x 
+</canvas><script>showBoard('c082');</script>
+<span class='mfPop'><span class='VCTsml'>c082 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0e.html?083'>
+<canvas id='c083'>
+B 01 01 06 06
+. . . . . . 
+. . . x . . 
+x x x . . . 
+. O . . O . 
+. O O . . . 
+. . . . O . 
+</canvas><script>showBoard('c083');</script>
+<span class='mfPop'><span class='VCTsml'>c083 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0e.html?084'>
+<canvas id='c084'>
+B 01 01 06 06
+. . . . . . 
+O O . . . . 
+x . . . x . 
+. . . O . . 
+O O x . . . 
+. . O x x . 
+</canvas><script>showBoard('c084');</script>
+<span class='mfPop'><span class='VCTsml'>c084 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0e.html?085'>
+<canvas id='c085'>
+B 01 01 06 06
+. . . . . . 
+O O . . . . 
+O x . . x . 
+x O O . . x 
+O O . . . . 
+. . . . . . 
+</canvas><script>showBoard('c085');</script>
+<span class='mfPop'><span class='VCTsml'>c085 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0e.html?086'>
+<canvas id='c086'>
+B 01 01 06 06
+. . x . . . 
+O O . . . . 
+. O . O x . 
+. . . . . . 
+. . x O . . 
+. . . . x . 
+</canvas><script>showBoard('c086');</script>
+<span class='mfPop'><span class='VCTsml'>c086 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0e.html?087'>
+<canvas id='c087'>
+B 01 01 06 06
+. x O . . x 
+. . . O . . 
+. O O . . . 
+O O O . . . 
+x . . x . . 
+x x . . . . 
+</canvas><script>showBoard('c087');</script>
+<span class='mfPop'><span class='VCTsml'>c087 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0e.html?088'>
+<canvas id='c088'>
+B 01 01 06 06
+. . . . . . 
+. O O . . . 
+x x x . . . 
+. O . . . . 
+. . . . O O 
+O . . x . . 
+</canvas><script>showBoard('c088');</script>
+<span class='mfPop'><span class='VCTsml'>c088 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0e.html?089'>
+<canvas id='c089'>
+B 01 01 06 06
+x x . O O O 
+. O . . . . 
+. . O O x . 
+. . . . . . 
+. . . O . . 
+. . . . x . 
+</canvas><script>showBoard('c089');</script>
+<span class='mfPop'><span class='VCTsml'>c089 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0e.html?090'>
+<canvas id='c090'>
+B 01 01 06 06
+. x x . . . 
+. . . O . . 
+. . . O . . 
+. x . . . x 
+. . . O O . 
+O . . x . . 
+</canvas><script>showBoard('c090');</script>
+<span class='mfPop'><span class='VCTsml'>c090 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0e.html?091'>
+<canvas id='c091'>
+B 01 01 06 06
+. . x . . . 
+O O O . . . 
+x . O . . x 
+. . O x . . 
+. . . . . O 
+. . . x . . 
+</canvas><script>showBoard('c091');</script>
+<span class='mfPop'><span class='VCTsml'>c091 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0e.html?092'>
+<canvas id='c092'>
+B 01 01 06 06
+. . . . . x 
+. . . . . . 
+x . . x . x 
+. . . O O . 
+. . O . O . 
+. O . . x . 
+</canvas><script>showBoard('c092');</script>
+<span class='mfPop'><span class='VCTsml'>c092 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0e.html?093'>
+<canvas id='c093'>
+B 01 01 06 06
+. . . . . . 
+O O . . O . 
+. x O x . O 
+. O O . . . 
+. . O x . . 
+. O . . . . 
+</canvas><script>showBoard('c093');</script>
+<span class='mfPop'><span class='VCTsml'>c093 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0e.html?094'>
+<canvas id='c094'>
+B 01 01 06 06
+x O . . . . 
+. O . x . . 
+. . . O O O 
+x . . . . x 
+. . . . O . 
+. . . . . x 
+</canvas><script>showBoard('c094');</script>
+<span class='mfPop'><span class='VCTsml'>c094 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0e.html?095'>
+<canvas id='c095'>
+B 01 01 06 06
+. x . . . . 
+. O x . . . 
+. . x . . . 
+. . . O O O 
+. . . O O . 
+. . . . . . 
+</canvas><script>showBoard('c095');</script>
+<span class='mfPop'><span class='VCTsml'>c095 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0e.html?096'>
+<canvas id='c096'>
+B 01 01 06 06
+. x . . . x 
+x . . . x . 
+. . . . . . 
+x . O O x . 
+. O O . . . 
+. . O . O . 
+</canvas><script>showBoard('c096');</script>
+<span class='mfPop'><span class='VCTsml'>c096 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0e.html?097'>
+<canvas id='c097'>
+B 01 01 06 06
+. . x . x . 
+. . O . . . 
+x x O O . . 
+. O . O . . 
+x . . O . . 
+. . . x x . 
+</canvas><script>showBoard('c097');</script>
+<span class='mfPop'><span class='VCTsml'>c097 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0e.html?098'>
+<canvas id='c098'>
+B 01 01 06 06
+. . . x . . 
+. O x O . x 
+. . x . . . 
+. . O O . . 
+x . O . O . 
+. . . . . x 
+</canvas><script>showBoard('c098');</script>
+<span class='mfPop'><span class='VCTsml'>c098 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0e.html?099'>
+<canvas id='c099'>
+B 01 01 06 06
+. . O . . . 
+. O x O x . 
+. . O . . . 
+. O . . x . 
+. . x . . . 
+. O O . . O 
+</canvas><script>showBoard('c099');</script>
+<span class='mfPop'><span class='VCTsml'>c099 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c0e.html?100'>
+<canvas id='c100'>
+B 01 01 06 06
+. . . . . . 
+. O . . O . 
+O . O O . O 
+. O . x O . 
+. . O x . . 
+. . . . . . 
+</canvas><script>showBoard('c100');</script>
+<span class='mfPop'><span class='VCTsml'>c100 Lvl-2 </span>Black</span></a>
+
+</ul>
+
+<h4>c101〜c120</h4>
+
+<ul class='inlnULx'>
+
+<li><a class='icn' href='6x6E/c1a.html?101'>
+<canvas id='c101'>
+B 01 01 06 06
+. . . . . . 
+x . . . x . 
+. . O O . . 
+. O . . O . 
+x O x x . O 
+. . . . . . 
+</canvas><script>showBoard('c101');</script>
+<span class='mfPop'><span class='VCTsml'>c101 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1a.html?102'>
+<canvas id='c102'>
+B 01 01 06 06
+. . . . . . 
+. . O O . . 
+. . . . O . 
+. . O . O . 
+. . . x x . 
+. . O . . . 
+</canvas><script>showBoard('c102');</script>
+<span class='mfPop'><span class='VCTsml'>c102 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1a.html?103'>
+<canvas id='c103'>
+B 01 01 06 06
+x . . . . O 
+. . . O O . 
+. . . . . . 
+. O . O . . 
+. . . x . x 
+. . . . . . 
+</canvas><script>showBoard('c103');</script>
+<span class='mfPop'><span class='VCTsml'>c103 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1a.html?104'>
+<canvas id='c104'>
+B 01 01 06 06
+. . . . . . 
+. . O . . . 
+. . . . . . 
+. x O O x O 
+x O . x O O 
+. . . . . . 
+</canvas><script>showBoard('c104');</script>
+<span class='mfPop'><span class='VCTsml'>c104 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1a.html?105'>
+<canvas id='c105'>
+B 01 01 06 06
+. . . . . . 
+x . O O . . 
+. . . x . . 
+. . . . O . 
+. . . O O O 
+x x . . . . 
+</canvas><script>showBoard('c105');</script>
+<span class='mfPop'><span class='VCTsml'>c105 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1a.html?106'>
+<canvas id='c106'>
+B 01 01 06 06
+x . . . O . 
+. . . . O . 
+. O . . O . 
+x O x . x . 
+. . . . . . 
+. O . . . O 
+</canvas><script>showBoard('c106');</script>
+<span class='mfPop'><span class='VCTsml'>c106 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1a.html?107'>
+<canvas id='c107'>
+B 01 01 06 06
+. . . . x . 
+. . . . . . 
+. O x O . O 
+x . O O . . 
+. . x . . O 
+. . . . x . 
+</canvas><script>showBoard('c107');</script>
+<span class='mfPop'><span class='VCTsml'>c107 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1a.html?108'>
+<canvas id='c108'>
+B 01 01 06 06
+. . . x . . 
+. O . . O . 
+. . x O . x 
+. O . . . . 
+. . x . O . 
+. . . . . x 
+</canvas><script>showBoard('c108');</script>
+<span class='mfPop'><span class='VCTsml'>c108 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1a.html?109'>
+<canvas id='c109'>
+B 01 01 06 06
+. . . . . . 
+. . . . O . 
+x . . . x . 
+. O . O . . 
+. . . O . . 
+. O . x . . 
+</canvas><script>showBoard('c109');</script>
+<span class='mfPop'><span class='VCTsml'>c109 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1a.html?110'>
+<canvas id='c110'>
+B 01 01 06 06
+. . . . . . 
+. . O O . . 
+. O x O . . 
+. . . x . . 
+. . . O . . 
+. . . . O . 
+</canvas><script>showBoard('c110');</script>
+<span class='mfPop'><span class='VCTsml'>c110 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1a.html?111'>
+<canvas id='c111'>
+B 01 01 06 06
+. O . . . . 
+. . O x . O 
+. . . . . O 
+. . O O . . 
+. . . x x . 
+. . . . . . 
+</canvas><script>showBoard('c111');</script>
+<span class='mfPop'><span class='VCTsml'>c111 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1a.html?112'>
+<canvas id='c112'>
+B 01 01 06 06
+. . . . . . 
+. . . . . . 
+. O . . . . 
+x . . O x . 
+x O O . . x 
+. . O O . . 
+</canvas><script>showBoard('c112');</script>
+<span class='mfPop'><span class='VCTsml'>c112 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1a.html?113'>
+<canvas id='c113'>
+B 01 01 06 06
+. . . . . . 
+. . . . . x 
+. . . O x . 
+. O x . . . 
+. O . O . . 
+. . . O . . 
+</canvas><script>showBoard('c113');</script>
+<span class='mfPop'><span class='VCTsml'>c113 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1a.html?114'>
+<canvas id='c114'>
+B 01 01 06 06
+. . . . x . 
+. . . . O . 
+. O . . O . 
+O . O . . . 
+O . x . . x 
+. . . x . x 
+</canvas><script>showBoard('c114');</script>
+<span class='mfPop'><span class='VCTsml'>c114 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1a.html?115'>
+<canvas id='c115'>
+B 01 01 06 06
+. . . x . . 
+. . . . . . 
+. O . x O . 
+. . O . . O 
+. O . x O . 
+. O . . . . 
+</canvas><script>showBoard('c115');</script>
+<span class='mfPop'><span class='VCTsml'>c115 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1a.html?116'>
+<canvas id='c116'>
+B 01 01 06 06
+x . . x . . 
+. O . . . . 
+. . O . . . 
+. . O x O . 
+. . . x . O 
+. . . . . . 
+</canvas><script>showBoard('c116');</script>
+<span class='mfPop'><span class='VCTsml'>c116 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1a.html?117'>
+<canvas id='c117'>
+B 01 01 06 06
+. . x x O . 
+. . . . . O 
+. . . O O O 
+x O . . . . 
+x . x . O . 
+. . . . x . 
+</canvas><script>showBoard('c117');</script>
+<span class='mfPop'><span class='VCTsml'>c117 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1a.html?118'>
+<canvas id='c118'>
+B 01 01 06 06
+. . . . O . 
+. . . x . . 
+. . . O O O 
+. O . . . . 
+. . x x O . 
+. . x . x . 
+</canvas><script>showBoard('c118');</script>
+<span class='mfPop'><span class='VCTsml'>c118 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1a.html?119'>
+<canvas id='c119'>
+B 01 01 06 06
+. . . . . . 
+. O x . . O 
+. x . . . O 
+. O O . . . 
+. O O . . . 
+x . x . . . 
+</canvas><script>showBoard('c119');</script>
+<span class='mfPop'><span class='VCTsml'>c119 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1a.html?120'>
+<canvas id='c120'>
+B 01 01 06 06
+. . . . . . 
+x . . x . . 
+. . . O O . 
+. . . . . . 
+O . O . O . 
+x x O . x . 
+</canvas><script>showBoard('c120');</script>
+<span class='mfPop'><span class='VCTsml'>c120 Lvl-1 </span>Black</span></a>
+
+</ul>
+
+<h4>c121〜c140</h4>
+
+<ul class='inlnULx'>
+
+<li><a class='icn' href='6x6E/c1b.html?121'>
+<canvas id='c121'>
+B 01 01 06 06
+. . . x . . 
+. . . x . . 
+. O . . O . 
+x . x . . . 
+x O . x O . 
+. . . . . O 
+</canvas><script>showBoard('c121');</script>
+<span class='mfPop'><span class='VCTsml'>c121 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1b.html?122'>
+<canvas id='c122'>
+B 01 01 06 06
+. O x . . x 
+x . . . . . 
+. . O . O . 
+. O . . . . 
+x . x O O . 
+. . x . . x 
+</canvas><script>showBoard('c122');</script>
+<span class='mfPop'><span class='VCTsml'>c122 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1b.html?123'>
+<canvas id='c123'>
+B 01 01 06 06
+. . . . . . 
+. . . O . O 
+. . . . . . 
+. . O . . . 
+. O . . . . 
+. . . . . O 
+</canvas><script>showBoard('c123');</script>
+<span class='mfPop'><span class='VCTsml'>c123 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1b.html?124'>
+<canvas id='c124'>
+B 01 01 06 06
+. . . . . . 
+. . . O . O 
+. . . . . . 
+. x O . . . 
+. O . . . . 
+. . . . O . 
+</canvas><script>showBoard('c124');</script>
+<span class='mfPop'><span class='VCTsml'>c124 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1b.html?125'>
+<canvas id='c125'>
+B 01 01 06 06
+. . x . . . 
+. . . O O . 
+. . . x x . 
+. . . . O O 
+. O x . O . 
+. . . . x . 
+</canvas><script>showBoard('c125');</script>
+<span class='mfPop'><span class='VCTsml'>c125 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1b.html?126'>
+<canvas id='c126'>
+B 01 01 06 06
+. x . . . x 
+. . O . . . 
+. O . x . x 
+. O . O . . 
+. . . x O . 
+. . . O . . 
+</canvas><script>showBoard('c126');</script>
+<span class='mfPop'><span class='VCTsml'>c126 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1b.html?127'>
+<canvas id='c127'>
+B 01 01 06 06
+. . . . x x 
+. . . . . O 
+x . O O x . 
+. O . O . . 
+x . O . . . 
+. . . . . . 
+</canvas><script>showBoard('c127');</script>
+<span class='mfPop'><span class='VCTsml'>c127 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1b.html?128'>
+<canvas id='c128'>
+B 01 01 06 06
+. . . O . . 
+. . O . . O 
+. x . O O . 
+. . . . x . 
+. . . . O . 
+. . . . . . 
+</canvas><script>showBoard('c128');</script>
+<span class='mfPop'><span class='VCTsml'>c128 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1b.html?129'>
+<canvas id='c129'>
+B 01 01 06 06
+. . . . . . 
+. . . . . . 
+x . . . O . 
+. x . . . x 
+. O O x O x 
+. O O x . . 
+</canvas><script>showBoard('c129');</script>
+<span class='mfPop'><span class='VCTsml'>c129 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1b.html?130'>
+<canvas id='c130'>
+B 01 01 06 06
+. . . . . . 
+. . . . O x 
+. O O . . . 
+x . . x . x 
+. . O . O . 
+x x . . . . 
+</canvas><script>showBoard('c130');</script>
+<span class='mfPop'><span class='VCTsml'>c130 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1b.html?131'>
+<canvas id='c131'>
+B 01 01 06 06
+. . . . . . 
+. O O . . . 
+. . . . . . 
+. x . . O . 
+. . O x . . 
+. x O . . . 
+</canvas><script>showBoard('c131');</script>
+<span class='mfPop'><span class='VCTsml'>c131 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1b.html?132'>
+<canvas id='c132'>
+B 01 01 06 06
+. . . . . . 
+. . . . O . 
+. . . O x O 
+. . . O O . 
+. . . x . O 
+. . . . . . 
+</canvas><script>showBoard('c132');</script>
+<span class='mfPop'><span class='VCTsml'>c132 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1b.html?133'>
+<canvas id='c133'>
+B 01 01 06 06
+. . . . . . 
+. . . O . . 
+. . . . O . 
+O O . . . . 
+x O . . . x 
+. O . . . x 
+</canvas><script>showBoard('c133');</script>
+<span class='mfPop'><span class='VCTsml'>c133 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1b.html?134'>
+<canvas id='c134'>
+B 01 01 06 06
+O . O x . . 
+. O O . . . 
+. x . . O . 
+. . . . . . 
+x O . . . x 
+. . . . . . 
+</canvas><script>showBoard('c134');</script>
+<span class='mfPop'><span class='VCTsml'>c134 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1b.html?135'>
+<canvas id='c135'>
+B 01 01 06 06
+. . . x . . 
+. . O . . . 
+. . x . . . 
+. O O . . O 
+. O x x O . 
+. x . . . . 
+</canvas><script>showBoard('c135');</script>
+<span class='mfPop'><span class='VCTsml'>c135 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1b.html?136'>
+<canvas id='c136'>
+B 01 01 06 06
+. . . x x . 
+. . . O . . 
+. . O O x . 
+. . O . . . 
+. . O . . . 
+. O x . . x 
+</canvas><script>showBoard('c136');</script>
+<span class='mfPop'><span class='VCTsml'>c136 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1b.html?137'>
+<canvas id='c137'>
+B 01 01 06 06
+. O O . . . 
+. . . . O . 
+. . x . . x 
+. . O O . . 
+x O . O . . 
+. . . O . . 
+</canvas><script>showBoard('c137');</script>
+<span class='mfPop'><span class='VCTsml'>c137 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1b.html?138'>
+<canvas id='c138'>
+B 01 01 06 06
+. . . x . x 
+. O O O x . 
+. . . . . . 
+. . . . . . 
+. O O . . x 
+. . . . x . 
+</canvas><script>showBoard('c138');</script>
+<span class='mfPop'><span class='VCTsml'>c138 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1b.html?139'>
+<canvas id='c139'>
+B 01 01 06 06
+. . x . . . 
+. . . . . x 
+. . . . . . 
+x O O O . . 
+. . . x O . 
+. . . x . . 
+</canvas><script>showBoard('c139');</script>
+<span class='mfPop'><span class='VCTsml'>c139 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1b.html?140'>
+<canvas id='c140'>
+B 01 01 06 06
+. . . . . . 
+. . . . O . 
+x . . . x . 
+. . . O . x 
+. . . O O . 
+x . . O . . 
+</canvas><script>showBoard('c140');</script>
+<span class='mfPop'><span class='VCTsml'>c140 Lvl-2 </span>Black</span></a>
+
+</ul>
+
+<h4>c141〜c160</h4>
+
+<ul class='inlnULx'>
+
+<li><a class='icn' href='6x6E/c1c.html?141'>
+<canvas id='c141'>
+B 01 01 06 06
+x . x . . . 
+. . . . . . 
+. . O . . . 
+. . O O . . 
+O O x x . . 
+. . . . . . 
+</canvas><script>showBoard('c141');</script>
+<span class='mfPop'><span class='VCTsml'>c141 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1c.html?142'>
+<canvas id='c142'>
+B 01 01 06 06
+. . . . x . 
+O O . O . . 
+. x O . x . 
+. O . O . . 
+. . O . x . 
+. . . . . . 
+</canvas><script>showBoard('c142');</script>
+<span class='mfPop'><span class='VCTsml'>c142 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1c.html?143'>
+<canvas id='c143'>
+B 01 01 06 06
+. . . . x . 
+. . . x . . 
+O x . . . . 
+. . . . . O 
+. x O O x . 
+. . O . . . 
+</canvas><script>showBoard('c143');</script>
+<span class='mfPop'><span class='VCTsml'>c143 Lvl-2 </span>White</span></a>
+
+<li><a class='icn' href='6x6E/c1c.html?144'>
+<canvas id='c144'>
+B 01 01 06 06
+. . O . x . 
+. . . x . . 
+O x . . O O 
+. . . . . . 
+. x O . x . 
+. . . . . . 
+</canvas><script>showBoard('c144');</script>
+<span class='mfPop'><span class='VCTsml'>c144 Lvl-3 </span>White</span></a>
+
+<li><a class='icn' href='6x6E/c1c.html?145'>
+<canvas id='c145'>
+B 01 01 06 06
+. . x x . . 
+. . . . . . 
+. . . . . . 
+. x . O O x 
+. O O . . . 
+. x O O . . 
+</canvas><script>showBoard('c145');</script>
+<span class='mfPop'><span class='VCTsml'>c145 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1c.html?146'>
+<canvas id='c146'>
+B 01 01 06 06
+. . . . x . 
+. . O . O . 
+. O . O . . 
+x . . x . . 
+x . . . . . 
+. O . . . . 
+</canvas><script>showBoard('c146');</script>
+<span class='mfPop'><span class='VCTsml'>c146 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1c.html?147'>
+<canvas id='c147'>
+B 01 01 06 06
+. . . . O x 
+. . O O . . 
+x . . x . . 
+x . . . . . 
+. . O O . . 
+. . . . . . 
+</canvas><script>showBoard('c147');</script>
+<span class='mfPop'><span class='VCTsml'>c147 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1c.html?148'>
+<canvas id='c148'>
+B 01 01 06 06
+. x . . x . 
+. O . . . . 
+. x . . . x 
+. x O x . . 
+. O O . . . 
+. . O . O x 
+</canvas><script>showBoard('c148');</script>
+<span class='mfPop'><span class='VCTsml'>c148 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1c.html?149'>
+<canvas id='c149'>
+B 01 01 06 06
+. . . . . . 
+. . . x . x 
+O . O . . . 
+. O O . . . 
+O . x . O . 
+. . . . . . 
+</canvas><script>showBoard('c149');</script>
+<span class='mfPop'><span class='VCTsml'>c149 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1c.html?150'>
+<canvas id='c150'>
+B 01 01 06 06
+. . . x . . 
+. . . x O . 
+. x O O . x 
+. . . . . O 
+. . . . O O 
+. x x . . . 
+</canvas><script>showBoard('c150');</script>
+<span class='mfPop'><span class='VCTsml'>c150 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1c.html?151'>
+<canvas id='c151'>
+B 01 01 06 06
+. x . . . . 
+. O . . . x 
+. . . . . . 
+. . O x O x 
+. . . O O . 
+. . . . O x 
+</canvas><script>showBoard('c151');</script>
+<span class='mfPop'><span class='VCTsml'>c151 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1c.html?152'>
+<canvas id='c152'>
+B 01 01 06 06
+. x . . . . 
+x . . x . . 
+. . . . . . 
+. . O . . . 
+. . O x O x 
+. O O x O . 
+</canvas><script>showBoard('c152');</script>
+<span class='mfPop'><span class='VCTsml'>c152 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1c.html?153'>
+<canvas id='c153'>
+B 01 01 06 06
+x . . . . . 
+. O . . . . 
+. . O . . x 
+. . O O . x 
+x . . . . . 
+. . . . O . 
+</canvas><script>showBoard('c153');</script>
+<span class='mfPop'><span class='VCTsml'>c153 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1c.html?154'>
+<canvas id='c154'>
+B 01 01 06 06
+. . . . . . 
+. . . O . . 
+x . O . . . 
+x . O O . . 
+. O . . . . 
+. . . . x . 
+</canvas><script>showBoard('c154');</script>
+<span class='mfPop'><span class='VCTsml'>c154 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1c.html?155'>
+<canvas id='c155'>
+B 01 01 06 06
+. O . x . . 
+. . . O O . 
+. x . O . O 
+. . . . . O 
+. . x x . . 
+. x . . . . 
+</canvas><script>showBoard('c155');</script>
+<span class='mfPop'><span class='VCTsml'>c155 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1c.html?156'>
+<canvas id='c156'>
+B 01 01 06 06
+. . . . . . 
+x O . O O x 
+. . O . . . 
+. . . . . x 
+x O . . . O 
+. x . x . . 
+</canvas><script>showBoard('c156');</script>
+<span class='mfPop'><span class='VCTsml'>c156 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1c.html?157'>
+<canvas id='c157'>
+B 01 01 06 06
+. . . . . x 
+. . . . O . 
+. . O O O x 
+x O . . . x 
+x . x . . . 
+. . . . . . 
+</canvas><script>showBoard('c157');</script>
+<span class='mfPop'><span class='VCTsml'>c157 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1c.html?158'>
+<canvas id='c158'>
+B 01 01 06 06
+. . . . O . 
+O . . O O . 
+. . . . O . 
+. . O . . . 
+. x . x . . 
+. . . . . . 
+</canvas><script>showBoard('c158');</script>
+<span class='mfPop'><span class='VCTsml'>c158 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1c.html?159'>
+<canvas id='c159'>
+B 01 01 06 06
+. . x O . . 
+. O x O O . 
+. O . . x . 
+. . . . O . 
+. . x O . . 
+. . O . . . 
+</canvas><script>showBoard('c159');</script>
+<span class='mfPop'><span class='VCTsml'>c159 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1c.html?160'>
+<canvas id='c160'>
+B 01 01 06 06
+. . . . . . 
+. . O O . . 
+. O x x . . 
+. . O x O x 
+. . O . O . 
+. . . . . x 
+</canvas><script>showBoard('c160');</script>
+<span class='mfPop'><span class='VCTsml'>c160 Lvl-1 </span>Black</span></a>
+
+</ul>
+
+<h4>c161〜c180</h4>
+
+<ul class='inlnULx'>
+
+<li><a class='icn' href='6x6E/c1d.html?161'>
+<canvas id='c161'>
+B 01 01 06 06
+. x . . . . 
+. . O x . . 
+x O . O . . 
+x x . . . . 
+. O O . . . 
+. O . . . . 
+</canvas><script>showBoard('c161');</script>
+<span class='mfPop'><span class='VCTsml'>c161 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1d.html?162'>
+<canvas id='c162'>
+B 01 01 06 06
+. x x . . . 
+. . . . . . 
+. . . . . x 
+. . O O . . 
+x . O . . . 
+x O O x . . 
+</canvas><script>showBoard('c162');</script>
+<span class='mfPop'><span class='VCTsml'>c162 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1d.html?163'>
+<canvas id='c163'>
+B 01 01 06 06
+. . . . . . 
+. . . O . . 
+. . x . . x 
+. O . x O . 
+. . . O O O 
+. . x . O . 
+</canvas><script>showBoard('c163');</script>
+<span class='mfPop'><span class='VCTsml'>c163 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1d.html?164'>
+<canvas id='c164'>
+B 01 01 06 06
+x . x . . . 
+x O O O . . 
+O . . . O . 
+O . . . . . 
+. . x O . x 
+. O . x . . 
+</canvas><script>showBoard('c164');</script>
+<span class='mfPop'><span class='VCTsml'>c164 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1d.html?165'>
+<canvas id='c165'>
+B 01 01 06 06
+. . . . . . 
+. . O x x . 
+. . O O . . 
+x . . O . . 
+x . . x . O 
+O . . O O . 
+</canvas><script>showBoard('c165');</script>
+<span class='mfPop'><span class='VCTsml'>c165 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1d.html?166'>
+<canvas id='c166'>
+B 01 01 06 06
+. . x . x . 
+. . . O . . 
+. O x . x . 
+. . O O . . 
+. . . . x O 
+. O O . . . 
+</canvas><script>showBoard('c166');</script>
+<span class='mfPop'><span class='VCTsml'>c166 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1d.html?167'>
+<canvas id='c167'>
+B 01 01 06 06
+. O x . . . 
+. O O . . . 
+x . . O . x 
+x . . . . x 
+. . . . O . 
+. x x . . . 
+</canvas><script>showBoard('c167');</script>
+<span class='mfPop'><span class='VCTsml'>c167 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1d.html?168'>
+<canvas id='c168'>
+B 01 01 06 06
+x . . . O x 
+. . . O O x 
+. O . . O . 
+x . . . . . 
+. . . . . . 
+. . . . . . 
+</canvas><script>showBoard('c168');</script>
+<span class='mfPop'><span class='VCTsml'>c168 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1d.html?169'>
+<canvas id='c169'>
+B 01 01 06 06
+. x . . x . 
+. . . x O . 
+. O . O . . 
+x O . . . . 
+. . O . . . 
+. . x x . . 
+</canvas><script>showBoard('c169');</script>
+<span class='mfPop'><span class='VCTsml'>c169 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1d.html?170'>
+<canvas id='c170'>
+B 01 01 06 06
+. x . . . . 
+. . O . O . 
+. . . x . . 
+. O . O . O 
+. . O x . . 
+. . O . x . 
+</canvas><script>showBoard('c170');</script>
+<span class='mfPop'><span class='VCTsml'>c170 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1d.html?171'>
+<canvas id='c171'>
+B 01 01 06 06
+. . . x . . 
+. O . . . . 
+O . . . O x 
+x . O x . x 
+O . O . . . 
+. . O . . . 
+</canvas><script>showBoard('c171');</script>
+<span class='mfPop'><span class='VCTsml'>c171 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1d.html?172'>
+<canvas id='c172'>
+B 01 01 06 06
+. x . . . . 
+. O . . . . 
+. . . . O . 
+. . O x . . 
+O . O . . x 
+. . O . . . 
+</canvas><script>showBoard('c172');</script>
+<span class='mfPop'><span class='VCTsml'>c172 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1d.html?173'>
+<canvas id='c173'>
+B 01 01 06 06
+. . . . . . 
+O O . O . x 
+. . x . x . 
+. . . . . . 
+. O . . O O 
+. x x . . . 
+</canvas><script>showBoard('c173');</script>
+<span class='mfPop'><span class='VCTsml'>c173 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1d.html?174'>
+<canvas id='c174'>
+B 01 01 06 06
+O x O x . x 
+. O . x O . 
+. . O . . . 
+. O . . x . 
+. . O . . . 
+. . . . . . 
+</canvas><script>showBoard('c174');</script>
+<span class='mfPop'><span class='VCTsml'>c174 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1d.html?175'>
+<canvas id='c175'>
+B 01 01 06 06
+. . . . x . 
+x . . . . x 
+. . . O O . 
+x O . . . . 
+. . O O O x 
+. . x . x . 
+</canvas><script>showBoard('c175');</script>
+<span class='mfPop'><span class='VCTsml'>c175 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1d.html?176'>
+<canvas id='c176'>
+B 01 01 06 06
+. O x . . x 
+x . O . O . 
+x . . O O x 
+. O O . . . 
+O x . x . . 
+. O . . O . 
+</canvas><script>showBoard('c176');</script>
+<span class='mfPop'><span class='VCTsml'>c176 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1d.html?177'>
+<canvas id='c177'>
+B 01 01 06 06
+. x . . x . 
+x . O . . . 
+. x . . . . 
+. . . O . . 
+. O O . . . 
+. x . . O . 
+</canvas><script>showBoard('c177');</script>
+<span class='mfPop'><span class='VCTsml'>c177 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1d.html?178'>
+<canvas id='c178'>
+B 01 01 06 06
+. . . x . x 
+. O O . . x 
+. O O x . . 
+x . . . . . 
+O . . . . . 
+. . . . . . 
+</canvas><script>showBoard('c178');</script>
+<span class='mfPop'><span class='VCTsml'>c178 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1d.html?179'>
+<canvas id='c179'>
+B 01 01 06 06
+. . . . . x 
+O . O . . . 
+. x . . . x 
+. O . O . . 
+. x . . O . 
+. . . . . . 
+</canvas><script>showBoard('c179');</script>
+<span class='mfPop'><span class='VCTsml'>c179 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1d.html?180'>
+<canvas id='c180'>
+B 01 01 06 06
+. . . x . . 
+. O O . . . 
+. x . . x . 
+. . O x . . 
+O . . . O . 
+. . . . . . 
+</canvas><script>showBoard('c180');</script>
+<span class='mfPop'><span class='VCTsml'>c180 Lvl-2 </span>Black</span></a>
+
+</ul>
+
+<h4>c181〜c200</h4>
+
+<ul class='inlnULx'>
+
+<li><a class='icn' href='6x6E/c1e.html?181'>
+<canvas id='c181'>
+B 01 01 06 06
+x . . . . . 
+. O x O O . 
+. . O . O . 
+. . . . . x 
+. . . . . . 
+. x x . . . 
+</canvas><script>showBoard('c181');</script>
+<span class='mfPop'><span class='VCTsml'>c181 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1e.html?182'>
+<canvas id='c182'>
+B 01 01 06 06
+x . x . . . 
+. . . O O O 
+. . x O . . 
+. O . . . . 
+. . . . . . 
+. . . . . . 
+</canvas><script>showBoard('c182');</script>
+<span class='mfPop'><span class='VCTsml'>c182 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1e.html?183'>
+<canvas id='c183'>
+B 01 01 06 06
+. . x . . . 
+. . . O . . 
+x O . O . . 
+. . x O . x 
+. . . . O . 
+. . . x . . 
+</canvas><script>showBoard('c183');</script>
+<span class='mfPop'><span class='VCTsml'>c183 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1e.html?184'>
+<canvas id='c184'>
+B 01 01 06 06
+. . x . . . 
+. O x x . O 
+. O . . O . 
+. . . O . . 
+. . . . . . 
+. . . . x . 
+</canvas><script>showBoard('c184');</script>
+<span class='mfPop'><span class='VCTsml'>c184 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1e.html?185'>
+<canvas id='c185'>
+B 01 01 06 06
+. . x x . . 
+x O x . O . 
+. . . O O O 
+x . . . x . 
+. . . O . . 
+. . . . O . 
+</canvas><script>showBoard('c185');</script>
+<span class='mfPop'><span class='VCTsml'>c185 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1e.html?186'>
+<canvas id='c186'>
+B 01 01 06 06
+. . . x . . 
+x . . x . O 
+. . . . . O 
+x x . . O x 
+. O . . O . 
+. . O O . . 
+</canvas><script>showBoard('c186');</script>
+<span class='mfPop'><span class='VCTsml'>c186 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1e.html?187'>
+<canvas id='c187'>
+B 01 01 06 06
+. . . . . . 
+. . . . . . 
+. . x O x . 
+. O . . x . 
+. . O O . . 
+. O . . . x 
+</canvas><script>showBoard('c187');</script>
+<span class='mfPop'><span class='VCTsml'>c187 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1e.html?188'>
+<canvas id='c188'>
+B 01 01 06 06
+. . . x x . 
+x . . . . . 
+. . . . . . 
+. . . O O O 
+. O . x O . 
+. O . x . . 
+</canvas><script>showBoard('c188');</script>
+<span class='mfPop'><span class='VCTsml'>c188 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1e.html?189'>
+<canvas id='c189'>
+B 01 01 06 06
+. x x . . . 
+O . . O . . 
+. . . . O . 
+. O . O . . 
+O . . . . . 
+x . . . . . 
+</canvas><script>showBoard('c189');</script>
+<span class='mfPop'><span class='VCTsml'>c189 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1e.html?190'>
+<canvas id='c190'>
+B 01 01 06 06
+. . . . . . 
+. . x . . . 
+. O . O . . 
+. . . . O . 
+. . . . . . 
+. . . . O x 
+</canvas><script>showBoard('c190');</script>
+<span class='mfPop'><span class='VCTsml'>c190 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1e.html?191'>
+<canvas id='c191'>
+B 01 01 06 06
+. . . . . . 
+. x . O x . 
+. O . . . . 
+. . O . x . 
+O O O . . . 
+. . . . . . 
+</canvas><script>showBoard('c191');</script>
+<span class='mfPop'><span class='VCTsml'>c191 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1e.html?192'>
+<canvas id='c192'>
+B 01 01 06 06
+. . . . x . 
+. . . . O . 
+. . . . x x 
+. . x O . . 
+. . . O O . 
+. . O O . . 
+</canvas><script>showBoard('c192');</script>
+<span class='mfPop'><span class='VCTsml'>c192 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1e.html?193'>
+<canvas id='c193'>
+B 01 01 06 06
+. O . . . O 
+. . . . . . 
+. . . . O . 
+x O . O . . 
+. O x . . . 
+. . . . . . 
+</canvas><script>showBoard('c193');</script>
+<span class='mfPop'><span class='VCTsml'>c193 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1e.html?194'>
+<canvas id='c194'>
+B 01 01 06 06
+. O x . . . 
+. . . . O . 
+. O x O . x 
+. . . . . . 
+. . x . O . 
+. . . . . x 
+</canvas><script>showBoard('c194');</script>
+<span class='mfPop'><span class='VCTsml'>c194 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1e.html?195'>
+<canvas id='c195'>
+B 01 01 06 06
+. . . . O . 
+. O . . O . 
+x . O O x . 
+x . . x . . 
+. . . O . . 
+. . . . x . 
+</canvas><script>showBoard('c195');</script>
+<span class='mfPop'><span class='VCTsml'>c195 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1e.html?196'>
+<canvas id='c196'>
+B 01 01 06 06
+. O . . O . 
+. x . . x O 
+x . O . O . 
+. O x O . . 
+. . . . O . 
+. . x . x . 
+</canvas><script>showBoard('c196');</script>
+<span class='mfPop'><span class='VCTsml'>c196 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1e.html?197'>
+<canvas id='c197'>
+B 01 01 06 06
+. . x O . x 
+. . . . . . 
+. x . . . x 
+. . O O . . 
+. . O O . . 
+x O . x . . 
+</canvas><script>showBoard('c197');</script>
+<span class='mfPop'><span class='VCTsml'>c197 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1e.html?198'>
+<canvas id='c198'>
+B 01 01 06 06
+. x . . . . 
+. . . . x . 
+. x O . . . 
+O O O . . . 
+. . . O . . 
+. . . x . . 
+</canvas><script>showBoard('c198');</script>
+<span class='mfPop'><span class='VCTsml'>c198 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1e.html?199'>
+<canvas id='c199'>
+B 01 01 06 06
+. . . x . . 
+O O x x . x 
+. . . O O x 
+. . . O . . 
+O . x x . . 
+. . . . . . 
+</canvas><script>showBoard('c199');</script>
+<span class='mfPop'><span class='VCTsml'>c199 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c1e.html?200'>
+<canvas id='c200'>
+B 01 01 06 06
+. . . . . . 
+. . . O . . 
+. . . . . . 
+. . O . x . 
+. . O . O O 
+. . x . . O 
+</canvas><script>showBoard('c200');</script>
+<span class='mfPop'><span class='VCTsml'>c200 Lvl-1 </span>Black</span></a>
+
+</ul>
+
+<h4>c201〜c220</h4>
+
+<ul class='inlnULx'>
+
+<li><a class='icn' href='6x6E/c2a.html?201'>
+<canvas id='c201'>
+B 01 01 06 06
+. x . . . . 
+x . . O . . 
+O . . . O . 
+. x . O O . 
+. . . . . . 
+x . . . . . 
+</canvas><script>showBoard('c201');</script>
+<span class='mfPop'><span class='VCTsml'>c201 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2a.html?202'>
+<canvas id='c202'>
+B 01 01 06 06
+. . . O . . 
+. x O O O O 
+O O . . . . 
+x . . . . . 
+. . O . . . 
+. . . . . . 
+</canvas><script>showBoard('c202');</script>
+<span class='mfPop'><span class='VCTsml'>c202 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2a.html?203'>
+<canvas id='c203'>
+B 01 01 06 06
+. . . x . . 
+. . . . O O 
+. . x O . . 
+. O . O x . 
+. . . . O . 
+. . . . x . 
+</canvas><script>showBoard('c203');</script>
+<span class='mfPop'><span class='VCTsml'>c203 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2a.html?204'>
+<canvas id='c204'>
+B 01 01 06 06
+. x . . . . 
+. . . x . . 
+. . . O . . 
+. . O . . x 
+. O . . O . 
+x . . . . . 
+</canvas><script>showBoard('c204');</script>
+<span class='mfPop'><span class='VCTsml'>c204 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2a.html?205'>
+<canvas id='c205'>
+B 01 01 06 06
+. . . . . . 
+. O . . O . 
+. . . . . . 
+x . . . x . 
+. . . O O . 
+. x . O . x 
+</canvas><script>showBoard('c205');</script>
+<span class='mfPop'><span class='VCTsml'>c205 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2a.html?206'>
+<canvas id='c206'>
+B 01 01 06 06
+. . O . . . 
+. . . . . x 
+. . . O . . 
+. O x O . . 
+. O . . O . 
+. x x . . . 
+</canvas><script>showBoard('c206');</script>
+<span class='mfPop'><span class='VCTsml'>c206 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2a.html?207'>
+<canvas id='c207'>
+B 01 01 06 06
+. x x . . . 
+. x . . O . 
+O . O . . . 
+. . . O O . 
+. . . . . . 
+. . . . . . 
+</canvas><script>showBoard('c207');</script>
+<span class='mfPop'><span class='VCTsml'>c207 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2a.html?208'>
+<canvas id='c208'>
+B 01 01 06 06
+. . x . . . 
+. O . O . . 
+. O . . . . 
+. . . x . x 
+. . . O . O 
+. . . . O . 
+</canvas><script>showBoard('c208');</script>
+<span class='mfPop'><span class='VCTsml'>c208 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2a.html?209'>
+<canvas id='c209'>
+B 01 01 06 06
+. . . O x . 
+. . . O O . 
+. x . O . . 
+. . . . O . 
+. . x . . x 
+. . . . . . 
+</canvas><script>showBoard('c209');</script>
+<span class='mfPop'><span class='VCTsml'>c209 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2a.html?210'>
+<canvas id='c210'>
+B 01 01 06 06
+. . . . x . 
+O . O . . . 
+x . . . x . 
+. . . . . . 
+. O O . . . 
+. . . x . . 
+</canvas><script>showBoard('c210');</script>
+<span class='mfPop'><span class='VCTsml'>c210 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2a.html?211'>
+<canvas id='c211'>
+B 01 01 06 06
+. . x x . . 
+. O . . . . 
+. . . . . x 
+. x . x O . 
+. . . O O O 
+. . . O O . 
+</canvas><script>showBoard('c211');</script>
+<span class='mfPop'><span class='VCTsml'>c211 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2a.html?212'>
+<canvas id='c212'>
+B 01 01 06 06
+. . . . . . 
+. . O . . . 
+. O x . . x 
+. . . O O . 
+. . . O . x 
+x . . O . . 
+</canvas><script>showBoard('c212');</script>
+<span class='mfPop'><span class='VCTsml'>c212 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2a.html?213'>
+<canvas id='c213'>
+B 01 01 06 06
+. . . x . . 
+. . . . . O 
+. O . . . . 
+x . O . x . 
+. O . x O . 
+. . . O O . 
+</canvas><script>showBoard('c213');</script>
+<span class='mfPop'><span class='VCTsml'>c213 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2a.html?214'>
+<canvas id='c214'>
+B 01 01 06 06
+. . . . . x 
+. . . . . . 
+. O O . . . 
+. x . . x . 
+O . . O O . 
+. x . . . . 
+</canvas><script>showBoard('c214');</script>
+<span class='mfPop'><span class='VCTsml'>c214 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2a.html?215'>
+<canvas id='c215'>
+B 01 01 06 06
+. . . . . . 
+. . O O . O 
+. . . x . x 
+. . . O . . 
+. . O . . . 
+. . . . . x 
+</canvas><script>showBoard('c215');</script>
+<span class='mfPop'><span class='VCTsml'>c215 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2a.html?216'>
+<canvas id='c216'>
+B 01 01 06 06
+. . x . O . 
+. . . O O . 
+. x . . x . 
+. . . . O . 
+O O x . . . 
+. . . . O . 
+</canvas><script>showBoard('c216');</script>
+<span class='mfPop'><span class='VCTsml'>c216 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2a.html?217'>
+<canvas id='c217'>
+B 01 01 06 06
+. . . . . . 
+. . x x O O 
+. . . O O . 
+. O . O x . 
+. . . . O . 
+. . x x x . 
+</canvas><script>showBoard('c217');</script>
+<span class='mfPop'><span class='VCTsml'>c217 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2a.html?218'>
+<canvas id='c218'>
+B 01 01 06 06
+x . . . O . 
+. O x O O . 
+. . O . . x 
+x . . . . . 
+. . . x O . 
+. . . . x . 
+</canvas><script>showBoard('c218');</script>
+<span class='mfPop'><span class='VCTsml'>c218 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2a.html?219'>
+<canvas id='c219'>
+B 01 01 06 06
+. O . O . . 
+x O x O . . 
+. x O . . . 
+. . . . O . 
+. . . . . . 
+. . x x . . 
+</canvas><script>showBoard('c219');</script>
+<span class='mfPop'><span class='VCTsml'>c219 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2a.html?220'>
+<canvas id='c220'>
+B 01 01 06 06
+. . . . . . 
+. O x O . . 
+. O O . . . 
+. O O . . x 
+. x . . . . 
+. x x . . . 
+</canvas><script>showBoard('c220');</script>
+<span class='mfPop'><span class='VCTsml'>c220 Lvl-2 </span>Black</span></a>
+
+</ul>
+
+<h4>c221〜c240</h4>
+
+<ul class='inlnULx'>
+
+<li><a class='icn' href='6x6E/c2b.html?221'>
+<canvas id='c221'>
+B 01 01 06 06
+. x . . . . 
+. . O O O x 
+. . . O O x 
+. . . . . . 
+. . . x . . 
+. . . . . . 
+</canvas><script>showBoard('c221');</script>
+<span class='mfPop'><span class='VCTsml'>c221 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2b.html?222'>
+<canvas id='c222'>
+B 01 01 06 06
+x . O . x . 
+. O . O O x 
+x . O . x x 
+x . . x . . 
+. O . . O . 
+. . . . . . 
+</canvas><script>showBoard('c222');</script>
+<span class='mfPop'><span class='VCTsml'>c222 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2b.html?223'>
+<canvas id='c223'>
+B 01 01 06 06
+. O . . . . 
+x O O x O x 
+. O . O . . 
+x . . . . . 
+. . . x . . 
+x x . . . . 
+</canvas><script>showBoard('c223');</script>
+<span class='mfPop'><span class='VCTsml'>c223 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2b.html?224'>
+<canvas id='c224'>
+B 01 01 06 06
+. O . . . x 
+x O O x O x 
+. O . O . . 
+x . . . . . 
+. . . x . . 
+. . . . . . 
+</canvas><script>showBoard('c224');</script>
+<span class='mfPop'><span class='VCTsml'>c224 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2b.html?225'>
+<canvas id='c225'>
+B 01 01 06 06
+. . x . . x 
+. . . . . . 
+. O O O . x 
+. x . O . . 
+. . . . . . 
+O . . . . . 
+</canvas><script>showBoard('c225');</script>
+<span class='mfPop'><span class='VCTsml'>c225 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2b.html?226'>
+<canvas id='c226'>
+B 01 01 06 06
+. . . . x . 
+. x . . . . 
+. . . . . . 
+. . O O . . 
+. . O O . x 
+x O O . . . 
+</canvas><script>showBoard('c226');</script>
+<span class='mfPop'><span class='VCTsml'>c226 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2b.html?227'>
+<canvas id='c227'>
+B 01 01 06 06
+. x . . . . 
+O . O . . . 
+. . O . O . 
+. x O . . . 
+. . x O . . 
+. . . . x . 
+</canvas><script>showBoard('c227');</script>
+<span class='mfPop'><span class='VCTsml'>c227 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2b.html?228'>
+<canvas id='c228'>
+B 01 01 06 06
+. . . x O x 
+. . O x . O 
+x O O O . . 
+. O . . . . 
+. . . . . . 
+. . x x . . 
+</canvas><script>showBoard('c228');</script>
+<span class='mfPop'><span class='VCTsml'>c228 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2b.html?229'>
+<canvas id='c229'>
+B 01 01 06 06
+. . x . . . 
+. O . . . . 
+. . . x . . 
+x O . . . . 
+O . O . . . 
+. . O x x . 
+</canvas><script>showBoard('c229');</script>
+<span class='mfPop'><span class='VCTsml'>c229 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2b.html?230'>
+<canvas id='c230'>
+B 01 01 06 06
+. . x . . x 
+. . . . O . 
+x . . O x . 
+. . . . O x 
+x . . O O O 
+. . . . x . 
+</canvas><script>showBoard('c230');</script>
+<span class='mfPop'><span class='VCTsml'>c230 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2b.html?231'>
+<canvas id='c231'>
+B 01 01 06 06
+. . . . . . 
+. . x . O . 
+x . . x . . 
+. O . . . . 
+. O . O . . 
+. O . . . . 
+</canvas><script>showBoard('c231');</script>
+<span class='mfPop'><span class='VCTsml'>c231 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2b.html?232'>
+<canvas id='c232'>
+B 01 01 06 06
+. . . . . . 
+. . . . . . 
+. x . . . . 
+. . . O . x 
+. O . . O O 
+. x . . . O 
+</canvas><script>showBoard('c232');</script>
+<span class='mfPop'><span class='VCTsml'>c232 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2b.html?233'>
+<canvas id='c233'>
+B 01 01 06 06
+. . x x . . 
+. . . . . . 
+. . . x . . 
+. O O . . . 
+. O O x . . 
+x . O O . . 
+</canvas><script>showBoard('c233');</script>
+<span class='mfPop'><span class='VCTsml'>c233 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2b.html?234'>
+<canvas id='c234'>
+B 01 01 06 06
+. . . . . . 
+. . . x . . 
+. . O . . . 
+. . O . O . 
+. . . . . . 
+. x O . O . 
+</canvas><script>showBoard('c234');</script>
+<span class='mfPop'><span class='VCTsml'>c234 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2b.html?235'>
+<canvas id='c235'>
+B 01 01 06 06
+. . . O . x 
+x . x O O . 
+. . . O O . 
+. . . . . . 
+x . . . . . 
+. . . . . . 
+</canvas><script>showBoard('c235');</script>
+<span class='mfPop'><span class='VCTsml'>c235 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2b.html?236'>
+<canvas id='c236'>
+B 01 01 06 06
+. . . . . . 
+O O O . . . 
+. . . . . . 
+. . . . . . 
+. . x . O . 
+. . . . O . 
+</canvas><script>showBoard('c236');</script>
+<span class='mfPop'><span class='VCTsml'>c236 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2b.html?237'>
+<canvas id='c237'>
+B 01 01 06 06
+. x . . . . 
+. . O x O . 
+. O . O . . 
+. x . O . . 
+. . O . O . 
+. . . . . . 
+</canvas><script>showBoard('c237');</script>
+<span class='mfPop'><span class='VCTsml'>c237 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2b.html?238'>
+<canvas id='c238'>
+B 01 01 06 06
+. . . . x . 
+. . x . . . 
+. O . . O O 
+. . . O x . 
+. O . . . . 
+. . . . . . 
+</canvas><script>showBoard('c238');</script>
+<span class='mfPop'><span class='VCTsml'>c238 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2b.html?239'>
+<canvas id='c239'>
+B 01 01 06 06
+O . . . . . 
+. . O . O . 
+. . . . O . 
+x . x . . . 
+. O . . . . 
+. . . . . . 
+</canvas><script>showBoard('c239');</script>
+<span class='mfPop'><span class='VCTsml'>c239 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2b.html?240'>
+<canvas id='c240'>
+B 01 01 06 06
+. . . x . . 
+. O . O . . 
+. . . . . x 
+. . . O . . 
+. . O x . . 
+. O x . . . 
+</canvas><script>showBoard('c240');</script>
+<span class='mfPop'><span class='VCTsml'>c240 Lvl-3 </span>Black</span></a>
+
+</ul>
+
+<h4>c241〜c256</h4>
+
+<ul class='inlnULx'>
+
+<li><a class='icn' href='6x6E/c2c.html?241'>
+<canvas id='c241'>
+B 01 01 06 06
+. . . x x . 
+. . O . O . 
+. . O . O . 
+. O x . O . 
+. . . x . x 
+. . . O . . 
+</canvas><script>showBoard('c241');</script>
+<span class='mfPop'><span class='VCTsml'>c241 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2c.html?242'>
+<canvas id='c242'>
+B 01 01 06 06
+. . . . . . 
+. . x x . . 
+. . . x . O 
+. . O . O . 
+. . O . . O 
+. O . . . . 
+</canvas><script>showBoard('c242');</script>
+<span class='mfPop'><span class='VCTsml'>c242 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2c.html?243'>
+<canvas id='c243'>
+B 01 01 06 06
+. . . . . . 
+. . . x . . 
+. . . . . . 
+. O . . O O 
+. O . x O O 
+. . . . x . 
+</canvas><script>showBoard('c243');</script>
+<span class='mfPop'><span class='VCTsml'>c243 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2c.html?244'>
+<canvas id='c244'>
+B 01 01 06 06
+. O x . . . 
+x . O . . x 
+O . O O . . 
+. x O . . . 
+x . . . . . 
+. x . . . . 
+</canvas><script>showBoard('c244');</script>
+<span class='mfPop'><span class='VCTsml'>c244 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2c.html?245'>
+<canvas id='c245'>
+B 01 01 06 06
+. . . . . . 
+. . . x . x 
+. . . . . . 
+. x O . O . 
+. . . O O . 
+. x . . O . 
+</canvas><script>showBoard('c245');</script>
+<span class='mfPop'><span class='VCTsml'>c245 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2c.html?246'>
+<canvas id='c246'>
+B 01 01 06 06
+. . . . . . 
+. . . . O . 
+. x O . . . 
+. O x . x . 
+O O O . . . 
+. O . . . . 
+</canvas><script>showBoard('c246');</script>
+<span class='mfPop'><span class='VCTsml'>c246 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2c.html?247'>
+<canvas id='c247'>
+B 01 01 06 06
+. . . . x . 
+. . . . O . 
+. . . . x . 
+x x . O . . 
+. . . O O . 
+. . . O . x 
+</canvas><script>showBoard('c247');</script>
+<span class='mfPop'><span class='VCTsml'>c247 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2c.html?248'>
+<canvas id='c248'>
+B 01 01 06 06
+. x . . O . 
+. . . O O O 
+. x O x O . 
+. . . . . . 
+. . . . . . 
+. . . . . . 
+</canvas><script>showBoard('c248');</script>
+<span class='mfPop'><span class='VCTsml'>c248 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2c.html?249'>
+<canvas id='c249'>
+B 01 01 06 06
+. . x . . . 
+. . O . . . 
+. . O O . x 
+. . O . . x 
+. . . . O . 
+. x . x . . 
+</canvas><script>showBoard('c249');</script>
+<span class='mfPop'><span class='VCTsml'>c249 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2c.html?250'>
+<canvas id='c250'>
+B 01 01 06 06
+. O . . . . . 
+O O . . . . 
+. . . . x . 
+. O O x . O 
+. . O x x O 
+. . . . x O 
+</canvas><script>showBoard('c250');</script>
+<span class='mfPop'><span class='VCTsml'>c250 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2c.html?251'>
+<canvas id='c251'>
+B 01 01 06 06
+. . . . . . 
+. . x . . x 
+. . . O . . 
+. x . . O x 
+. . . O O . 
+. x . . . O 
+</canvas><script>showBoard('c251');</script>
+<span class='mfPop'><span class='VCTsml'>c251 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2c.html?252'>
+<canvas id='c252'>
+B 01 01 06 06
+. . . O O . 
+. . . O O x 
+. O . . O . 
+x x . . . . 
+. . O . . . 
+. . x O . . 
+</canvas><script>showBoard('c252');</script>
+<span class='mfPop'><span class='VCTsml'>c252 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2c.html?253'>
+<canvas id='c253'>
+B 01 01 06 06
+x . . . . x 
+. O . x O . 
+. . O . O . 
+. . x O . x 
+. . O O . . 
+. . . . . . 
+</canvas><script>showBoard('c253');</script>
+<span class='mfPop'><span class='VCTsml'>c253 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2c.html?254'>
+<canvas id='c254'>
+B 01 01 06 06
+. . . x O . 
+. . x O . . 
+. O . O . . 
+x . . . . . 
+. . . . O . 
+. . x . x . 
+</canvas><script>showBoard('c254');</script>
+<span class='mfPop'><span class='VCTsml'>c254 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2c.html?255'>
+<canvas id='c255'>
+B 01 01 06 06
+O . x . . x 
+x . . . x . 
+. O . O . . 
+. . . . O . 
+O O O . . x 
+. x . . . . 
+</canvas><script>showBoard('c255');</script>
+<span class='mfPop'><span class='VCTsml'>c255 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/c2c.html?256'>
+<canvas id='c256'>
+B 01 01 06 06
+. . . . . . 
+O x x . . . 
+. . O O . x 
+. O . . . . 
+. O . . O . 
+. . x O . . 
+</canvas><script>showBoard('c256');</script>
+<span class='mfPop'><span class='VCTsml'>c256 Lvl-3 </span>Black</span></a>
+
+</ul>
+
+<p>Problems in the above table is arranged in the order of creation.
+If you wish to solve from easy problems to difficult, or
+if you have an interest in solving difficult problems only, for example,
+you can use next table.
+In the next table, all problems are classified into three levels,
+that is, level-1 (easy), level-2 (middle) and level-3 (advanced).
+Furthermore problems are sorted from easy to difficult in each level.
+Note that the degree of difficulty is based on the subjectivity of the author.
+</p>
+
+<table id='border' style='width:94%' class='center'>
+<tr class='center'> <th rowspan='8' style='width:10%'>level-1</th>
+ <td><a href='6x6E/c0b.html?037'>c037</a></td>
+ <td><a href='6x6E/c0d.html?080'>c080</a></td>
+ <td><a href='6x6E/c0a.html?018'>c018</a></td>
+ <td><a href='6x6E/c1a.html?113'>c113</a></td>
+ <td><a href='6x6E/c0c.html?050'>c050</a></td>
+ <td><a href='6x6E/c0d.html?072'>c072</a></td>
+ <td><a href='6x6E/c1a.html?103'>c103</a></td>
+ <td><a href='6x6E/c1d.html?179'>c179</a></td>
+ <td><a href='6x6E/c1d.html?161'>c161</a></td>
+ <td><a href='6x6E/c1d.html?170'>c170</a></td>
+ <td><a href='6x6E/c2c.html?249'>c249</a></td>
+ <td><a href='6x6E/c1a.html?106'>c106</a></td> </tr>
+ <tr class='center'>
+ <td><a href='6x6E/c2c.html?246'>c246</a></td>
+ <td><a href='6x6E/c0e.html?099'>c099</a></td>
+ <td><a href='6x6E/c0e.html?091'>c091</a></td>
+ <td><a href='6x6E/c0c.html?058'>c058</a></td>
+ <td><a href='6x6E/c1d.html?171'>c171</a></td>
+ <td><a href='6x6E/c2b.html?227'>c227</a></td>
+ <td><a href='6x6E/c1d.html?172'>c172</a></td>
+ <td><a href='6x6E/c0e.html?088'>c088</a></td>
+ <td><a href='6x6E/c2a.html?212'>c212</a></td>
+ <td><a href='6x6E/c1e.html?198'>c198</a></td>
+ <td><a href='6x6E/c1a.html?120'>c120</a></td>
+ <td><a href='6x6E/c1d.html?174'>c174</a></td> </tr>
+ <tr class='center'>
+ <td><a href='6x6E/c0b.html?025'>c025</a></td>
+ <td><a href='6x6E/c0a.html?009'>c009</a></td>
+ <td><a href='6x6E/c1a.html?110'>c110</a></td>
+ <td><a href='6x6E/c1a.html?115'>c115</a></td>
+ <td><a href='6x6E/c1a.html?114'>c114</a></td>
+ <td><a href='6x6E/c1c.html?160'>c160</a></td>
+ <td><a href='6x6E/c2a.html?215'>c215</a></td>
+ <td><a href='6x6E/c0d.html?078'>c078</a></td>
+ <td><a href='6x6E/c1a.html?104'>c104</a></td>
+ <td><a href='6x6E/c0d.html?062'>c062</a></td>
+ <td><a href='6x6E/c1c.html?158'>c158</a></td>
+ <td><a href='6x6E/c1c.html?146'>c146</a></td> </tr>
+ <tr class='center'>
+ <td><a href='6x6E/c1c.html?156'>c156</a></td>
+ <td><a href='6x6E/c0d.html?069'>c069</a></td>
+ <td><a href='6x6E/c0b.html?038'>c038</a></td>
+ <td><a href='6x6E/c2a.html?203'>c203</a></td>
+ <td><a href='6x6E/c2b.html?228'>c228</a></td>
+ <td><a href='6x6E/c0c.html?049'>c049</a></td>
+ <td><a href='6x6E/c0c.html?053'>c053</a></td>
+ <td><a href='6x6E/c0a.html?013'>c013</a></td>
+ <td><a href='6x6E/c1d.html?180'>c180</a></td>
+ <td><a href='6x6E/c0b.html?032'>c032</a></td>
+ <td><a href='6x6E/c0b.html?027'>c027</a></td>
+ <td><a href='6x6E/c0a.html?005'>c005</a></td> </tr>
+ <tr class='center'>
+ <td><a href='6x6E/c1e.html?191'>c191</a></td>
+ <td><a href='6x6E/c1a.html?118'>c118</a></td>
+ <td><a href='6x6E/c1b.html?135'>c135</a></td>
+ <td><a href='6x6E/c0a.html?001'>c001</a></td>
+ <td><a href='6x6E/c2a.html?207'>c207</a></td>
+ <td><a href='6x6E/c1c.html?148'>c148</a></td>
+ <td><a href='6x6E/c1b.html?130'>c130</a></td>
+ <td><a href='6x6E/c1e.html?189'>c189</a></td>
+ <td><a href='6x6E/c1e.html?194'>c194</a></td>
+ <td><a href='6x6E/c0e.html?086'>c086</a></td>
+ <td><a href='6x6E/c0e.html?083'>c083</a></td>
+ <td><a href='6x6E/c0d.html?070'>c070</a></td> </tr>
+ <tr class='center'>
+ <td><a href='6x6E/c0e.html?092'>c092</a></td>
+ <td><a href='6x6E/c1b.html?125'>c125</a></td>
+ <td><a href='6x6E/c1b.html?134'>c134</a></td>
+ <td><a href='6x6E/c0d.html?077'>c077</a></td>
+ <td><a href='6x6E/c0c.html?059'>c059</a></td>
+ <td><a href='6x6E/c0c.html?046'>c046</a></td>
+ <td><a href='6x6E/c0a.html?011'>c011</a></td>
+ <td><a href='6x6E/c0b.html?034'>c034</a></td>
+ <td><a href='6x6E/c2b.html?233'>c233</a></td>
+ <td><a href='6x6E/c1d.html?175'>c175</a></td>
+ <td><a href='6x6E/c1b.html?128'>c128</a></td>
+ <td><a href='6x6E/c2c.html?242'>c242</a></td> </tr>
+ <tr class='center'>
+ <td><a href='6x6E/c0b.html?030'>c030</a></td>
+ <td><a href='6x6E/c1a.html?108'>c108</a></td>
+ <td><a href='6x6E/c1b.html?127'>c127</a></td>
+ <td><a href='6x6E/c0e.html?094'>c094</a></td>
+ <td><a href='6x6E/c0b.html?026'>c026</a></td>
+ <td><a href='6x6E/c0e.html?081'>c081</a></td>
+ <td><a href='6x6E/c0b.html?036'>c036</a></td>
+ <td><a href='6x6E/c0d.html?066'>c066</a></td>
+ <td><a href='6x6E/c2b.html?231'>c231</a></td>
+ <td><a href='6x6E/c1b.html?121'>c121</a></td>
+ <td><a href='6x6E/c2b.html?229'>c229</a></td>
+ <td><a href='6x6E/c1c.html?150'>c150</a></td> </tr>
+ <tr class='center'>
+ <td><a href='6x6E/c1e.html?200'>c200</a></td>
+ <td><a href='6x6E/c1e.html?193'>c193</a></td>
+ <td><a href='6x6E/c2b.html?235'>c235</a></td>
+ <td><a href='6x6E/c2a.html?209'>c209</a></td>
+ <td><a href='6x6E/c2b.html?238'>c238</a></td>
+ <td><a href='6x6E/c1d.html?162'>c162</a></td>
+ <td> </td> <td> </td> <td> </td> <td> </td> <td> </td> <td> </td> </tr>
+
+<tr class='center'> <th rowspan='10'>level-2</th>
+ <td><a href='6x6E/c2c.html?248'>c248</a></td>
+ <td><a href='6x6E/c1a.html?109'>c109</a></td>
+ <td><a href='6x6E/c1b.html?139'>c139</a></td>
+ <td><a href='6x6E/c2b.html?234'>c234</a></td>
+ <td><a href='6x6E/c0a.html?002'>c002</a></td>
+ <td><a href='6x6E/c0c.html?051'>c051</a></td>
+ <td><a href='6x6E/c1e.html?195'>c195</a></td>
+ <td><a href='6x6E/c2c.html?250'>c250</a></td>
+ <td><a href='6x6E/c1e.html?187'>c187</a></td>
+ <td><a href='6x6E/c1e.html?190'>c190</a></td>
+ <td><a href='6x6E/c2b.html?222'>c222</a></td>
+ <td><a href='6x6E/c2c.html?247'>c247</a></td> </tr>
+ <tr class='center'>
+ <td><a href='6x6E/c2a.html?211'>c211</a></td>
+ <td><a href='6x6E/c1c.html?151'>c151</a></td>
+ <td><a href='6x6E/c1c.html?149'>c149</a></td>
+ <td><a href='6x6E/c1b.html?140'>c140</a></td>
+ <td><a href='6x6E/c1e.html?183'>c183</a></td>
+ <td><a href='6x6E/c1d.html?173'>c173</a></td>
+ <td><a href='6x6E/c1e.html?182'>c182</a></td>
+ <td><a href='6x6E/c2c.html?245'>c245</a></td>
+ <td><a href='6x6E/c2b.html?226'>c226</a></td>
+ <td><a href='6x6E/c1e.html?188'>c188</a></td>
+ <td><a href='6x6E/c2b.html?225'>c225</a></td>
+ <td><a href='6x6E/c1b.html?131'>c131</a></td> </tr>
+ <tr class='center'>
+ <td><a href='6x6E/c1c.html?141'>c141</a></td>
+ <td><a href='6x6E/c0a.html?010'>c010</a></td>
+ <td><a href='6x6E/c1d.html?163'>c163</a></td>
+ <td><a href='6x6E/c1d.html?176'>c176</a></td>
+ <td><a href='6x6E/c1a.html?111'>c111</a></td>
+ <td><a href='6x6E/c1c.html?157'>c157</a></td>
+ <td><a href='6x6E/c1b.html?122'>c122</a></td>
+ <td><a href='6x6E/c0e.html?089'>c089</a></td>
+ <td><a href='6x6E/c1a.html?105'>c105</a></td>
+ <td><a href='6x6E/c0a.html?019'>c019</a></td>
+ <td><a href='6x6E/c0a.html?004'>c004</a></td>
+ <td><a href='6x6E/c1d.html?164'>c164</a></td> </tr>
+ <tr class='center'>
+ <td><a href='6x6E/c0e.html?098'>c098</a></td>
+ <td><a href='6x6E/c1d.html?166'>c166</a></td>
+ <td><a href='6x6E/c0c.html?047'>c047</a></td>
+ <td><a href='6x6E/c0d.html?061'>c061</a></td>
+ <td><a href='6x6E/c0a.html?008'>c008</a></td>
+ <td><a href='6x6E/c2a.html?205'>c205</a></td>
+ <td><a href='6x6E/c1d.html?178'>c178</a></td>
+ <td><a href='6x6E/c0c.html?044'>c044</a></td>
+ <td><a href='6x6E/c1b.html?129'>c129</a></td>
+ <td><a href='6x6E/c1c.html?142'>c142</a></td>
+ <td><a href='6x6E/c0a.html?017'>c017</a></td>
+ <td><a href='6x6E/c1e.html?196'>c196</a></td> </tr>
+ <tr class='center'>
+ <td><a href='6x6E/c2a.html?220'>c220</a></td>
+ <td><a href='6x6E/c2c.html?244'>c244</a></td>
+ <td><a href='6x6E/c0e.html?090'>c090</a></td>
+ <td><a href='6x6E/c1e.html?184'>c184</a></td>
+ <td><a href='6x6E/c2a.html?219'>c219</a></td>
+ <td><a href='6x6E/c1e.html?199'>c199</a></td>
+ <td><a href='6x6E/c0e.html?097'>c097</a></td>
+ <td><a href='6x6E/c1e.html?192'>c192</a></td>
+ <td><a href='6x6E/c2a.html?216'>c216</a></td>
+ <td><a href='6x6E/c1c.html?147'>c147</a></td>
+ <td><a href='6x6E/c2c.html?251'>c251</a></td>
+ <td><a href='6x6E/c1a.html?116'>c116</a></td> </tr>
+ <tr class='center'>
+ <td><a href='6x6E/c2a.html?218'>c218</a></td>
+ <td><a href='6x6E/c0d.html?064'>c064</a></td>
+ <td><a href='6x6E/c0c.html?060'>c060</a></td>
+ <td><a href='6x6E/c0d.html?074'>c074</a></td>
+ <td><a href='6x6E/c2b.html?239'>c239</a></td>
+ <td><a href='6x6E/c2b.html?224'>c224</a></td>
+ <td><a href='6x6E/c2a.html?210'>c210</a></td>
+ <td><a href='6x6E/c2b.html?232'>c232</a></td>
+ <td><a href='6x6E/c1d.html?165'>c165</a></td>
+ <td><a href='6x6E/c1b.html?133'>c133</a></td>
+ <td><a href='6x6E/c0d.html?065'>c065</a></td>
+ <td><a href='6x6E/c2a.html?206'>c206</a></td> </tr>
+ <tr class='center'>
+ <td><a href='6x6E/c0c.html?055'>c055</a></td>
+ <td><a href='6x6E/c0c.html?056'>c056</a></td>
+ <td><a href='6x6E/c0c.html?054'>c054</a></td>
+ <td><a href='6x6E/c2b.html?221'>c221</a></td>
+ <td><a href='6x6E/c2b.html?236'>c236</a></td>
+ <td><a href='6x6E/c2a.html?204'>c204</a></td>
+ <td><a href='6x6E/c1c.html?143'>c143</a></td>
+ <td><a href='6x6E/c1b.html?137'>c137</a></td>
+ <td><a href='6x6E/c1a.html?112'>c112</a></td>
+ <td><a href='6x6E/c1a.html?107'>c107</a></td>
+ <td><a href='6x6E/c1e.html?197'>c197</a></td>
+ <td><a href='6x6E/c1d.html?177'>c177</a></td> </tr>
+ <tr class='center'>
+ <td><a href='6x6E/c1e.html?185'>c185</a></td>
+ <td><a href='6x6E/c1c.html?152'>c152</a></td>
+ <td><a href='6x6E/c1b.html?126'>c126</a></td>
+ <td><a href='6x6E/c1b.html?132'>c132</a></td>
+ <td><a href='6x6E/c1a.html?119'>c119</a></td>
+ <td><a href='6x6E/c1d.html?168'>c168</a></td>
+ <td><a href='6x6E/c0e.html?082'>c082</a></td>
+ <td><a href='6x6E/c0b.html?031'>c031</a></td>
+ <td><a href='6x6E/c1a.html?101'>c101</a></td>
+ <td><a href='6x6E/c0e.html?085'>c085</a></td>
+ <td><a href='6x6E/c1b.html?136'>c136</a></td>
+ <td><a href='6x6E/c0e.html?100'>c100</a></td> </tr>
+ <tr class='center'>
+ <td><a href='6x6E/c0e.html?093'>c093</a></td>
+ <td><a href='6x6E/c0c.html?043'>c043</a></td>
+ <td><a href='6x6E/c0b.html?040'>c040</a></td>
+ <td><a href='6x6E/c1b.html?124'>c124</a></td>
+ <td><a href='6x6E/c1e.html?181'>c181</a></td>
+ <td><a href='6x6E/c0b.html?039'>c039</a></td>
+ <td><a href='6x6E/c0d.html?068'>c068</a></td>
+ <td><a href='6x6E/c0d.html?075'>c075</a></td>
+ <td><a href='6x6E/c0b.html?028'>c028</a></td>
+ <td><a href='6x6E/c0b.html?021'>c021</a></td>
+ <td><a href='6x6E/c0e.html?095'>c095</a></td>
+ <td><a href='6x6E/c0e.html?087'>c087</a></td> </tr>
+ <tr class='center'>
+ <td><a href='6x6E/c0a.html?007'>c007</a></td>
+ <td><a href='6x6E/c0b.html?035'>c035</a></td>
+ <td><a href='6x6E/c0b.html?024'>c024</a></td>
+ <td><a href='6x6E/c0a.html?015'>c015</a></td>
+ <td><a href='6x6E/c0a.html?014'>c014</a></td>
+ <td> </td> <td> </td> <td> </td> <td> </td> <td> </td> <td> </td>
+ <td> </td> </tr>
+
+<tr class='center'> <th rowspan='5'>level-3</th>
+ <td><a href='6x6E/c1a.html?102'>c102</a></td>
+ <td><a href='6x6E/c0e.html?084'>c084</a></td>
+ <td><a href='6x6E/c0b.html?022'>c022</a></td>
+ <td><a href='6x6E/c0d.html?067'>c067</a></td>
+ <td><a href='6x6E/c0c.html?057'>c057</a></td>
+ <td><a href='6x6E/c2c.html?255'>c255</a></td>
+ <td><a href='6x6E/c2c.html?256'>c256</a></td>
+ <td><a href='6x6E/c1c.html?144'>c144</a></td>
+ <td><a href='6x6E/c0a.html?003'>c003</a></td>
+ <td><a href='6x6E/c2c.html?252'>c252</a></td>
+ <td><a href='6x6E/c2a.html?201'>c201</a></td>
+ <td><a href='6x6E/c2b.html?240'>c240</a></td> </tr>
+ <tr class='center'>
+ <td><a href='6x6E/c2c.html?241'>c241</a></td>
+ <td><a href='6x6E/c1b.html?123'>c123</a></td>
+ <td><a href='6x6E/c1a.html?117'>c117</a></td>
+ <td><a href='6x6E/c2c.html?254'>c254</a></td>
+ <td><a href='6x6E/c2a.html?214'>c214</a></td>
+ <td><a href='6x6E/c0d.html?073'>c073</a></td>
+ <td><a href='6x6E/c2a.html?217'>c217</a></td>
+ <td><a href='6x6E/c2b.html?223'>c223</a></td>
+ <td><a href='6x6E/c2a.html?202'>c202</a></td>
+ <td><a href='6x6E/c1c.html?159'>c159</a></td>
+ <td><a href='6x6E/c2a.html?208'>c208</a></td>
+ <td><a href='6x6E/c1c.html?155'>c155</a></td> </tr>
+ <tr class='center'>
+ <td><a href='6x6E/c1c.html?145'>c145</a></td>
+ <td><a href='6x6E/c1b.html?138'>c138</a></td>
+ <td><a href='6x6E/c0a.html?006'>c006</a></td>
+ <td><a href='6x6E/c1c.html?154'>c154</a></td>
+ <td><a href='6x6E/c1e.html?186'>c186</a></td>
+ <td><a href='6x6E/c0d.html?076'>c076</a></td>
+ <td><a href='6x6E/c2a.html?213'>c213</a></td>
+ <td><a href='6x6E/c2b.html?230'>c230</a></td>
+ <td><a href='6x6E/c2c.html?243'>c243</a></td>
+ <td><a href='6x6E/c0d.html?071'>c071</a></td>
+ <td><a href='6x6E/c2c.html?253'>c253</a></td>
+ <td><a href='6x6E/c0b.html?023'>c023</a></td> </tr>
+ <tr class='center'>
+ <td><a href='6x6E/c2b.html?237'>c237</a></td>
+ <td><a href='6x6E/c1c.html?153'>c153</a></td>
+ <td><a href='6x6E/c0d.html?079'>c079</a></td>
+ <td><a href='6x6E/c0c.html?052'>c052</a></td>
+ <td><a href='6x6E/c0c.html?048'>c048</a></td>
+ <td><a href='6x6E/c0c.html?041'>c041</a></td>
+ <td><a href='6x6E/c0e.html?096'>c096</a></td>
+ <td><a href='6x6E/c1d.html?169'>c169</a></td>
+ <td><a href='6x6E/c0b.html?029'>c029</a></td>
+ <td><a href='6x6E/c0d.html?063'>c063</a></td>
+ <td><a href='6x6E/c0b.html?033'>c033</a></td>
+ <td><a href='6x6E/c0c.html?045'>c045</a></td> </tr>
+ <tr class='center'>
+ <td><a href='6x6E/c0a.html?020'>c020</a></td>
+ <td><a href='6x6E/c0c.html?042'>c042</a></td>
+ <td><a href='6x6E/c0a.html?012'>c012</a></td>
+ <td><a href='6x6E/c0a.html?016'>c016</a></td>
+ <td><a href='6x6E/c1d.html?167'>c167</a></td>
+ <td> </td> <td> </td> <td> </td> <td> </td> <td> </td> <td> </td>
+ <td> </td> </tr>
+</table>
+</section>
+
+<section>
+<h2 id='VCF'>VCF Problems</h2>
+
+<p>This section provides VCF problems,
+where the attacker must play Fours continuously.
+Blk means 'Black to play and win by continuous Fours', and
+Wht means 'White to play and win by continuous Fours'.
+(m, n) means that there are m Black stones and n White stones in the problem.
+</p>
+
+<ul class='inlnULx'>
+
+<li><a class='icn' href='6x6E/d0a.html?001'>
+<canvas id='d001'>
+B 01 01 06 06
+. . O O . . 
+. O . . . . 
+. x . x . . 
+. O . . x O 
+. . O . . O 
+. O . x O O 
+</canvas><script>showBoard('d001');</script>
+<span class='mfPop'><span class='VCTsml'>d001 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/d0a.html?002'>
+<canvas id='d002'>
+B 01 01 06 06
+O . . . O O 
+. O O . . . 
+. O . . . . 
+. . . . . O 
+. . . . . O 
+. O . . x . 
+</canvas><script>showBoard('d002');</script>
+<span class='mfPop'><span class='VCTsml'>d002 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/d0a.html?003'>
+<canvas id='d003'>
+B 01 01 06 06
+. . O . . O 
+. . . . . x 
+O . . . . . 
+. . O . O x 
+O . . . O . 
+. x . . O O 
+</canvas><script>showBoard('d003');</script>
+<span class='mfPop'><span class='VCTsml'>d003 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/d0a.html?004'>
+<canvas id='d004'>
+B 01 01 06 06
+. . . . O . 
+. O . . . . 
+O . O . . . 
+. . . . x . 
+O . . . . . 
+. O . . O O 
+</canvas><script>showBoard('d004');</script>
+<span class='mfPop'><span class='VCTsml'>d004 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/d0a.html?005'>
+<canvas id='d005'>
+B 01 01 06 06
+. . . . . . 
+. . x . . . 
+. . . O . . 
+. . . . . . 
+. O . . O O 
+O O . . O x 
+</canvas><script>showBoard('d005');</script>
+<span class='mfPop'><span class='VCTsml'>d005 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/d0a.html?006'>
+<canvas id='d006'>
+B 01 01 06 06
+. . . . O . 
+O . O . . . 
+. . . . O . 
+. . . O . . 
+. . O . . . 
+x . . . O O 
+</canvas><script>showBoard('d006');</script>
+<span class='mfPop'><span class='VCTsml'>d006 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/d0a.html?007'>
+<canvas id='d007'>
+B 01 01 06 06
+x . x . . x 
+. O O . . . 
+. . . . O . 
+. . . O . . 
+O . O . . . 
+x . . . O . 
+</canvas><script>showBoard('d007');</script>
+<span class='mfPop'><span class='VCTsml'>d007 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/d0a.html?008'>
+<canvas id='d008'>
+B 01 01 06 06
+. . O . . . 
+. O . . . . 
+. . . . . x 
+. . O . O x 
+. O . . . O 
+O . . x . O 
+</canvas><script>showBoard('d008');</script>
+<span class='mfPop'><span class='VCTsml'>d008 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/d0a.html?009'>
+<canvas id='d009'>
+B 01 01 06 06
+. . . O . . 
+. O O . . . 
+. . . . O . 
+. . . O . . 
+O . O . . . 
+. . x . . x 
+</canvas><script>showBoard('d009');</script>
+<span class='mfPop'><span class='VCTsml'>d009 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/d0a.html?010'>
+<canvas id='d010'>
+B 01 01 06 06
+. . . . x O 
+. . O O . . 
+. O . . . O 
+. . . O . . 
+x . . . . . 
+. O . O . . 
+</canvas><script>showBoard('d010');</script>
+<span class='mfPop'><span class='VCTsml'>d010 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/d0a.html?011'>
+<canvas id='d011'>
+B 01 01 06 06
+x O x O x . 
+. x . . O . 
+. . x . . O 
+O . . . . . 
+O . . O . . 
+O . O . O . 
+</canvas><script>showBoard('d011');</script>
+<span class='mfPop'><span class='VCTsml'>d011 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/d0a.html?012'>
+<canvas id='d012'>
+B 01 01 06 06
+. O . x . O 
+. O . . . x 
+. O . . . . 
+. . . . O . 
+x . . . O . 
+. . O . O . 
+</canvas><script>showBoard('d012');</script>
+<span class='mfPop'><span class='VCTsml'>d012 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/d0a.html?013'>
+<canvas id='d013'>
+B 01 01 06 06
+. . x . . . 
+. . . . . . 
+. . . . . x 
+. . . O . . 
+O . . O O . 
+x O . . O O 
+</canvas><script>showBoard('d013');</script>
+<span class='mfPop'><span class='VCTsml'>d013 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/d0a.html?014'>
+<canvas id='d014'>
+B 01 01 06 06
+x . x . x . 
+. . . x . . 
+x . . . . . 
+x . . . . . 
+. . . . x . 
+. . . x x . 
+</canvas><script>showBoard('d014');</script>
+<span class='mfPop'><span class='VCTsml'>d014 Lvl-3 </span>White</span></a>
+
+<li><a class='icn' href='6x6E/d0a.html?015'>
+<canvas id='d015'>
+B 01 01 06 06
+. . . . . . 
+. . O . . x 
+. . . . . . 
+x . . x . . 
+O x x x . . 
+O . x . . x 
+</canvas><script>showBoard('d015');</script>
+<span class='mfPop'><span class='VCTsml'>d015 Lvl-2 </span>White</span></a>
+
+<li><a class='icn' href='6x6E/d0a.html?016'>
+<canvas id='d016'>
+B 01 01 06 06
+. . . . . . 
+O . O . . . 
+. O . O . x 
+. . O . . . 
+. O . . . . 
+x x . x . . 
+</canvas><script>showBoard('d016');</script>
+<span class='mfPop'><span class='VCTsml'>d016 Lvl-1 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/d0a.html?017'>
+<canvas id='d017'>
+B 01 01 06 06
+. . . . . . 
+. . . . . . 
+x O . . . . 
+. . . . . . 
+. . O . O O 
+. O O . . O 
+</canvas><script>showBoard('d017');</script>
+<span class='mfPop'><span class='VCTsml'>d017 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/d0a.html?018'>
+<canvas id='d018'>
+B 01 01 06 06
+. . . . O . 
+. . . . . . 
+x . . O . . 
+. . O . . O 
+. . . O . . 
+O . O . O . 
+</canvas><script>showBoard('d018');</script>
+<span class='mfPop'><span class='VCTsml'>d018 Lvl-2 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/d0a.html?019'>
+<canvas id='d019'>
+B 01 01 06 06
+. . . O . . 
+. . . O O O 
+. . . . . x 
+x . . . . x 
+O . . O . . 
+O O O . . x 
+</canvas><script>showBoard('d019');</script>
+<span class='mfPop'><span class='VCTsml'>d019 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/d0a.html?020'>
+<canvas id='d020'>
+B 01 01 06 06
+. x O x . O 
+. . . O O O 
+O . . . . . 
+. . O . . . 
+O . . . . . 
+O O O . . . 
+</canvas><script>showBoard('d020');</script>
+<span class='mfPop'><span class='VCTsml'>d020 Lvl-3 </span>Black</span></a>
+
+</ul>
+
+<ul class='inlnULx'>
+
+<li><a class='icn' href='6x6E/d0b.html?021'>
+<canvas id='d021'>
+B 01 01 06 06
+O O O . . . 
+O O . . . . 
+O . . . . O 
+. . . . . O 
+. . O . O . 
+. . . O O O 
+</canvas><script>showBoard('d021');</script>
+<span class='mfPop'><span class='VCTsml'>d021 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/d0b.html?022'>
+<canvas id='d022'>
+B 01 01 06 06
+x . x x . x 
+x . . . x x 
+x . . . . . 
+. x . . . x 
+. . . . . . 
+x x . x . x 
+</canvas><script>showBoard('d022');</script>
+<span class='mfPop'><span class='VCTsml'>d022 Lvl-3 </span>White</span></a>
+
+<li><a class='icn' href='6x6E/d0b.html?023'>
+<canvas id='d023'>
+B 01 01 06 06
+. . . x x . 
+. . . x x x 
+. . . . . O 
+O . . . . x 
+x . . . . . 
+x x x . . O 
+</canvas><script>showBoard('d023');</script>
+<span class='mfPop'><span class='VCTsml'>d023 Lvl-3 </span>White</span></a>
+
+<li><a class='icn' href='6x6E/d0b.html?024'>
+<canvas id='d024'>
+B 01 01 06 06
+. x x . . x 
+. . . . . . 
+x . x . . O 
+x . . . . O 
+. . x . . x 
+x . x . x O 
+</canvas><script>showBoard('d024');</script>
+<span class='mfPop'><span class='VCTsml'>d024 Lvl-3 </span>White</span></a>
+
+<li><a class='icn' href='6x6E/d0b.html?025'>
+<canvas id='d025'>
+B 01 01 06 06
+O . O . O x 
+. . . . . . 
+O . O . O . 
+. . . . . . 
+O . O . O . 
+. . . . . . 
+</canvas><script>showBoard('d025');</script>
+<span class='mfPop'><span class='VCTsml'>d025 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/d0b.html?026'>
+<canvas id='d026'>
+B 01 01 06 06
+x . . . . . 
+x . . . O O 
+. . . . . . 
+. . O O . x 
+O . . . . . 
+O . O O . x 
+</canvas><script>showBoard('d026');</script>
+<span class='mfPop'><span class='VCTsml'>d026 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/d0b.html?027'>
+<canvas id='d027'>
+B 01 01 06 06
+. . . O . . 
+. . . O O x 
+x . . . . . 
+x . . . . . 
+O . . O O . 
+O O . . O . 
+</canvas><script>showBoard('d027');</script>
+<span class='mfPop'><span class='VCTsml'>d027 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/d0b.html?028'>
+<canvas id='d028'>
+B 01 01 06 06
+O x x O O x 
+O . x . . O 
+. O . . . x 
+. . . O . . 
+O O . . O O 
+. . O . . . 
+</canvas><script>showBoard('d028');</script>
+<span class='mfPop'><span class='VCTsml'>d028 Lvl-3 </span>Black</span></a>
+
+<li><a class='icn' href='6x6E/d0b.html?029'>
+<canvas id='d029'>
+B 01 01 06 06
+O x . x . . 
+O x . . x x 
+x . . O . . 
+. . . . . x 
+. x x . . x 
+x . . . x O 
+</canvas><script>showBoard('d029');</script>
+<span class='mfPop'><span class='VCTsml'>d029 Lvl-3 </span>White</span></a>
+
+</ul>
+</section>
+
+<section>
+<h2 id='misc'>Miscellaneous Problems</h2>
+
+<p>Each problem in this section has some interesting feature, for example
+stones in the problem diagram form some shape.
+VCT problems and VCF problems are mixed.
+</p>
+
+<ul class='inlnULx'>
+
+<li><a class='icn' href='6x6E/mTa.html?10'>
+<canvas id='m1a'>
+B 01 01 06 06
+. . O O . . 
+. . O O . . 
+. . . O . . 
+. . . O . . 
+. . . x . . 
+. O O x x x 
+</canvas><script>showBoard('m1a');</script>
+<span class='mfPop'><span class='VCTsml'>m1a Lvl-3 </span>VCT Black '1'</span></a>
+
+<li><a class='icn' href='6x6E/mTa.html?20'>
+<canvas id='m2a'>
+B 01 01 06 06
+. . x O . . 
+. O . . O . 
+. . . . O . 
+. . . x . . 
+. . O . . . 
+. O O x O . 
+</canvas><script>showBoard('m2a');</script>
+<span class='mfPop'><span class='VCTsml'>m2a Lvl-2 </span>VCT Black '2'</span></a>
+
+<li><a class='icn' href='6x6E/mTa.html?30'>
+<canvas id='m3a'>
+B 01 01 06 06
+. . . . . . 
+. . O O . . 
+. x . . x . 
+. . . x . . 
+. O . . O . 
+. . O x x . 
+</canvas><script>showBoard('m3a');</script>
+<span class='mfPop'><span class='VCTsml'>m3a Lvl-1 </span>VCT Black '3'</span></a>
+
+<li><a class='icn' href='6x6E/mFa.html?120'>
+<canvas id='m12a'>
+B 01 01 06 06
+. . . . . . 
+x . . . . . 
+x . O O O . 
+O . . . O . 
+O . . x . . 
+O . O x O . 
+</canvas><script>showBoard('m12a');</script>
+<span class='mfPop'><span class='VCTsml'>m12a Lvl-2 </span>VCF Black '12'</span></a>
+
+<li><a class='icn' href='6x6E/mFa.html?130'>
+<canvas id='m13a'>
+B 01 01 06 06
+. . . . . . 
+O . . O O . 
+x . . . . x 
+x . . O x . 
+x . . . . O 
+O . . O O . 
+</canvas><script>showBoard('m13a');</script>
+<span class='mfPop'><span class='VCTsml'>m13a Lvl-2 </span>VCF Black '13'</span></a>
+
+<li><a class='icn' href='6x6E/mFa.html?131'>
+<canvas id='m13b'>
+B 01 01 06 06
+. . . . . . 
+. . . O O . 
+O . . . . x 
+O . . . O . 
+O . . . . O 
+x . . x O . 
+</canvas><script>showBoard('m13b');</script>
+<span class='mfPop'><span class='VCTsml'>m13b Lvl-2 </span>VCF Black '13'</span></a>
+
+</ul>
+</section>
+
+<section>
+<h2 id='booklet'>Booklets of 6x6-Board Problems</h2>
+
+<p>
+<img class='floatR' src='./img/6roBE.jpg' alt='booklets of 6x6-problems'>
+Three booklets of 6x6-board Renju problems will be provided in the pdf-form.
+Enjoy them in browser or after printing.
+When you print them, it is suitable to use A5-papers and both-sided printing
+(odd-pages are on front and even-pages on back).
+</p>
+
+<table>
+<tr><td class='big10'>&nbsp;&nbsp;&sdot;</td>
+    <td><a href='6x6E/6x6RenjuProblem-1E.pdf' target='_blank'>6x6-Board Renju Problems - 1</a> (Dec.2012)</td>
+    <td>,&nbsp;<a href='6x6E/6ro1Eerrata.html'>Errata</a> (13 July 2013)</td></tr>
+<tr><td class='big10'>&nbsp;&nbsp;&sdot;</td>
+    <td><a href='6x6E/6x6RenjuProblem-2E.pdf' target='_blank'>6x6-Board Renju Problems - 2</a> (Feb.2013)
+    <td>,&nbsp;<a href='6x6E/6ro2Eerrata.html'>Errata</a> (13 July 2013)</td></tr>
+<tr><td class='big10'>&nbsp;&nbsp;&sdot;</td>
+    <td><a href='6x6E/6x6RenjuProblem-3E.pdf' target='_blank'>6x6-Board Renju Problems - 3</a> (Feb.2013)
+    <td>,&nbsp;<a href='6x6E/6ro3Eerrata.html'>Errata</a> (13 July 2013)</td></tr>
+</table>
+</section>
+
+<!--
+<section>
+<h2 id='Web'>Related Web pages</h2>
+
+<p>Mr. and Mrs. Nikonovs, Russian Renju lovers, have made some Web pages,
+where several 6x6-Board Renju problems are introduced.
+Those pages are written in Russian,
+but they seem wonderful even for those who cannot understand Russian.<br>
+
+<a href='http://renjuclub.com/neobycnye-zadachi/' target='_blank'>page-1</a>,
+<a href='http://renjuclub.com/articles/mano/' target='_blank'>page-2</a>,
+<a href='http://renjuclub.com/articles/mano-pazzles/' target='_blank'>page-3</a>
+(each page makes a new window)
+</p>
+</section>
+-->
+
+</body></html>

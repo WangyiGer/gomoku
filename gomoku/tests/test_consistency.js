@@ -42,7 +42,7 @@ const COMMON = [
   "const DIRS = [[0,1],[1,0],[1,1],[1,-1]];",
   "const inBoard = (r,c) => r>=0 && r<SIZE && c>=0 && c<SIZE;",
 ].join("\n");
-const FUNCS = ["hasFourPat", "hasLiveThreePat", "isForbidden", "checkWinAt"];
+const FUNCS = ["hasFourPat", "hasLiveThreePat", "forbiddenKind", "isForbidden", "checkWinAt"];
 
 function makeEnv(src) {
   let code = COMMON;

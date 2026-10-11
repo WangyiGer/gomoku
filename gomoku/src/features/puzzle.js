@@ -1,14 +1,18 @@
 /* ================================================================
    残局 / 杀题模式（九等难度）- 闯关模式
-   题库 = 自动生成题（GENERATED_PUZZLES，当前 33 题，来自 scripts/gen_puzzles.js，
-   经 worker VCF 搜索逐点 fixed 验证）+ 人工精编题（HAND_PUZZLES，当前为空、预留）。
-   高难度题库（VCT / 8-9 等、rapfi25 交叉验证）正在重构，见 scripts/gen_puzzles_hard.js
-   与根目录《残局模式重做计划.md》；题数与分级一律以 scripts/check_docs.js 实测为准。
+   题库 = 100 道网络真题（GENERATED_PUZZLES，全部黑先成五杀题，来自日本東海連珠会
+   「6×6 詰連珠」官方习题与答案页，由 scripts/gen_real_puzzles.js 解析生成、
+   scripts/_check_real.js 校验；离线原始答案页存档于 scripts/real_answers/）。
+   - 难度：全部为官方 level-2 / level-3 高难题，按官方难度 + 攻杀手数综合评分后
+     等频切为九等（1 入门档亦为 level-2，9 炼狱为最难的长连冲/VCT）。
+   - kill：1 = VCF（连续冲四取胜，只列攻击方连冲点）；2 = VCT（活三/冲四混合威胁取胜）。
+   - time：每题限时（秒），真题高难统一 300s；缺省回退 60s。
+   - 每题带 source 溯源字段（原题号 code / 类型 / 官方 level / 攻杀手数 / 正解线）。
+   旧的自生成题库脚本 gen_puzzles.js 保留作 schema 参考，不再作为题源。
 
-   判定方式（玩家需和 AI 下完整局并获胜即过关）：
-   - 默认启用继续下棋模式，玩家落子后 AI 自动回应
-   - AI 难度：hard（深度 4 层）
-   - 玩家获胜 = 过关，AI 获胜 = 失败
+   判定方式（玩家执黑，和 AI 下完整局并成五即过关）：
+   - 玩家落子后 AI 自动回应（easy 档，强制杀对任意应手都成立，故防守方强弱不影响正解）
+   - 玩家成五 = 过关，AI 成五 = 失败
    - 闯关进度持久化到 localStorage
 
    ================================================================ */
@@ -116,6 +120,7 @@ function PuzzleStartTimer(){
   PuzzleStopTimer();
   var p = curPuzzle();
   if(!p || Puzzle.solved) return;
+  Puzzle._timeLimit = (p.time | 0) > 0 ? p.time : 60;   // 真题高难 300s/题，缺省 60s
   Puzzle._timeLeft = Puzzle._timeLimit;
   _renderTimer();
   Puzzle._timer = setInterval(function(){
@@ -194,7 +199,7 @@ function renderPuzzle(){
   var t = $("pzTitle");  if(t) t.textContent = "残局 · " + p.title;
   var d = $("pzDiff");   if(d) d.innerHTML = dotsOf(p.diff) + '<em class="tier-name">' + TIER_NAMES[p.diff] + "</em>";
   var cat = $("pzCat");  if(cat) cat.textContent = p.cat || "—";
-  var de = $("pzDesc");  if(de){ de.textContent = p.desc; de.className = "board-foot" + (p.kill===1 ? " vcf" : ""); }
+  var de = $("pzDesc");  if(de){ de.textContent = p.desc; de.className = "board-foot" + (p.kill===1 ? " vcf" : (p.kill===2 ? " vct" : "")); }
   var s = $("pzStep");   if(s) s.textContent = "第 " + Puzzle._currentLevel + " / " + Puzzle._totalLevels + " 关";
   var dot = $("pzDot");  if(dot) dot.className = "turn-dot " + (p.turn===BLACK?"b":"w");
   
@@ -263,10 +268,12 @@ function drawPuzzle(){
   }
   renderCanvas($("puzzleCanvas"), Puzzle.board, opts);
 }
-/* 提示点：一手杀枚举达标空点；VCF 题直接取一个正确首手 */
+/* 提示点：真题（kill=1 VCF / kill=2 VCT）均为对任意应手成立的强制杀，首手由官方答案
+   给定，直接高亮 solPts（不得走全盘枚举——真题 need=null，枚举会把全盘空点误判为达标）；
+   仅旧的一手杀自生成题（kill=0 且带 need）才按棋型枚举。 */
 function killingPoints(){
   var p = curPuzzle();
-  if(p.kill===1) return (p.solPts||[]).map(function(s){ return { r:s[0], c:s[1] }; });
+  if(p.kill===1 || p.kill===2) return (p.solPts||[]).map(function(s){ return { r:s[0], c:s[1] }; });
   var out = [];
   for(var r=0;r<15;r++) for(var c=0;c<15;c++){
     if(Puzzle.board[r][c]) continue;

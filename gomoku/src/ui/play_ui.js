@@ -122,12 +122,14 @@ function initStarfield(){
   }
 }
 function renderGameCanvas(){
+  var blind = Game.blind ? 1 : 0;
   renderCanvas($("gameCanvas"), Game.board, {
-    lastMove: Game.lastMove,
+    lastMove: blind ? null : Game.lastMove,   // 盲棋不标记最后一手，避免直接暴露刚落子的归属
     lastColor: Game.lastMove ? (Game.board[Game.lastMove.r][Game.lastMove.c]===BLACK ? "#f0c060" : "#e0b060") : null,
     winLine: Game.win && Game.win.line ? Game.win.line : null,
     winColor: Game.win && Game.win.color===BLACK ? "#c98a2e" : "#c0392b",
     hint: Game._hint && !Game.over ? Game._hint : null,
+    blindColor: blind ? 1 : 0,  // 盲棋：棋子统一显示为全黑(1)
   });
 }
 
@@ -215,16 +217,7 @@ function bindGameUI(){
     toast("AI 风格：" + (styleNames[Game.style] || "均衡型"));
   });
 
-  // #4 让子棋
-  $("handicapSeg").addEventListener("click", ev => {
-    const b = ev.target.closest(".seg-item"); if(!b) return;
-    if(Game.started && !Game.over && !confirm("切换让子数将在新对局生效，当前对局将作废。确认？")) return;
-    document.querySelectorAll("#handicapSeg .seg-item").forEach(x => x.classList.remove("active"));
-    b.classList.add("active");
-    var n = parseInt(b.dataset.handicap);
-    setHandicap(n);
-    if(Game.started) resetGame();  // 如果已在对局中，重置
-  });
+  // 让子模式已下线：UI 控件与绑定一并移除（setHandicap 保留仅为兼容旧存档，恒为不让子）
 
   // #12 盲棋模式
   $("blindSeg").addEventListener("click", ev => {
@@ -242,6 +235,9 @@ function bindGameUI(){
   if(blindSubmit) blindSubmit.addEventListener("click", submitBlindMove);
   var blindCoord = $("blindCoord");
   if(blindCoord) blindCoord.addEventListener("keydown", function(e){ if(e.key === "Enter") submitBlindMove(); });
+
+  // 盲棋棋子统一颜色：全黑 / 全白（只改显示，落子与底层数据仍按真实手别）
+  );
 
 
 

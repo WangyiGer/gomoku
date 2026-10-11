@@ -241,6 +241,8 @@ const STAR_POINTS = (function(){
 function renderCanvas(canvas, board, opts = {}){
   var ctx = canvas.getContext("2d");
   var W = canvas.width, H = canvas.height;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
   ctx.clearRect(0, 0, W, H);
   var n = board.length;
   if(n < 5) return;   /* 棋盘未就绪时不绘制 */
@@ -280,13 +282,17 @@ function renderCanvas(canvas, board, opts = {}){
   /* 坐标刻度 */
   if(th.coords && n === 15) drawCoords(ctx, pad, cell, th);
 
-  /* 网格线 */
+  /* 网格线（对齐半像素，1px 线更锐利不模糊）*/
   ctx.strokeStyle = th.grid;
   ctx.lineWidth = Math.max(1, W / 1000);
+  ctx.translate(0.5, 0.5);
   for(var i = 0; i < n; i++){
-    ctx.beginPath(); ctx.moveTo(pad, pad + i * cell); ctx.lineTo(W - pad, pad + i * cell); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(pad + i * cell, pad); ctx.lineTo(pad + i * cell, H - pad); ctx.stroke();
+    var yi = Math.round(pad + i * cell);
+    ctx.beginPath(); ctx.moveTo(pad, yi); ctx.lineTo(W - pad, yi); ctx.stroke();
+    var xi = Math.round(pad + i * cell);
+    ctx.beginPath(); ctx.moveTo(xi, pad); ctx.lineTo(xi, H - pad); ctx.stroke();
   }
+  ctx.translate(-0.5, -0.5);
   /* 边框加粗 */
   ctx.lineWidth = Math.max(1.6, W / 680);
   ctx.strokeStyle = th.border;
@@ -332,11 +338,12 @@ function renderCanvas(canvas, board, opts = {}){
     }
   }
 
-  /* 棋子 */
+  /* 棋子：opts.blindColor=1/2 时盲棋统一渲染为同色（全黑/全白），
+     只改显示、忽略真实归属；底层 board 数据不变，胜负 / 存档 / AI 仍用真实颜色 */
   for(var r = 0; r < n; r++) for(var c = 0; c < n; c++){
     if(board[r][c]){
       var sp2 = pxOf(pad, cell, r, c);
-      drawStone(ctx, sp2.x, sp2.y, R, board[r][c], th);
+      drawStone(ctx, sp2.x, sp2.y, R, opts.blindColor || board[r][c], th);
     }
   }
 

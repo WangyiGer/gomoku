@@ -223,131 +223,18 @@ resetGame();
   }, 2000);
 })();
 
-/* 名局回放 */
-(function(){
-  var fOpen = $("famousOpen");
-  var fOverlay = $("famousOverlay");
-  var fClose = $("famousClose");
-  if(!fOpen || !fOverlay) return;
-  fOpen.addEventListener("click", function(){
-    if(typeof renderFamousGames === "function") renderFamousGames();
-    fOverlay.classList.add("on");
-  });
-  fClose.addEventListener("click", function(){
-    fOverlay.classList.remove("on");
-  });
-  fOverlay.addEventListener("click", function(e){
-    if(e.target === fOverlay) fOverlay.classList.remove("on");
-  });
-  document.addEventListener("keydown", function(e){
-    if(e.key === "Escape" && fOverlay.classList.contains("on")){
-      fOverlay.classList.remove("on");
-    }
-  });
-})();
+/* 挑战模块（每日挑战 / 擂台赛 / 名局回放 / A·B 测试）的入口按钮已按需求下线，
+   打开弹窗的事件绑定一并移除。progress.js 中这些模块的弹窗 DOM 与渲染/进度函数
+   暂保留为不可达代码（已无任何入口），留待后续代码整理时统一物理删除。 */
 
-/* A/B 测试 */
-(function(){
-  var abOpen = $("abOpen");
-  var abOverlay = $("abOverlay");
-  var abClose = $("abClose");
-  var abStart = $("abStart");
-  if(!abOpen || !abOverlay) return;
-  
-  abOpen.addEventListener("click", function(){
-    abOverlay.classList.add("on");
-    // 重置配置
-    var configA = abOverlay.querySelectorAll(".ab-select")[0].querySelectorAll(".ab-opt");
-    var configB = abOverlay.querySelectorAll(".ab-select")[1].querySelectorAll(".ab-opt");
-    var games = abOverlay.querySelectorAll(".ab-select")[2].querySelectorAll(".ab-opt");
-    configA.forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-config") === AB_STATE.aConfig); });
-    configB.forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-config") === AB_STATE.bConfig); });
-    games.forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-games") === String(AB_STATE.games)); });
-    renderABResult();
-  });
-  
-  abClose.addEventListener("click", function(){
-    abOverlay.classList.remove("on");
-  });
-  
-  abOverlay.addEventListener("click", function(e){
-    if(e.target === abOverlay) abOverlay.classList.remove("on");
-  });
-  
-  document.addEventListener("keydown", function(e){
-    if(e.key === "Escape" && abOverlay.classList.contains("on")){
-      abOverlay.classList.remove("on");
-    }
-  });
-  
-  abStart.addEventListener("click", function(){
-    // 读取配置
-    var configA = abOverlay.querySelectorAll(".ab-select")[0].querySelector(".ab-opt.active");
-    var configB = abOverlay.querySelectorAll(".ab-select")[1].querySelector(".ab-opt.active");
-    var games = abOverlay.querySelectorAll(".ab-select")[2].querySelector(".ab-opt.active");
-    if(configA) AB_STATE.aConfig = configA.getAttribute("data-config");
-    if(configB) AB_STATE.bConfig = configB.getAttribute("data-config");
-    if(games) AB_STATE.games = parseInt(games.getAttribute("data-games"));
-    startABTest();
-  });
-  
-  // 配置选择绑定
-  abOverlay.querySelectorAll(".ab-select").forEach(function(sel, si){
-    sel.addEventListener("click", function(ev){
-      var b = ev.target.closest(".ab-opt");
-      if(!b) return;
-      sel.querySelectorAll(".ab-opt").forEach(function(x){ x.classList.remove("active"); });
-      b.classList.add("active");
-    });
-  });
-})();
-
-
+/* A/B 测试入口已随挑战模块下线（startABTest/renderABResult 定义保留在 progress.js，当前不可达）。 */
 
 /* 合规底子 + 战绩/成就/每日挑战 初始化 */
 if(typeof GA !== "undefined" && GA.initCompliance) GA.initCompliance();   // 埋点/崩溃上报/隐私弹窗/采集开关/防沉迷
 if(typeof bindProgressUI === "function") bindProgressUI();                 // 战绩渲染 + 每日挑战
 if(typeof initFocusTraps === "function") initFocusTraps();                  // 1.8 焦点陷阱（动态面板已在文件头部、bind*UI 之前注入）
 
-/* 擂台赛初始化 */
-(function(){
-  var tzOpen = $("tournamentOpen");
-  var tzOverlay = $("tournamentOverlay");
-  var tzStart = $("tournamentStart");
-  var tzReset = $("tournamentReset");
-  var tzClose = $("tournamentClose");
-  if(!tzOpen || !tzOverlay) return;
-  // 打开弹窗
-  tzOpen.addEventListener("click", function(){
-    if(typeof renderTournament === "function") renderTournament();
-    tzOverlay.classList.add("on");
-  });
-  // 关闭弹窗
-  tzClose.addEventListener("click", function(){
-    tzOverlay.classList.remove("on");
-  });
-  tzOverlay.addEventListener("click", function(e){
-    if(e.target === tzOverlay) tzOverlay.classList.remove("on");
-  });
-  // 开始/继续
-  tzStart.addEventListener("click", function(){
-    if(typeof tournamentStart === "function") tournamentStart();
-  });
-  // 重置
-  tzReset.addEventListener("click", function(){
-    if(typeof _resetTournament === "function"){
-      _resetTournament();
-      if(typeof renderTournament === "function") renderTournament();
-      toast("擂台赛已重置");
-    }
-  });
-  // Esc 关闭
-  document.addEventListener("keydown", function(e){
-    if(e.key === "Escape" && tzOverlay.classList.contains("on")){
-      tzOverlay.classList.remove("on");
-    }
-  });
-})();
+/* 擂台赛入口已随挑战模块下线（tournamentStart/renderTournament 等定义保留在 progress.js，当前不可达）。 */
 
 /* ================================================================
    十一、页面生命周期（运行关闭自动清理）
@@ -413,4 +300,18 @@ if(typeof initFocusTraps === "function") initFocusTraps();                  // 1
   }
   window.addEventListener("pagehide", onHide);
   window.addEventListener("beforeunload", onHide);
+
+  /* 回到前台 / bfcache 恢复时立即补一次保活心跳。
+     浏览器在标签进入后台后会把 setInterval 激进节流（约 5 分钟后最低 1 次/5 分钟），
+     系统休眠时定时器完全冻结；用户切出页面办事或休眠片刻再回来时，若不主动补心跳，
+     代理可能已按心跳超时判定页面崩溃而退出，表现为「引擎连不上 / 存档失败」。
+     这里在页面重新可见的瞬间立刻 ping 一次 /health 刷新存活时间（/health 不改变
+     /hello、/bye 维护的页面计数，故可重复发送，不会造成计数虚高）。 */
+  function onResume(){
+    try{ fetch(PROXY + "/health?fast=1&_=" + Date.now()).catch(function(){}); }catch(e){}
+  }
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState === "visible") onResume();
+  });
+  window.addEventListener("pageshow", onResume);
 })();

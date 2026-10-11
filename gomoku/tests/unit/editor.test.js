@@ -6,11 +6,10 @@
  * vm + 最小 DOM mock 做确定性覆盖：
  *   1. FEN 局面码 encode/decode 往返、两位数空段、手别/禁手后缀、非法输入抛错
  *   2. 摆子 / 占位忽略 / 橡皮 / 悔摆 / 清空 状态机（走真实 onLabClick + boardMetrics 像素换算）
- *   3. 判胜负：四连不谎报、五连高亮（真实 checkWinAt）
- *   4. 求最佳着：Worker 结果编排到 Editor.best（callAI 注入）
- *   5. 从此局面续弈：pvp / 人机玩家先手 / 人机 AI 先手（scheduleAI 仅该情形触发）/ 非法手别 confirm
- *   6. 存为自定义残局题：无关键手拒绝、字段完整、可被残局列表合并
- *   7. _parseSGF：顺序着法坐标、AB/AW 预置子、Renju 标记、非法输入 null
+ *   3. 自动判胜：四连不谎报、五连高亮（真实 checkWinAt，落子/悔摆/清空后自动重判）
+ *   4. 求最佳着：Worker 结果编排到 Editor.best（callAI 注入；研究室按钮已下线，底层能力保留）
+ *   5. 从此局面续弈：pvp / 人机玩家先手 / 人机 AI 先手（scheduleAI 仅该情形触发）/ 非法手别 confirm（按钮已下线，底层能力保留）
+ *   6. _parseSGF：顺序着法坐标、AB/AW 预置子、Renju 标记、非法输入 null
  *
  * 用法：node --test tests/unit/editor.test.js
  */
@@ -175,19 +174,20 @@ test("橡皮移除并把出手权还给被删色；悔摆恢复；清空归零",
 });
 
 /* ---------------- 3. 判胜负 ---------------- */
-test("判胜负：黑横四连不谎报，补第五子判五连并给出连线", () => {
+test("自动判胜：黑横四连不谎报，补第五子自动判五连并给出连线", () => {
   const ctx = makeEnv(); const E = ctx.E();
   ctx.env.labClear();
   for (let c = 5; c <= 8; c++) E.board[7][c] = 1;
   E.turn = 2;
-  ctx.env.labJudge();
+  ctx.env.labAutoJudge();
   assert.equal(E.judge, null, "四连不算胜");
-  assert.match(ctx.doc.getElementById("labInfo").textContent, /未分胜负/);
+  assert.doesNotMatch(ctx.doc.getElementById("labInfo").textContent, /获胜/, "四连时不提示获胜");
   E.board[7][9] = 1;
-  ctx.env.labJudge();
-  assert.ok(E.judge, "五连应判出");
+  ctx.env.labAutoJudge();
+  assert.ok(E.judge, "五连应自动判出");
   assert.equal(E.judge.color, 1);
   assert.equal(E.judge.line.length, 5);
+  assert.match(ctx.doc.getElementById("labInfo").textContent, /获胜/, "五连时提示获胜");
 });
 
 /* ---------------- 4. 求最佳着（Worker 编排） ---------------- */
@@ -286,39 +286,7 @@ test("续弈：手别不一致按 confirm 决定；已有五连拒绝", () => {
   assert.equal(c2.G().started, false, "五连局面不可续弈");
 });
 
-/* ---------------- 6. 存为自定义残局题 ---------------- */
-test("存题：无最佳着拒绝；有最佳着写入完整字段并能被残局列表合并", () => {
-  const ctx = makeEnv(); const E = ctx.E();
-  ctx.env.labClear();
-  for (let c = 5; c <= 8; c++) E.board[7][c] = 1;
-  E.board[6][6] = 2; E.turn = 2;
-  // 无 best
-  ctx.env.labSavePuzzle();
-  assert.equal(ctx.env._loadCustomPuzzles().length, 0);
-  assert.ok(ctx.toasts.some((t) => /求最佳着/.test(t)));
-  // 给 best + 标题/难度
-  E.best = { r: 7, c: 4 };
-  ctx.doc.getElementById("labPzTitle").value = "测试黑四连";
-  ctx.doc.getElementById("labPzTier").value = "6";
-  ctx.env.labSavePuzzle();
-  const list = ctx.env._loadCustomPuzzles();
-  assert.equal(list.length, 1);
-  const p = list[0];
-  assert.equal(p.title, "测试黑四连");
-  assert.equal(p.diff, 6);
-  assert.equal(p.kill, 1);
-  assert.equal(p.turn, 2);
-  assert.deepEqual(p.solPts, [[7, 4]]);
-  assert.equal(p.stones.length, 5);
-  assert.match(p.id, /^cus-/);
-  // 残局视图合并：全部难度下可见该自定义题
-  ctx.cst("Puzzle.tier=0");
-  const vis = ctx.env.visiblePuzzles();
-  assert.equal(vis.length, ctx.cst("PUZZLE_ALL.length") + 1);
-  assert.ok(vis.some((q) => q.id === p.id));
-});
-
-/* ---------------- 7. SGF 解析（修好的 _parseSGF） ---------------- */
+/* ---------------- 6. SGF 解析（修好的 _parseSGF） ---------------- */
 test("SGF：顺序着法 B/W 坐标（首字母=列 c，次字母=行 r）", () => {
   const ctx = makeEnv();
   const rec = ctx.env._parseSGF("(;GM[4]SZ[15];B[hh];W[hg];B[ih])");

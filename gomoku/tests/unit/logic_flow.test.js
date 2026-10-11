@@ -538,18 +538,46 @@ test("E8：combo_five 依据末步胜率 ≥0.999 判定（0.998 不达标）", 
   assert.equal(lose.ach.combo_five, false, "非胜局不点亮");
 });
 
-test("E9：段位映射覆盖全部 8 档（含 <5 局保底与并列边界）", () => {
-  const wins = (n, w) => Array.from({ length: n }, (_, i) => mk({ id: "g" + i, result: i < w ? "win" : "lose" }));
-  const rank = (n, w) => seedGames(wins(n, w)).s.rank.name;
-  assert.equal(rank(0, 0), "见习", "0 局");
-  assert.equal(rank(4, 4), "见习", "4 局全胜仍保底见习");
-  assert.equal(rank(15, 11), "大师", "15 局 73%");
-  assert.equal(rank(15, 10), "钻石", "15 局 66.7%");
-  assert.equal(rank(10, 6), "钻石", "10 局 60%");
-  assert.equal(rank(5, 3), "铂金", "5 局 60% 但未满 10 局 → 铂金");
-  assert.equal(rank(5, 2), "黄金", "5 局 40%");
-  assert.equal(rank(5, 1), "青铜", "5 局 20%");
-  assert.equal(rank(5, 0), "黑铁", "5 局 0 胜");
+test("E9a：不足 5 局一律见习（即使全胜）", () => {
+  const wins = (n) => Array.from({ length: n }, (_, i) => mk({ id: "g" + i, result: "win" }));
+  assert.equal(seedGames([]).s.rank.name, "见习", "0 局");
+  assert.equal(seedGames(wins(4)).s.rank.name, "见习", "4 局全胜");
+});
+
+test("E9b：对手强度——同样全胜，击败终极的实力分显著高于击败入门", () => {
+  const allWin = (diff) => Array.from({ length: 30 }, (_, i) =>
+    mk({ id: diff + i, result: "win", difficulty: diff }));
+  const easy = seedGames(allWin("easy")).s.rating;
+  const ultra = seedGames(allWin("ultra")).s.rating;
+  assert.ok(ultra > easy + 100, "ultra=" + ultra + " easy=" + easy);
+});
+
+test("E9c：落子质量——每手胜率大涨比靠对手失误(胜率平)实力分高", () => {
+  const hq = mk({ id: "hq", result: "win", total: 3, winProbs: [0.65, 0.65, 0.75] });
+  const lq = mk({ id: "lq", result: "win", total: 3, winProbs: [0.55, 0.55, 0.55] });
+  const a = seedGames([hq]).s.rating, b = seedGames([lq]).s.rating;
+  assert.ok(a > b, "高质量=" + a + " 平淡=" + b);
+  assert.equal(a - b, 90, "质量微调 = avgDelta 0.10 × 900");
+});
+
+test("E9d：漏防/送杀拉低防守维度，且两次计算结果确定（无随机）", () => {
+  const leak = Array.from({ length: 10 }, (_, i) =>
+    mk({ id: "lk" + i, result: "lose", total: 2, winProbs: [0.55, 0.20] }));
+  const r1 = seedGames(leak).s;
+  const def = r1.dims.find((d) => d.key === "defense");
+  assert.ok(def.score <= 20, "防守分=" + def.score);
+  const r2 = seedGames(leak).s;
+  assert.equal(JSON.stringify(r1.dims), JSON.stringify(r2.dims), "五维确定性");
+});
+
+test("E9e：全败入门 → 黑铁；多胜入门 → 段位与实力分更高", () => {
+  const allLose = Array.from({ length: 10 }, (_, i) => mk({ id: "l" + i, result: "lose" }));
+  const lose = seedGames(allLose).s;
+  assert.equal(lose.rank.name, "黑铁", "全败 rating=" + lose.rating);
+  const allWin = Array.from({ length: 50 }, (_, i) => mk({ id: "w" + i, result: "win" }));
+  const win = seedGames(allWin).s;
+  assert.ok(win.rating > lose.rating, "胜=" + win.rating + " 败=" + lose.rating);
+  assert.ok(win.rank.idx >= 3, "50 胜入门段位=" + win.rank.name);
 });
 
 test("E10：achievedCount/胜率显示用的整数百分位不越界", () => {
