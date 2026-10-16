@@ -29,30 +29,46 @@
 .rp-op-item{padding:4px 10px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:6px;font-size:12px;color:var(--sub);}
 .rp-op-item b{color:var(--text);}
 #rpTrend{width:100%;max-width:640px;height:120px;display:block;}
-  /* 墨石 · 雅集：暖墨夜 / 灯晕 / 榧木盘 / 朱砂点睛 */
-  --bg0:#0a0b10;
-  --bg1:#0f1119;
-  --panel:#161923;
-  --panel2:#1d212e;
-  --line:rgba(212,182,124,.28);
-  --line-2:rgba(212,182,124,.46);
-  --text:#ece3d1;
-  --txt:#ece3d1;
-  --sub:#b8ac93;
-  --dim:#8a8168;
-  --gold:#d9ab57;
-  --gold-d:#a87f36;
-  --red:#cf5743;
-  --cinnabar:#cf5743;
-  --green:#7cab87;
-  --blue:#6e92b8;
+  /* 星弈 · 星空棋盘：深空靛蓝 / 通透星金 / 极光青（黑=金、白=青） */
+  --bg0:#060810;
+  --bg1:#0a0e1c;
+  --bg2:#10162e;
+  --panel:#10162e;
+  --panel2:#161e3d;
+  --glass:rgba(19,26,48,.62);
+  --glass-2:rgba(28,37,66,.62);
+  --line:rgba(168,190,255,.14);
+  --line-2:rgba(190,208,255,.24);
+  --border:rgba(168,190,255,.14);
+  --text:#eef2fb;
+  --txt:#eef2fb;
+  --sub:#9aa6c4;
+  --dim:#69748f;
+  --gold:#e8c584;
+  --gold-2:#cda45e;
+  --gold-d:#cda45e;
+  --gold-deep:#97702f;
+  --gold-soft:rgba(232,197,132,.14);
+  --gold-line:rgba(232,197,132,.42);
+  --cyan:#6fd6e8;
+  --cyan-2:#3fa9c6;
+  --cyan-soft:rgba(111,214,232,.12);
+  --red:#e0685a;
+  --cinnabar:#e0685a;
+  --green:#7cc79a;
+  --blue:#6fd6e8;
   --wood-l:#eecd93;
   --wood:#d6a75f;
   --wood-d:#a2763a;
-  --ink:#16151b;
-  --white-stone:#f3ecd9;
-  --serif:"Noto Serif SC","Songti SC","SimSun","STSong",serif;
-  --sans:"Noto Sans SC","Microsoft YaHei","PingFang SC",sans-serif;
+  --ink:#0a0e1c;
+  --white-stone:#f3f0e6;
+  --r-lg:22px;
+  --r-md:15px;
+  --r-sm:10px;
+  --shadow-stage:0 40px 90px -20px rgba(0,0,0,.75), 0 8px 30px -12px rgba(0,0,0,.6);
+  --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  --sans:"Noto Sans SC","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,monospace;
 }
 /* ================================================================
    第二层：基础组件（Base Components）
@@ -63,15 +79,15 @@
    背景：.llm-status/.eng-sub 等设了 display:flex，会压过浏览器对 [hidden] 的
    默认 display:none，导致 JS 已设 hidden=true 却仍可见（状态行残留即此因）。 */
 [hidden]{display:none !important;}
-html{scroll-behavior:smooth;}
+html{scroll-behavior:smooth;background:#070a14;overflow-x:hidden;}
 body{
   font-family:var(--sans);
+  /* 星弈：深空靛蓝底 + 冷青极光（右上）+ 星紫云（左）+ 星金微熹（下） */
   background:
-    radial-gradient(1100px 640px at 76% -14%, rgba(217,171,87,.10), transparent 62%),
-    radial-gradient(900px 560px at 4% 32%, rgba(207,87,67,.05), transparent 58%),
-    radial-gradient(1500px 900px at 50% 122%, rgba(66,54,38,.32), transparent 64%),
-    linear-gradient(180deg,#0c0d13 0%,#0a0b10 55%,#08090d 100%),
-    url("assets/star-bg.png") center center / cover no-repeat fixed;
+    radial-gradient(1100px 640px at 80% -16%, rgba(111,214,232,.10), transparent 60%),
+    radial-gradient(1000px 620px at 0% 24%, rgba(124,138,255,.13), transparent 58%),
+    radial-gradient(1400px 880px at 50% 126%, rgba(232,197,132,.07), transparent 62%),
+    linear-gradient(180deg,#080c18 0%,#060810 54%,#05060d 100%);
   background-attachment:fixed;
   color:var(--text);
   min-height:100vh;
@@ -83,7 +99,7 @@ body{
 button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
 /* canvas 统一高质量渲染：缩放时保持锐利清晰 */
 canvas{image-rendering:auto;image-rendering:-webkit-optimize-contrast;image-rendering:crisp-edges;}
-::selection{background:rgba(230,181,92,.35);}
+::selection{background:rgba(232,197,132,.30);color:#fff;}
 
 /* ===== 顶栏 ===== */
 header{
@@ -407,13 +423,15 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 .review-list .review-item.active{border-color:var(--gold,#e6b55c);background:rgba(230,181,92,.10);}
 .review-list .review-item.active::after{content:"快照";position:absolute;right:10px;top:8px;font-size:10px;letter-spacing:.1em;color:var(--gold,#e6b55c);}
 /* 实时胜率条 */
-.winprob{margin:0 0 10px;padding:8px 12px;border:1px solid rgba(230,181,92,.22);border-radius:8px;background:rgba(0,0,0,.12);}
-.wp-labels{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:6px;}
-.wp-labels #wpBlack{color:var(--gold,#e6b55c);font-weight:700;}
-.wp-labels #wpWhite{color:#5fa8e0;font-weight:700;}
-.wp-labels #wpCenter{color:var(--dim);font-size:11px;letter-spacing:.15em;}
-.wp-track{height:6px;border-radius:3px;background:rgba(95,168,224,.25);overflow:hidden;}
-.wp-fill{height:100%;width:50%;background:linear-gradient(90deg,#e6b55c,#f0c060);border-radius:3px;transition:width .2s ease;}
+.winprob{margin:0 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-md);background:rgba(5,8,16,.35);}
+.wp-labels{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:8px;}
+.wp-labels #wpBlack{color:var(--gold);font-weight:700;display:flex;align-items:center;gap:6px;}
+.wp-labels #wpBlack::before{content:"";width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 32% 30%,#7a8bcc,#0b0f22);}
+.wp-labels #wpWhite{color:var(--cyan);font-weight:700;display:flex;align-items:center;gap:6px;}
+.wp-labels #wpWhite::after{content:"";width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 32% 30%,#fff,#cdd3e6);}
+.wp-labels #wpCenter{color:var(--dim);font-size:11px;letter-spacing:.2em;}
+.wp-track{height:7px;border-radius:4px;background:linear-gradient(90deg,rgba(232,197,132,.18),rgba(111,214,232,.2));overflow:hidden;}
+.wp-fill{height:100%;width:50%;background:linear-gradient(90deg,var(--gold-deep),var(--gold),#ffe9bd);border-radius:4px;box-shadow:0 0 14px rgba(232,197,132,.5);transition:width .5s cubic-bezier(.2,.7,.3,1);}
 .ai-review{margin:0 0 14px;padding:12px 14px;border:1px solid rgba(127,176,105,.35);border-radius:10px;background:linear-gradient(135deg,rgba(127,176,105,.10),rgba(230,181,92,.06));}
 .ai-review-title{font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--green);margin-bottom:6px;display:flex;align-items:center;gap:6px;}
 .ai-review-title::before{content:"AI";display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;background:rgba(127,176,105,.18);color:var(--green);font-size:11px;font-weight:900;}
@@ -505,6 +523,8 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
   background:rgba(14,16,26,.86);backdrop-filter:blur(5px);z-index:110;padding:16px;
 }
 .compliance-mask.on{display:flex;animation:fadeIn .25s ease;}
+.dr.good{color:#52c49a;}
+.dr.wrong{color:#ef7a7a;}
 .compliance-box{max-width:560px;width:94vw;padding:24px 26px;text-align:left;max-height:calc(100vh - 32px);overflow-y:auto;}
 .compliance-box h2{font-family:var(--serif);font-size:22px;font-weight:900;margin-bottom:6px;text-align:center;}
 .compliance-sub{font-size:13px;color:var(--sub);line-height:1.6;margin-bottom:12px;text-align:center;}
@@ -578,74 +598,75 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 .board-foot.vcf{color:var(--gold);border-left:2px solid var(--gold-d);padding-left:12px;background:rgba(217,171,87,.05);border-radius:0 6px 6px 0;font-weight:500;}
 
 /* ============================================================
-   墨石 · 雅集 —— 高端视觉升级（覆盖层）
-   暖墨夜 / 灯晕 / 榧木盘 / 朱砂点睛。令牌已统管颜色，此处只做形态精修。
+   星弈 · 星空棋盘 —— 高端视觉覆盖层
+   深空靛蓝 / 磨砂玻璃 / 星金强调 / 极光青（白方）。令牌统管颜色，此层只做形态。
    ============================================================ */
 
-/* 顶栏：更薄、更克制，底部一道金线晕染 */
+/* 顶栏：深空玻璃 + 底部一道金青流光线 */
 header{
   padding:13px 30px;
   border-bottom:1px solid var(--line);
-  background:linear-gradient(180deg,rgba(16,19,28,.92),rgba(12,14,22,.62));
-  backdrop-filter:blur(16px) saturate(1.2);
+  background:linear-gradient(180deg,rgba(10,14,28,.9),rgba(8,11,22,.6));
+  backdrop-filter:blur(18px) saturate(1.25);
 }
 header::after{
   content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;
-  background:linear-gradient(90deg,transparent,rgba(217,171,87,.5),transparent);
+  background:linear-gradient(90deg,transparent,rgba(111,214,232,.32) 28%,rgba(232,197,132,.55) 52%,transparent 78%);
 }
-.logo h1{font-size:23px;letter-spacing:3px;text-shadow:0 0 18px rgba(217,171,87,.18);}
+.logo h1{font-size:23px;letter-spacing:3px;text-shadow:0 0 20px rgba(232,197,132,.22);}
 .logo .sub{letter-spacing:5px;color:var(--dim);font-size:11px;}
-.nav{background:rgba(7,8,12,.62);border:1px solid var(--line);border-radius:999px;padding:4px;}
-.tab{padding:8px 22px;font-size:14px;font-weight:500;color:var(--sub);min-height:38px;border-radius:999px;}
-.tab:hover{color:var(--text);background:transparent;}
+.nav{background:rgba(6,9,18,.6);border:1px solid var(--line);border-radius:999px;padding:4px;}
+.tab{padding:8px 22px;font-size:14px;font-weight:500;color:var(--sub);min-height:38px;border-radius:999px;white-space:nowrap;}
+.tab:hover{color:var(--text);background:rgba(232,197,132,.08);}
 .tab.active{
-  color:#1a1408;background:linear-gradient(135deg,var(--gold),var(--gold-d));font-weight:700;
-  box-shadow:0 3px 14px rgba(217,171,87,.32), inset 0 1px 0 rgba(255,255,255,.34);
+  color:#171106;background:linear-gradient(135deg,var(--gold),var(--gold-2));font-weight:700;
+  box-shadow:0 3px 16px rgba(232,197,132,.34), inset 0 1px 0 rgba(255,255,255,.4);
 }
 
-/* 卡片：暖面 + 顶部内高光 + 深投影 */
+/* 卡片：磨砂玻璃 + 顶部内高光 + 深投影 */
 .card,.board-card{
-  border-color:var(--line-2);
-  background:linear-gradient(172deg,var(--panel2) 0%,var(--panel) 64%);
-  box-shadow:0 16px 38px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.045);
+  border-color:var(--line);
+  background:linear-gradient(170deg,var(--glass-2),var(--glass));
+  backdrop-filter:blur(16px) saturate(1.15);
+  box-shadow:0 24px 60px -24px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.06);
 }
-.card-title::before{background:linear-gradient(180deg,var(--gold),var(--gold-d));}
+.card-title::before{background:linear-gradient(180deg,var(--gold),var(--gold-deep));}
 
-/* 段控 / 引擎档：选中态金色描边 + 内高光 */
-.seg,.eng-sub{background:rgba(7,8,12,.62);}
+/* 段控 / 引擎档：凹槽深色 + 选中态星金玻璃 */
+.seg,.eng-sub{background:rgba(5,8,16,.55);border:1px solid var(--line);}
 .seg-item.active{
   color:var(--gold);
-  background:linear-gradient(180deg,rgba(217,171,87,.2),rgba(217,171,87,.08));
-  border-color:rgba(217,171,87,.42);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+  background:linear-gradient(180deg,var(--gold-soft),rgba(232,197,132,.06));
+  border-color:var(--gold-line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 2px 10px rgba(232,197,132,.12);
 }
-.eng-sub-item.active{color:var(--gold);border-color:rgba(217,171,87,.45);background:rgba(217,171,87,.08);}
+.eng-sub-item.active{color:var(--gold);border-color:var(--gold-line);background:var(--gold-soft);}
 
-/* 按钮 */
+/* 按钮：幽灵描边 + 主按钮星金 */
 .btn{
-  background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));
+  background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));
   border:1px solid var(--line-2);
 }
-.btn:hover{border-color:rgba(217,171,87,.5);color:var(--gold);background:rgba(217,171,87,.08);}
+.btn:hover{border-color:var(--gold-line);color:var(--gold);background:var(--gold-soft);}
 .btn-primary,.btn.primary{
-  background:linear-gradient(135deg,var(--gold),var(--gold-d));color:#1a1408;
-  box-shadow:0 4px 16px rgba(217,171,87,.3), inset 0 1px 0 rgba(255,255,255,.3);
+  background:linear-gradient(135deg,var(--gold),var(--gold-2));color:#171106;
+  box-shadow:0 6px 22px rgba(232,197,132,.3), inset 0 1px 0 rgba(255,255,255,.38);
 }
 .btn-primary:hover,.btn.primary:hover{
   transform:translateY(-1px);
-  box-shadow:0 6px 22px rgba(217,171,87,.42), inset 0 1px 0 rgba(255,255,255,.3);
+  box-shadow:0 10px 30px rgba(232,197,132,.42), inset 0 1px 0 rgba(255,255,255,.38);
 }
-.btn:active:not(:disabled){background:rgba(217,171,87,.12);}
+.btn:active:not(:disabled){background:rgba(232,197,132,.14);}
 
 /* 设置齿轮按钮（顶栏右侧） */
 .nav-gear{
   display:flex;align-items:center;justify-content:center;
   width:44px;height:44px;border-radius:50%;flex:none;
-  background:rgba(7,8,12,.62);border:1px solid var(--line);
+  background:rgba(6,9,18,.6);border:1px solid var(--line);
   color:var(--sub);cursor:pointer;transition:all .2s;
   min-height:44px;
 }
-.nav-gear:hover{color:var(--text);background:rgba(230,181,92,.08);border-color:var(--line-2);}
+.nav-gear:hover{color:var(--text);background:var(--gold-soft);border-color:var(--gold-line);}
 .nav-gear:active{transform:translateY(1px);}
 .nav-gear svg{display:block;}
 
@@ -655,34 +676,37 @@ header::after{
 .settings-section:last-of-type{margin-bottom:0;}
 .settings-box .sound-toggle{
   display:flex;align-items:center;justify-content:space-between;
-  padding:14px 16px;background:rgba(7,8,12,.42);
+  padding:14px 16px;background:rgba(5,8,16,.45);
   border:1px solid var(--line);border-radius:11px;
   font-size:14px;color:var(--text);
 }
 
-/* 开关 */
-.switch.on{background:rgba(217,171,87,.32);border-color:var(--gold);}
+/* 开关：星金渐变 */
+.switch.on{background:linear-gradient(90deg,var(--gold-deep),var(--gold));border-color:var(--gold);box-shadow:0 0 14px rgba(232,197,132,.35);}
 .switch.on::after{left:25px;background:var(--gold);}
 
-/* 星点层：冷白星 → 暖琥珀微光 */
-.starfield .tw{background:#f6e6c2;box-shadow:0 0 5px rgba(230,196,132,.7);}
-.starfield .meteor{background:linear-gradient(90deg,transparent,rgba(232,203,147,.92));}
+/* 星点层：冷白星 + 偶发青金流星 */
+.starfield .tw{background:#dfe9ff;box-shadow:0 0 5px rgba(178,202,255,.8);}
+.starfield .meteor{background:linear-gradient(90deg,transparent,rgba(167,214,255,.92));}
 
-/* 棋盘框：加深投影 + 金边勾边 */
+/* 棋盘舞台：聚光灯金边 + 底部深投影，让棋盘成为视觉中心 */
+.board-card{border-radius:var(--r-lg);}
 .board-wrap{
-  border-radius:14px;
-  box-shadow:inset 0 0 0 1px rgba(0,0,0,.28), 0 14px 34px rgba(0,0,0,.45), 0 0 0 1px rgba(217,171,87,.12);
+  border-radius:var(--r-md);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.3), 0 18px 50px rgba(0,0,0,.55),
+    0 0 0 1px rgba(232,197,132,.16), 0 0 42px rgba(111,214,232,.06);
 }
-.overlay{background:rgba(8,9,14,.74);}
+.overlay{background:rgba(6,9,18,.72);}
+.overlay-box{background:linear-gradient(170deg,var(--glass-2),var(--glass));border:1px solid var(--line);backdrop-filter:blur(18px);}
 
-/* 回合指示点：与新漆色棋子一致 */
-.turn-dot.b{background:radial-gradient(circle at 32% 30%,#5a5d6e,#0d0e14);}
-.turn-dot.w{background:radial-gradient(circle at 32% 30%,#fff,#cfcab8);}
+/* 回合指示点：黑=星蓝、白=青白 */
+.turn-dot.b{background:radial-gradient(circle at 32% 30%,#5b6ca8,#0b0f22);box-shadow:0 0 10px rgba(124,150,255,.4);}
+.turn-dot.w{background:radial-gradient(circle at 32% 30%,#ffffff,#cdd3e6);box-shadow:0 0 10px rgba(111,214,232,.4);}
 
-/* 棋盘主题切换器 */
+/* 棋盘主题切换器（设置弹窗） */
 .theme-pick{
-  display:flex;gap:6px;background:rgba(7,8,12,.62);border:1px solid var(--line);
-  border-radius:11px;padding:5px;margin-bottom:10px;
+  display:flex;gap:6px;background:rgba(5,8,16,.55);border:1px solid var(--line);
+  border-radius:var(--r-sm);padding:5px;margin-bottom:10px;
 }
 .theme-pick .tp{
   flex:1;text-align:center;padding:8px 4px;border-radius:8px;font-size:12px;color:var(--sub);
@@ -691,31 +715,90 @@ header::after{
 .theme-pick .tp:hover{color:var(--text);}
 .theme-pick .tp.active{
   color:var(--gold);font-weight:700;
-  background:linear-gradient(180deg,rgba(217,171,87,.2),rgba(217,171,87,.08));
-  border-color:rgba(217,171,87,.42);
+  background:linear-gradient(180deg,var(--gold-soft),rgba(232,197,132,.06));
+  border-color:var(--gold-line);
 }
 .theme-pick .tp .sw{
   display:inline-block;width:13px;height:13px;border-radius:50%;vertical-align:-2px;margin-right:6px;
   border:1px solid rgba(0,0,0,.35);
 }
 .theme-pick .tp.wood .sw{background:radial-gradient(circle at 35% 30%,#e9c78c,#b17a39);}
-.theme-pick .tp.ink .sw{background:radial-gradient(circle at 35% 30%,#4c5672,#0e1224);}
+.theme-pick .tp.ink .sw{background:radial-gradient(circle at 35% 30%,#47568a,#090e20);}
+
+/* 对局页 · 棋盘外观材质卡（星夜/榧木/紫宸） */
+.board-skin{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:2px;}
+.skin-item{
+  display:flex;flex-direction:column;align-items:center;gap:7px;padding:10px 6px;
+  border-radius:var(--r-sm);border:1px solid var(--line);background:rgba(255,255,255,.02);
+  cursor:pointer;transition:all .18s;min-height:48px;
+}
+.skin-item:hover{border-color:var(--line-2);transform:translateY(-1px);}
+.skin-item.active{border-color:var(--gold-line);background:var(--gold-soft);box-shadow:inset 0 1px 0 rgba(255,255,255,.06);}
+.skin-item .sw{width:100%;height:26px;border-radius:6px;border:1px solid rgba(0,0,0,.35);}
+.skin-item .sw.night{background:linear-gradient(135deg,#1c2750,#090e20);}
+.skin-item .sw.wood{background:linear-gradient(135deg,#eed6a2,#b27b39);}
+.skin-item .sw.violet{background:linear-gradient(135deg,#2f1d53,#0e0722);}
+.skin-item .tx{font-size:12px;color:var(--sub);line-height:1.15;}
+.skin-item.active .tx{color:var(--gold);font-weight:700;}
+.skin-item.locked{opacity:.5;filter:grayscale(.5);cursor:not-allowed;}
+.skin-item .lock-req{font-size:9px;color:var(--gold-deep);}
 
 /* 入场：卡片错峰浮现 */
 .board-card,.card{animation:cardIn .5s cubic-bezier(.22,.61,.36,1) both;}
 .card:nth-child(2){animation-delay:.06s;}
 .card:nth-child(3){animation-delay:.12s;}
-@keyframes cardIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+@keyframes cardIn{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:none;}}
 
-/* 滚动条暖化 */
+/* 滚动条：冷青细条 */
 ::-webkit-scrollbar{width:8px;height:8px;}
 ::-webkit-scrollbar-track{background:transparent;}
-::-webkit-scrollbar-thumb{background:rgba(217,171,87,.18);border-radius:4px;}
-::-webkit-scrollbar-thumb:hover{background:rgba(217,171,87,.34);}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,rgba(111,214,232,.28),rgba(232,197,132,.22));border-radius:4px;}
+::-webkit-scrollbar-thumb:hover{background:rgba(111,214,232,.4);}
 
-/* 杂项暖化（令牌未覆盖的硬编码金色点） */
+/* 杂项：星金强调 */
 .turn-label .who{color:var(--gold);}
 .bt-stat b{color:var(--gold);}
+
+/* ===== 星弈 · 对局页布局：棋盘状态栏 / 双时钟 / 工具栏 / 仪表盘 ===== */
+.board-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:4px 4px 14px;}
+.board-head .turn-dot{width:15px;height:15px;}
+.board-head .turn-label{font-size:14px;flex:1;min-width:0;}
+.board-head .board-status{margin-left:auto;display:flex;align-items:center;gap:10px;}
+.timer-display{display:none;gap:8px;align-items:center;}
+.clockbox{
+  display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:11px;
+  background:rgba(5,8,16,.5);border:1px solid var(--line);font-variant-numeric:tabular-nums;
+}
+.clockbox .cdot{width:9px;height:9px;border-radius:50%;flex:none;}
+.clockbox.b .cdot{background:radial-gradient(circle at 32% 30%,#7a8bcc,#0b0f22);}
+.clockbox.w .cdot{background:radial-gradient(circle at 32% 30%,#fff,#cdd3e6);}
+.clockbox span{color:var(--sub);font-size:11px;}
+.clockbox b{font-family:var(--mono);font-size:15px;font-weight:700;color:var(--text);letter-spacing:.5px;}
+.clockbox.b.active{border-color:var(--gold-line);box-shadow:0 0 14px rgba(232,197,132,.22);}
+.clockbox.b.active b{color:var(--gold);}
+.clockbox.w.active{border-color:rgba(111,214,232,.5);box-shadow:0 0 14px rgba(111,214,232,.2);}
+.clockbox.w.active b{color:var(--cyan);}
+.clockbox.urgent b{color:var(--red);animation:timerPulse 1s infinite;}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;}
+.toolbar .btn{flex:1;min-width:92px;padding:11px 10px;}
+.toolbar .btn.start{flex:1.7;min-width:150px;}
+.gauge{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.gauge .cell{
+  display:flex;flex-direction:column;align-items:center;gap:5px;padding:13px 8px;
+  border-radius:var(--r-sm);background:rgba(255,255,255,.03);border:1px solid var(--line);
+}
+.gauge .cell span{font-size:11px;color:var(--dim);}
+.gauge .cell b{font-family:var(--serif);font-size:20px;font-weight:900;color:var(--gold);font-variant-numeric:tabular-nums;line-height:1;}
+/* 高级设置折叠 */
+.collapse-head{
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  background:none;border:none;color:var(--sub);font-size:13px;letter-spacing:2px;cursor:pointer;padding:0;
+}
+.collapse-head:hover{color:var(--text);}
+.collapse-head .chev{transition:transform .2s;color:var(--dim);}
+.collapse-card.open .collapse-head .chev{transform:rotate(180deg);}
+.collapse-body{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);}
+.collapse-card:not(.open) .collapse-body{display:none;}
 
 /* ========== 盲棋模式 ========== */
 .blind-card { border: 2px solid var(--gold); }
@@ -887,26 +970,8 @@ header::after{
   border-radius:4px;
 }
 
-/* #5 限时/读秒 */
-.timer-display{
-  display:flex;
-  gap:12px;
-  font-size:13px;
-  color:var(--sub);
-}
-.timer-display .timer-player, .timer-display .timer-ai{
-  display:flex;
-  align-items:center;
-  gap:4px;
-}
-.timer-display b{
-  color:var(--gold);
-  font-weight:600;
-}
-.timer-display.urgent b{
-  color:#cf5743;
-  animation:pulse 1s infinite;
-}
+/* #5 限时/读秒：双时钟小卡样式见 .clockbox（星弈布局段），容器显隐由 game.js 控制；
+   保留 pulse 关键帧供其它读秒动效复用 */
 @keyframes pulse{
   0%,100%{opacity:1;}
   50%{opacity:0.5;}

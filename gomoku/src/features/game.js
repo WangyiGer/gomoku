@@ -59,14 +59,19 @@ function renderTimerUI(){
     return;
   }
   el.style.display = "flex";
-  var pTime = Math.max(0, Math.floor(Game._playerTime));
-  var aTime = Math.max(0, Math.floor(Game._aiTime));
-  var pStr = Math.floor(pTime / 60) + ":" + (pTime % 60).toString().padStart(2, "0");
-  var aStr = Math.floor(aTime / 60) + ":" + (aTime % 60).toString().padStart(2, "0");
-  el.innerHTML = '<span class="timer-player">你 <b>' + pStr + '</b></span>' +
-    '<span class="timer-ai">AI <b>' + aStr + '</b></span>';
-  // 紧急状态（<30s）
-  el.classList.toggle("urgent", pTime <= 30 || aTime <= 30);
+  // 黑/白双时钟小卡：时间按玩家执子映射，当前回合金/青高亮，<30s 该方红色
+  var bTime = Math.max(0, Math.floor(Game.playerColor === 1 ? Game._playerTime : Game._aiTime));
+  var wTime = Math.max(0, Math.floor(Game.playerColor === 2 ? Game._playerTime : Game._aiTime));
+  function fmt(t){ return Math.floor(t / 60) + ":" + (t % 60).toString().padStart(2, "0"); }
+  var bLabel = Game.mode === "pvp" ? "黑" : (Game.playerColor === 1 ? "你" : "AI");
+  var wLabel = Game.mode === "pvp" ? "白" : (Game.playerColor === 2 ? "你" : "AI");
+  var bAct = Game.turn === 1 ? " active" : "";
+  var wAct = Game.turn === 2 ? " active" : "";
+  var bUrg = bTime <= 30 ? " urgent" : "";
+  var wUrg = wTime <= 30 ? " urgent" : "";
+  el.innerHTML =
+    '<div class="clockbox b' + bAct + bUrg + '"><span class="cdot"></span><span>' + bLabel + '</span><b>' + fmt(bTime) + '</b></div>' +
+    '<div class="clockbox w' + wAct + wUrg + '"><span class="cdot"></span><span>' + wLabel + '</span><b>' + fmt(wTime) + '</b></div>';
 }
 
 function startGameTimer(){

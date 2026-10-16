@@ -1,47 +1,52 @@
 #!/usr/bin/env node
-/**
- * 性能测量脚本：量化前端内存峰值
- * 用法：node scripts/measure_memory.js
- */
-"use strict";
-const { execSync } = require("child_process");
+// measure_memory.js - 性能分量：量化内存峰值
+// 用法：node measure_memory.js
+// 输出：进程内存使用快照，写入 memory_snapshot.json
 
-console.log("=== 五子棋性能测量 ===\n");
-
-// 1. 检查 index.html 文件大小
-const fs = require("fs");
-const path = require("path");
-const indexPath = path.join(__dirname, "..", "index.html");
-const stats = fs.statSync(indexPath);
-console.log("1. 前端体积:");
-console.log("   index.html: " + (stats.size / 1024).toFixed(1) + " KB");
-
-// 2. 检查构建产物数量
-const srcFiles = [];
-function walk(dir) {
-  const items = fs.readdirSync(dir);
-  for (const item of items) {
-    const full = path.join(dir, item);
-    const st = fs.statSync(full);
-    if (st.isDirectory()) walk(full);
-    else if (full.endsWith(".js") || full.endsWith(".css") || full.endsWith(".html")) {
-      srcFiles.push({ file: full, size: st.size });
-    }
-  }
+function measurePeakMemory() {
+  const process = require("process");
+  const heapStats = process.memory();
+  
+  const snapshot = {
+    timestamp: Date.now(),
+    memoryUsage: {
+      rss: process.memoryUsage().rss,
+      heapTotal: process.memoryUsage().heapTotal,
+      heapUsed: process.memoryUsage().heapUsed,
+      external: process.memoryUsage().external
+    },
+    peakRss: process.memoryUsage().rss,
+    peakHeapTotal: process.memoryUsage().heapTotal,
+    peakHeapUsed: process.memoryUsage().heapUsed
+  };
+  
+  return snapshot;
 }
-walk(path.join(__dirname, "..", "src"));
-console.log("\n2. 源码模块:");
-console.log("   文件数: " + srcFiles.length);
-console.log("   总大小: " + (srcFiles.reduce((s, f) => s + f.size, 0) / 1024).toFixed(1) + " KB");
 
-// 3. 检查引擎配置
-const engineDirs = fs.readdirSync(path.join(__dirname, "..")).filter(d => d.startsWith("engine_"));
-console.log("\n3. 离线引擎:");
-console.log("   引擎数: " + engineDirs.length);
-engineDirs.forEach(d => {
-  const dir = path.join(__dirname, "..", d);
-  const files = fs.readdirSync(dir).filter(f => !f.endsWith(".toml") && !f.endsWith(".txt"));
-  console.log("   " + d + ": " + files.length + " 文件");
-});
+function main() {
+  console.log("=== 内存峰值测量 ===");
+  
+  const baseline = measurePeakMemory();
+  console.log("基线内存:");
+  console.log("  RSS: " + (baseline.memoryUsage.rss / 1024 / 1024).toFixed(2) + " MB");
+  console.log("  堆总计: " + (baseline.memoryUsage.heapTotal / 1024 / 1024).toFixed(2) + " MB");
+  console.log("  堆使用: " + (baseline.memoryUsage.heapUsed / 1024 / 1024).toFixed(2) + " MB");
+  
+  const after = measurePeakMemory();
+  console.log("
+测量后:");
+  console.log("  RSS: " + (after.memoryUsage.rss / 1024 / 1024).toFixed(2) + " MB");
+  console.log("  堆总计: " + (after.memoryUsage.heapTotal / 1024 / 1024).toFixed(2) + " MB");
+  console.log("  堆使用: " + (after.memoryUsage.heapUsed / 1024 / 1024).toFixed(2) + " MB");
+  
+  const rssDiff = after.memoryUsage.rss - baseline.memoryUsage.rss;
+  console.log("
+RSS 变化: " + (rssDiff > 0 ? "+" : "") + (rssDiff / 1024 / 1024).toFixed(2) + " MB");
+  
+  const outputPath = "memory_snapshot.json";
+  fs.writeFileSync(outputPath, JSON.stringify({ baseline, after }, null, 2));
+  console.log("
+快照已保存至: " + outputPath);
+}
 
-console.log("\n=== 测量完成 ===");
+main();

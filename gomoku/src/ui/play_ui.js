@@ -36,6 +36,12 @@ function renderGameUI(){
   }
   $("infoTurn").textContent = who;
   $("infoDiff").textContent = DIFF_CFG[Game.difficulty].label;
+  const _ir = $("infoRule");
+  if(_ir){
+    const _fb = Game.forbid ? "禁手" : "无禁";
+    const _tl = Game._timerEnabled ? Math.round(Game._timeLimit / 60) + "分" : "不限";
+    _ir.textContent = _fb + "·" + _tl;
+  }
   const _sb2 = $("btnStartGame");
   if(_sb2){ _sb2.disabled = Game.started; _sb2.textContent = Game.started ? "对局中" : "开始对局"; }
   $("btnUndo").disabled = Game.thinking || !Game.history.length;
@@ -125,9 +131,9 @@ function renderGameCanvas(){
   var blind = Game.blind ? 1 : 0;
   renderCanvas($("gameCanvas"), Game.board, {
     lastMove: blind ? null : Game.lastMove,   // 盲棋不标记最后一手，避免直接暴露刚落子的归属
-    lastColor: Game.lastMove ? (Game.board[Game.lastMove.r][Game.lastMove.c]===BLACK ? "#f0c060" : "#e0b060") : null,
+    lastColor: Game.lastMove ? (Game.board[Game.lastMove.r][Game.lastMove.c]===BLACK ? "#e8c584" : "#6fd6e8") : null,
     winLine: Game.win && Game.win.line ? Game.win.line : null,
-    winColor: Game.win && Game.win.color===BLACK ? "#c98a2e" : "#c0392b",
+    winColor: Game.win && Game.win.color===BLACK ? "#e8c584" : "#6fd6e8",
     hint: Game._hint && !Game.over ? Game._hint : null,
     blindColor: blind ? 1 : 0,  // 盲棋：棋子统一显示为全黑(1)
   });
@@ -141,29 +147,56 @@ function toast(msg){
   toast._t = setTimeout(() => t.classList.remove("on"), 2200);
 }
 
-/* 棋盘主题：榧木 / 墨石，记忆到 localStorage，切换即重绘当前盘面 */
+/* 棋盘主题：星夜(默认) / 榧木 / 紫宸(10胜) / 霓虹(50胜) / 翡翠(100胜)。
+   设置弹窗 #boardThemePick 与对局卡 #boardSkin 共用同一套切换逻辑，记忆到 localStorage。 */
+var BOARD_THEMES_OK = ["ink","wood","star","neon","jade"];
 function bindBoardTheme(){
   var saved = null;
   try { saved = localStorage.getItem("gomoku_board_theme"); } catch(e){}
-  window.BOARD_THEME = (saved === "ink" || saved === "wood") ? saved : "wood";
+  window.BOARD_THEME = (BOARD_THEMES_OK.indexOf(saved) >= 0) ? saved : "ink";
   var pick = $("boardThemePick");
-  if(!pick) return;
-  pick.querySelectorAll(".tp").forEach(function(b){
-    b.classList.toggle("active", b.dataset.theme === window.BOARD_THEME);
-    b.addEventListener("click", function(){
-      window.BOARD_THEME = b.dataset.theme;
-      try { localStorage.setItem("gomoku_board_theme", b.dataset.theme); } catch(e){}
-      pick.querySelectorAll(".tp").forEach(function(x){ x.classList.toggle("active", x === b); });
-      if(typeof renderGameCanvas === "function") renderGameCanvas();
-      if(typeof renderBattle === "function" && $("view-battle") && $("view-battle").classList.contains("active")) renderBattle();
-      if(typeof renderLesson === "function" && $("view-learn") && $("view-learn").classList.contains("active")) renderLesson();
+  var skin = $("boardSkin");
+
+  function repaint(){
+    if(typeof renderGameCanvas === "function") renderGameCanvas();
+    if(typeof renderBattle === "function" && $("view-battle") && $("view-battle").classList.contains("active")) renderBattle();
+    if(typeof renderLesson === "function" && $("view-learn") && $("view-learn").classList.contains("active")) renderLesson();
+    if(window.Lab && typeof Lab.render === "function") Lab.render();
+  }
+  function sync(t){
+    if(pick) pick.querySelectorAll(".tp").forEach(function(b){ b.classList.toggle("active", b.dataset.theme === t); });
+    if(skin) skin.querySelectorAll(".skin-item").forEach(function(b){ b.classList.toggle("active", b.dataset.skin === t); });
+  }
+  function bindOne(btn, t){
+    btn.addEventListener("click", function(){
+      if(btn.classList.contains("locked")){
+        var req = btn.dataset.req || "10";
+        if(typeof showToast === "function") showToast("该棋盘需累计 " + req + " 场胜利解锁");
+        return;
+      }
+      window.BOARD_THEME = t;
+      try { localStorage.setItem("gomoku_board_theme", t); } catch(e){}
+      sync(t); repaint();
     });
-  });
+  }
+  if(pick) pick.querySelectorAll(".tp").forEach(function(b){ bindOne(b, b.dataset.theme); });
+  if(skin) skin.querySelectorAll(".skin-item").forEach(function(b){ bindOne(b, b.dataset.skin); });
+  sync(window.BOARD_THEME);
+  repaint();
 }
 
 function bindGameUI(){
   $("gameCanvas").addEventListener("click", onBoardClick);
   bindBoardTheme();
+
+  // 高级设置折叠卡（默认收起，点开显风格/盲棋/引擎）
+  var _advT = $("advToggle"), _advC = $("advCard");
+  if(_advT && _advC){
+    _advT.addEventListener("click", function(){
+      var open = _advC.classList.toggle("open");
+      _advT.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  }
 
   // 视图切换：统一走 app/views.js 的注册表（加视图 = 往 VIEWS 加一条记录）
   bindViewRouter();
@@ -237,7 +270,7 @@ function bindGameUI(){
   if(blindCoord) blindCoord.addEventListener("keydown", function(e){ if(e.key === "Enter") submitBlindMove(); });
 
   // 盲棋棋子统一颜色：全黑 / 全白（只改显示，落子与底层数据仍按真实手别）
-  );
+
 
 
 
@@ -327,6 +360,13 @@ function bindGameUI(){
   // 复盘面板
   $("reviewAgain").addEventListener("click", () => { $("reviewOverlay").classList.remove("on"); resetGame(); });
   $("reviewClose").addEventListener("click", closeReview);
+  // 每日挑战面板（2026-10-14 恢复）
+  const _dailyOpen = $("dailyOpen");
+  if(_dailyOpen) _dailyOpen.addEventListener("click", () => { if(typeof openDaily === "function") openDaily(); });
+  const _dailySubmit = $("dailySubmit");
+  if(_dailySubmit) _dailySubmit.addEventListener("click", () => { if(typeof submitDaily === "function") submitDaily(); });
+  const _dailyClose = $("dailyClose");
+  if(_dailyClose) _dailyClose.addEventListener("click", () => { $("dailyOverlay").classList.remove("on"); });
   $("reviewSnapRestore").addEventListener("click", () => {
     Review._snapN = null;
     renderReviewBoard();

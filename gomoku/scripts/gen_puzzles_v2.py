@@ -1,0 +1,163 @@
+#!/usr/bin/env python
+# -*- coding: utf-8 -*-
+"""Generate high-quality puzzle problems."""
+import argparse, json, os, random, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, ".."))
+
+from fusionlib.board import SIZE, EMPTY, BLACK, WHITE, new_board, in_board
+from fusionlib.patterns import is_forbidden
+from fusionlib.solver import find_kill
+
+SIZE = 15
+EMPTY = 0
+BLACK = 1
+WHITE = 2
+
+
+def gen_opening(rng, total_moves):
+    b = new_board()
+    moves = []
+    for i in range(total_moves):
+        color = BLACK if i % 2 == 0 else WHITE
+        placed = False
+        if moves:
+            cands = []
+            for r in range(SIZE):
+                for c in range(SIZE):
+                    if b[r][c] != EMPTY:
+                        continue
+                    for dr in range(-2, 3):
+                        for dc in range(-2, 3):
+                            nr, nc = r + dr, c + dc
+                            if in_board(nr, nc) and b[nr][nc] != EMPTY:
+                                cands.append((r, c))
+                                break
+                        else:
+                            continue
+                        break
+            if cands:
+                cands.sort(key=lambda rc: abs(rc[0]-7) + abs(rc[1]-7))
+                for _ in range(5):
+                    r, c = cands[rng.randint(0, min(4, len(cands)-1))]
+                    if color == BLACK and is_forbidden(b, r, c):
+                        continue
+                    b[r][c] = color
+                    moves.append([r, c, color])
+                    placed = True
+                    break
+        if not placed:
+            for _ in range(200):
+                r, c = rng.randint(3, 11), rng.randint(3, 11)
+                if b[r][c] == EMPTY:
+                    if color == BLACK and is_forbidden(b, r, c):
+                        continue
+                    b[r][c] = color
+                    moves.append([r, c, color])
+                    placed = True
+                    break
+        if not placed:
+            break
+    return moves, b
+
+
+def check_kill(b, color, budget_ms=500, vcf_depth=8, vct_depth=6):
+    try:
+        result = find_kill(b, color, budget_ms=budget_ms, vcf_depth=vcf_depth, vct_depth=vct_depth)
+        if result and result.get("r") is not None:
+            kind = result.get("kind", 0)
+            depth = len(result.get("moves", []))
+            return True, kind, depth, (result["r"], result["c"])
+    except Exception:
+        pass
+    return False, 0, 0, None
+
+
+def gen_puzzle(rng, target_diff, max_attempts=50):
+    if target_diff <= 3:
+        total_moves, vcf_d, vct_d = rng.randint(10, 14), 5, 4
+    elif target_diff <= 6:
+        total_moves, vcf_d, vct_d = rng.randint(12, 18), 7, 6
+    else:
+        total_moves, vcf_d, vct_d = rng.randint(14, 22), 9, 8
+    
+    for attempt in range(max_attempts):
+        moves, b = gen_opening(rng, total_moves)
+        if len(moves) < 8:
+            continue
+        if moves[-1][2] != WHITE:
+            continue
+        black = sum(1 for m in moves if m[2] == BLACK)
+        white = sum(1 for m in moves if m[2] == WHITE)
+        if abs(black - white) > 3 or black < 5 or white < 3:
+            continue
+        has, kind, depth, first_move = check_kill(b, BLACK, vcf_depth=vcf_d, vct_depth=vct_d)
+        if has and first_move:
+            return {
+                "title": "Gen." + ("VCF" if kind == 1 else "VCT") + " " + str(depth+1) + "ply",
+                "diff": target_diff,
+                "cat": "generated",
+                "turn": 1,
+                "kill": kind,
+                "moves": depth + 1,
+                "need": None,
+                "stones": moves,
+                "solPts": [[first_move[0], first_move[1]]],
+            }
+    return None
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--count", type=int, default=50)
+    parser.add_argument("--output", type=str, default="../src/features/puzzle_data.js")
+    parser.add_argument("--seed", type=int, default=42)
+    args = parser.parse_args()
+    
+    rng = random.Random(args.seed)
+    puzzles = []
+    seen = set()
+    per_diff = max(5, args.count // 9)
+    
+    print("Generating %d puzzles..." % args.count, flush=True)
+    
+    for diff in range(1, 10):
+        target = per_diff if diff < 9 else args.count - len(puzzles)
+        while target > 0:
+            p = gen_puzzle(rng, diff)
+            if p:
+                key = tuple(sorted((m[0], m[1], m[2]) for m in p["stones"]))
+                if key not in seen:
+                    seen.add(key)
+                    puzzles.append(p)
+                    target -= 1
+                    print("  [%d/%d] diff=%d" % (len(puzzles), args.count, diff), flush=True)
+    
+    for i, p in enumerate(puzzles):
+        p["id"] = "v2p%03d" % i
+    
+    out = os.path.join(HERE, args.output)
+    nl = chr(10)
+    header = "/* Auto-generated by gen_puzzles_v2.py" + nl
+    header += "   %d puzzles, 9 difficulty levels, balanced games" % len(puzzles) + nl
+    header += "   kill=1 VCF, kill=2 VCT; turn is always black" + nl
+    header += "   Regenerate: python scripts/gen_puzzles_v2.py --count %d --output %s */" % (args.count, args.output) + nl
+    header += "var GENERATED_PUZZLES = " + nl
+    
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(header)
+        json.dump(puzzles, f, ensure_ascii=False, indent=2)
+        f.write(chr(59) + nl)
+    
+    print("Done! %d puzzles written to %s" % (len(puzzles), out), flush=True)
+    
+    diffs = {}
+    for p in puzzles:
+        diffs[p["diff"]] = diffs.get(p["diff"], 0) + 1
+    print("Difficulty: %s" % diffs, flush=True)
+
+
+if __name__ == "__main__":
+    main()

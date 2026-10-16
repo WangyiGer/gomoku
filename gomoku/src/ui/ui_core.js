@@ -772,3 +772,35 @@ function renderSeg(el, options, state){
     b.classList.add("active");
   };
 }
+
+/* =====================
+   Button Ripple Effects
+   ===================== 
+
+.btn, .seg-item, .tab, .btn-cancel-ai {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s;
+}
+
+.btn::after, .seg-item::after, .tab::after {
+  content: '';
+  position: absolute;
+  background: rgba(255,255,255,.3);
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  transform: scale(0);
+  animation: ripple 0.6s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes ripple {
+  to {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+
+/* End Ripple Effects */

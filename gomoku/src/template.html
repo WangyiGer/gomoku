@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>五子棋 · 人机对弈与技巧研习</title>
+<link rel="icon" type="image/x-icon" href="gomoku.ico">
 <link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="%231a1e2c"/><circle cx="26" cy="32" r="13" fill="%2326221c" stroke="%23e6b55c" stroke-width="2.5"/><circle cx="41" cy="32" r="10" fill="%23f4f0e6" stroke="%23b98a52" stroke-width="2.5"/></svg>'>
 <!-- 字体使用系统本地字体(Noto Serif SC / Noto Sans SC / 思源 / 微软雅黑),不外链 CDN,确保 file:// 离线可用 -->
 <!--@@CSS@@-->
@@ -47,8 +48,8 @@
         <div class="board-head">
           <span class="turn-dot b" id="turnDot"></span>
           <span class="turn-label" id="turnLabel">轮到你落子</span>
-          <span class="timer-display" id="timerDisplay" hidden></span>
           <span class="board-status">
+            <span class="timer-display" id="timerDisplay" hidden></span>
             <span class="thinking" id="thinking"><span>AI 思考中</span><span class="dots"><i></i><i></i><i></i></span></span>
             <button class="btn-cancel-ai" id="btnCancelAI" hidden title="取消当前 AI 思考，使用本地算法兜底">取消</button>
             <span id="stepCount">第 1 手</span>
@@ -72,6 +73,32 @@
           </div>
           <div class="wp-track"><div class="wp-fill" id="wpFill"></div></div>
         </div>
+        <div class="toolbar">
+          <button class="btn primary start" id="btnStartGame">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            开始对局
+          </button>
+          <button class="btn" id="btnRestart">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            新开局
+          </button>
+          <button class="btn" id="btnUndo">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+            悔棋
+          </button>
+          <button class="btn" id="btnHint" title="请求本地 AI 给出建议落子点（不自动落子）">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.4 1 1.1 1 1.8v.5h6v-.5c0-.7.4-1.4 1-1.8A7 7 0 0 0 12 2z"/></svg>
+            提示
+          </button>
+          <button class="btn" id="btnFavorite" title="收藏/取消收藏最近一局">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            收藏
+          </button>
+          <button class="btn danger" id="btnResign">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4"/><path d="M12 16h.01"/><circle cx="12" cy="12" r="10"/></svg>
+            认输
+          </button>
+        </div>
         <div class="board-foot" id="gameHint">五子棋规则：黑白双方轮流落子，先连成五子（横、竖、斜）者获胜。本局为自由规则，不限禁手。</div>
         <div class="blind-input" id="blindInput" hidden>
           <div class="blind-label">请输入坐标（格式：列+行，如 a7 或 7a）：</div>
@@ -83,7 +110,7 @@
 
       <aside class="panel">
         <div class="card">
-          <div class="card-title">对局设置</div>
+          <div class="card-title">对弈设置</div>
           <div class="row-label">对战模式</div>
           <div class="seg" id="modeSeg">
             <button class="seg-item active" data-mode="ai">人机对战<span class="mini">与 AI 对弈</span></button>
@@ -95,92 +122,78 @@
             <button class="seg-item" data-side="2">执白<span class="mini">后手</span></button>
           </div>
           <div class="row-label" id="diffLabel">AI 难度</div>
-          <!-- 4 档难度：精简后沿用 .seg-grid 的 2×2 网格 -->
           <div class="seg seg-grid" id="diffSeg">
             <button class="seg-item active" data-diff="easy">入门<span class="mini">浅搜快速</span></button>
             <button class="seg-item" data-diff="hard">进阶<span class="mini">深搜4层</span></button>
             <button class="seg-item" data-diff="dsp">大师<span class="mini">云端引擎</span></button>
             <button class="seg-item" data-diff="ultra">终极<span class="mini">不限时</span></button>
           </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">规则与时间</div>
           <div class="row-label">禁手规则</div>
           <div class="seg" id="forbidSeg">
             <button class="seg-item active" data-forbid="0">无禁手<span class="mini">自由规则</span></button>
             <button class="seg-item" data-forbid="1">禁手<span class="mini">黑棋三三/四四/长连</span></button>
           </div>
-
           <div class="row-label">限时模式</div>
           <div class="seg" id="timerSeg">
             <button class="seg-item active" data-timer="0">不限时<span class="mini">自由对弈</span></button>
             <button class="seg-item" data-timer="180">3分钟<span class="mini">每人3分</span></button>
             <button class="seg-item" data-timer="300">5分钟<span class="mini">每人5分</span></button>
           </div>
-
-          <div class="row-label">AI 风格</div>
-          <div class="seg" id="styleSeg">
-            <button class="seg-item" data-style="aggressive">进攻<span class="mini">主动出击</span></button>
-            <button class="seg-item active" data-style="balanced">均衡<span class="mini">攻守兼备</span></button>
-            <button class="seg-item" data-style="defensive">防守<span class="mini">稳扎稳打</span></button>
-          </div>
-
-          <div class="row-label">盲棋模式</div>
-          <div class="seg" id="blindSeg">
-            <button class="seg-item active" data-blind="0">关闭<span class="mini">正常对弈</span></button>
-            <button class="seg-item" data-blind="1">开启<span class="mini">棋子同色·点击落子</span></button>
-          </div>
-
-          <div class="eng-sub" id="engSub" hidden>
-            <button class="eng-sub-item active" data-eng="rapfi">弈心 Rapfi</button>
-            <button class="eng-sub-item" data-eng="figrid">图格里德 FIGRID</button>
-            <button class="eng-sub-item" data-eng="yixin">弈心 Yixin<span class="mini">六连冠</span></button>
-            <button class="eng-sub-item" data-eng="yixin18">弈心 2018<span class="mini">真本尊</span></button>
-            <button class="eng-sub-item" data-eng="rapfi25">Rapfi 2025<span class="mini">Gomocup冠军</span></button>
-            <button class="eng-sub-item" data-eng="fusion">融合·自研<span class="mini">算杀+搜索</span></button>
-            <button class="eng-sub-item" data-eng="vote">会诊<span class="mini">融合+引擎</span></button>
-          </div>
-
-          <div class="llm-status" id="llmStatus" hidden>
-            <span class="llm-dot" id="llmDot"></span>
-            <span id="llmStatusText">检测大模型服务…</span>
-            <button class="llm-check" id="llmRetryBtn">重测</button>
-          </div>
         </div>
 
         <div class="card">
-          <div class="card-title">操作</div>
-          <div class="btn-row">
-            <button class="btn primary" id="btnStartGame">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-              开始对局
-            </button>
-            <button class="btn" id="btnRestart">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
-              新开局
-            </button>
-            <button class="btn" id="btnUndo">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
-              悔棋
-            </button>
-            <button class="btn" id="btnHint" title="请求本地 AI 给出建议落子点（不自动落子）">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.4 1 1.1 1 1.8v.5h6v-.5c0-.7.4-1.4 1-1.8A7 7 0 0 0 12 2z"/></svg>
-              提示
-            </button>
-            <button class="btn" id="btnFavorite" title="收藏/取消收藏最近一局">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-              收藏
-            </button>
-            <button class="btn danger" id="btnResign">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4"/><path d="M12 16h.01"/><circle cx="12" cy="12" r="10"/></svg>
-              认输
-            </button>
+          <div class="card-title">棋盘外观</div>
+          <div class="board-skin" id="boardSkin">
+            <div class="skin-item active" data-skin="ink"><span class="sw night"></span><span class="tx">星夜</span></div>
+            <div class="skin-item" data-skin="wood"><span class="sw wood"></span><span class="tx">榧木</span></div>
+            <div class="skin-item locked" data-skin="star" data-req="10"><span class="sw violet"></span><span class="tx">紫宸<span class="lock-req">10胜</span></span></div>
+          </div>
+        </div>
+
+        <div class="card collapse-card" id="advCard">
+          <button class="collapse-head" id="advToggle" type="button" aria-expanded="false">
+            <span>高级设置</span><span class="chev">▾</span>
+          </button>
+          <div class="collapse-body">
+            <div class="row-label">AI 风格</div>
+            <div class="seg" id="styleSeg">
+              <button class="seg-item" data-style="aggressive">进攻<span class="mini">主动出击</span></button>
+              <button class="seg-item active" data-style="balanced">均衡<span class="mini">攻守兼备</span></button>
+              <button class="seg-item" data-style="defensive">防守<span class="mini">稳扎稳打</span></button>
+            </div>
+            <div class="row-label">盲棋模式</div>
+            <div class="seg" id="blindSeg">
+              <button class="seg-item active" data-blind="0">关闭<span class="mini">正常对弈</span></button>
+              <button class="seg-item" data-blind="1">开启<span class="mini">棋子同色·点击落子</span></button>
+            </div>
+            <div class="eng-sub" id="engSub" hidden>
+              <button class="eng-sub-item active" data-eng="rapfi">弈心 Rapfi</button>
+              <button class="eng-sub-item" data-eng="figrid">图格里德 FIGRID</button>
+              <button class="eng-sub-item" data-eng="yixin">弈心 Yixin<span class="mini">六连冠</span></button>
+              <button class="eng-sub-item" data-eng="yixin18">弈心 2018<span class="mini">真本尊</span></button>
+              <button class="eng-sub-item" data-eng="rapfi25">Rapfi 2025<span class="mini">Gomocup冠军</span></button>
+              <button class="eng-sub-item" data-eng="fusion">融合·自研<span class="mini">算杀+搜索</span></button>
+              <button class="eng-sub-item" data-eng="vote">会诊<span class="mini">融合+引擎</span></button>
+            </div>
+            <div class="llm-status" id="llmStatus" hidden>
+              <span class="llm-dot" id="llmDot"></span>
+              <span id="llmStatusText">检测大模型服务…</span>
+              <button class="llm-check" id="llmRetryBtn">重测</button>
+            </div>
           </div>
         </div>
 
         <div class="card">
           <div class="card-title">对局信息</div>
-          <div class="info-rows">
-            <div class="info-row"><span>当前手数</span><b id="infoStep">1</b></div>
-            <div class="info-row"><span>落子方</span><b id="infoTurn">黑方 · 你</b></div>
-            <div class="info-row"><span>AI 难度</span><b id="infoDiff">入门</b></div>
+          <div class="gauge">
+            <div class="cell"><span>当前手数</span><b id="infoStep">1</b></div>
+            <div class="cell"><span>落子方</span><b id="infoTurn">黑方 · 你</b></div>
+            <div class="cell"><span>AI 难度</span><b id="infoDiff">入门</b></div>
+            <div class="cell"><span>规则</span><b id="infoRule">无禁手</b></div>
           </div>
         </div>
 
@@ -451,6 +464,7 @@
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
         <p class="report-sub" id="reportSub">基于本地对局记录的自动分析报告</p>
         <button class="btn" id="rankRuleBtn" type="button">段位怎么判定？</button>
+        <button class="btn" id="dailyOpen" type="button">每日挑战</button>
       </div>
       <div id="reportEmpty" class="report-empty" hidden>
         <p>尚无对局数据。下一局结束后再来查看报告。</p>
@@ -618,6 +632,24 @@
     <div id="famousList"></div>
     <div class="compliance-foot">
       <button class="btn" id="famousClose">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 每日挑战弹窗 ===================== -->
+<div class="compliance-mask" id="dailyOverlay" role="dialog" aria-modal="true" aria-labelledby="dailyTitle">
+  <div class="card compliance-box stats-box" style="max-width:500px;">
+    <h2 id="dailyTitle">每日挑战</h2>
+    <p class="compliance-sub" id="dailyHint"></p>
+    <div style="display:flex;justify-content:center;margin:8px 0 4px;">
+      <canvas id="dailyCanvas" width="420" height="420" role="img" aria-label="每日挑战棋盘，点击选择落子点"
+        style="width:100%;max-width:380px;aspect-ratio:1/1;border-radius:12px;cursor:pointer;touch-action:manipulation;"></canvas>
+    </div>
+    <p id="dailyAnswer" style="text-align:center;min-height:20px;font-size:14px;margin:6px 0 2px;"></p>
+    <p id="dailyResult" class="dr" style="text-align:center;min-height:22px;font-weight:600;margin:2px 0 10px;"></p>
+    <div class="compliance-foot">
+      <button class="btn primary" id="dailySubmit" type="button">提交答案</button>
+      <button class="btn" id="dailyClose" type="button">关闭</button>
     </div>
   </div>
 </div>

@@ -40,7 +40,165 @@ DIST_ZIP = os.path.join(PROJECT, "五子棋分发包.zip")
 BUILT_HTML = os.path.join(REPO, "index.html")
 MIN_HTML = os.path.join(REPO, "index.min.html")   # 部署版（terser 压缩产物，带构建戳）
 BUILT_EXE = os.path.join(REPO, "dist", "gomoku_server.exe")
+ICO_SRC = os.path.join(REPO, "gomoku.ico")
 ENTRY = "gomoku_llm_server.py"
+
+# =============================================================================
+# 分发包启动资产（扁平结构：与 index.html / gomoku_server.exe 同处分发根）
+# 每个值：(写出编码, 文本内容)。
+#   .vbs 必须 GBK（WSH 按 ANSI 读取，UTF-8 会让中文路径/标题乱码）；
+#   .bat 用 UTF-8（内部 chcp 65001）；.txt 用 UTF-8。
+# 与本机版差异：index.html、gomoku.ico 在分发根（无子目录）；服务是 gomoku_server.exe。
+# =============================================================================
+VBS_LAUNCHER = r'''Option Explicit
+' 五子棋启动器：后台静默启动本地服务（无黑窗）+ Edge 独立应用窗口（无地址栏/标签页）
+Dim ws, fso, baseDir, batPath, edgePath, appUrl, edgeCmd
+Set ws = CreateObject("WScript.Shell")
+Set fso = CreateObject("Scripting.FileSystemObject")
+baseDir = fso.GetParentFolderName(WScript.ScriptFullName)
+batPath = baseDir & "\五子棋.bat"
+ws.CurrentDirectory = baseDir
+
+' 0 = 隐藏窗口；False = 不等待。bat 只负责确保本地服务在跑（含失败弹窗）。
+ws.Run """" & batPath & """", 0, False
+
+edgePath = ""
+If fso.FileExists("C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe") Then
+  edgePath = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+ElseIf fso.FileExists("C:\Program Files\Microsoft\Edge\Application\msedge.exe") Then
+  edgePath = "C:\Program Files\Microsoft\Edge\Application\msedge.exe"
+End If
+
+' 中文目录必须按 UTF-8 编码后再拼 file:///，否则 Edge 收到 GBK 字节会 404/白屏。
+appUrl = "file:///" & UrlEncodePath(Replace(fso.BuildPath(baseDir, "index.html"), "\", "/"))
+
+If edgePath <> "" Then
+  edgeCmd = """" & edgePath & """ --app=""" & appUrl & """ --window-size=1320,900 --no-first-run --no-default-browser-check --disable-features=Translate"
+  ws.Run edgeCmd, 1, False
+Else
+  ws.Run "rundll32 url.dll,FileProtocolHandler """ & appUrl & """", 1, False
+End If
+
+' 将路径串按 UTF-8 逐字节做 %XX 编码（与 .NET Uri.EscapeUriString 一致）。
+Function UrlEncodePath(s)
+  Dim stm, bytes, i, b, res
+  Set stm = CreateObject("ADODB.Stream")
+  stm.Type = 2
+  stm.Charset = "UTF-8"
+  stm.Open
+  stm.WriteText s
+  stm.Position = 0
+  stm.Type = 1
+  stm.Position = 3
+  bytes = stm.Read
+  res = ""
+  For i = 1 To LenB(bytes)
+    b = AscB(MidB(bytes, i, 1))
+    If (b >= 48 And b <= 57) Or (b >= 65 And b <= 90) Or (b >= 97 And b <= 122) Then
+      res = res & Chr(b)
+    ElseIf b = 58 Or b = 47 Or b = 45 Or b = 46 Or b = 95 Then
+      res = res & Chr(b)
+    Else
+      res = res & "%" & Right("0" & Hex(b), 2)
+    End If
+  Next
+  UrlEncodePath = res
+End Function
+'''
+
+BAT_BOOTSTRAP = r'''@echo off
+chcp 65001 >nul
+title Gomoku
+cd /d "%~dp0"
+
+REM 健康检查：服务已在运行则直接退出（应用窗口由启动五子棋.vbs 打开）。
+curl.exe -s -m 2 http://127.0.0.1:8766/health >nul 2>&1
+if not errorlevel 1 goto ready
+
+if not exist "gomoku_server.exe" goto fail
+start "" "gomoku_server.exe"
+
+set /a _n=0
+:waitloop
+curl.exe -s -m 2 http://127.0.0.1:8766/health >nul 2>&1
+if not errorlevel 1 goto ready
+set /a _n+=1
+if %_n% GEQ 30 goto fail
+ping -n 2 127.0.0.1 >nul
+goto waitloop
+
+:fail
+mshta vbscript:Execute("msgbox(""五子棋服务启动失败：请确认 gomoku_server.exe 未被杀毒软件删除或隔离，并关闭占用 8766 端口的程序后重试。"",48,""五子棋"")(window.close)")
+exit /b 1
+
+:ready
+exit /b 0
+'''
+
+VBS_INSTALL = r'''Option Explicit
+' 一键在桌面创建「五子棋」快捷方式（无黑窗，双击运行一次即可）
+Dim ws, fso, baseDir, desktop, lnk
+Set ws = CreateObject("WScript.Shell")
+Set fso = CreateObject("Scripting.FileSystemObject")
+baseDir = fso.GetParentFolderName(WScript.ScriptFullName)
+desktop = ws.SpecialFolders("Desktop")
+Set lnk = ws.CreateShortcut(desktop & "\五子棋.lnk")
+lnk.TargetPath = ws.ExpandEnvironmentStrings("%WINDIR%") & "\System32\wscript.exe"
+lnk.Arguments = Chr(34) & baseDir & "\启动五子棋.vbs" & Chr(34)
+lnk.WorkingDirectory = baseDir
+lnk.IconLocation = baseDir & "\gomoku.ico,0"
+lnk.Description = "五子棋"
+lnk.Save
+MsgBox "桌面快捷方式已创建：" & vbCrLf & "以后双击桌面上的「五子棋」即可开始。" & vbCrLf & vbCrLf & "（本文件仅用于安装，可删除，不影响使用）", 64, "五子棋"
+'''
+
+README_TXT = r'''五子棋（本地绿色版）使用说明
+================================
+
+【首次使用（在本电脑创建桌面图标）】
+双击「安装到桌面.vbs」一次，会在桌面生成「五子棋」图标（带棋盘图标）。
+之后双击桌面「五子棋」即可：没有黑色命令窗口，直接弹出独立的五子棋窗口
+（没有浏览器地址栏和标签页，像一个独立软件）。
+
+【不想建桌面图标】
+也可以每次双击本目录的「启动五子棋.vbs」直接打开。
+
+【启动时发生了什么】
+启动五子棋.vbs 会在后台静默启动本地服务 gomoku_server.exe（不弹黑窗），
+然后用系统自带的 Edge 以“独立应用窗口”打开棋盘。关闭五子棋窗口后，
+后台服务和本地引擎会在几分钟内自动退出、释放内存。
+首次启动若被杀毒软件拦截 gomoku_server.exe 或引擎 exe，请选择“允许/加入信任区”。
+本程序需要 Windows 自带的 Edge 浏览器（Win10/11 一般都有）。
+
+【模式与档位】
+- 人机对战 / 双人对战 / AI 对战 / 残局 / 学习 / 研究 / 报告。
+- 入门、进阶：浏览器内置本地算法，完全离线。
+- 大师：云端大模型，需要在 llm_config.json 填 api_key（联网）。
+- 离线引擎档 / 终极：调用本地 Rapfi / Yixin 等引擎（engine_*/ 目录），完全离线、棋力最强。
+- 可自由切换“有禁手 / 无禁手”；开局后模式与对阵双方锁定，重开即可更换。
+
+【关于 API Key（大师档）】
+- 不需要大师档可忽略，其余档位离线可玩。
+- 自用：把你的 api_key 填进本目录 llm_config.json 的 "api_key" 字段。
+- 切勿把含真实 Key 的本包公开上传到网络或传给他人，以免额度被盗用。
+
+【拷到别的电脑】
+把整个文件夹原样拷贝（保持文件在同一级、不要只拖走 exe），
+在新电脑上双击「安装到桌面.vbs」即可，无需安装 Python，也无需联网安装任何东西。
+引擎权重文件（.bin.lz4）必须和引擎 exe 在同一目录。
+
+【常见问题】
+- 双击后打不开：确认 gomoku_server.exe 与 index.html 在本目录；8766 端口未被占用。
+- 引擎棋力变弱/启动失败：检查 engine_*/ 目录是否完整（dll 与 .bin.lz4 权重齐全）。
+- 对局数据保存在本地数据库，删除程序即清除，不上传服务器。
+'''
+
+ASSETS = {
+    "启动五子棋.vbs": ("gbk", VBS_LAUNCHER),
+    "五子棋.bat": ("utf-8", BAT_BOOTSTRAP),
+    "安装到桌面.vbs": ("gbk", VBS_INSTALL),
+    "使用说明.txt": ("utf-8", README_TXT),
+}
 
 
 def sha256(path):
@@ -83,6 +241,10 @@ def status():
         problems.append("分发目录缺少 gomoku_server.exe")
     elif os.path.exists(BUILT_EXE) and sha256(os.path.join(DIST_DIR, "gomoku_server.exe")) != sha256(BUILT_EXE):
         problems.append("分发包 gomoku_server.exe 与 gomoku/dist 下最新构建不一致——代理修复没进包（可用 --skip-exe 表示只同步前端）")
+    # 独立窗口启动资产（make_dist.py 内 emit_assets 生成）
+    for must in ["gomoku.ico", "启动五子棋.vbs", "安装到桌面.vbs", "五子棋.bat", "使用说明.txt"]:
+        if not os.path.exists(os.path.join(DIST_DIR, must)):
+            problems.append("分发目录缺少 %s（跑 python scripts/make_dist.py 生成）" % must)
     # index.min.html 新鲜度：曾发生「压缩版落后一天且整体缺一个功能模块」的交付漂移。
     # minify.js 会在产物尾部写 `<!-- min-build src-sha256=XXXX -->`，这里比对它。
     if os.path.exists(MIN_HTML) and os.path.exists(BUILT_HTML):
@@ -144,7 +306,10 @@ def build_exe():
         "fusionlib.openings",
         "fusionlib.engine",
     ]
+    # --windowed（=--noconsole）：生成 GUI 子系统 exe，双击/start 不弹黑色控制台窗口。
+    # 代理是纯 HTTP 服务，日志走 logs/proxy.log，无需 stdout 控制台。
     cmd = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--onefile",
+           "--windowed",
            "--name", "gomoku_server",
            "--paths", os.path.join(REPO, "scripts")]
     for mod in hidden:
@@ -203,7 +368,43 @@ def sanitize_llm_config():
         print("      (警告) 无法处理 llm_config.json: %s" % e)
 
 
-def sync(skip_exe):
+def inject_key():
+    """--with-key：把当前环境变量 SENSENOVA_API_KEY 写入分发包 llm_config.json。
+
+    仅用于「私人自用、拷贝到自己其他电脑」的包，让大师档在新机开箱即用。
+    安全：key 只在打包时从环境变量读取，不写进源码；含 key 的 zip 严禁公开上传或外传。
+    """
+    key = os.environ.get("SENSENOVA_API_KEY", "").strip()
+    if not key:
+        print("      (警告) --with-key 已给，但环境变量 SENSENOVA_API_KEY 为空，保持 api_key 为空")
+        return
+    cfg = os.path.join(DIST_DIR, "llm_config.json")
+    with open(cfg, encoding="utf-8") as f:
+        data = json.load(f)
+    data["api_key"] = key
+    with open(cfg, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+    print("      已写入 SENSENOVA_API_KEY（私人自用包：严禁公开上传/外传含 key 的 zip）")
+
+
+def emit_assets():
+    """写出分发包启动资产（独立窗口启动器 / 一键安装器 / 使用说明）并同步图标。
+
+    显式控制编码：.vbs 用 GBK（WSH 按 ANSI 读取），.bat/.txt 用 UTF-8（bat 内部 chcp 65001）。
+    文本模式默认换行（写 \r\n），cmd 的 goto/label 对 CRLF 最稳。
+    """
+    for name, (enc, text) in ASSETS.items():
+        dst = os.path.join(DIST_DIR, name)
+        with open(dst, "w", encoding=enc) as f:
+            f.write(text)
+        print("      -> %s（%s）" % (name, enc))
+    if not os.path.exists(ICO_SRC):
+        raise SystemExit("缺少图标：" + ICO_SRC)
+    shutil.copy2(ICO_SRC, os.path.join(DIST_DIR, "gomoku.ico"))
+    print("      -> gomoku.ico（%d 字节）" % os.path.getsize(ICO_SRC))
+
+
+def sync(skip_exe, with_key=False):
     if not os.path.isdir(DIST_DIR):
         raise SystemExit("分发目录不存在：" + DIST_DIR)
     if skip_exe:
@@ -217,6 +418,9 @@ def sync(skip_exe):
     shutil.copy2(BUILT_HTML, os.path.join(DIST_DIR, "index.html"))
     print("      -> %d 字节" % os.path.getsize(BUILT_HTML))
 
+    print("      同步独立窗口启动资产 / 图标 ...")
+    emit_assets()
+
     if not skip_exe:
         print("[3/4] 同步 gomoku_server.exe ...")
         shutil.copy2(BUILT_EXE, os.path.join(DIST_DIR, "gomoku_server.exe"))
@@ -226,7 +430,10 @@ def sync(skip_exe):
 
     print("[4/4] 重新压缩分发包 ...")
     prune_runtime_junk()
-    sanitize_llm_config()
+    if with_key:
+        inject_key()
+    else:
+        sanitize_llm_config()
     files = list_files(DIST_DIR)
     tmp = DIST_ZIP + ".tmp"
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
@@ -239,6 +446,8 @@ def sync(skip_exe):
 def main():
     ap = argparse.ArgumentParser(description="刷新五子棋绿色分发包")
     ap.add_argument("--skip-exe", action="store_true", help="跳过 PyInstaller，只同步 index.html 并重打包")
+    ap.add_argument("--with-key", action="store_true",
+                    help="把环境变量 SENSENOVA_API_KEY 写入分发包（仅私人自用，含 key 的 zip 严禁公开上传）")
     ap.add_argument("--check", action="store_true", help="只校验同步状态，不修改文件")
     args = ap.parse_args()
 
@@ -253,11 +462,13 @@ def main():
         print("修复：python scripts/make_dist.py")
         return 1
 
-    sync(args.skip_exe)
+    sync(args.skip_exe, args.with_key)
     ok, problems = status()
     if not ok:
-        # --skip-exe 时 exe 不一致是预期内的，明确区分
-        hard = [p for p in problems if not (args.skip_exe and "gomoku_server.exe" in p)]
+        # --skip-exe 时 exe 不一致是预期内的；--with-key 时含 key 是预期内的
+        hard = [p for p in problems
+                if not (args.skip_exe and "gomoku_server.exe" in p)
+                and not (args.with_key and "api_key" in p)]
         if hard:
             print("[失败] 同步后仍有问题：")
             for p in hard:

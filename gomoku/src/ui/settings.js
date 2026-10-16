@@ -13,9 +13,9 @@ const SETTINGS_HTML = `
     <div class="settings-section">
       <div class="row-label">棋盘主题</div>
       <div class="theme-pick" id="boardThemePick">
-        <button class="tp wood active" data-theme="wood"><span class="sw"></span>榧木</button>
-        <button class="tp ink" data-theme="ink"><span class="sw"></span>墨石</button>
-        <button class="tp star locked" data-theme="star" data-req="10"><span class="sw"></span>星空<span class="lock-req">10胜</span></button>
+        <button class="tp ink active" data-theme="ink"><span class="sw"></span>星夜</button>
+        <button class="tp wood" data-theme="wood"><span class="sw"></span>榧木</button>
+        <button class="tp star locked" data-theme="star" data-req="10"><span class="sw"></span>紫宸<span class="lock-req">10胜</span></button>
         <button class="tp neon locked" data-theme="neon" data-req="50"><span class="sw"></span>霓虹<span class="lock-req">50胜</span></button>
         <button class="tp jade locked" data-theme="jade" data-req="100"><span class="sw"></span>翡翠<span class="lock-req">100胜</span></button>
       </div>
@@ -59,14 +59,16 @@ function updateThemeLocks(){
     }
   }catch(e){}
   
-  document.querySelectorAll("#boardThemePick .tp").forEach(function(btn){
-    var req = parseInt(btn.dataset.req);
-    if(req && wins >= req){
-      btn.classList.remove("locked");
-    } else {
-      btn.classList.add("locked");
-    }
-  });
+  // 无 data-req 的主题（星夜/榧木）永不锁定；其余按胜场解锁
+  function refresh(sel){
+    document.querySelectorAll(sel).forEach(function(btn){
+      var req = parseInt(btn.dataset.req);
+      if(!req) return;
+      btn.classList.toggle("locked", wins < req);
+    });
+  }
+  refresh("#boardThemePick .tp");
+  refresh("#boardSkin .skin-item");
 }
 
 /* 打开 / 关闭设置面板（具名全局入口，供齿轮按钮及其他模块调用）。

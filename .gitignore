@@ -34,3 +34,14 @@ gomoku/build/
 # 第三方 .env 模板，不入库、不进分发包、不参与构建。需要时按
 # 参考资料/README_索引.md 中的 codeload 链接与命令重新下载）
 参考资料/
+
+# 一次性 GitHub 登录授权辅助脚本（本机路径，授权完成后可删，不入库）
+_github登录.bat
+
+# 临时调试脚本（硬编码本机绝对路径，非正式测试）
+gomoku/scripts/test2.py
+gomoku/scripts/test_puzzle_gen.py
+
+# 页面自检截图 / 过程产物目录
+_shots/
+界面升级预览/_shots/

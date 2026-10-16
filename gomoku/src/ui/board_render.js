@@ -1,7 +1,7 @@
 /* ================================================================
    二、Canvas 棋盘渲染（对局 / 学习 / 复盘 / 每日挑战 共用）
 
-   主题系统：window.BOARD_THEME = "wood"（榧木 · 默认）| "ink"（墨石）
+   主题系统：window.BOARD_THEME = "ink"（星夜 · 默认）| "wood"（榧木）| "star"（紫宸）| "neon"（霓虹）| "jade"（翡翠）
    坐标换算：渲染与点击共用 boardMetrics(W)，pad/cell 永不失配。
    ================================================================ */
 
@@ -23,37 +23,37 @@ const BOARD_THEMES = {
     mark: "#cf5743",
     labelStroke: "rgba(48,28,6,.55)", labelFill: "#3b260f",
   },
-  /* 墨石：深空星夜盘，保留原星空氛围 */
+  /* 星夜：深空靛蓝盘 + 星蓝棋子 + 星金最后一手（星弈默认主题） */
   ink: {
     pad: 0.052, coords: true, starfield: true,
-    base: ["#243055", "#1a2344", "#0d1226"],
+    base: ["#1c2750", "#121a36", "#090e20"],
     grain: null,
-    grid: "rgba(170,190,235,.30)",
-    border: "rgba(206,220,252,.52)",
-    star: "rgba(170,195,255,.55)",
-    vignette: "rgba(3,6,18,.34)",
-    coord: "rgba(178,196,232,.50)",
-    accent: "#cf5743", accentGlow: "rgba(207,87,67,.80)",
-    b: ["#4c5672", "#262d46", "#0e1224"], bHi: "rgba(184,204,255,.62)",
-    w: ["#ffffff", "#eef1f8", "#c3cadf"], wHi: "rgba(255,255,255,.96)",
-    mark: "#e6b55c",
-    labelStroke: "rgba(0,0,0,.42)", labelFill: "#e9e2cf",
+    grid: "rgba(182,202,255,.24)",
+    border: "rgba(202,218,255,.46)",
+    star: "rgba(208,220,255,.80)",
+    vignette: "rgba(2,4,14,.36)",
+    coord: "rgba(178,196,232,.55)",
+    accent: "#e8c584", accentGlow: "rgba(232,197,132,.82)",
+    b: ["#47568a", "#1c2548", "#080b16"], bHi: "rgba(150,182,255,.62)",
+    w: ["#ffffff", "#f3f0e6", "#cdd3e6"], wHi: "rgba(255,255,255,.96)",
+    mark: "#e8c584",
+    labelStroke: "rgba(0,0,0,.42)", labelFill: "#e9eefb",
   },
-  /* 星空：深空紫 + 星芒（10 胜解锁） */
+  /* 紫宸：深空紫 + 紫星芒（10 胜解锁） */
   star: {
     pad: 0.052, coords: true, starfield: true,
-    base: ["#2d1b4e", "#1f1038", "#0d0620"],
+    base: ["#2f1d53", "#20113a", "#0e0722"],
     grain: null,
-    grid: "rgba(200,180,255,.28)",
-    border: "rgba(220,200,255,.48)",
-    star: "rgba(220,200,255,.55)",
-    vignette: "rgba(10,5,30,.40)",
-    coord: "rgba(210,190,255,.50)",
-    accent: "#d4a574", accentGlow: "rgba(212,165,116,.80)",
-    b: ["#3d2d5c", "#1e1435", "#0a0615"], bHi: "rgba(200,180,255,.60)",
-    w: ["#ffffff", "#f0e8ff", "#c0b0d0"], wHi: "rgba(255,255,255,.96)",
-    mark: "#d4a574",
-    labelStroke: "rgba(0,0,0,.42)", labelFill: "#e8e0f0",
+    grid: "rgba(202,182,255,.26)",
+    border: "rgba(222,202,255,.44)",
+    star: "rgba(222,202,255,.72)",
+    vignette: "rgba(8,4,24,.40)",
+    coord: "rgba(212,192,255,.52)",
+    accent: "#e8c584", accentGlow: "rgba(232,197,132,.82)",
+    b: ["#402f60", "#1f1538", "#0a0615"], bHi: "rgba(202,182,255,.56)",
+    w: ["#ffffff", "#f0e8ff", "#c2b2d4"], wHi: "rgba(255,255,255,.96)",
+    mark: "#e8c584",
+    labelStroke: "rgba(0,0,0,.42)", labelFill: "#ece6f7",
   },
   /* 霓虹：赛博朋克风（50 胜解锁） */
   neon: {
@@ -89,8 +89,8 @@ const BOARD_THEMES = {
   },
 };
 function boardTheme(){
-  var t = (typeof window !== "undefined" && window.BOARD_THEME) || "wood";
-  return BOARD_THEMES[t] || BOARD_THEMES.wood;
+  var t = (typeof window !== "undefined" && window.BOARD_THEME) || "ink";
+  return BOARD_THEMES[t] || BOARD_THEMES.ink;
 }
 /** 渲染与点击共用的坐标换算：改一处即同步，杜绝 pad 失配 */
 function boardMetrics(W){

@@ -1,11 +1,17 @@
 /* ================================================================
-   features/progress：战绩统计、成就徽章与每日挑战
+   features/progress：棋力报告、本地段位、成就徽章与每日挑战
    数据源：localStorage["gomoku_games"]（本地对局记录，含 moves/winProbs/
-   result/winner/forbid/difficulty，由 game.js 的 saveGameRecord 写入）
-   - 段位：按累计局数与胜率映射（本地估算，不做在线排行）
-   - 成就徽章：首胜 / 胜10局 / 一手连五胜 / 禁手胜 / 三连胜 / 满50局 / 大师胜 / 终极胜
-   - 每日挑战：按日期种子从预设棋局里选一个「必杀/必堵」局面，玩家落子判定
+   result/winner/forbid/difficulty/playerColor，由 game.js saveGameRecord 写入）
+   - 段位：Elo + 对手强度 + 走子质量四维综合（本地估算，不联网、不做在线排行）
+   - 成就徽章：首胜 / 连胜 / 高难度取胜 / 满局数等
+   - 棋力报告：总览、分难度胜率、进步趋势、开局分布、五维雷达
+   - 每日挑战：按日期种子从预设棋局选一题（成五 / 必堵）
+   2026-10-16：残局重做期间本文件曾被整体截断，报告页 renderReport 与段位
+   计算（ProgressCompute/computeSkill）全部丢失、报告页一打开即报错；现按
+   基线恢复计算层与渲染层并对齐星弈 UI。名局回放 / A-B 测试 / 擂台赛已随
+   挑战模块下线，不再恢复。
    ================================================================ */
+
 const ACHIEVEMENTS = [
   { id: "first_win",   name: "初露锋芒",   desc: "赢下第一局对弈" },
   { id: "win_10",      name: "十胜在握",   desc: "累计赢得 10 局" },
@@ -20,9 +26,7 @@ const ACHIEVEMENTS = [
   { id: "dsp_win",     name: "智取大师",   desc: "击败大模型（大师）难度" },
   { id: "eng_win",     name: "地狱征服",   desc: "击败离线引擎（地狱）难度" },
   { id: "ultra_win",   name: "登峰造极",   desc: "击败终极引擎难度" },
-
 ];
-const Progress = { _achieved: {}, _rank: { name: "见习", idx: 0 } };
 
 /* ================================================================
    综合段位模型 —— 四个维度共同决定（本地估算，不联网、不做在线排行）
@@ -30,8 +34,7 @@ const Progress = { _achieved: {}, _rank: { name: "见习", idx: 0 } };
    2) 胜率与胜负：Elo 式更新（赢/负/和），天然包含胜率；
    3) 对手强度：每档 AI 有基准 Elo，击败高难度比击败入门加得多；
    4) 每局落子质量：用每手「玩家视角胜率变化 Δ」量化，抓漏防/送杀/成杀，
-      作为有界微调，并真实驱动五维雷达（旧版雷达用 Math.random，已移除）。
-   调参方向见各常量注释。
+      作为有界微调，并真实驱动五维雷达（不使用随机分）。
    ================================================================ */
 const RANK_INIT = 1000;                                   // 玩家初始 Elo
 const OPP_ELO = { easy: 800, hard: 1400, dsp: 2000, eng: 2400, ultra: 2600 }; // 各档对手基准 Elo
@@ -151,7 +154,7 @@ function _loadLocalGames(){
   }catch(e){ return []; }
 }
 
-/* 统计：局数 / 胜局 / 胜率 / 当前连胜 / 达成成就 */
+/* 统计：局数 / 胜局 / 胜率 / 当前连胜 / 达成成就 / 段位 / 五维 */
 function ProgressCompute(){
   var games = _loadLocalGames();
   var wins = 0, streak = 0;
@@ -176,7 +179,6 @@ function ProgressCompute(){
     if(!ach.dsp_win && g.difficulty === "dsp" && g.result === "win") ach.dsp_win = true;
     if(!ach.eng_win && g.difficulty === "eng" && g.result === "win") ach.eng_win = true;
     if(!ach.ultra_win && g.difficulty === "ultra" && g.result === "win") ach.ultra_win = true;
-
     if(!ach.combo_five && g.result === "win" && Array.isArray(g.winProbs)
        && g.winProbs.length && g.winProbs[g.winProbs.length - 1] >= 0.999){
       ach.combo_five = true;
@@ -185,7 +187,6 @@ function ProgressCompute(){
   if(!ach.streak_3 && streak >= 3) ach.streak_3 = true;
   if(!ach.streak_5 && streak >= 5) ach.streak_5 = true;
   if(!ach.streak_10 && streak >= 10) ach.streak_10 = true;
-  /* 段位：四维综合评级（对局数/胜率、对手强度、走子质量，见文件顶部 computeSkill） */
   var skill = computeSkill(games);
   return { games: games.length, wins: wins, winRate: winRate, streak: streak,
            ach: ach, rank: skill.rank, rating: skill.rating, dims: skill.dims, skill: skill };
@@ -218,49 +219,8 @@ var DAILY_PUZZLES = [
   { title: "斜四补五", stones: [[8,4,1],[9,5,1],[10,6,1],[11,7,1],[9,4,2],[10,5,2],[8,7,2]],
     turn: BLACK, answer: [7,3], hint: "黑方斜线四连，一端空——找出成五的一手。", answerHint: "下 7,3，黑方 7,3-11,7 五连。" },
 ];
-function _dailyIdx(){
-  var d = new Date();
-  var key = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
-  // key * 2654435761 会溢出 Number.MAX_SAFE_INTEGER(9e15)——实测一年只有 3 个取值
-  // （0/4/8），12 题里 9 题永远出不来、连续两天常重复。改用 Math.imul 做 32 位乘法散列。
-  var h = Math.imul(key ^ (key >>> 13), 1274126177) >>> 0;
-  return h % DAILY_PUZZLES.length;
-}
-function openDaily(){
-  var p = DAILY_PUZZLES[_dailyIdx()];
-  var mask = $("dailyOverlay"); if(!mask) return;
-  Progress._daily = p;
-  $("dailyTitle").textContent = "每日挑战 · " + p.title;
-  $("dailyHint").textContent = p.hint;
-  $("dailyAnswer").textContent = "";
-  $("dailyResult").textContent = "";
-  var board = newBoard();
-  p.stones.forEach(function(s){ board[s[0]][s[1]] = s[2]; });
-  renderCanvas($("dailyCanvas"), board, { lastMove: null, lastColor: null, winLine: null });
-  Progress._dailyBoard = board;
-  Progress._dailyMode = (function(){
-    var b2 = board.map(function(row){ return row.slice(); });
-    b2[p.answer[0]][p.answer[1]] = p.turn;
-    return checkWinAt(b2, p.answer[0], p.answer[1]) ? "make" : "block";
-  })();
-  Progress._dailySel = null;
-  mask.classList.add("on");
-  _dailyCanvasInit();          // 注意：这是模块级独立函数，不是 Progress 的方法
-}
-function _dailyCanvasInit(){
-  var cv = $("dailyCanvas");
-  if(!cv || cv._bound) return;
-  cv._bound = true;
-  cv.addEventListener("click", function(ev){
-    var rect = cv.getBoundingClientRect();
-    var x = ev.clientX - rect.left, y = ev.clientY - rect.top;
-    var W = rect.width, _bm = boardMetrics(W), pad = _bm.pad, cell = _bm.cell;
-    var c = Math.round((x - pad) / cell), r = Math.round((y - pad) / cell);
-    if(!inBoard(r, c)) return;
-    Progress._dailySel = { r: r, c: c };
-    $("dailyAnswer").textContent = "你选：第" + (r + 1) + "行第" + (c + 1) + "列（" + LABELS[c] + (15 - r) + "）";
-  });
-}
+
+/* 单色是否有任意成五点（堵防型判定用） */
 function hasFivePoint(board, color){
   for(var r=0;r<15;r++) for(var c=0;c<15;c++){
     if(board[r][c]) continue;
@@ -271,25 +231,78 @@ function hasFivePoint(board, color){
   }
   return false;
 }
+
+/* 日期散列 → 题号（Math.imul 32 位，避免大数溢出导致全年只出 3 题） */
+function _dailyIdx(){
+  var d = new Date();
+  var key = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  var h = Math.imul(key ^ (key >>> 13), 1274126177) >>> 0;
+  return h % DAILY_PUZZLES.length;
+}
+
+/* 每日挑战运行时状态（自包含） */
+var _dailyState = { p: null, board: null, mode: null, sel: null };
+
+function openDaily(){
+  var p = DAILY_PUZZLES[_dailyIdx()];
+  var mask = $("dailyOverlay"); if(!mask) return;
+  _dailyState.p = p;
+  $("dailyTitle").textContent = "每日挑战 · " + p.title;
+  $("dailyHint").textContent = p.hint;
+  $("dailyAnswer").textContent = "";
+  $("dailyResult").textContent = "";
+  $("dailyResult").className = "dr";
+  var board = newBoard();
+  p.stones.forEach(function(s){ board[s[0]][s[1]] = s[2]; });
+  renderCanvas($("dailyCanvas"), board, { lastMove: null, lastColor: null, winLine: null });
+  _dailyState.board = board;
+  _dailyState.mode = (function(){
+    var b2 = board.map(function(row){ return row.slice(); });
+    b2[p.answer[0]][p.answer[1]] = p.turn;
+    return checkWinAt(b2, p.answer[0], p.answer[1]) ? "make" : "block";
+  })();
+  _dailyState.sel = null;
+  mask.classList.add("on");
+  _dailyCanvasInit();
+}
+
 function submitDaily(){
-  var p = Progress._daily, sel = Progress._dailySel;
+  var p = _dailyState.p, sel = _dailyState.sel;
   var res = $("dailyResult");
+  if(!res) return;
   if(!p || !sel){ res.textContent = "请先在棋盘上点选你的落子。"; res.className = "dr wrong"; return; }
-  var board = Progress._dailyBoard;
+  var board = _dailyState.board;
   if(!board || board[sel.r][sel.c]){ res.textContent = "该点已有子，请换一个。"; res.className = "dr wrong"; return; }
   var b2 = board.map(function(row){ return row.slice(); });
   b2[sel.r][sel.c] = p.turn;
   var ok;
-  if(Progress._dailyMode === "make"){
+  if(_dailyState.mode === "make"){
     ok = !!checkWinAt(b2, sel.r, sel.c);
   }else{
     ok = !checkWinAt(b2, sel.r, sel.c) && !hasFivePoint(b2, p.turn === BLACK ? WHITE : BLACK);
   }
   res.className = ok ? "dr good" : "dr wrong";
   res.textContent = ok ? "正确！" + p.answerHint + " 明日再来。" : "不对哦。" + p.answerHint;
-  GA.track("daily_puzzle", { ok: ok });
+  if(typeof GA !== "undefined" && GA && GA.track) GA.track("daily_puzzle", { ok: ok });
 }
-/* ============ P0-2 棋力报告：基于本地对局数据的自动分析 ============ */
+
+function _dailyCanvasInit(){
+  var cv = $("dailyCanvas");
+  if(!cv || cv._bound) return;
+  cv._bound = true;
+  cv.addEventListener("click", function(ev){
+    var rect = cv.getBoundingClientRect();
+    var x = ev.clientX - rect.left, y = ev.clientY - rect.top;
+    var W = rect.width, _bm = boardMetrics(W), pad = _bm.pad, cell = _bm.cell;
+    var c = Math.round((x - pad) / cell), r = Math.round((y - pad) / cell);
+    if(!inBoard(r, c)) return;
+    _dailyState.sel = { r: r, c: c };
+    var ans = $("dailyAnswer");
+    if(ans) ans.textContent = "你选：第" + (r + 1) + "行第" + (c + 1) + "列";
+  });
+}
+
+/* ============ 棋力报告：基于本地对局数据的自动分析 ============ */
 function renderReport(){
   var games = _loadLocalGames();
   var emptyEl = $("reportEmpty"), bodyEl = $("reportBody");
@@ -301,13 +314,9 @@ function renderReport(){
 
   /* 总览：复用 ProgressCompute（段位/局数/胜局/胜率/连胜/成就） */
   var s = ProgressCompute();
-  var achCount = ACHIEVEMENTS.filter(function(a){ return s.ach[a.id]; }).length;
-  /* 棋力评估：四维综合 rating（与段位同一数据源，见 computeSkill） */
-  var skillRating = s.rating;
-  
   $("rpOverview").innerHTML =
     '<div><b>' + s.rank.name + '</b><span>段位</span></div>' +
-    '<div><b>' + skillRating + '</b><span>棋力</span></div>' +
+    '<div><b>' + s.rating + '</b><span>棋力</span></div>' +
     '<div><b>' + s.games + '</b><span>局数</span></div>' +
     '<div><b>' + s.wins + '</b><span>胜局</span></div>' +
     '<div><b>' + Math.round(s.winRate * 100) + '%</b><span>胜率</span></div>' +
@@ -327,12 +336,12 @@ function renderReport(){
   });
   var diffHtml = "";
   diffOrder.forEach(function(d){
-    var g = diffGroups[d]; if(g.n === 0) return;
-    var rate = g.w / g.n;
+    var gg = diffGroups[d]; if(gg.n === 0) return;
+    var rate = gg.w / gg.n;
     var color = rate >= 0.5 ? "#4caf50" : (rate >= 0.3 ? "#e6b55c" : "#e57373");
     diffHtml += '<div class="rp-diff-row"><span>' + diffLabels[d] + '</span>' +
       '<div class="rp-diff-bar"><div style="width:' + Math.round(rate*100) + '%;background:' + color + '"></div></div>' +
-      '<b>' + g.w + '/' + g.n + ' (' + Math.round(rate*100) + '%)</b></div>';
+      '<b>' + gg.w + '/' + gg.n + ' (' + Math.round(rate*100) + '%)</b></div>';
   });
   $("rpDiff").innerHTML = diffHtml || '<p style="color:var(--sub);font-size:13px;">暂无 AI 对局数据</p>';
 
@@ -345,13 +354,12 @@ function renderReport(){
   });
   _drawTrendChart($("rpTrend"), trend);
 
-  /* 开局分布：前 2 手聚类（黑首手 + 白首手） */
+  /* 开局分布：前 2 手聚类（黑首手 + 白首手，按天元对称归一） */
   var openings = {};
   games.forEach(function(g){
     if(!Array.isArray(g.moves) || g.moves.length < 2) return;
     var b1 = g.moves[0], w1 = g.moves[1];
     if(!b1 || !w1) return;
-    /* 归一化：把首手按距天元(7,7)的对称性归一到 8 个象限之一，减少噪声 */
     var key = _openingKey(b1[0], b1[1], w1[0], w1[1]);
     openings[key] = (openings[key] || 0) + 1;
   });
@@ -362,12 +370,9 @@ function renderReport(){
   }).join("");
   $("rpOpenings").innerHTML = opHtml || '<p style="color:var(--sub);font-size:13px;">暂无开局数据</p>';
 
-  /* 五维画像：由真实对局的走子质量聚合（确定性，不再使用随机分） */
+  /* 五维画像：由真实对局的走子质量聚合（确定性，不使用随机分） */
   _renderWeakness(s.dims);
 }
-
-/* 旧的 _calcSkillRating（基础分 + 胜局×固定值，不看对手强度与走子质量）
-   已被 computeSkill 的四维综合 rating 取代并移除，报告页统一用 s.rating。 */
 
 /* 五维画像：渲染 computeSkill 产出的真实维度（样本不足时 dims 已标 low） */
 function _renderWeakness(dims){
@@ -404,7 +409,7 @@ function _drawRadar(canvas, metrics){
 
   ctx.clearRect(0, 0, w, h);
 
-  // 绘制网格
+  // 网格
   ctx.strokeStyle = "rgba(217,171,87,0.2)";
   ctx.lineWidth = 1;
   for(var ring = 1; ring <= 4; ring++){
@@ -420,50 +425,46 @@ function _drawRadar(canvas, metrics){
     ctx.closePath();
     ctx.stroke();
   }
-
-  // 绘制轴线
+  // 轴线
   ctx.strokeStyle = "rgba(217,171,87,0.3)";
-  for(var i = 0; i < n; i++){
-    var angle = angleStep * i - Math.PI / 2;
+  for(var a = 0; a < n; a++){
+    var ang = angleStep * a - Math.PI / 2;
     ctx.beginPath();
     ctx.moveTo(cx, cy);
-    ctx.lineTo(cx + radius * Math.cos(angle), cy + radius * Math.sin(angle));
+    ctx.lineTo(cx + radius * Math.cos(ang), cy + radius * Math.sin(ang));
     ctx.stroke();
   }
-
-  // 绘制数据
+  // 数据面
   ctx.fillStyle = "rgba(230,181,92,0.3)";
-  ctx.strokeStyle = "#e6b55c";   // canvas 不识别 CSS 变量 var(--gold)，用具体色
+  ctx.strokeStyle = "#e6b55c";   // canvas 不识别 CSS 变量，用具体色
   ctx.lineWidth = 2;
   ctx.beginPath();
-  for(var i = 0; i < n; i++){
-    var angle = angleStep * i - Math.PI / 2;
-    var r = radius * metrics[i].score / 100;
-    var x = cx + r * Math.cos(angle);
-    var y = cy + r * Math.sin(angle);
-    if(i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
+  for(var d = 0; d < n; d++){
+    var ang2 = angleStep * d - Math.PI / 2;
+    var rr = radius * metrics[d].score / 100;
+    var xd = cx + rr * Math.cos(ang2);
+    var yd = cy + rr * Math.sin(ang2);
+    if(d === 0) ctx.moveTo(xd, yd);
+    else ctx.lineTo(xd, yd);
   }
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
-
-  // 绘制标签
-  ctx.fillStyle = "#b8c0d0";   // canvas 不识别 CSS 变量 var(--sub)，用具体色
+  // 标签
+  ctx.fillStyle = "#b8c0d0";   // canvas 不识别 CSS 变量，用具体色
   ctx.font = "12px sans-serif";
   ctx.textAlign = "center";
-  for(var i = 0; i < n; i++){
-    var angle = angleStep * i - Math.PI / 2;
-    var x = cx + (radius + 20) * Math.cos(angle);
-    var y = cy + (radius + 20) * Math.sin(angle);
-    ctx.fillText(metrics[i].label, x, y + 4);
+  for(var t = 0; t < n; t++){
+    var ang3 = angleStep * t - Math.PI / 2;
+    var xt = cx + (radius + 20) * Math.cos(ang3);
+    var yt = cy + (radius + 20) * Math.sin(ang3);
+    ctx.fillText(metrics[t].label, xt, yt + 4);
   }
 }
 
 /* 开局归一化键：把首手按天元对称性映射到右上象限，再用文字描述 */
 function _openingKey(r1, c1, r2, c2){
   var dr = r1 - 7, dc = c1 - 7;
-  /* 归一到右上象限（dr<=0, dc>=0），利用四向对称 */
   if(dr > 0) dr = -dr;
   if(dc < 0) dc = -dc;
   var label;
@@ -471,7 +472,6 @@ function _openingKey(r1, c1, r2, c2){
   else if(dr === 0) label = "横线" + dc + "格";
   else if(dc === 0) label = "竖线" + (-dr) + "格";
   else label = "斜线(" + (-dr) + "," + dc + ")";
-  /* 白方首手相对黑首手的方向 */
   var wr = r2 - r1, wc = c2 - c1;
   var dir = (wr < 0 ? "上" : wr > 0 ? "下" : "") + (wc > 0 ? "右" : wc < 0 ? "左" : "");
   return label + "·白" + (dir || "同点");
@@ -484,6 +484,7 @@ function _drawTrendChart(cv, trend){
   var dpr = window.devicePixelRatio || 1;
   var W = cv.clientWidth || 640, H = cv.clientHeight || 120;
   cv.width = W * dpr; cv.height = H * dpr;
+  ctx.setTransform(1,0,0,1,0,0);
   ctx.scale(dpr, dpr);
   ctx.clearRect(0, 0, W, H);
   /* 背景网格 + 50% 基准线 */
@@ -503,23 +504,26 @@ function _drawTrendChart(cv, trend){
   ctx.beginPath();
   for(var i = 0; i < n; i++){
     var x = pad + (n === 1 ? 0 : i / (n - 1) * (W - pad * 2));
-    var y = H - trend[i] * (H - 16) - 8;
-    if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    var yy = H - trend[i] * (H - 16) - 8;
+    if(i === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
   }
   ctx.stroke();
   /* 端点标注 */
   ctx.fillStyle = "#e6b55c"; ctx.font = "11px sans-serif"; ctx.textAlign = "right";
   ctx.fillText(Math.round(trend[n-1] * 100) + "%", W - 4, H - 4);
-  ctx.textAlign = "left"; ctx.fillStyle = "var(--sub)";
+  ctx.textAlign = "left"; ctx.fillStyle = "#8a93a8";
   ctx.fillText("第1局", 4, H - 4);
   ctx.fillText("第" + n + "局", W - 40, 12);
 }
 
+/* ============ 事件绑定：段位规则弹窗 + 每日挑战提交/关闭 ============ */
 function bindProgressUI(){
   /* 段位判定规则弹窗：按钮 / 关闭 / 点击遮罩 / Esc 均可关闭 */
   (function(){
     var btn = $("rankRuleBtn"), ov = $("rankRuleOverlay"), close = $("rankRuleClose");
     if(!btn || !ov) return;
+    if(btn._bound) return;
+    btn._bound = true;
     btn.addEventListener("click", function(){ ov.classList.add("on"); });
     if(close) close.addEventListener("click", function(){ ov.classList.remove("on"); });
     ov.addEventListener("click", function(e){ if(e.target === ov) ov.classList.remove("on"); });
@@ -527,325 +531,25 @@ function bindProgressUI(){
       if(e.key === "Escape" && ov.classList.contains("on")) ov.classList.remove("on");
     });
   })();
-  /* 每日挑战入口按钮已随挑战模块下线（dailyOpen 打开绑定移除）；弹窗 DOM 与提交/关闭逻辑保留但已不可达。 */
+
+  /* 每日挑战：提交 / 关闭 / Esc（入口按钮 dailyOpen 由 play_ui 绑定 openDaily） */
   var sub = $("dailySubmit");
-  if(sub) sub.addEventListener("click", submitDaily);
-  var close = $("dailyClose");
-  if(close) close.addEventListener("click", function(){ $("dailyOverlay").classList.remove("on"); });
-  /* 1.8: dailyOverlay Esc 关闭 */
-  document.addEventListener("keydown", function(ev){
-    if(ev.key === "Escape" && $("dailyOverlay").classList.contains("on")) $("dailyOverlay").classList.remove("on");
-  });
-
-  /* ========== 名局回放 ========== */
-var FAMOUS_GAMES = [
-  {
-    id: "g1",
-    title: "五连珠经典开局",
-    author: "经典棋谱",
-    desc: "黑先，展示活三·冲四·跳四的组合进攻",
-    moves: [[7,7,1],[7,8,2],[8,8,1],[6,6,2],[9,9,1],[6,7,2],[9,10,1],[8,9,2],[10,10,1]],
-    annotation: "黑棋利用中心优势，形成活三威胁，白棋被迫防守。"
-  },
-  {
-    id: "g2",
-    title: "双三禁手示例",
-    author: "禁手规则教学",
-    desc: "黑棋双三禁手的完整演示",
-    moves: [[7,7,1],[7,8,2],[8,8,1],[6,6,2],[9,9,1],[6,7,2],[9,10,1],[8,9,2],[10,10,1],[8,7,2]],
-    annotation: "黑棋若下 (8,7) 形成双三，属于禁手，不能落子。"
-  },
-  {
-    id: "g3",
-    title: "赵汝权经典对局",
-    author: "赵汝权 vs 未知",
-    desc: "职业棋手实战片段，展示精准计算",
-    moves: [[7,7,1],[7,8,2],[8,8,1],[6,8,2],[8,6,1],[6,7,2],[9,6,1],[8,7,2],[10,7,1]],
-    annotation: "赵汝权以精确的计算和灵活的手腕取胜。"
-  },
-  {
-    id: "g4",
-    title: "双四绝杀",
-    author: "杀形教学",
-    desc: "双四组合的绝杀演示",
-    moves: [[7,7,1],[7,8,2],[8,7,1],[8,8,2],[9,7,1],[9,8,2],[10,7,1],[10,8,2],[9,6,1]],
-    annotation: "黑棋形成双四绝杀，白棋无法同时防守。"
-  }
-];
-
-function renderFamousGames(){
-  var list = $("famousList");
-  if(!list) return;
-  var html = "";
-  for(var i = 0; i < FAMOUS_GAMES.length; i++){
-    var g = FAMOUS_GAMES[i];
-    html += '<div class="famous-item" data-id="' + g.id + '">';
-    html += '<div class="famous-title">' + (i + 1) + '. ' + g.title + '</div>';
-    html += '<div class="famous-desc">' + g.desc + '</div>';
-    html += '<div class="famous-author">作者：' + g.author + '</div>';
-    html += '</div>';
-  }
-  list.innerHTML = html;
-  // 绑定点击
-  list.querySelectorAll(".famous-item").forEach(function(item){
-    item.addEventListener("click", function(){
-      var id = item.getAttribute("data-id");
-      var game = FAMOUS_GAMES.find(function(g){ return g.id === id; });
-      if(game) playFamousGame(game);
+  if(sub && !sub._bound){ sub._bound = true; sub.addEventListener("click", submitDaily); }
+  var dClose = $("dailyClose");
+  var dOv = $("dailyOverlay");
+  if(dClose && dOv) dClose.addEventListener("click", function(){ dOv.classList.remove("on"); });
+  if(dOv){
+    dOv.addEventListener("click", function(e){ if(e.target === dOv) dOv.classList.remove("on"); });
+    document.addEventListener("keydown", function(ev){
+      if(ev.key === "Escape" && dOv.classList.contains("on")) dOv.classList.remove("on");
     });
-  });
+  }
 }
 
-function playFamousGame(game){
-  $("famousOverlay").classList.remove("on");
-  // 清空棋盘
-  resetGame();
-  Game.history = [];
-  Game.board = newBoard();
-  Game.over = false;
-  Game.win = null;
-  Game.turn = BLACK;
-  // 逐手回放
-  var idx = 0;
-  function nextMove(){
-    if(idx >= game.moves.length){
-      toast("回放结束：" + game.title);
-      Game._reviewType = "win";
-      Game._reviewSub = game.annotation;
-      openReview("win", game.annotation);
-      return;
-    }
-    var m = game.moves[idx];
-    placeStone(m[0], m[1]);
-    idx++;
-    setTimeout(nextMove, 600);
-  }
-  // 先显示标题
-  toast("开始回放：" + game.title);
-  setTimeout(nextMove, 800);
-}
-
-/* ========== A/B 测试 ========== */
-var AB_STATE = { aConfig: "balanced", bConfig: "aggressive", games: 50, results: [], running: false };
-
-function renderABResult(){
-  var el = $("abResult");
-  if(!el) return;
-  var results = AB_STATE.results;
-  var aWins = 0, bWins = 0, draws = 0;
-  for(var i = 0; i < results.length; i++){
-    if(results[i] === "a") aWins++;
-    else if(results[i] === "b") bWins++;
-    else draws++;
-  }
-  var total = results.length || 1;
-  var aPct = Math.round(aWins / total * 100);
-  var bPct = Math.round(bWins / total * 100);
-  
-  el.hidden = false;
-  el.innerHTML = '<div class="ab-result">' +
-    (AB_STATE.running ? '<div class="ab-progress">运行中... ' + AB_STATE.progress + '%</div>' : '') +
-    '<div class="ab-stats">' +
-      '<div>A: <span class="win">' + aWins + '胜</span></div>' +
-      '<div><span class="draw">' + draws + '和</span></div>' +
-      '<div>B: <span class="win">' + bWins + '胜</span></div>' +
-    '</div>' +
-    '<div class="ab-bar">' +
-      '<div class="ab-bar-a" style="width:' + aPct + '%"></div>' +
-      '<div class="ab-bar-b" style="width:' + bPct + '%"></div>' +
-    '</div>' +
-    '<div style="text-align:center;color:var(--sub);font-size:0.9em;">' +
-      results.length + ' 局完成 · A 胜率 ' + aPct + '% vs B 胜率 ' + bPct + '%' +
-    '</div>' +
-  '</div>';
-}
-
-function startABTest(){
-  if(AB_STATE.running) return;
-  AB_STATE.running = true;
-  AB_STATE.results = [];
-  AB_STATE.progress = 0;
-  var aStyle = AB_STATE.aConfig;
-  var bStyle = AB_STATE.bConfig;
-  var total = AB_STATE.games;
-  var idx = 0;
-  
-  // 将风格映射到引擎/难度
-  function styleToEngine(style){
-    if(style === "aggressive") return { engine: "fusion", timeout: 1500 };
-    if(style === "defensive") return { engine: "figrid", timeout: 1500 };
-    return { engine: "rapfi", timeout: 1500 };  // balanced
-  }
-  
-  function runNext(){
-    if(idx >= total || !AB_STATE.running){
-      AB_STATE.running = false;
-      toast("A/B 测试完成：" + AB_STATE.results.length + " 局");
-      renderABResult();
-      return;
-    }
-    
-    // 使用 Battle 系统进行实际对弈
-    var aEngine = styleToEngine(aStyle);
-    var bEngine = styleToEngine(bStyle);
-    
-    // 交替黑白方进行多局
-    var aIsBlack = idx % 2 === 0;
-    
-    // 简化：使用本地 AI 快速对弈（不使用大模型以加快速度）
-    _runABGame(aIsBlack ? aEngine : bEngine, aIsBlack ? bEngine : aEngine, aIsBlack)
-      .then(function(result){
-        AB_STATE.results.push(result);
-        AB_STATE.progress = Math.round((idx + 1) / total * 100);
-        idx++;
-        renderABResult();
-        setTimeout(runNext, 50);
-      });
-  }
-  
-  // 单局 A/B 对弈：A 执黑/白，B 执白/黑
-  function _runABGame(aEng, bEng, aIsBlack){
-    var moves = [];
-    var maxMoves = 200;
-    var idx = 0;
-    
-    function nextMove(){
-      if(idx >= maxMoves) return Promise.resolve("draw");
-      if(moves.length > 150) return Promise.resolve("draw");  // 超过 150 手判和
-      
-      var isBlack = moves.length % 2 === 0;
-      var engine = isBlack ? aEng : bEng;
-      
-      return _abAIMove(moves, isBlack, engine)
-        .then(function(mv){
-          if(!mv) return _abAIMove(moves, isBlack, { engine: "rapfi", timeout: 1000 })
-            .then(function(mv2){ return mv2 || { r: 7, c: 7 }; });
-          moves.push([mv.r, mv.c]);
-          var win = checkWinAt(moves, mv.r, mv.c, BLACK);
-          if(win) return isBlack ? "a" : "b";
-          moves.push([mv.r, mv.c]);
-          win = checkWinAt(moves, mv.r, mv.c, WHITE);
-          if(win) return isBlack ? "b" : "a";
-          idx++;
-          return nextMove();
-        });
-    }
-    
-    return nextMove();
-  }
-  
-  // A/B 对弈用 AI 落子（本地引擎）
-  function _abAIMove(moves, isBlack, engine){
-    var b = battleBoardFromMoves(moves);
-    var me = isBlack ? BLACK : WHITE;
-    return aiMoveEngine(moves, engine.timeout, { engine: engine.engine, forbid: 0 })
-      .then(function(mv){ return mv; })
-      .catch(function(){ 
-        var res = callAI("move", { board: b, me: me, diff: "hard", history: moves.slice(), forbid: 0 });
-        return res.then(function(r){ return r.ok && r.move ? r.move : null; });
-      });
-  }
-  
-  runNext();
-}
-
-/* ========== 擂台赛：6 关递进 ========== */
-var TZ_DIFFS = ["easy", "hard", "dsp", "ultra", "easy", "hard"];  // 6 关：入门→进阶→大师→终极→进阶2→大师2
-var TZ_LABELS = ["入门", "进阶", "大师", "终极", "进阶+", "大师+"];
-var TZ_DESCS = [
-  "轻松入门，熟悉规则",
-  "四步深搜，考验基础",
-  "云端引擎，挑战思维",
-  "冠军引擎，全力推演",
-  "进阶加强，限时挑战",
-  "大师加强，终极考验"
-];
-
-function _loadTournament(){
-  try{
-    var s = JSON.parse(localStorage.getItem("gomoku_tournament") || "{}");
-    return { level: s.level || 0, wins: s.wins || 0, total: s.total || 0, history: s.history || [] };
-  }catch(e){ return { level: 0, wins: 0, total: 0, history: [] }; }
-}
-function _saveTournament(s){
-  localStorage.setItem("gomoku_tournament", JSON.stringify(s));
-}
-function _resetTournament(){
-  _saveTournament({ level: 0, wins: 0, total: 0, history: [] });
-}
-
-function renderTournament(){
-  var s = _loadTournament();
-  var body = $("tournamentBody");
-  if(!body) return;
-  var html = '<div class="tz-info">';
-  html += '<div><div class="label">当前关卡</div><div class="value">第 ' + (s.level + 1) + ' 关 · ' + TZ_LABELS[s.level] + '</div></div>';
-  html += '<div><div class="label">连胜</div><div class="value">' + s.wins + '</div></div>';
-  html += '<div><div class="label">总对局</div><div class="value">' + s.total + '</div></div>';
-  html += '</div>';
-  html += '<div class="tz-levels">';
-  for(var i = 0; i < TZ_DIFFS.length; i++){
-    var cls = i < s.level ? "done" : (i === s.level ? "current" : "locked");
-    html += '<div class="tz-level ' + cls + '"><span class="lv-num">' + (i + 1) + '</span>' + TZ_LABELS[i] + '</div>';
-  }
-  html += '</div>';
-  if(s.history.length){
-    html += '<div style="font-size:0.85em;color:var(--sub);margin-top:8px;">';
-    html += '<b>战绩：</b>';
-    for(var h = s.history.length - 1; h >= 0; h--){
-      html += '<span style="color:' + (s.history[h] === "win" ? "#5cb85c" : "#cf5743") + ';">' + (s.history[h] === "win" ? "胜" : "负") + '</span> ';
-    }
-  }
-  body.innerHTML = html;
-}
-
-function tournamentStart(){
-  var s = _loadTournament();
-  var diff = TZ_DIFFS[s.level];
-  if(!diff) return;
-  // 关闭弹窗，设置难度，开始对局
-  $("tournamentOverlay").classList.remove("on");
-  // 设置难度
-  var seg = $("diffSeg");
-  if(seg){
-    seg.querySelectorAll("button").forEach(function(b){
-      b.classList.toggle("active", b.getAttribute("data-diff") === diff);
-    });
-    Game.difficulty = diff;
-  }
-  resetGame();
-  toast("擂台赛第 " + (s.level + 1) + " 关：" + TZ_LABELS[s.level] + " - " + TZ_DESCS[s.level]);
-}
-
-function tournamentRecord(result){
-  var s = _loadTournament();
-  s.total++;
-  s.history.push(result);
-  if(result === "win"){
-    s.wins++;
-    s.level++;
-    if(s.level >= TZ_DIFFS.length){
-      toast("🏆 恭喜！你已经征服了擂台赛全部 " + TZ_DIFFS.length + " 关！");
-    } else {
-      toast("🎉 晋级！下一关：" + TZ_LABELS[s.level]);
-    }
-  } else {
-    s.wins = 0;
-    s.level = 0;
-    toast("💔 擂台赛中断，重新从第 1 关开始");
-  }
-  _saveTournament(s);
-  renderTournament();
-}
-
-  /* 名局回放 / A·B 测试 / 擂台赛的状态与函数都定义在本初始化函数作用域内，
-     必须暴露到全局，供 main.js 的弹窗绑定与 game.js 的终局回调访问；
-     否则外部会 ReferenceError（A/B）或因 typeof 守卫而静默失效（名局/擂台/成绩记录）。 */
-  globalThis.AB_STATE = AB_STATE;
-  globalThis.renderABResult = renderABResult;
-  globalThis.startABTest = startABTest;
-  globalThis.renderFamousGames = renderFamousGames;
-  globalThis.renderTournament = renderTournament;
-  globalThis.tournamentStart = tournamentStart;
-  globalThis.tournamentRecord = tournamentRecord;
+/* 测试 / 全局兼容（主线程拼接时挂到 window；Node vm 测试同作用域直接引用） */
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { ACHIEVEMENTS: ACHIEVEMENTS, ProgressCompute: ProgressCompute,
+                     computeSkill: computeSkill, RANK_STEPS: RANK_STEPS, DAILY_PUZZLES: DAILY_PUZZLES };
+} else if (typeof window !== "undefined") {
+  window.ACHIEVEMENTS = ACHIEVEMENTS;
 }

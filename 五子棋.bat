@@ -77,7 +77,7 @@ mshta vbscript:Execute("msgbox(""Îå×ÓÆå´úÀíÆô¶¯Ê§°Ü£¨¶Ë¿Ú 8766 ÎŞÏìÓ¦£©¡£¿ÉÄÜÔ­Ò
 exit /b 1
 
 :open
-start "" "index.html"
+rem app window is opened by launcher VBS (Edge --app)
 exit /b 0
 
 :nopy
