@@ -1,47 +1,72 @@
+# ===== Python =====
 __pycache__/
 *.pyc
 *.pyo
+*.spec
+build/
+dist/
+build_tmp/
+spec_tmp/
+_tools/
 
+# ===== Node =====
+node_modules/
+
+# ===== 运行时数据 / 日志 / 数据库 =====
 logs/
 *.log
-
 *.db
 *.db-journal
 *.db-wal
 *.db-shm
 
+# ===== 密钥 / 本地配置（严禁提交）=====
+llm_config.json
+
+# ===== 离线引擎二进制（保留 config.toml / README / AUTHORS 等文本）=====
+*.exe
+*.dll
+*.bin
+*.lz4
+
+# ===== 压缩包 =====
 *.zip
 *.rar
 *.7z
 
+# ===== 回归基准 / 备份 / 归档（体积大，不入库）=====
 _backup/
 backups/
+_archive/
 *.bak
 *.bak_*
 *.tmp
 
-llm_config.json
-gomoku/llm_config.json
+# ===== 构建产物 / 自检截图 =====
+_shots/
+index.min.html
 
-# 构建产物 / 绿色分发包（均可由 build.py + make_dist.py / assemble_dist.py 一键重建；
-# 分发包内还含本地 api_key 副本与第三方引擎 exe/权重，体积大，严禁入库）
+# ===== 绿色分发包 / 正式发布版（可由 build.py + make_dist.py 重建；
+# 含引擎 exe/权重与本地 api_key 副本，体积大，严禁入库）=====
 五子棋分发包/
-gomoku/dist/
-gomoku/build/
-*.spec.bak
+正式版/
 
-# 第三方开源参考资料（仅本地离线学习 / 源码对照 / 工具使用；体积大、含第三方许可证与
-# 第三方 .env 模板，不入库、不进分发包、不参与构建。需要时按
-# 参考资料/README_索引.md 中的 codeload 链接与命令重新下载）
+# ===== 工具本地数据 / 第三方参考资料（体积大，不入库；
+# 参考资料可按其 README 索引的链接重新下载）=====
+.workbuddy/
 参考资料/
 
-# 一次性 GitHub 登录授权辅助脚本（本机路径，授权完成后可删，不入库）
+# ===== 工程根目录一次性语法排查脚本（正式门禁是 scripts/check_syntax.js）=====
+/check_index.js
+/check_syntax.js
+/check_syntax2.js
+
+# ===== 一次性 GitHub 登录授权脚本（本机路径，授权完成后可删，不入库）=====
 _github登录.bat
 
-# 临时调试脚本（硬编码本机绝对路径，非正式测试）
-gomoku/scripts/test2.py
-gomoku/scripts/test_puzzle_gen.py
-
-# 页面自检截图 / 过程产物目录
-_shots/
-界面升级预览/_shots/
+# ===== 系统 / 编辑器 =====
+Thumbs.db
+.DS_Store
+.idea/
+.vscode/
+*.swp

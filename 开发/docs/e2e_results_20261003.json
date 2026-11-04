@@ -1,0 +1,6528 @@
+{
+  "meta": {
+    "chrome": "Chrome/156.0.8078.48",
+    "startedAt": "2026-10-24T11:18:30.451Z",
+    "endedAt": "2026-10-24T11:22:59.582Z",
+    "durationMs": 269132,
+    "console": {
+      "errors": []
+    },
+    "exceptions": [
+      {
+        "text": "TypeError: Cannot read properties of undefined (reading 'label')\n    at renderGameUI (file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html:6061:57)\n    at resetGame (file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html:5508:3)\n    at HTMLButtonElement.",
+        "line": 6060,
+        "url": "file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html"
+      },
+      {
+        "text": "TypeError: Cannot read properties of undefined (reading 'label')\n    at renderReviewWith (file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html:7255:67)\n    at file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html:7187:5",
+        "line": 7254,
+        "url": "file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html"
+      }
+    ],
+    "findings": [
+      "视图注册表：VIEWS 共 6 条记录，hash 深链/点 tab 同步/非法 hash 回退均正常",
+      "禁手判定：十字双活三(7,7)=true，单活三=false，单四延伸=false",
+      "大师档 llmStatus 文案: 大模型已连接（deepseek-v4-flash） 重测",
+      "checkLLMProxy 无 Key 返回 state=on，文案「大模型已连接（deepseek-v4-flash）」——代理可达但 Key 未配置，本局走本地兜底",
+      "本地对局存档上限 100 局，当前 0 局",
+      "引擎 rapfi：冷启动 745ms，稳态 1436ms/手，落点 [[7,7],[6,7],[5,6]]",
+      "引擎 figrid：冷启动 3800ms，稳态 2253ms/手，落点 [[7,7],[6,6],[8,6]]",
+      "引擎 yixin：冷启动 644ms，稳态 1897ms/手，落点 [[7,7],[6,6],[5,6]]",
+      "引擎 yixin18：冷启动 1271ms，稳态 2357ms/手，落点 [[7,7],[6,7],[7,8]]",
+      "引擎 rapfi25：冷启动 1806ms，稳态 1878ms/手，落点 [[7,7],[6,6],[5,6]]",
+      "自研融合引擎 fusion 可用：空盘 → {\"r\":7,\"c\":7}（天元开局）；一手后 → {\"r\":6,\"c\":6}（深度搜索 d=5）",
+      "多引擎会诊 vote：2 手局面 4152ms → {\"r\":5,\"c\":7}（rule=freestyle）；同局面 fusion {\"r\":5,\"c\":7}（会诊一致）",
+      "终极档 ultra(rapfi25, 空盘) 单手 580ms，落点 [7,7]",
+      "AI 对战 local vs local 1 局（500ms/手）耗时 42244ms，排名渲染: 本地 vs 本地28局 · 黑胜率68%Rapfi2025 vs 融合·自研14局 · 黑胜率21% · 禁手14弈心2",
+      "AI 对战落库：本次新增一行，库内共 230 局；最新一局 local vs local 共 64 手",
+      "确定性持久化验证通过：唯一棋谱 id=287 落库后库内 231 局，读回 9 手与写入一致",
+      "「停止对战」中断后进度文案: 已停止（1 局完成）",
+      "每日挑战日期散列：366 天覆盖 12/12 题",
+      "每日挑战题型分布：成五型(make) 8 题 / 堵防型(block) 4 题；成五型答案全部成五=true，堵防型答案全部封死对方五连=true",
+      "GA.captureError 记录: {\"t\":1792840959761,\"msg\":\"e2e_boom_error\",\"src\":\"test.js\",\"loc\":\"42:7\",\"stack\":\"Error: e2e_boom_error\\n    at <anonymous>:1:53\"}",
+      "/ask 重复落点（坐标合法但在同一点下了两次）→ ok=false code=\"quota_exhausted\"；当前按「后手覆盖先手」构建棋盘，不做重复校验",
+      "/save_game 空棋谱 → ok=false err=\"moves 不能为空\"",
+      "/save_game 同棋谱两次 → id 238 / 238（去重生效）",
+      "/get_game id=99999999 → ok=false err=\"no such game\"",
+      "/verify_game 禁手局面（forbid=1，黑连下 (6,7)(7,6)(7,7)）→ {\"ok\":true,\"five\":false,\"winner\":0,\"at\":-1,\"total\":3,\"forbid_violations\":[{\"hand\":2,\"err\":\"黑白未交替\"},{\"hand\":3,\"err\":\"黑白未交替\"}]}",
+      "file:// 页面跨域访问代理实测畅通（GET HTTP 200，JSON POST HTTP 200），Chrome 未对 null 源发起阻断性预检，故 /ask、/ask_engine、/save_game、/review 在真实使用中可用",
+      "CORS 预检（OPTIONS）行为正确：允许源（file:// 空源/null、同源 8766）返回 204 且 ACAM/ACAH 齐备，跨域源返回 403 —— 说明即使页面将来改由 http:// 托管，JSON POST 的预检也能通过：file:// 空源=204，file:// null 源=204，同源 127.0.0.1:8766=204，同源 localhost:8766=204，跨域 evil.example=403，本地其它端口 5173=403",
+      "畸形 JSON → HTTP 400 body={\"ok\": false, \"err\": \"bad json: Expecting property name enclosed in double quotes: line 1 column 2 (",
+      "非法/超长棋谱（400 手）→ HTTP 200，代理仍存活",
+      "index.min.html 358.8KB（原版 608.9KB，压缩 41.1%）",
+      "index.min.html 与 index.html 同步：构建戳 6e935df0bbade36a 匹配，canvas 12 个，模块标记 7/7 齐备",
+      "index.min.html 真实加载通过：Game/Battle/Puzzle/GA 就绪，14 课，107 题，164 按钮，checkWinAt 行为正确",
+      "未捕获异常：TypeError: Cannot read properties of undefined (reading 'label')\n    at renderGameUI (file:///E:/ai%E5%BC%80%E5%8F%91%E4 ｜ TypeError: Cannot read properties of undefined (reading 'label')\n    at renderReviewWith (file:///E:/ai%E5%BC%80%E5%8F%9"
+    ],
+    "timings": {
+      "healthMs": 7,
+      "pageLoadMs": 3535,
+      "aiFirstMoveMs": 687,
+      "hintMs": 202,
+      "fullGame_easy": 32613,
+      "fullGame_medium": 32592,
+      "engine_rapfi": {
+        "cold": 745,
+        "steady": 1436,
+        "total": 3617
+      },
+      "engine_figrid": {
+        "cold": 3800,
+        "steady": 2253,
+        "total": 8306
+      },
+      "engine_yixin": {
+        "cold": 644,
+        "steady": 1897,
+        "total": 4438
+      },
+      "engine_yixin18": {
+        "cold": 1271,
+        "steady": 2357,
+        "total": 5984
+      },
+      "engine_rapfi25": {
+        "cold": 1806,
+        "steady": 1878,
+        "total": 5561
+      },
+      "engineParallelMs": 1771,
+      "voteMs": 4152,
+      "ultraMs": 580,
+      "battleLocal1": 42244
+    },
+    "artifacts": {
+      "viewport": {
+        "w": 1440,
+        "h": 1000
+      },
+      "fullGames": {
+        "easy": {
+          "ms": 32613,
+          "over": false,
+          "moves": 0,
+          "aiWait": 32514,
+          "win": null,
+          "prob": 0
+        },
+        "medium": {
+          "ms": 32592,
+          "over": false,
+          "moves": 0,
+          "aiWait": 32504,
+          "win": null,
+          "prob": 0
+        }
+      },
+      "askNoKey": {
+        "status": 200,
+        "ms": 2863,
+        "ok": true
+      },
+      "lessons": {
+        "total": 14,
+        "byCat": {
+          "基础": 5,
+          "进攻": 3,
+          "防守": 2,
+          "开局": 4
+        },
+        "dynamic": 6,
+        "static": 8,
+        "items": 14,
+        "groups": [
+          "基础篇",
+          "进攻篇",
+          "防守篇",
+          "开局篇"
+        ]
+      },
+      "lessonTitles": [
+        "连五：胜利条件",
+        "活四：必胜之形",
+        "冲四：必防的威胁",
+        "活三：进攻的种子",
+        "眠三：单线威胁",
+        "双三：一子双杀",
+        "四三：经典胜法",
+        "进攻节奏：连续施压",
+        "堵三挡四：防守基本功",
+        "防守优先级：先防最急",
+        "开局占中：抢占天元",
+        "开局体系：认识定式",
+        "花月开局：黑方必胜定式",
+        "浦月开局：斜指必胜"
+      ],
+      "tabs": [
+        "game",
+        "learn",
+        "battle",
+        "puzzle",
+        "lab",
+        "report"
+      ],
+      "puzzleTotal": 107,
+      "battleSegs": {
+        "black": 7,
+        "white": 7,
+        "time": 4,
+        "num": 5,
+        "forbid": 2,
+        "blackKeys": [
+          "dsp",
+          "eng",
+          "yixin",
+          "yixin18",
+          "rapfi25",
+          "fusion",
+          "local"
+        ],
+        "timeKeys": [
+          "500",
+          "2000",
+          "5000",
+          "15000"
+        ],
+        "numKeys": [
+          "1",
+          "3",
+          "5",
+          "10",
+          "100"
+        ]
+      },
+      "listGamesShape": {
+        "keys": "ok,list",
+        "itemKeys": "id,ts,black_ai,white_ai,timeout_ms,prompt_version,result,winner,total,forbid"
+      },
+      "getGameShape": "id,ts,black_ai,white_ai,timeout_ms,prompt_version,result,winner,total,forbid,moves,win_probs,meta",
+      "verifyShape": "ok,five,winner,at,total,forbid_violations",
+      "statsShape": "total,black_wins,white_wins,draws,avg_total,forbid_total,by_match,player",
+      "battleConfirms": [
+        "停止当前对战并应用新设置？当前进行中的局将作废，已完成的局保留。"
+      ],
+      "dailyPuzzles": 12,
+      "dailyModes": {
+        "make": 8,
+        "block": 4,
+        "titles": [
+          "一步成五:make",
+          "必须堵五:block",
+          "活四必胜:make",
+          "冲四成活:make",
+          "斜活四补五:make",
+          "白斜冲四必堵:block",
+          "跳四补断:make",
+          "白冲四必堵:block",
+          "横四补五:make",
+          "竖活四补五:make",
+          "白竖冲四必堵:block",
+          "斜四补五:make"
+        ]
+      },
+      "reviewNoKey": {
+        "ok": true,
+        "ms": 10897
+      },
+      "achievements": [
+        "first_win",
+        "win_10",
+        "forbid_win",
+        "streak_3",
+        "play_50",
+        "dsp_win",
+        "ultra_win",
+        "combo_five"
+      ],
+      "localStorageKeys": {
+        "gomoku_prefs": 58,
+        "gomoku_events": 10061
+      },
+      "probeNoKey": {
+        "api_ok": true,
+        "ms": 1489
+      },
+      "statsByMatch": [
+        {
+          "match": "local vs local",
+          "n": 36,
+          "black": 25,
+          "white": 11,
+          "draw": 0,
+          "black_rate": 0.694,
+          "white_rate": 0.306,
+          "avg_total": 16.5
+        },
+        {
+          "match": "rapfi25 vs rapfi25",
+          "n": 19,
+          "black": 17,
+          "white": 2,
+          "draw": 0,
+          "black_rate": 0.895,
+          "white_rate": 0.105,
+          "avg_total": 34.6
+        },
+        {
+          "match": "eng vs rapfi25",
+          "n": 16,
+          "black": 9,
+          "white": 7,
+          "draw": 0,
+          "black_rate": 0.562,
+          "white_rate": 0.438,
+          "avg_total": 27.9
+        },
+        {
+          "match": "local vs eng",
+          "n": 14,
+          "black": 0,
+          "white": 14,
+          "draw": 0,
+          "black_rate": 0,
+          "white_rate": 1,
+          "avg_total": 20.7
+        },
+        {
+          "match": "rapfi25 vs fusion",
+          "n": 14,
+          "black": 3,
+          "white": 11,
+          "draw": 0,
+          "black_rate": 0.214,
+          "white_rate": 0.786,
+          "avg_total": 20.4
+        },
+        {
+          "match": "rapfi25 vs local",
+          "n": 13,
+          "black": 10,
+          "white": 3,
+          "draw": 0,
+          "black_rate": 0.769,
+          "white_rate": 0.231,
+          "avg_total": 22.9
+        }
+      ],
+      "reachability": [
+        {
+          "id": "btnStartGame",
+          "state": "可见"
+        },
+        {
+          "id": "btnRestart",
+          "state": "可见"
+        },
+        {
+          "id": "btnUndo",
+          "state": "可见"
+        },
+        {
+          "id": "btnHint",
+          "state": "可见"
+        },
+        {
+          "id": "btnExport",
+          "state": "不存在"
+        },
+        {
+          "id": "btnExportSGF",
+          "state": "不存在"
+        },
+        {
+          "id": "btnResign",
+          "state": "可见"
+        },
+        {
+          "id": "settingsBtn",
+          "state": "可见"
+        },
+        {
+          "id": "dailyOpen",
+          "state": "被隐藏祖先挡住",
+          "by": "view-report"
+        },
+        {
+          "id": "statsOpen",
+          "state": "不存在"
+        },
+        {
+          "id": "statsSummary",
+          "state": "不存在"
+        },
+        {
+          "id": "openPrivacy",
+          "state": "可见"
+        },
+        {
+          "id": "openAgreement",
+          "state": "可见"
+        },
+        {
+          "id": "openCollect",
+          "state": "可见"
+        },
+        {
+          "id": "openLogs",
+          "state": "可见"
+        },
+        {
+          "id": "gameCanvas",
+          "state": "可见"
+        }
+      ],
+      "indexHtml": {
+        "bytes": 623509,
+        "kb": 608.9,
+        "scripts": 3,
+        "styles": 2,
+        "inlineWorker": true,
+        "external": 0,
+        "ids": 214
+      },
+      "minHtml": {
+        "raw": 623509,
+        "min": 367376,
+        "ratio": 41.1
+      },
+      "minDrift": {
+        "rawMtime": "2026-10-16T01:33:54.882Z",
+        "minMtime": "2026-10-16T01:33:58.946Z",
+        "rawCanvases": 12,
+        "minCanvases": 12,
+        "missingMarkers": [],
+        "stamp": "6e935df0bbade36a",
+        "currentHash": "6e935df0bbade36a",
+        "stampFresh": true
+      },
+      "minLoad": {
+        "game": "object",
+        "battle": "object",
+        "puzzle": "object",
+        "ga": "object",
+        "diff": 4,
+        "lessons": 14,
+        "puzzleSet": 107,
+        "buttons": 164,
+        "canvases": 12,
+        "proxy": "http://127.0.0.1:8766",
+        "checkWin": {
+          "four": false,
+          "five": true
+        },
+        "errors": 0
+      },
+      "srcStats": {
+        "files": 34,
+        "totalLines": 21690,
+        "top": [
+          {
+            "file": "features/puzzle_data.js",
+            "lines": 11618,
+            "bytes": 160033
+          },
+          {
+            "file": "ai/worker.js",
+            "lines": 1428,
+            "bytes": 64852
+          },
+          {
+            "file": "styles.css",
+            "lines": 1097,
+            "bytes": 58071
+          },
+          {
+            "file": "ui/ui_core.js",
+            "lines": 806,
+            "bytes": 31801
+          },
+          {
+            "file": "features/game.js",
+            "lines": 751,
+            "bytes": 32250
+          },
+          {
+            "file": "template.html",
+            "lines": 673,
+            "bytes": 37552
+          },
+          {
+            "file": "features/puzzle.js",
+            "lines": 572,
+            "bytes": 21635
+          },
+          {
+            "file": "features/progress.js",
+            "lines": 556,
+            "bytes": 27337
+          }
+        ],
+        "all": [
+          {
+            "file": "features/puzzle_data.js",
+            "lines": 11618,
+            "bytes": 160033
+          },
+          {
+            "file": "ai/worker.js",
+            "lines": 1428,
+            "bytes": 64852
+          },
+          {
+            "file": "styles.css",
+            "lines": 1097,
+            "bytes": 58071
+          },
+          {
+            "file": "ui/ui_core.js",
+            "lines": 806,
+            "bytes": 31801
+          },
+          {
+            "file": "features/game.js",
+            "lines": 751,
+            "bytes": 32250
+          },
+          {
+            "file": "template.html",
+            "lines": 673,
+            "bytes": 37552
+          },
+          {
+            "file": "features/puzzle.js",
+            "lines": 572,
+            "bytes": 21635
+          },
+          {
+            "file": "features/progress.js",
+            "lines": 556,
+            "bytes": 27337
+          },
+          {
+            "file": "ui/play_ui.js",
+            "lines": 432,
+            "bytes": 20462
+          },
+          {
+            "file": "ui/board_render.js",
+            "lines": 430,
+            "bytes": 17146
+          },
+          {
+            "file": "features/editor.js",
+            "lines": 334,
+            "bytes": 14304
+          },
+          {
+            "file": "features/battle.js",
+            "lines": 322,
+            "bytes": 16658
+          },
+          {
+            "file": "app/main.js",
+            "lines": 318,
+            "bytes": 12408
+          },
+          {
+            "file": "core/rules.js",
+            "lines": 267,
+            "bytes": 11147
+          },
+          {
+            "file": "features/review.js",
+            "lines": 245,
+            "bytes": 13504
+          },
+          {
+            "file": "features/backup.js",
+            "lines": 183,
+            "bytes": 8088
+          },
+          {
+            "file": "features/learn.js",
+            "lines": 180,
+            "bytes": 7186
+          },
+          {
+            "file": "ui/compliance.js",
+            "lines": 167,
+            "bytes": 8060
+          },
+          {
+            "file": "api/api.js",
+            "lines": 163,
+            "bytes": 5167
+          },
+          {
+            "file": "ai/proxy_health.js",
+            "lines": 149,
+            "bytes": 6374
+          },
+          {
+            "file": "ai/remote_move.js",
+            "lines": 145,
+            "bytes": 8345
+          },
+          {
+            "file": "ui/llm_status.js",
+            "lines": 141,
+            "bytes": 6058
+          },
+          {
+            "file": "core/store.js",
+            "lines": 120,
+            "bytes": 3459
+          },
+          {
+            "file": "ui/sound.js",
+            "lines": 95,
+            "bytes": 3020
+          },
+          {
+            "file": "app/views.js",
+            "lines": 94,
+            "bytes": 4116
+          },
+          {
+            "file": "ui/settings.js",
+            "lines": 87,
+            "bytes": 3992
+          },
+          {
+            "file": "core/ai_registry.js",
+            "lines": 74,
+            "bytes": 2028
+          },
+          {
+            "file": "ui/more.js",
+            "lines": 71,
+            "bytes": 2827
+          },
+          {
+            "file": "ui/overlays.js",
+            "lines": 60,
+            "bytes": 3418
+          },
+          {
+            "file": "ai/worker_client.js",
+            "lines": 48,
+            "bytes": 1611
+          },
+          {
+            "file": "ai/fallback.js",
+            "lines": 28,
+            "bytes": 1237
+          },
+          {
+            "file": "core/consts.js",
+            "lines": 14,
+            "bytes": 717
+          },
+          {
+            "file": "ai/winprob.js",
+            "lines": 13,
+            "bytes": 628
+          },
+          {
+            "file": "core/constants.js",
+            "lines": 9,
+            "bytes": 541
+          }
+        ]
+      },
+      "db": {
+        "bytes": 1765376,
+        "kb": 1724,
+        "games": 231,
+        "combos": 31
+      },
+      "engineDirs": [
+        {
+          "dir": "engine_rapfi",
+          "exists": true,
+          "exes": [
+            "engine.exe"
+          ],
+          "mb": 43.3
+        },
+        {
+          "dir": "engine_rapfi25",
+          "exists": true,
+          "exes": [
+            "pbrain-rapfi_avx2.exe"
+          ],
+          "mb": 40.6
+        },
+        {
+          "dir": "engine_yixin",
+          "exists": true,
+          "exes": [
+            "pbrain-Yixin2018.exe"
+          ],
+          "mb": 1
+        },
+        {
+          "dir": "engine_figrid",
+          "exists": true,
+          "exes": [
+            "figrid.exe"
+          ],
+          "mb": 2.2
+        },
+        {
+          "dir": "yixin",
+          "exists": false
+        }
+      ],
+      "logs": [
+        {
+          "f": "engine_stderr.log",
+          "kb": 0
+        },
+        {
+          "f": "gen_err.txt",
+          "kb": 0.9
+        },
+        {
+          "f": "gen_err3.txt",
+          "kb": 0
+        },
+        {
+          "f": "proxy.log",
+          "kb": 279.3
+        },
+        {
+          "f": "proxy.log.1",
+          "kb": 2048
+        },
+        {
+          "f": "proxy_ai_eval.txt",
+          "kb": 1.9
+        },
+        {
+          "f": "proxy_bench.txt",
+          "kb": 7.5
+        },
+        {
+          "f": "proxy_bench2.txt",
+          "kb": 17.3
+        },
+        {
+          "f": "proxy_cold.txt",
+          "kb": 0.8
+        },
+        {
+          "f": "proxy_eval.txt",
+          "kb": 11.7
+        },
+        {
+          "f": "proxy_eval2.txt",
+          "kb": 2.2
+        },
+        {
+          "f": "proxy_eval3.txt",
+          "kb": 2.2
+        },
+        {
+          "f": "proxy_eval4.txt",
+          "kb": 2.1
+        },
+        {
+          "f": "proxy_eval5.txt",
+          "kb": 2.1
+        }
+      ]
+    },
+    "db": {
+      "before": {
+        "games": 229,
+        "newestId": 285
+      },
+      "after": {
+        "games": 231,
+        "newestId": 287
+      },
+      "lastGame": {
+        "id": 286,
+        "ts": 1792840916790,
+        "black_ai": "local",
+        "white_ai": "local",
+        "timeout_ms": 500,
+        "prompt_version": "v3",
+        "result": "win",
+        "winner": 2,
+        "total": 64,
+        "forbid": 0
+      },
+      "sample": {
+        "id": 287,
+        "ts": 1792840917987,
+        "black_ai": "local",
+        "white_ai": "local",
+        "timeout_ms": 500,
+        "prompt_version": "e2e_unique_20261003",
+        "result": "win",
+        "winner": 1,
+        "total": 9,
+        "forbid": 0,
+        "moves": [
+          [
+            7,
+            7,
+            1
+          ],
+          [
+            7,
+            14,
+            2
+          ],
+          [
+            8,
+            8,
+            1
+          ],
+          [
+            8,
+            4,
+            2
+          ],
+          [
+            6,
+            9,
+            1
+          ],
+          [
+            5,
+            5,
+            2
+          ],
+          [
+            9,
+            3,
+            1
+          ],
+          [
+            4,
+            9,
+            2
+          ],
+          [
+            10,
+            12,
+            1
+          ]
+        ],
+        "win_probs": [],
+        "meta": {}
+      },
+      "stats": {
+        "total": 231,
+        "black_wins": 153,
+        "white_wins": 78,
+        "draws": 0,
+        "avg_total": 28.2,
+        "forbid_total": 55,
+        "by_match": [
+          {
+            "match": "local vs local",
+            "n": 36,
+            "black": 25,
+            "white": 11,
+            "draw": 0,
+            "black_rate": 0.694,
+            "white_rate": 0.306,
+            "avg_total": 16.5
+          },
+          {
+            "match": "rapfi25 vs rapfi25",
+            "n": 19,
+            "black": 17,
+            "white": 2,
+            "draw": 0,
+            "black_rate": 0.895,
+            "white_rate": 0.105,
+            "avg_total": 34.6
+          },
+          {
+            "match": "eng vs rapfi25",
+            "n": 16,
+            "black": 9,
+            "white": 7,
+            "draw": 0,
+            "black_rate": 0.562,
+            "white_rate": 0.438,
+            "avg_total": 27.9
+          },
+          {
+            "match": "local vs eng",
+            "n": 14,
+            "black": 0,
+            "white": 14,
+            "draw": 0,
+            "black_rate": 0,
+            "white_rate": 1,
+            "avg_total": 20.7
+          },
+          {
+            "match": "rapfi25 vs fusion",
+            "n": 14,
+            "black": 3,
+            "white": 11,
+            "draw": 0,
+            "black_rate": 0.214,
+            "white_rate": 0.786,
+            "avg_total": 20.4
+          },
+          {
+            "match": "rapfi25 vs local",
+            "n": 13,
+            "black": 10,
+            "white": 3,
+            "draw": 0,
+            "black_rate": 0.769,
+            "white_rate": 0.231,
+            "avg_total": 22.9
+          },
+          {
+            "match": "eng vs eng",
+            "n": 12,
+            "black": 12,
+            "white": 0,
+            "draw": 0,
+            "black_rate": 1,
+            "white_rate": 0,
+            "avg_total": 37.5
+          },
+          {
+            "match": "yixin18 vs rapfi25",
+            "n": 11,
+            "black": 4,
+            "white": 7,
+            "draw": 0,
+            "black_rate": 0.364,
+            "white_rate": 0.636,
+            "avg_total": 43.3
+          },
+          {
+            "match": "yixin vs yixin",
+            "n": 9,
+            "black": 9,
+            "white": 0,
+            "draw": 0,
+            "black_rate": 1,
+            "white_rate": 0,
+            "avg_total": 37.2
+          },
+          {
+            "match": "yixin vs eng",
+            "n": 7,
+            "black": 7,
+            "white": 0,
+            "draw": 0,
+            "black_rate": 1,
+            "white_rate": 0,
+            "avg_total": 31
+          },
+          {
+            "match": "yixin vs yixin18",
+            "n": 7,
+            "black": 7,
+            "white": 0,
+            "draw": 0,
+            "black_rate": 1,
+            "white_rate": 0,
+            "avg_total": 28.4
+          },
+          {
+            "match": "yixin18 vs yixin18",
+            "n": 7,
+            "black": 3,
+            "white": 4,
+            "draw": 0,
+            "black_rate": 0.429,
+            "white_rate": 0.571,
+            "avg_total": 56.4
+          },
+          {
+            "match": "eng vs yixin",
+            "n": 6,
+            "black": 6,
+            "white": 0,
+            "draw": 0,
+            "black_rate": 1,
+            "white_rate": 0,
+            "avg_total": 29.3
+          },
+          {
+            "match": "eng vs yixin18",
+            "n": 6,
+            "black": 6,
+            "white": 0,
+            "draw": 0,
+            "black_rate": 1,
+            "white_rate": 0,
+            "avg_total": 26.7
+          },
+          {
+            "match": "rapfi25 vs eng",
+            "n": 6,
+            "black": 4,
+            "white": 2,
+            "draw": 0,
+            "black_rate": 0.667,
+            "white_rate": 0.333,
+            "avg_total": 36.7
+          },
+          {
+            "match": "rapfi25 vs yixin18",
+            "n": 5,
+            "black": 5,
+            "white": 0,
+            "draw": 0,
+            "black_rate": 1,
+            "white_rate": 0,
+            "avg_total": 27.4
+          },
+          {
+            "match": "eng vs local",
+            "n": 5,
+            "black": 5,
+            "white": 0,
+            "draw": 0,
+            "black_rate": 1,
+            "white_rate": 0,
+            "avg_total": 24.2
+          },
+          {
+            "match": "yixin18 vs yixin",
+            "n": 5,
+            "black": 2,
+            "white": 3,
+            "draw": 0,
+            "black_rate": 0.4,
+            "white_rate": 0.6,
+            "avg_total": 41.2
+          },
+          {
+            "match": "dsp vs eng",
+            "n": 4,
+            "black": 0,
+            "white": 4,
+            "draw": 0,
+            "black_rate": 0,
+            "white_rate": 1,
+            "avg_total": 36.5
+          },
+          {
+            "match": "yixin vs rapfi25",
+            "n": 4,
+            "black": 4,
+            "white": 0,
+            "draw": 0,
+            "black_rate": 1,
+            "white_rate": 0,
+            "avg_total": 33.5
+          },
+          {
+            "match": "yixin vs local",
+            "n": 3,
+            "black": 3,
+            "white": 0,
+            "draw": 0,
+            "black_rate": 1,
+            "white_rate": 0,
+            "avg_total": 19
+          },
+          {
+            "match": "yixin18 vs eng",
+            "n": 3,
+            "black": 3,
+            "white": 0,
+            "draw": 0,
+            "black_rate": 1,
+            "white_rate": 0,
+            "avg_total": 18.3
+          },
+          {
+            "match": "yixin18 vs local",
+            "n": 3,
+            "black": 3,
+            "white": 0,
+            "draw": 0,
+            "black_rate": 1,
+            "white_rate": 0,
+            "avg_total": 12.3
+          },
+          {
+            "match": "rapfi25 vs yixin",
+            "n": 3,
+            "black": 3,
+            "white": 0,
+            "draw": 0,
+            "black_rate": 1,
+            "white_rate": 0,
+            "avg_total": 29
+          },
+          {
+            "match": "local vs yixin",
+            "n": 3,
+            "black": 0,
+            "white": 3,
+            "draw": 0,
+            "black_rate": 0,
+            "white_rate": 1,
+            "avg_total": 18.7
+          },
+          {
+            "match": "local vs yixin18",
+            "n": 3,
+            "black": 0,
+            "white": 3,
+            "draw": 0,
+            "black_rate": 0,
+            "white_rate": 1,
+            "avg_total": 31.3
+          },
+          {
+            "match": "local vs rapfi25",
+            "n": 3,
+            "black": 0,
+            "white": 3,
+            "draw": 0,
+            "black_rate": 0,
+            "white_rate": 1,
+            "avg_total": 20
+          },
+          {
+            "match": "rapfi25 vs dsp",
+            "n": 1,
+            "black": 1,
+            "white": 0,
+            "draw": 0,
+            "black_rate": 1,
+            "white_rate": 0,
+            "avg_total": 21
+          },
+          {
+            "match": "dsp vs local",
+            "n": 1,
+            "black": 1,
+            "white": 0,
+            "draw": 0,
+            "black_rate": 1,
+            "white_rate": 0,
+            "avg_total": 65
+          },
+          {
+            "match": "dsp vs rapfi25",
+            "n": 1,
+            "black": 0,
+            "white": 1,
+            "draw": 0,
+            "black_rate": 0,
+            "white_rate": 1,
+            "avg_total": 2
+          },
+          {
+            "match": "local vs dsp",
+            "n": 1,
+            "black": 1,
+            "white": 0,
+            "draw": 0,
+            "black_rate": 1,
+            "white_rate": 0,
+            "avg_total": 35
+          }
+        ],
+        "player": {
+          "total": 2,
+          "wins": 0,
+          "losses": 2,
+          "draws": 0,
+          "win_rate": 0,
+          "forbid_total": 1,
+          "by_difficulty": {
+            "hard": {
+              "n": 1,
+              "w": 0,
+              "l": 1,
+              "d": 0
+            },
+            "easy": {
+              "n": 1,
+              "w": 0,
+              "l": 1,
+              "d": 0
+            }
+          }
+        }
+      }
+    },
+    "shots": [
+      "01_initial.png",
+      "02_compliance.png",
+      "03_game.png",
+      "04_learn.png",
+      "10_puzzle_view.png",
+      "05_puzzle.png",
+      "06_battle.png",
+      "07_review.png",
+      "08_stats.png",
+      "09_final.png"
+    ],
+    "_t0": 1792840710451
+  },
+  "groups": [
+    {
+      "group": "G0 环境与代理就绪",
+      "pass": 3,
+      "fail": 0,
+      "results": [
+        {
+          "name": "Chrome CDP 可连接",
+          "group": "G0 环境与代理就绪",
+          "status": "pass",
+          "detail": "Chrome/156.0.8078.48",
+          "ms": 1017
+        },
+        {
+          "name": "设置足量视口（headless 默认 762x428 → canvas 在首屏外）",
+          "group": "G0 环境与代理就绪",
+          "status": "pass",
+          "detail": {
+            "w": 1440,
+            "h": 1000
+          },
+          "ms": 5
+        },
+        {
+          "name": "代理 /health 可达",
+          "group": "G0 环境与代理就绪",
+          "status": "pass",
+          "detail": {
+            "provider": "SenseNova",
+            "model": "deepseek-v4-flash",
+            "keyReady": true,
+            "ms": 7
+          },
+          "ms": 7
+        }
+      ]
+    },
+    {
+      "group": "G1 页面加载与静态断言",
+      "pass": 9,
+      "fail": 4,
+      "results": [
+        {
+          "name": "注入 confirm/下载 shim 并导航",
+          "group": "G1 页面加载与静态断言",
+          "status": "pass",
+          "detail": "3535ms",
+          "ms": 3535
+        },
+        {
+          "name": "清空 localStorage 并刷新（模拟首次使用）",
+          "group": "G1 页面加载与静态断言",
+          "status": "pass",
+          "detail": "cleared",
+          "ms": 3015
+        },
+        {
+          "name": "标题与语言",
+          "group": "G1 页面加载与静态断言",
+          "status": "pass",
+          "detail": {
+            "title": "五子棋 · 人机对弈与技巧研习",
+            "lang": "zh-CN"
+          },
+          "ms": 2
+        },
+        {
+          "name": "核心全局对象齐备",
+          "group": "G1 页面加载与静态断言",
+          "status": "fail",
+          "error": "JS exception in eval: ReferenceError: Progress is not defined\n    at <anonymous>:2:61 @line 1",
+          "ms": 1
+        },
+        {
+          "name": "核心函数全部可调用",
+          "group": "G1 页面加载与静态断言",
+          "status": "fail",
+          "error": "不可用函数(4): exportGames,exportSGF,buildSGF,renderProgress | 期望 0，实际 4",
+          "ms": 2
+        },
+        {
+          "name": "GA 合规接口齐备",
+          "group": "G1 页面加载与静态断言",
+          "status": "pass",
+          "detail": "initCompliance:function,track:function,collect:function,setCollect:function,agreed:function,setAgreed:function,captureError:function,exportLogs:function,addPlayMinutes:function,startSession:function,endSession:function",
+          "ms": 1
+        },
+        {
+          "name": "控件全量清点",
+          "group": "G1 页面加载与静态断言",
+          "status": "fail",
+          "error": "按钮 id 有重复 | 期望 54，实际 56",
+          "ms": 2
+        },
+        {
+          "name": "视图注册表：tab 与 #view-* 一一对应且可声明式切换",
+          "group": "G1 页面加载与静态断言",
+          "status": "fail",
+          "error": "#view-* 应与 tab 一一对应 | 期望 \"game,learn,battle,puzzle,lab,report\"，实际 \"game,lab,learn,battle,puzzle,report\"",
+          "ms": 1
+        },
+        {
+          "name": "视图注册表：hash 深链 + 非法 hash 回退",
+          "group": "G1 页面加载与静态断言",
+          "status": "pass",
+          "detail": {
+            "battle": {
+              "hash": "#battle",
+              "active": "battle",
+              "boxOn": true
+            },
+            "puzzle": {
+              "hash": "#puzzle",
+              "active": "puzzle",
+              "boxOn": true
+            },
+            "learn": {
+              "hash": "#learn",
+              "active": "learn",
+              "boxOn": true
+            },
+            "clicked": {
+              "hash": "#game",
+              "active": "game"
+            },
+            "bad": {
+              "active": "game",
+              "anyOn": 1
+            }
+          },
+          "ms": 1566
+        },
+        {
+          "name": "无外链依赖（可 file:// 离线运行）",
+          "group": "G1 页面加载与静态断言",
+          "status": "pass",
+          "detail": "0 外链",
+          "ms": 1
+        },
+        {
+          "name": "加载期无未捕获异常",
+          "group": "G1 页面加载与静态断言",
+          "status": "pass",
+          "detail": "0",
+          "ms": 0
+        },
+        {
+          "name": "加载期无 console.error",
+          "group": "G1 页面加载与静态断言",
+          "status": "pass",
+          "detail": {
+            "errors": 0,
+            "warns": 0
+          },
+          "ms": 0
+        },
+        {
+          "name": "截屏：初始页",
+          "group": "G1 页面加载与静态断言",
+          "status": "pass",
+          "detail": {
+            "path": "E:/ai开发五子棋/gomoku/_shots/e2e_20261003/01_initial.png"
+          },
+          "ms": 236
+        }
+      ]
+    },
+    {
+      "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
+      "pass": 13,
+      "fail": 0,
+      "results": [
+        {
+          "name": "首次进入自动弹出合规弹窗",
+          "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
+          "status": "pass",
+          "detail": {
+            "on": true,
+            "display": "flex",
+            "z": "110"
+          },
+          "ms": 3
+        },
+        {
+          "name": "三个合规 tab 均可切换",
+          "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
+          "status": "pass",
+          "detail": "privacy,agreement,collect",
+          "ms": 280
+        },
+        {
+          "name": "同意前 agreed=false（不采集）",
+          "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
+          "status": "pass",
+          "detail": {
+            "agreed": false,
+            "collect": true
+          },
+          "ms": 2
+        },
+        {
+          "name": "点「我已阅读并同意」→ 关闭 + agreed=true",
+          "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
+          "status": "pass",
+          "detail": {
+            "clicked": "我已阅读并同意",
+            "on": false,
+            "display": "none",
+            "agreed": true,
+            "collect": true
+          },
+          "ms": 227
+        },
+        {
+          "name": "采集开关 toggle + aria-checked 同步",
+          "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
+          "status": "pass",
+          "detail": {
+            "before": {
+              "collect": true,
+              "aria": "true"
+            },
+            "off": {
+              "collect": false,
+              "aria": "false"
+            },
+            "on": {
+              "collect": true,
+              "aria": "true"
+            }
+          },
+          "ms": 263
+        },
+        {
+          "name": "「暂不同意」必须同时关闭采集",
+          "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
+          "status": "pass",
+          "detail": {
+            "pre": {
+              "agreed": false,
+              "collect": true
+            },
+            "clicked": "暂不同意",
+            "post": {
+              "on": false,
+              "agreed": false,
+              "collect": false
+            }
+          },
+          "ms": 3213
+        },
+        {
+          "name": "拒绝后 track 不写入事件",
+          "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
+          "status": "pass",
+          "detail": {
+            "events": 0
+          },
+          "ms": 129
+        },
+        {
+          "name": "四个合规入口链接",
+          "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
+          "status": "pass",
+          "detail": "openPrivacy,openAgreement,openCollect",
+          "ms": 389
+        },
+        {
+          "name": "openLogs 无日志时给提示不报错",
+          "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
+          "status": "pass",
+          "detail": {
+            "clicked": "导出日志",
+            "toast": "还没有错误日志"
+          },
+          "ms": 210
+        },
+        {
+          "name": "防沉迷：累计满 120 分钟触发提醒",
+          "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
+          "status": "pass",
+          "detail": {
+            "at119": "",
+            "at121": "已连续对弈 120 分钟，注意休息、保护视力",
+            "dailyMin": 121
+          },
+          "ms": 140
+        },
+        {
+          "name": "跨天重置时长计数",
+          "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
+          "status": "pass",
+          "detail": {
+            "collect": true,
+            "agreed": true,
+            "dailyMin": 5,
+            "dailyDate": "2026-10-24"
+          },
+          "ms": 3167
+        },
+        {
+          "name": "session 计时钩子",
+          "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
+          "status": "pass",
+          "detail": {
+            "before": 5,
+            "after": 5,
+            "note": "不足 1 分钟不累加"
+          },
+          "ms": 305
+        },
+        {
+          "name": "截屏：合规弹窗",
+          "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
+          "status": "pass",
+          "detail": {
+            "path": "E:/ai开发五子棋/gomoku/_shots/e2e_20261003/02_compliance.png"
+          },
+          "ms": 488
+        }
+      ]
+    },
+    {
+      "group": "G3 对局核心流程",
+      "pass": 17,
+      "fail": 9,
+      "results": [
+        {
+          "name": "未开始落子被拒 + 提示文案",
+          "group": "G3 对局核心流程",
+          "status": "pass",
+          "detail": {
+            "hint": "请先点击「开始对局」再落子。",
+            "history": 0
+          },
+          "ms": 461
+        },
+        {
+          "name": "btnStartGame 启动对局",
+          "group": "G3 对局核心流程",
+          "status": "pass",
+          "detail": {
+            "clicked": "对局中",
+            "started": true,
+            "turn": 1
+          },
+          "ms": 209
+        },
+        {
+          "name": "玩家落子坐标映射正确",
+          "group": "G3 对局核心流程",
+          "status": "fail",
+          "error": "Cannot read properties of undefined (reading 'r')",
+          "ms": 246
+        },
+        {
+          "name": "棋盘真实绘制（canvas 非空）",
+          "group": "G3 对局核心流程",
+          "status": "pass",
+          "detail": {
+            "opaquePixels": 577600
+          },
+          "ms": 4
+        },
+        {
+          "name": "重复落同一格被拒",
+          "group": "G3 对局核心流程",
+          "status": "fail",
+          "error": "(7,7) 上只应有一颗子，实际 0 | 期望 1，实际 0",
+          "ms": 394
+        },
+        {
+          "name": "越界点击不落子",
+          "group": "G3 对局核心流程",
+          "status": "fail",
+          "error": "前置落子失败",
+          "ms": 964
+        },
+        {
+          "name": "btnRestart 重开（AI 思考中也可用）",
+          "group": "G3 对局核心流程",
+          "status": "pass",
+          "detail": {
+            "clicked": "新开局",
+            "n": 0,
+            "started": false
+          },
+          "ms": 311
+        },
+        {
+          "name": "gameOverlay「再来一局」",
+          "group": "G3 对局核心流程",
+          "status": "pass",
+          "detail": {
+            "on": false,
+            "n": 0,
+            "started": false
+          },
+          "ms": 311
+        },
+        {
+          "name": "切换到双人对战",
+          "group": "G3 对局核心流程",
+          "status": "pass",
+          "detail": {
+            "clicked": "双人对战本地轮流落子"
+          },
+          "ms": 214
+        },
+        {
+          "name": "双人模式双方轮流落子",
+          "group": "G3 对局核心流程",
+          "status": "fail",
+          "error": "双人模式应连落 2 子 | 期望 2，实际 0",
+          "ms": 839
+        },
+        {
+          "name": "切回人机 + 执白（AI 先手）",
+          "group": "G3 对局核心流程",
+          "status": "pass",
+          "detail": {
+            "mode": "ai",
+            "color": 2
+          },
+          "ms": 336
+        },
+        {
+          "name": "执白开局 AI（黑）自动先手",
+          "group": "G3 对局核心流程",
+          "status": "pass",
+          "detail": {
+            "moves": 1,
+            "turn": 2,
+            "ms": 687
+          },
+          "ms": 689
+        },
+        {
+          "name": "六档难度 DIFF_CFG 结构完整",
+          "group": "G3 对局核心流程",
+          "status": "fail",
+          "error": "档位键不匹配 | 期望 \"easy,medium,hard,dsp,eng,ultra\"，实际 \"easy,hard,dsp,ultra\"",
+          "ms": 2
+        },
+        {
+          "name": "UI 难度档位与 DIFF_CFG 完全一致（无漂移）",
+          "group": "G3 对局核心流程",
+          "status": "pass",
+          "detail": {
+            "ui": [
+              "easy",
+              "hard",
+              "dsp",
+              "ultra"
+            ],
+            "cfg": [
+              "easy",
+              "hard",
+              "dsp",
+              "ultra"
+            ],
+            "count": 4
+          },
+          "ms": 2
+        },
+        {
+          "name": "逐档切换难度（UI 可点档位 + 提示文案跟随）",
+          "group": "G3 对局核心流程",
+          "status": "pass",
+          "detail": "easy→入门,hard→进阶,dsp→大师,ultra→终极",
+          "ms": 677
+        },
+        {
+          "name": "代码设置 medium/hard 也可用",
+          "group": "G3 对局核心流程",
+          "status": "pass",
+          "detail": "medium,hard",
+          "ms": 189
+        },
+        {
+          "name": "engine 子选项随「地狱」档显示",
+          "group": "G3 对局核心流程",
+          "status": "fail",
+          "error": "JS exception in eval: Error: 分段项不存在: #diffSeg [data-diff=\"eng\"]\n    at <anonymous>:2:18\n    at <anonymous>:4:78 @line 1",
+          "ms": 1
+        },
+        {
+          "name": "引擎六选项逐个切换（含自研 fusion）",
+          "group": "G3 对局核心流程",
+          "status": "pass",
+          "detail": "figrid,yixin,yixin18,rapfi25,fusion,rapfi",
+          "ms": 957
+        },
+        {
+          "name": "地狱档选自研 fusion 能真实落子（端到端）",
+          "group": "G3 对局核心流程",
+          "status": "fail",
+          "error": "JS exception in eval: Error: 分段项不存在: #diffSeg [data-diff=\"eng\"]\n    at <anonymous>:2:18\n    at <anonymous>:4:78 @line 1",
+          "ms": 409
+        },
+        {
+          "name": "禁手开关切换",
+          "group": "G3 对局核心流程",
+          "status": "pass",
+          "detail": "on/off OK",
+          "ms": 317
+        },
+        {
+          "name": "禁手规则：十字双活三判定为禁手（三三）",
+          "group": "G3 对局核心流程",
+          "status": "pass",
+          "detail": {
+            "cross": true,
+            "single": false,
+            "four": false
+          },
+          "ms": 2
+        },
+        {
+          "name": "禁手生效：点禁手点不落子并提示",
+          "group": "G3 对局核心流程",
+          "status": "fail",
+          "error": "应提示禁手，实际 toast=「」",
+          "ms": 1401
+        },
+        {
+          "name": "关闭禁手后同一格可落",
+          "group": "G3 对局核心流程",
+          "status": "fail",
+          "error": "自由规则下该格应落下黑子 | 期望 1，实际 0",
+          "ms": 1053
+        },
+        {
+          "name": "LLM 状态栏在「大师」档可见",
+          "group": "G3 对局核心流程",
+          "status": "pass",
+          "detail": {
+            "hidden": false,
+            "display": "flex",
+            "text": "大模型已连接（deepseek-v4-flash） 重测"
+          },
+          "ms": 613
+        },
+        {
+          "name": "checkLLMProxy 探测代理（无 Key → state=off）",
+          "group": "G3 对局核心流程",
+          "status": "pass",
+          "detail": {
+            "ok": true,
+            "state": "on",
+            "text": "大模型已连接（deepseek-v4-flash）",
+            "model": "deepseek-v4-flash"
+          },
+          "ms": 2
+        },
+        {
+          "name": "llmRetryBtn 重测按钮",
+          "group": "G3 对局核心流程",
+          "status": "pass",
+          "detail": {
+            "clicked": "重测",
+            "status": "大模型已连接（deepseek-v4-flash） 重测"
+          },
+          "ms": 818
+        }
+      ]
+    },
+    {
+      "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+      "pass": 10,
+      "fail": 7,
+      "results": [
+        {
+          "name": "双人模式悔棋撤 1 手",
+          "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+          "status": "fail",
+          "error": "双人悔棋应撤 1 手 | 期望 -1，实际 0",
+          "ms": 1164
+        },
+        {
+          "name": "人机模式悔棋撤 2 手",
+          "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+          "status": "fail",
+          "error": "AI 未响应，手数 0",
+          "ms": 1155
+        },
+        {
+          "name": "空盘悔棋不报错",
+          "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+          "status": "pass",
+          "detail": {
+            "clicked": "悔棋",
+            "history": 0
+          },
+          "ms": 517
+        },
+        {
+          "name": "btnHint 给出建议落点",
+          "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+          "status": "pass",
+          "detail": {
+            "hint": {
+              "r": 7,
+              "c": 7
+            },
+            "ms": 202,
+            "toast": "AI 建议落子：H8"
+          },
+          "ms": 580
+        },
+        {
+          "name": "提示不自动落子",
+          "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+          "status": "pass",
+          "detail": {
+            "history": 0
+          },
+          "ms": 1
+        },
+        {
+          "name": "提示点已在棋盘上标记",
+          "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+          "status": "pass",
+          "detail": {
+            "opaquePixels": 577600
+          },
+          "ms": 8
+        },
+        {
+          "name": "双人模式下「提示」按钮禁用",
+          "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+          "status": "pass",
+          "detail": {
+            "disabled": true,
+            "mode": "pvp",
+            "title": "请求本地 AI 给出建议落子点（不自动落子）"
+          },
+          "ms": 797
+        },
+        {
+          "name": "btnResign 认输 → 终局",
+          "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+          "status": "fail",
+          "error": "前置落子失败，history=0",
+          "ms": 1325
+        },
+        {
+          "name": "认输结果应记入 localStorage 为 lose",
+          "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+          "status": "fail",
+          "error": "对局未存档",
+          "ms": 1
+        },
+        {
+          "name": "回归守门：认输判负（Game.win=null）不再被记成和棋",
+          "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+          "status": "pass",
+          "detail": {
+            "resign": "lose",
+            "resignWinner": 2,
+            "fiveWin": "win",
+            "boardDraw": "draw"
+          },
+          "ms": 4
+        },
+        {
+          "name": "对局上限 100 局滚动",
+          "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+          "status": "pass",
+          "detail": {
+            "cap": 100,
+            "current": 0
+          },
+          "ms": 1
+        },
+        {
+          "name": "btnExport 触发下载 + blob",
+          "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+          "status": "fail",
+          "error": "JS exception in eval: Error: 元素不存在: #btnExport\n    at <anonymous>:2:18\n    at <anonymous>:4:112 @line 1",
+          "ms": 1
+        },
+        {
+          "name": "导出 JSON 内容含完整字段",
+          "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+          "status": "fail",
+          "error": "导出内容为空",
+          "ms": 1
+        },
+        {
+          "name": "btnExportSGF 生成合法 SGF",
+          "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+          "status": "fail",
+          "error": "SGF 为空",
+          "ms": 1
+        },
+        {
+          "name": "buildSGF 括号闭合（用真实存档记录）",
+          "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+          "status": "pass",
+          "detail": {
+            "note": "无存档记录，跳过"
+          },
+          "ms": 1
+        },
+        {
+          "name": "音效开关切换 + aria 同步",
+          "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+          "status": "pass",
+          "detail": {
+            "before": {
+              "cls": "switch on",
+              "aria": "true"
+            },
+            "after": {
+              "cls": "switch",
+              "aria": "false"
+            },
+            "back": "true"
+          },
+          "ms": 317
+        },
+        {
+          "name": "verifyGameRemote 存在（服务端复核入口）",
+          "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+          "status": "pass",
+          "detail": "function",
+          "ms": 1
+        }
+      ]
+    },
+    {
+      "group": "G19 让子 / 限时模式",
+      "pass": 0,
+      "fail": 12,
+      "results": [
+        {
+          "name": "默认不限时：计时器隐藏且不计时",
+          "group": "G19 让子 / 限时模式",
+          "status": "fail",
+          "error": "默认应不限时 | 期望 0，实际 undefined",
+          "ms": 132
+        },
+        {
+          "name": "开启 5 分钟限时：首手前不计时，首手后显示 5:00",
+          "group": "G19 让子 / 限时模式",
+          "status": "fail",
+          "error": "JS exception in eval: Error: 分段项不存在: #timeSeg [data-time=\"300\"]\n    at <anonymous>:2:18\n    at <anonymous>:4:78 @line 1",
+          "ms": 106
+        },
+        {
+          "name": "切换 3 分钟档：新对局显示 3:00",
+          "group": "G19 让子 / 限时模式",
+          "status": "fail",
+          "error": "JS exception in eval: Error: 分段项不存在: #timeSeg [data-time=\"180\"]\n    at <anonymous>:2:18\n    at <anonymous>:4:78 @line 1",
+          "ms": 106
+        },
+        {
+          "name": "倒计时归零：当前回合玩家判负并停止计时",
+          "group": "G19 让子 / 限时模式",
+          "status": "fail",
+          "error": "JS exception in eval: Error: 分段项不存在: #timeSeg [data-time=\"300\"]\n    at <anonymous>:2:18\n    at <anonymous>:4:78 @line 1",
+          "ms": 107
+        },
+        {
+          "name": "剩余 ≤30 秒加 warn 高亮，31 秒不加",
+          "group": "G19 让子 / 限时模式",
+          "status": "fail",
+          "error": "JS exception in eval: Error: 分段项不存在: #timeSeg [data-time=\"300\"]\n    at <anonymous>:2:18\n    at <anonymous>:4:78 @line 1",
+          "ms": 106
+        },
+        {
+          "name": "关闭限时：切回「不限」后计时器复位隐藏",
+          "group": "G19 让子 / 限时模式",
+          "status": "fail",
+          "error": "JS exception in eval: Error: 分段项不存在: #timeSeg [data-time=\"0\"]\n    at <anonymous>:2:18\n    at <anonymous>:4:78 @line 1",
+          "ms": 106
+        },
+        {
+          "name": "让 2 子：白方先落 2 子于天元上下，仍由黑先行",
+          "group": "G19 让子 / 限时模式",
+          "status": "fail",
+          "error": "JS exception in eval: Error: 分段项不存在: #handicapSeg [data-handicap=\"2\"]\n    at <anonymous>:2:18\n    at <anonymous>:4:78 @line 1",
+          "ms": 109
+        },
+        {
+          "name": "让 4 子：4 个标准位对称分布且不误判",
+          "group": "G19 让子 / 限时模式",
+          "status": "fail",
+          "error": "JS exception in eval: Error: 分段项不存在: #handicapSeg [data-handicap=\"4\"]\n    at <anonymous>:2:18\n    at <anonymous>:4:78 @line 1",
+          "ms": 105
+        },
+        {
+          "name": "让 6 子：6 个标准位",
+          "group": "G19 让子 / 限时模式",
+          "status": "fail",
+          "error": "JS exception in eval: Error: 分段项不存在: #handicapSeg [data-handicap=\"6\"]\n    at <anonymous>:2:18\n    at <anonymous>:4:78 @line 1",
+          "ms": 106
+        },
+        {
+          "name": "让子后照常行棋：黑落一子后轮到白方",
+          "group": "G19 让子 / 限时模式",
+          "status": "fail",
+          "error": "JS exception in eval: Error: 分段项不存在: #handicapSeg [data-handicap=\"4\"]\n    at <anonymous>:2:18\n    at <anonymous>:4:78 @line 1",
+          "ms": 107
+        },
+        {
+          "name": "人机执白 + 让子：让子应给后手白方，不能误给 AI",
+          "group": "G19 让子 / 限时模式",
+          "status": "fail",
+          "error": "JS exception in eval: Error: 分段项不存在: #handicapSeg [data-handicap=\"4\"]\n    at <anonymous>:2:18\n    at <anonymous>:4:78 @line 1",
+          "ms": 481
+        },
+        {
+          "name": "关闭让子：切回「无」后棋盘清空",
+          "group": "G19 让子 / 限时模式",
+          "status": "fail",
+          "error": "JS exception in eval: Error: 分段项不存在: #handicapSeg [data-handicap=\"4\"]\n    at <anonymous>:2:18\n    at <anonymous>:4:78 @line 1",
+          "ms": 111
+        }
+      ]
+    },
+    {
+      "group": "G5 本地 AI 三档完整对局",
+      "pass": 4,
+      "fail": 4,
+      "results": [
+        {
+          "name": "难度 easy：完整对局",
+          "group": "G5 本地 AI 三档完整对局",
+          "status": "fail",
+          "error": "对局手数过少: 0",
+          "ms": 32830
+        },
+        {
+          "name": "难度 medium：完整对局",
+          "group": "G5 本地 AI 三档完整对局",
+          "status": "fail",
+          "error": "对局手数过少: 0",
+          "ms": 32799
+        },
+        {
+          "name": "难度 hard：完整对局",
+          "group": "G5 本地 AI 三档完整对局",
+          "status": "fail",
+          "error": "JS exception in eval: TypeError: Cannot read properties of undefined (reading 'label')\n    at renderGameUI (file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html:6061:57)\n    at resetGame (file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html:5508:3)\n    at <anonymous>:1:1 @line 6060",
+          "ms": 7
+        },
+        {
+          "name": "三档完整对局汇总",
+          "group": "G5 本地 AI 三档完整对局",
+          "status": "pass",
+          "detail": {
+            "easy": {
+              "ms": 32613,
+              "over": false,
+              "moves": 0,
+              "aiWait": 32514,
+              "win": null,
+              "prob": 0
+            },
+            "medium": {
+              "ms": 32592,
+              "over": false,
+              "moves": 0,
+              "aiWait": 32504,
+              "win": null,
+              "prob": 0
+            }
+          },
+          "ms": 0
+        },
+        {
+          "name": "对局结束后自动弹出棋局结果",
+          "group": "G5 本地 AI 三档完整对局",
+          "status": "pass",
+          "detail": {
+            "over": false,
+            "win": null,
+            "overlayOrReview": false
+          },
+          "ms": 2
+        },
+        {
+          "name": "winProbs 与 history 长度对齐",
+          "group": "G5 本地 AI 三档完整对局",
+          "status": "pass",
+          "detail": {
+            "history": 0,
+            "prob": 0
+          },
+          "ms": 1
+        },
+        {
+          "name": "截屏：对局中盘",
+          "group": "G5 本地 AI 三档完整对局",
+          "status": "pass",
+          "detail": {
+            "path": "E:/ai开发五子棋/gomoku/_shots/e2e_20261003/03_game.png"
+          },
+          "ms": 568
+        },
+        {
+          "name": "战绩卡片随对局刷新",
+          "group": "G5 本地 AI 三档完整对局",
+          "status": "fail",
+          "error": "JS exception in eval: ReferenceError: renderProgress is not defined\n    at <anonymous>:1:1",
+          "ms": 1
+        }
+      ]
+    },
+    {
+      "group": "G6 大模型档 dsp（Key 为空 → 兜底路径）",
+      "pass": 0,
+      "fail": 2,
+      "results": [
+        {
+          "name": "代理 /ask 无 Key 返回 ok:false",
+          "group": "G6 大模型档 dsp（Key 为空 → 兜底路径）",
+          "status": "fail",
+          "error": "/ask 应返回 ok:false，实际 {\"ok\":true,\"move\":{\"r\":8,\"c\":7},\"think\":\"系统精算复核：模型首选 I8，但 H7 的全盘威胁净分更高（0 分），已改下 H7。模型思路：黑棋仅单子H8，无直接威胁。选择I8紧贴黑棋，既限制其发展，又为白棋创造横向潜力，符合开局占位原则。\"}",
+          "ms": 2863
+        },
+        {
+          "name": "大师档：AI 经兜底正常落子",
+          "group": "G6 大模型档 dsp（Key 为空 → 兜底路径）",
+          "status": "fail",
+          "error": "JS exception in eval: TypeError: Cannot read properties of undefined (reading 'label')\n    at renderGameUI (file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html:6061:57)\n    at resetGame (file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html:5508:3)\n    at <anonymous>:1:1 @line 6060",
+          "ms": 3
+        }
+      ]
+    },
+    {
+      "group": "G7 五个离线引擎 + 自研 fusion + 多引擎会诊 vote",
+      "pass": 10,
+      "fail": 0,
+      "results": [
+        {
+          "name": "引擎 rapfi 连走 3 手合法",
+          "group": "G7 五个离线引擎 + 自研 fusion + 多引擎会诊 vote",
+          "status": "pass",
+          "detail": {
+            "coldMs": 745,
+            "steadyMs": 1436,
+            "moves": [
+              [
+                7,
+                7
+              ],
+              [
+                6,
+                7
+              ],
+              [
+                5,
+                6
+              ]
+            ]
+          },
+          "ms": 3617
+        },
+        {
+          "name": "引擎 figrid 连走 3 手合法",
+          "group": "G7 五个离线引擎 + 自研 fusion + 多引擎会诊 vote",
+          "status": "pass",
+          "detail": {
+            "coldMs": 3800,
+            "steadyMs": 2253,
+            "moves": [
+              [
+                7,
+                7
+              ],
+              [
+                6,
+                6
+              ],
+              [
+                8,
+                6
+              ]
+            ]
+          },
+          "ms": 8306
+        },
+        {
+          "name": "引擎 yixin 连走 3 手合法",
+          "group": "G7 五个离线引擎 + 自研 fusion + 多引擎会诊 vote",
+          "status": "pass",
+          "detail": {
+            "coldMs": 644,
+            "steadyMs": 1897,
+            "moves": [
+              [
+                7,
+                7
+              ],
+              [
+                6,
+                6
+              ],
+              [
+                5,
+                6
+              ]
+            ]
+          },
+          "ms": 4438
+        },
+        {
+          "name": "引擎 yixin18 连走 3 手合法",
+          "group": "G7 五个离线引擎 + 自研 fusion + 多引擎会诊 vote",
+          "status": "pass",
+          "detail": {
+            "coldMs": 1271,
+            "steadyMs": 2357,
+            "moves": [
+              [
+                7,
+                7
+              ],
+              [
+                6,
+                7
+              ],
+              [
+                7,
+                8
+              ]
+            ]
+          },
+          "ms": 5990
+        },
+        {
+          "name": "引擎 rapfi25 连走 3 手合法",
+          "group": "G7 五个离线引擎 + 自研 fusion + 多引擎会诊 vote",
+          "status": "pass",
+          "detail": {
+            "coldMs": 1806,
+            "steadyMs": 1878,
+            "moves": [
+              [
+                7,
+                7
+              ],
+              [
+                6,
+                6
+              ],
+              [
+                5,
+                6
+              ]
+            ]
+          },
+          "ms": 5561
+        },
+        {
+          "name": "三引擎并行不互相阻塞",
+          "group": "G7 五个离线引擎 + 自研 fusion + 多引擎会诊 vote",
+          "status": "pass",
+          "detail": {
+            "parallelMs": 1771,
+            "each": [
+              "rapfi:669",
+              "figrid:1771",
+              "rapfi25:627"
+            ]
+          },
+          "ms": 1771
+        },
+        {
+          "name": "自研融合引擎 fusion 可用（proxy 特判路径 + scripts/ 导入）",
+          "group": "G7 五个离线引擎 + 自研 fusion + 多引擎会诊 vote",
+          "status": "pass",
+          "detail": {
+            "move": {
+              "r": 6,
+              "c": 6
+            },
+            "reason": "深度搜索 d=5",
+            "emptyMove": {
+              "r": 7,
+              "c": 7
+            },
+            "emptyReason": "天元开局"
+          },
+          "ms": 1551
+        },
+        {
+          "name": "多引擎会诊 vote 可用（本地融合 + rapfi 并行，分歧取本地）",
+          "group": "G7 五个离线引擎 + 自研 fusion + 多引擎会诊 vote",
+          "status": "pass",
+          "detail": {
+            "ms": 4152,
+            "move": {
+              "r": 5,
+              "c": 7
+            },
+            "rule": "freestyle",
+            "fusionMove": {
+              "r": 5,
+              "c": 7
+            },
+            "agree": true
+          },
+          "ms": 4153
+        },
+        {
+          "name": "未知引擎名被拒",
+          "group": "G7 五个离线引擎 + 自研 fusion + 多引擎会诊 vote",
+          "status": "pass",
+          "detail": {
+            "err": "未知引擎: no_such_engine（可选 rapfi/figrid/yixin/rapfi25/yixin18）"
+          },
+          "ms": 1
+        },
+        {
+          "name": "禁手规则下发（rule=1）落点合法",
+          "group": "G7 五个离线引擎 + 自研 fusion + 多引擎会诊 vote",
+          "status": "pass",
+          "detail": {
+            "move": {
+              "r": 6,
+              "c": 6
+            },
+            "ms": 1779
+          },
+          "ms": 1779
+        }
+      ]
+    },
+    {
+      "group": "G8 终极档 ultra（超长思考）",
+      "pass": 2,
+      "fail": 0,
+      "results": [
+        {
+          "name": "ultra=true 空盘一手返回合法点",
+          "group": "G8 终极档 ultra（超长思考）",
+          "status": "pass",
+          "detail": {
+            "ms": 580,
+            "move": [
+              7,
+              7
+            ]
+          },
+          "ms": 580
+        },
+        {
+          "name": "ultra 后代理仍存活",
+          "group": "G8 终极档 ultra（超长思考）",
+          "status": "pass",
+          "detail": {
+            "ok": true,
+            "ms": 1
+          },
+          "ms": 1
+        }
+      ]
+    },
+    {
+      "group": "G9 学习视图",
+      "pass": 14,
+      "fail": 1,
+      "results": [
+        {
+          "name": "切到学习 tab",
+          "group": "G9 学习视图",
+          "status": "pass",
+          "detail": {
+            "learn": true,
+            "learnDisplay": "block",
+            "gameOff": true
+          },
+          "ms": 367
+        },
+        {
+          "name": "课程列表分类与数量",
+          "group": "G9 学习视图",
+          "status": "pass",
+          "detail": {
+            "total": 14,
+            "byCat": {
+              "基础": 5,
+              "进攻": 3,
+              "防守": 2,
+              "开局": 4
+            },
+            "dynamic": 6,
+            "static": 8,
+            "items": 14,
+            "groups": [
+              "基础篇",
+              "进攻篇",
+              "防守篇",
+              "开局篇"
+            ]
+          },
+          "ms": 2
+        },
+        {
+          "name": "逐课渲染全部无异常",
+          "group": "G9 学习视图",
+          "status": "pass",
+          "detail": {
+            "total": 14,
+            "first": "连五：胜利条件",
+            "last": "浦月开局：斜指必胜"
+          },
+          "ms": 863
+        },
+        {
+          "name": "点击课程列表项切换",
+          "group": "G9 学习视图",
+          "status": "pass",
+          "detail": {
+            "index": 2,
+            "active": 1
+          },
+          "ms": 208
+        },
+        {
+          "name": "上一步/下一步/重播控制",
+          "group": "G9 学习视图",
+          "status": "pass",
+          "detail": {
+            "replayLen": 9,
+            "play": 9,
+            "nextDisabled": true,
+            "prevDisabled": false
+          },
+          "ms": 1140
+        },
+        {
+          "name": "顶部到底边界禁用",
+          "group": "G9 学习视图",
+          "status": "pass",
+          "detail": {
+            "prev": true,
+            "next": false
+          },
+          "ms": 2
+        },
+        {
+          "name": "自动播放推进 + 再点暂停",
+          "group": "G9 学习视图",
+          "status": "pass",
+          "detail": {
+            "playAfter2s": 2,
+            "timer": null,
+            "paused": 2
+          },
+          "ms": 3669
+        },
+        {
+          "name": "自动播放到底自动停止",
+          "group": "G9 学习视图",
+          "status": "pass",
+          "detail": {
+            "play": 9,
+            "timer": null,
+            "len": 9
+          },
+          "ms": 2504
+        },
+        {
+          "name": "静态课程控件全禁用",
+          "group": "G9 学习视图",
+          "status": "pass",
+          "detail": {
+            "next": true,
+            "prev": true,
+            "play": true,
+            "reset": true,
+            "info": "静态棋型"
+          },
+          "ms": 125
+        },
+        {
+          "name": "点击学习棋盘棋子定位到该手",
+          "group": "G9 学习视图",
+          "status": "fail",
+          "error": "点第 3 手应定位 play=3，实际 0 | 期望 3，实际 0",
+          "ms": 430
+        },
+        {
+          "name": "点击学习棋盘空位只提示不改进度",
+          "group": "G9 学习视图",
+          "status": "pass",
+          "detail": {
+            "before": 0
+          },
+          "ms": 292
+        },
+        {
+          "name": "静态课程点棋盘给提示",
+          "group": "G9 学习视图",
+          "status": "pass",
+          "detail": {
+            "toast": "该课为静态棋型，无逐手演示"
+          },
+          "ms": 451
+        },
+        {
+          "name": "学习棋盘真实渲染",
+          "group": "G9 学习视图",
+          "status": "pass",
+          "detail": {
+            "opaquePixels": 289444
+          },
+          "ms": 213
+        },
+        {
+          "name": "截屏：学习视图",
+          "group": "G9 学习视图",
+          "status": "pass",
+          "detail": {
+            "path": "E:/ai开发五子棋/gomoku/_shots/e2e_20261003/04_learn.png"
+          },
+          "ms": 203
+        },
+        {
+          "name": "切回对局 tab",
+          "group": "G9 学习视图",
+          "status": "pass",
+          "detail": "ok",
+          "ms": 260
+        }
+      ]
+    },
+    {
+      "group": "G10 残局杀题（Puzzle）",
+      "pass": 8,
+      "fail": 3,
+      "results": [
+        {
+          "name": "切到残局 tab",
+          "group": "G10 残局杀题（Puzzle）",
+          "status": "pass",
+          "detail": {
+            "active": true,
+            "display": "block",
+            "title": "残局 · 真题·连续威胁 3 手杀",
+            "hasCanvas": true,
+            "tabs": [
+              "game",
+              "learn",
+              "battle",
+              "puzzle",
+              "lab",
+              "report"
+            ]
+          },
+          "ms": 368
+        },
+        {
+          "name": "题库与初始渲染",
+          "group": "G10 残局杀题（Puzzle）",
+          "status": "pass",
+          "detail": {
+            "total": 107,
+            "index": 0,
+            "solved": false,
+            "dots": 0,
+            "step": "第 1 / 107 关",
+            "desc": "黑先胜（東海連珠会真题 c007，VCT / 官方 Lvl-2）：存在一条强制必",
+            "result": "🌑 黑先：与 AI 对弈，获胜即可过关！"
+          },
+          "ms": 1
+        },
+        {
+          "name": "回归守门：四个 .view 是 main 下的兄弟节点（section 必须闭合）",
+          "group": "G10 残局杀题（Puzzle）",
+          "status": "pass",
+          "detail": {
+            "parents": [
+              "MAIN",
+              "MAIN",
+              "MAIN",
+              "MAIN"
+            ],
+            "allUnderMain": true,
+            "open": 6,
+            "close": 6,
+            "battleDisplay": "none",
+            "puzzleDisplay": "block"
+          },
+          "ms": 34
+        },
+        {
+          "name": "残局面板可见且棋盘已渲染",
+          "group": "G10 残局杀题（Puzzle）",
+          "status": "pass",
+          "detail": {
+            "w": 760,
+            "h": 760,
+            "wrapW": 760,
+            "viewW": 1132,
+            "opaque": 577600
+          },
+          "ms": 436
+        },
+        {
+          "name": "杀题：提示按钮标出可杀点",
+          "group": "G10 残局杀题（Puzzle）",
+          "status": "pass",
+          "detail": {
+            "clicked": "💡 提示",
+            "hinted": true,
+            "kills": 1
+          },
+          "ms": 376
+        },
+        {
+          "name": "杀题：错误落点被拒并记错",
+          "group": "G10 残局杀题（Puzzle）",
+          "status": "fail",
+          "error": "错误落点应被拒: {\"wrongs\":0,\"solved\":false,\"text\":\"AI 思考中...\"}",
+          "ms": 512
+        },
+        {
+          "name": "杀题：正确落点判定通过",
+          "group": "G10 残局杀题（Puzzle）",
+          "status": "fail",
+          "error": "正确落点未通过: {\"solved\":false,\"cls\":\"pz-prompt ai-thinking\",\"text\":\"AI 思考中...\"}",
+          "ms": 501
+        },
+        {
+          "name": "杀题：重试复位",
+          "group": "G10 残局杀题（Puzzle）",
+          "status": "pass",
+          "detail": {
+            "solved": false,
+            "wrongs": 0,
+            "hinted": false
+          },
+          "ms": 267
+        },
+        {
+          "name": "杀题：上一题/下一题边界",
+          "group": "G10 残局杀题（Puzzle）",
+          "status": "pass",
+          "detail": {
+            "first": {
+              "prev": true,
+              "next": false
+            },
+            "last": {
+              "next": true,
+              "prev": false
+            },
+            "total": 107
+          },
+          "ms": 735
+        },
+        {
+          "name": "杀题：已解题点击不再响应",
+          "group": "G10 残局杀题（Puzzle）",
+          "status": "fail",
+          "error": "未解题",
+          "ms": 453
+        },
+        {
+          "name": "截屏：残局杀题",
+          "group": "G10 残局杀题（Puzzle）",
+          "status": "pass",
+          "detail": {
+            "path": "E:/ai开发五子棋/gomoku/_shots/e2e_20261003/05_puzzle.png"
+          },
+          "ms": 254
+        }
+      ]
+    },
+    {
+      "group": "G11 AI 对战实验室",
+      "pass": 13,
+      "fail": 0,
+      "results": [
+        {
+          "name": "切到 AI 对战 tab",
+          "group": "G11 AI 对战实验室",
+          "status": "pass",
+          "detail": "ok",
+          "ms": 372
+        },
+        {
+          "name": "五个配置组项数正确",
+          "group": "G11 AI 对战实验室",
+          "status": "pass",
+          "detail": {
+            "black": 7,
+            "white": 7,
+            "time": 4,
+            "num": 5,
+            "forbid": 2,
+            "blackKeys": [
+              "dsp",
+              "eng",
+              "yixin",
+              "yixin18",
+              "rapfi25",
+              "fusion",
+              "local"
+            ],
+            "timeKeys": [
+              "500",
+              "2000",
+              "5000",
+              "15000"
+            ],
+            "numKeys": [
+              "1",
+              "3",
+              "5",
+              "10",
+              "100"
+            ],
+            "aiOptionsNotInUI": []
+          },
+          "ms": 2
+        },
+        {
+          "name": "对战前数据库基线",
+          "group": "G11 AI 对战实验室",
+          "status": "pass",
+          "detail": {
+            "games": 229,
+            "newestId": 285
+          },
+          "ms": 4
+        },
+        {
+          "name": "local vs local：1 局 500ms 完整对弈",
+          "group": "G11 AI 对战实验室",
+          "status": "pass",
+          "detail": {
+            "ms": 42244,
+            "done": 0,
+            "moves": 64,
+            "stats": {
+              "blackWin": 0,
+              "whiteWin": 1,
+              "draw": 0
+            },
+            "progress": "全部完成（1 局）",
+            "rank": "本地 vs 本地28局 · 黑胜率68%Rapfi2025 vs 融合·自研14局 · 黑胜率21% · 禁手14弈心2"
+          },
+          "ms": 42499
+        },
+        {
+          "name": "对战结果写入 SQLite",
+          "group": "G11 AI 对战实验室",
+          "status": "pass",
+          "detail": {
+            "before": 229,
+            "after": 230,
+            "grew": true,
+            "black": "local",
+            "white": "local",
+            "winner": 2,
+            "total": 64
+          },
+          "ms": 404
+        },
+        {
+          "name": "唯一棋谱必定落库（确定性持久化验证）",
+          "group": "G11 AI 对战实验室",
+          "status": "pass",
+          "detail": {
+            "id": 287,
+            "before": 230,
+            "after": 231,
+            "moves": 9
+          },
+          "ms": 16
+        },
+        {
+          "name": "/get_game 读回完整棋谱",
+          "group": "G11 AI 对战实验室",
+          "status": "pass",
+          "detail": {
+            "id": 287,
+            "moves": 9,
+            "total": 9,
+            "winProbs": 0,
+            "keys": "id,ts,black_ai,white_ai,timeout_ms,prompt_version,result,winner,total,forbid,moves,win_probs,meta"
+          },
+          "ms": 1
+        },
+        {
+          "name": "/verify_game 服务端裁决与存档一致",
+          "group": "G11 AI 对战实验室",
+          "status": "pass",
+          "detail": {
+            "clientWinner": 1,
+            "serverWinner": 0,
+            "serverFive": false,
+            "total": 9,
+            "violations": 0
+          },
+          "ms": 0
+        },
+        {
+          "name": "/game_stats 聚合统计结构",
+          "group": "G11 AI 对战实验室",
+          "status": "pass",
+          "detail": {
+            "totalGames": 231,
+            "blackWins": 153,
+            "whiteWins": 78,
+            "draws": 0,
+            "avgTotal": 28.2,
+            "matchCombos": 31
+          },
+          "ms": 1
+        },
+        {
+          "name": "切换白方 AI 后战报过滤跟随",
+          "group": "G11 AI 对战实验室",
+          "status": "pass",
+          "detail": {
+            "white": "local",
+            "games": "「本地(黑) vs 本地(白)」28 局10/24 19:21本地(黑) vs 本地(白)白胜64手10/9 22:20本地(黑) vs 本地(白)黑胜25手10/6 22:17本"
+          },
+          "ms": 1206
+        },
+        {
+          "name": "对战进行中「停止」可中断",
+          "group": "G11 AI 对战实验室",
+          "status": "pass",
+          "detail": {
+            "running": true,
+            "clicked": "停止",
+            "after": {
+              "active": false,
+              "progress": "已停止（1 局完成）",
+              "status": "正在停止…"
+            }
+          },
+          "ms": 6285
+        },
+        {
+          "name": "对战中切换设置弹 confirm 确认",
+          "group": "G11 AI 对战实验室",
+          "status": "pass",
+          "detail": {
+            "confirms": [
+              "停止当前对战并应用新设置？当前进行中的局将作废，已完成的局保留。"
+            ]
+          },
+          "ms": 6393
+        },
+        {
+          "name": "截屏：AI 对战",
+          "group": "G11 AI 对战实验室",
+          "status": "pass",
+          "detail": {
+            "path": "E:/ai开发五子棋/gomoku/_shots/e2e_20261003/06_battle.png"
+          },
+          "ms": 663
+        }
+      ]
+    },
+    {
+      "group": "G12 每日挑战",
+      "pass": 5,
+      "fail": 7,
+      "results": [
+        {
+          "name": "题库 12 题结构完整",
+          "group": "G12 每日挑战",
+          "status": "pass",
+          "detail": {
+            "total": 12,
+            "bad": []
+          },
+          "ms": 1
+        },
+        {
+          "name": "日期散列全年覆盖度",
+          "group": "G12 每日挑战",
+          "status": "pass",
+          "detail": {
+            "days": 366,
+            "unique": 12,
+            "total": 12
+          },
+          "ms": 1
+        },
+        {
+          "name": "答案正确性：按 make/block 两种模式分别校验",
+          "group": "G12 每日挑战",
+          "status": "pass",
+          "detail": {
+            "make": 8,
+            "block": 4,
+            "allValid": true
+          },
+          "ms": 8
+        },
+        {
+          "name": "打开每日挑战弹窗",
+          "group": "G12 每日挑战",
+          "status": "fail",
+          "error": "JS exception in eval: ReferenceError: Progress is not defined\n    at <anonymous>:5:17\n    at <anonymous>:5:99 @line 4",
+          "ms": 581
+        },
+        {
+          "name": "回归守门：openDaily 正确调用模块级 _dailyCanvasInit()",
+          "group": "G12 每日挑战",
+          "status": "fail",
+          "error": "JS exception in eval: ReferenceError: Progress is not defined\n    at <anonymous>:3:26 @line 2",
+          "ms": 1
+        },
+        {
+          "name": "每日题：未选点提交给提示",
+          "group": "G12 每日挑战",
+          "status": "pass",
+          "detail": {
+            "text": "请先在棋盘上点选你的落子。",
+            "cls": "dr wrong"
+          },
+          "ms": 218
+        },
+        {
+          "name": "每日挑战开箱可用：关闭重开后点棋盘即记录选点",
+          "group": "G12 每日挑战",
+          "status": "fail",
+          "error": "JS exception in eval: ReferenceError: Progress is not defined\n    at <anonymous>:1:55",
+          "ms": 1
+        },
+        {
+          "name": "每日题：点已占子提示换点",
+          "group": "G12 每日挑战",
+          "status": "fail",
+          "error": "JS exception in eval: ReferenceError: Progress is not defined\n    at <anonymous>:1:1",
+          "ms": 0
+        },
+        {
+          "name": "每日题：提交正确答案判 good",
+          "group": "G12 每日挑战",
+          "status": "fail",
+          "error": "JS exception in eval: ReferenceError: Progress is not defined\n    at <anonymous>:1:1",
+          "ms": 0
+        },
+        {
+          "name": "每日题：错误落点判 wrong",
+          "group": "G12 每日挑战",
+          "status": "fail",
+          "error": "JS exception in eval: ReferenceError: Progress is not defined\n    at <anonymous>:1:1",
+          "ms": 1
+        },
+        {
+          "name": "每日挑战埋点 daily_puzzle 记录",
+          "group": "G12 每日挑战",
+          "status": "fail",
+          "error": "未记录 daily_puzzle 埋点",
+          "ms": 1
+        },
+        {
+          "name": "关闭每日挑战弹窗",
+          "group": "G12 每日挑战",
+          "status": "pass",
+          "detail": "ok",
+          "ms": 216
+        }
+      ]
+    },
+    {
+      "group": "G13 复盘面板",
+      "pass": 4,
+      "fail": 4,
+      "results": [
+        {
+          "name": "终局后自动弹出复盘",
+          "group": "G13 复盘面板",
+          "status": "fail",
+          "error": "JS exception in eval: TypeError: Cannot read properties of undefined (reading 'label')\n    at renderGameUI (file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html:6061:57)\n    at resetGame (file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html:5508:3)\n    at <anonymous>:1:1 @line 6060",
+          "ms": 2
+        },
+        {
+          "name": "复盘面板内容完整渲染",
+          "group": "G13 复盘面板",
+          "status": "fail",
+          "error": "星级未渲染: ",
+          "ms": 2
+        },
+        {
+          "name": "复盘：点击要点查看快照 + 恢复",
+          "group": "G13 复盘面板",
+          "status": "pass",
+          "detail": {
+            "note": "本局无要点项"
+          },
+          "ms": 1
+        },
+        {
+          "name": "复盘：关闭与再来一局",
+          "group": "G13 复盘面板",
+          "status": "pass",
+          "detail": {
+            "on": false,
+            "started": false,
+            "n": 0,
+            "over": false
+          },
+          "ms": 685
+        },
+        {
+          "name": "openReview 三种结局标题正确",
+          "group": "G13 复盘面板",
+          "status": "fail",
+          "error": "JS exception in eval: TypeError: Cannot read properties of undefined (reading 'label')\n    at renderGameUI (file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html:6061:57)\n    at resetGame (file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html:5508:3)\n    at <anonymous>:1:1 @line 6060",
+          "ms": 1
+        },
+        {
+          "name": "大模型复盘点评端点（无 Key 降级）",
+          "group": "G13 复盘面板",
+          "status": "pass",
+          "detail": {
+            "ok": true,
+            "ms": 10897
+          },
+          "ms": 10898
+        },
+        {
+          "name": "POST /review 入参契约（两种 history 形态都接受，非法形态给明确码）",
+          "group": "G13 复盘面板",
+          "status": "fail",
+          "error": "对象形态 history 应通过校验并走到「无 Key」，实际 {\"ok\":true,\"text\":\"【亮点】\\n1. 第1手(7,7)天元开局，占据棋盘中心，为后续发展奠定基础，这是五子棋的标准开局策略。\\n2. 第3手(8,7)与天元形成横向活二，虽然简单但保持了棋形的灵活性，为后续进攻留有余地。\\n3. 第5手(7,8)与天元形成斜线活二，同时限制了对方在左下区域的扩张，攻守 | 期望 \"no_api_key\"，实际 undefined",
+          "ms": 11742
+        },
+        {
+          "name": "截屏：复盘面板",
+          "group": "G13 复盘面板",
+          "status": "pass",
+          "detail": {
+            "path": "E:/ai开发五子棋/gomoku/_shots/e2e_20261003/07_review.png"
+          },
+          "ms": 2037
+        }
+      ]
+    },
+    {
+      "group": "G14 战绩 / 成就 / 段位",
+      "pass": 11,
+      "fail": 3,
+      "results": [
+        {
+          "name": "清空战绩后从零统计",
+          "group": "G14 战绩 / 成就 / 段位",
+          "status": "fail",
+          "error": "JS exception in eval: ReferenceError: renderProgress is not defined\n    at <anonymous>:1:42",
+          "ms": 1
+        },
+        {
+          "name": "段位映射全表覆盖",
+          "group": "G14 战绩 / 成就 / 段位",
+          "status": "fail",
+          "error": "15局/12胜 应得「大师」 | 期望 \"大师\"，实际 \"青铜\"",
+          "ms": 5
+        },
+        {
+          "name": "成就 15 项逐一点亮",
+          "group": "G14 战绩 / 成就 / 段位",
+          "status": "pass",
+          "detail": "first_win,win_10,forbid_win,streak_3,play_50,dsp_win,ultra_win,combo_five",
+          "ms": 10
+        },
+        {
+          "name": "成就边界：9 胜不触发 win_10",
+          "group": "G14 战绩 / 成就 / 段位",
+          "status": "pass",
+          "detail": {
+            "wins": 9,
+            "win_10": false
+          },
+          "ms": 2
+        },
+        {
+          "name": "成就边界：禁手负局不点亮 forbid_win",
+          "group": "G14 战绩 / 成就 / 段位",
+          "status": "pass",
+          "detail": {
+            "forbid_win": false
+          },
+          "ms": 1
+        },
+        {
+          "name": "成就边界：2 连胜不点亮 streak_3",
+          "group": "G14 战绩 / 成就 / 段位",
+          "status": "pass",
+          "detail": {
+            "streak": 2,
+            "streak_3": false
+          },
+          "ms": 2
+        },
+        {
+          "name": "连胜中断计算",
+          "group": "G14 战绩 / 成就 / 段位",
+          "status": "pass",
+          "detail": {
+            "streak": 4
+          },
+          "ms": 1
+        },
+        {
+          "name": "战绩卡片渲染 15 个成就位",
+          "group": "G14 战绩 / 成就 / 段位",
+          "status": "fail",
+          "error": "JS exception in eval: ReferenceError: renderProgress is not defined\n    at <anonymous>:1:1",
+          "ms": 0
+        },
+        {
+          "name": "GA.track 埋点写入格式",
+          "group": "G14 战绩 / 成就 / 段位",
+          "status": "pass",
+          "detail": {
+            "total": 7,
+            "last": {
+              "t": 1792840959553,
+              "ev": "e2e_probe",
+              "d": {
+                "a": 1,
+                "b": "x"
+              }
+            }
+          },
+          "ms": 205
+        },
+        {
+          "name": "GA.captureError 错误上报",
+          "group": "G14 战绩 / 成就 / 段位",
+          "status": "pass",
+          "detail": {
+            "total": 3,
+            "last": {
+              "t": 1792840959761,
+              "msg": "e2e_boom_error",
+              "src": "test.js",
+              "loc": "42:7",
+              "stack": "Error: e2e_boom_error\n    at <anonymous>:1:53"
+            }
+          },
+          "ms": 215
+        },
+        {
+          "name": "未同意时不收集错误",
+          "group": "G14 战绩 / 成就 / 段位",
+          "status": "pass",
+          "detail": {
+            "before": null,
+            "after": null
+          },
+          "ms": 3229
+        },
+        {
+          "name": "事件日志上限 200 滚动",
+          "group": "G14 战绩 / 成就 / 段位",
+          "status": "pass",
+          "detail": {
+            "n": 200,
+            "first": "flood_30",
+            "last": "flood_229"
+          },
+          "ms": 429
+        },
+        {
+          "name": "localStorage 键清点",
+          "group": "G14 战绩 / 成就 / 段位",
+          "status": "pass",
+          "detail": {
+            "gomoku_prefs": 58,
+            "gomoku_events": 10061
+          },
+          "ms": 2
+        },
+        {
+          "name": "截屏：战绩卡片",
+          "group": "G14 战绩 / 成就 / 段位",
+          "status": "pass",
+          "detail": {
+            "path": "E:/ai开发五子棋/gomoku/_shots/e2e_20261003/08_stats.png"
+          },
+          "ms": 593
+        }
+      ]
+    },
+    {
+      "group": "G15 代理端点全覆盖",
+      "pass": 25,
+      "fail": 1,
+      "results": [
+        {
+          "name": "GET /health",
+          "group": "G15 代理端点全覆盖",
+          "status": "pass",
+          "detail": {
+            "ok": true,
+            "model": "deepseek-v4-flash",
+            "keyReady": true,
+            "ms": 2
+          },
+          "ms": 2
+        },
+        {
+          "name": "GET /health?probe=1 强制探测",
+          "group": "G15 代理端点全覆盖",
+          "status": "pass",
+          "detail": {
+            "api_ok": true,
+            "ms": 1489
+          },
+          "ms": 1489
+        },
+        {
+          "name": "POST /hello 页面登记",
+          "group": "G15 代理端点全覆盖",
+          "status": "pass",
+          "detail": {
+            "ok": true,
+            "pages": 5
+          },
+          "ms": 1
+        },
+        {
+          "name": "POST /bye 页面注销",
+          "group": "G15 代理端点全覆盖",
+          "status": "pass",
+          "detail": {
+            "ok": true,
+            "pages": 4
+          },
+          "ms": 2
+        },
+        {
+          "name": "GET /hello 应 404（仅 POST）",
+          "group": "G15 代理端点全覆盖",
+          "status": "pass",
+          "detail": {
+            "status": 404
+          },
+          "ms": 1
+        },
+        {
+          "name": "POST /ask 空棋谱",
+          "group": "G15 代理端点全覆盖",
+          "status": "pass",
+          "detail": {
+            "ok": true,
+            "ms": 1
+          },
+          "ms": 1
+        },
+        {
+          "name": "POST /ask 带 with_think+forbid=1",
+          "group": "G15 代理端点全覆盖",
+          "status": "fail",
+          "error": "无 Key 应返回 code=no_api_key，实际 {\"ok\":false,\"err\":\"商汤账号 token 套餐额度已用尽（429），本手已自动改用内置本地 AI；如需大模型档请充值或更换 API Key 后重启代理。\",\"code\":\"quota_exhausted\"} | 期望 \"no_api_key\"，实际 \"quota_exhausted\"",
+          "ms": 130
+        },
+        {
+          "name": "POST /ask 非法坐标被拒（不再静默当空盘）",
+          "group": "G15 代理端点全覆盖",
+          "status": "pass",
+          "detail": {
+            "code": "bad_moves",
+            "err": "第 1 手坐标越界（25,25），应在 0..14"
+          },
+          "ms": 1
+        },
+        {
+          "name": "POST /ask 拒绝非整数坐标与错误形态",
+          "group": "G15 代理端点全覆盖",
+          "status": "pass",
+          "detail": "非整数✓ 字符串✓ 布尔值✓ 非数组项✓",
+          "ms": 1
+        },
+        {
+          "name": "POST /ask 重复落点边界",
+          "group": "G15 代理端点全覆盖",
+          "status": "pass",
+          "detail": {
+            "ok": false,
+            "code": "quota_exhausted",
+            "err": "商汤账号 token 套餐额度已用尽（429），本手已自动改用内置本地 AI；如需大模型档请充值或更换 API Key 后重启代理。"
+          },
+          "ms": 344
+        },
+        {
+          "name": "POST /ask 非数组 moves 被拒",
+          "group": "G15 代理端点全覆盖",
+          "status": "pass",
+          "detail": {
+            "code": "bad_moves",
+            "err": "moves 必须是数组（收到 str）"
+          },
+          "ms": 1
+        },
+        {
+          "name": "POST /save_game 正常存档",
+          "group": "G15 代理端点全覆盖",
+          "status": "pass",
+          "detail": {
+            "id": 237,
+            "ms": 2
+          },
+          "ms": 2
+        },
+        {
+          "name": "POST /save_game 空棋谱边界",
+          "group": "G15 代理端点全覆盖",
+          "status": "pass",
+          "detail": {
+            "ok": false,
+            "err": "moves 不能为空"
+          },
+          "ms": 0
+        },
+        {
+          "name": "POST /save_game 同一棋谱去重行为",
+          "group": "G15 代理端点全覆盖",
+          "status": "pass",
+          "detail": {
+            "id1": 238,
+            "id2": 238,
+            "dedup": true
+          },
+          "ms": 2
+        },
+        {
+          "name": "POST /list_games 分页",
+          "group": "G15 代理端点全覆盖",
+          "status": "pass",
+          "detail": {
+            "returned": 2
+          },
+          "ms": 2
+        },
+        {
+          "name": "POST /get_game 不存在的 id",
+          "group": "G15 代理端点全覆盖",
+          "status": "pass",
+          "detail": {
+            "ok": false,
+            "err": "no such game"
+          },
+          "ms": 1
+        },
+        {
+          "name": "POST /verify_game 空棋谱",
+          "group": "G15 代理端点全覆盖",
+          "status": "pass",
+          "detail": {
+            "ok": false,
+            "data": {
+              "ok": false,
+              "err": "moves 不能为空"
+            }
+          },
+          "ms": 0
+        },
+        {
+          "name": "POST /verify_game 五连裁决",
+          "group": "G15 代理端点全覆盖",
+          "status": "pass",
+          "detail": {
+            "winner": 1,
+            "ms": 2
+          },
+          "ms": 3
+        },
+        {
+          "name": "POST /verify_game 禁手局面检出",
+          "group": "G15 代理端点全覆盖",
+          "status": "pass",
+          "detail": {
+            "data": {
+              "ok": true,
+              "five": false,
+              "winner": 0,
+              "at": -1,
+              "total": 3,
+              "forbid_violations": [
+                {
+                  "hand": 2,
+                  "err": "黑白未交替"
+                },
+                {
+                  "hand": 3,
+                  "err": "黑白未交替"
+                }
+              ]
+            }
+          },
+          "ms": 7
+        },
+        {
+          "name": "POST /ask_engine 默认引擎",
+          "group": "G15 代理端点全覆盖",
+          "status": "pass",
+          "detail": {
+            "engine": "rapfi",
+            "move": {
+              "r": 6,
+              "c": 6
+            },
+            "ms": 2126
+          },
+          "ms": 2126
+        },
+        {
+          "name": "POST /ask_engine 非法坐标被拒",
+          "group": "G15 代理端点全覆盖",
+          "status": "pass",
+          "detail": {
+            "code": "bad_moves",
+            "err": "第 1 手坐标越界（30,30），应在 0..14"
+          },
+          "ms": 1
+        },
+        {
+          "name": "POST /review 无 Key 降级",
+          "group": "G15 代理端点全覆盖",
+          "status": "pass",
+          "detail": {
+            "ok": false,
+            "err": "商汤账号 token 套餐额度已用尽（429），本手已自动改用内置本地 AI；如需大模型档请充值或更换 API Key 后重启代理。",
+            "ms": 132
+          },
+          "ms": 133
+        },
+        {
+          "name": "页面内跨域 POST 到代理（file:// → http://127.0.0.1:8766）",
+          "group": "G15 代理端点全覆盖",
+          "status": "pass",
+          "detail": {
+            "get": "HTTP 200",
+            "postJson": "HTTP 200"
+          },
+          "ms": 446
+        },
+        {
+          "name": "OPTIONS 预检：允许源 → 204 + 完整 CORS 头",
+          "group": "G15 代理端点全覆盖",
+          "status": "pass",
+          "detail": {
+            "status": 204,
+            "acao": "null",
+            "acam": "GET, POST, OPTIONS",
+            "acah": "Content-Type, Authorization"
+          },
+          "ms": 1
+        },
+        {
+          "name": "OPTIONS 预检：文件源与大模型档所需头齐备",
+          "group": "G15 代理端点全覆盖",
+          "status": "pass",
+          "detail": "file:// 空源=204 | file:// null 源=204 | 同源 127.0.0.1:8766=204 | 同源 localhost:8766=204 | 跨域 evil.example=403 | 本地其它端口 5173=403",
+          "ms": 8
+        },
+        {
+          "name": "POST /game_stats 聚合结构",
+          "group": "G15 代理端点全覆盖",
+          "status": "pass",
+          "detail": {
+            "total": 231,
+            "shape": "total,black_wins,white_wins,draws,avg_total,forbid_total,by_match,player",
+            "combos": 31
+          },
+          "ms": 4
+        }
+      ]
+    },
+    {
+      "group": "G16 CORS 与协议边界",
+      "pass": 13,
+      "fail": 0,
+      "results": [
+        {
+          "name": "CORS Origin 空（file:// 直连）",
+          "group": "G16 CORS 与协议边界",
+          "status": "pass",
+          "detail": {
+            "origin": "",
+            "status": 200
+          },
+          "ms": 1
+        },
+        {
+          "name": "CORS Origin: null（file:// 常见）",
+          "group": "G16 CORS 与协议边界",
+          "status": "pass",
+          "detail": {
+            "origin": "null",
+            "status": 200
+          },
+          "ms": 1
+        },
+        {
+          "name": "CORS Origin: http://127.0.0.1:8766",
+          "group": "G16 CORS 与协议边界",
+          "status": "pass",
+          "detail": {
+            "origin": "http://127.0.0.1:8766",
+            "status": 200
+          },
+          "ms": 0
+        },
+        {
+          "name": "CORS Origin: http://localhost:8766",
+          "group": "G16 CORS 与协议边界",
+          "status": "pass",
+          "detail": {
+            "origin": "http://localhost:8766",
+            "status": 200
+          },
+          "ms": 1
+        },
+        {
+          "name": "CORS Origin: http://evil.example",
+          "group": "G16 CORS 与协议边界",
+          "status": "pass",
+          "detail": {
+            "origin": "http://evil.example",
+            "status": 403
+          },
+          "ms": 0
+        },
+        {
+          "name": "CORS Origin: http://127.0.0.1:5173",
+          "group": "G16 CORS 与协议边界",
+          "status": "pass",
+          "detail": {
+            "origin": "http://127.0.0.1:5173",
+            "status": 403
+          },
+          "ms": 1
+        },
+        {
+          "name": "CORS Origin: http://localhost.evil.com:8766",
+          "group": "G16 CORS 与协议边界",
+          "status": "pass",
+          "detail": {
+            "origin": "http://localhost.evil.com:8766",
+            "status": 403
+          },
+          "ms": 1
+        },
+        {
+          "name": "CORS Origin: https://127.0.0.1:8766",
+          "group": "G16 CORS 与协议边界",
+          "status": "pass",
+          "detail": {
+            "origin": "https://127.0.0.1:8766",
+            "status": 403
+          },
+          "ms": 2
+        },
+        {
+          "name": "CORS 拒绝跨域 POST /ask",
+          "group": "G16 CORS 与协议边界",
+          "status": "pass",
+          "detail": {
+            "status": 403
+          },
+          "ms": 0
+        },
+        {
+          "name": "OPTIONS 预检响应头",
+          "group": "G16 CORS 与协议边界",
+          "status": "pass",
+          "detail": {
+            "status": 501
+          },
+          "ms": 1
+        },
+        {
+          "name": "未知路径 404",
+          "group": "G16 CORS 与协议边界",
+          "status": "pass",
+          "detail": {
+            "status": 404,
+            "body": {
+              "ok": false,
+              "err": "not found"
+            }
+          },
+          "ms": 1
+        },
+        {
+          "name": "畸形 JSON 容错",
+          "group": "G16 CORS 与协议边界",
+          "status": "pass",
+          "detail": {
+            "status": 400,
+            "body": "{\"ok\": false, \"err\": \"bad json: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)\"}"
+          },
+          "ms": 1
+        },
+        {
+          "name": "超大请求体不崩溃",
+          "group": "G16 CORS 与协议边界",
+          "status": "pass",
+          "detail": {
+            "status": 200,
+            "alive": true
+          },
+          "ms": 222
+        }
+      ]
+    },
+    {
+      "group": "G18 控件可达性（设置面板 / 隐藏容器）",
+      "pass": 3,
+      "fail": 1,
+      "results": [
+        {
+          "name": "可达性守门：对局视图的常驻控件不得处于隐藏容器内",
+          "group": "G18 控件可达性（设置面板 / 隐藏容器）",
+          "status": "fail",
+          "error": "以下常驻控件用户够不着：btnExport(不存在)、btnExportSGF(不存在)、dailyOpen(被隐藏祖先挡住 by view-report)、statsOpen(不存在)、statsSummary(不存在) | 期望 0，实际 5",
+          "ms": 315
+        },
+        {
+          "name": "设置齿轮能打开设置面板",
+          "group": "G18 控件可达性（设置面板 / 隐藏容器）",
+          "status": "pass",
+          "detail": {
+            "on": true,
+            "display": "flex"
+          },
+          "ms": 435
+        },
+        {
+          "name": "设置面板内主题与音效控件可见可用",
+          "group": "G18 控件可达性（设置面板 / 隐藏容器）",
+          "status": "pass",
+          "detail": {
+            "sizes": {
+              "theme": {
+                "w": 366,
+                "h": 63
+              },
+              "sound": {
+                "w": 48,
+                "h": 26
+              },
+              "close": {
+                "w": 46,
+                "h": 44
+              }
+            },
+            "themeChanged": false,
+            "sound": "true→false"
+          },
+          "ms": 792
+        },
+        {
+          "name": "设置面板可关闭",
+          "group": "G18 控件可达性（设置面板 / 隐藏容器）",
+          "status": "pass",
+          "detail": {
+            "on": false,
+            "display": "none"
+          },
+          "ms": 307
+        }
+      ]
+    },
+    {
+      "group": "G17 构建产物与体积",
+      "pass": 12,
+      "fail": 1,
+      "results": [
+        {
+          "name": "index.html 体积与结构",
+          "group": "G17 构建产物与体积",
+          "status": "pass",
+          "detail": {
+            "bytes": 623509,
+            "kb": 608.9,
+            "scripts": 3,
+            "styles": 2,
+            "inlineWorker": true,
+            "external": 0,
+            "ids": 214
+          },
+          "ms": 7
+        },
+        {
+          "name": "index.min.html 压缩比",
+          "group": "G17 构建产物与体积",
+          "status": "pass",
+          "detail": {
+            "exists": true,
+            "raw": 623509,
+            "min": 367376,
+            "ratio": 41.1
+          },
+          "ms": 29
+        },
+        {
+          "name": "index.min.html 与 index.html 功能对齐（含构建戳新鲜度）",
+          "group": "G17 构建产物与体积",
+          "status": "pass",
+          "detail": {
+            "markers": 7,
+            "stamp": "6e935df0bbade36a",
+            "fresh": true
+          },
+          "ms": 25
+        },
+        {
+          "name": "index.min.html 真实加载可用",
+          "group": "G17 构建产物与体积",
+          "status": "pass",
+          "detail": {
+            "game": "object",
+            "battle": "object",
+            "puzzle": "object",
+            "ga": "object",
+            "diff": 4,
+            "lessons": 14,
+            "puzzleSet": 107,
+            "buttons": 164,
+            "canvases": 12,
+            "proxy": "http://127.0.0.1:8766",
+            "checkWin": {
+              "four": false,
+              "five": true
+            }
+          },
+          "ms": 7051
+        },
+        {
+          "name": "src/ 源码规模统计",
+          "group": "G17 构建产物与体积",
+          "status": "pass",
+          "detail": {
+            "files": 34,
+            "totalLines": 21690,
+            "largest": "features/puzzle_data.js:11618"
+          },
+          "ms": 91
+        },
+        {
+          "name": "SQLite 数据库规模",
+          "group": "G17 构建产物与体积",
+          "status": "pass",
+          "detail": {
+            "bytes": 1765376,
+            "kb": 1724,
+            "games": 231,
+            "combos": 31
+          },
+          "ms": 6
+        },
+        {
+          "name": "引擎目录完整性",
+          "group": "G17 构建产物与体积",
+          "status": "pass",
+          "detail": [
+            {
+              "dir": "engine_rapfi",
+              "exists": true,
+              "exes": [
+                "engine.exe"
+              ],
+              "mb": 43.3
+            },
+            {
+              "dir": "engine_rapfi25",
+              "exists": true,
+              "exes": [
+                "pbrain-rapfi_avx2.exe"
+              ],
+              "mb": 40.6
+            },
+            {
+              "dir": "engine_yixin",
+              "exists": true,
+              "exes": [
+                "pbrain-Yixin2018.exe"
+              ],
+              "mb": 1
+            },
+            {
+              "dir": "engine_figrid",
+              "exists": true,
+              "exes": [
+                "figrid.exe"
+              ],
+              "mb": 2.2
+            },
+            {
+              "dir": "yixin",
+              "exists": false
+            }
+          ],
+          "ms": 48
+        },
+        {
+          "name": "logs 目录存在",
+          "group": "G17 构建产物与体积",
+          "status": "pass",
+          "detail": [
+            {
+              "f": "engine_stderr.log",
+              "kb": 0
+            },
+            {
+              "f": "gen_err.txt",
+              "kb": 0.9
+            },
+            {
+              "f": "gen_err3.txt",
+              "kb": 0
+            },
+            {
+              "f": "proxy.log",
+              "kb": 279.3
+            },
+            {
+              "f": "proxy.log.1",
+              "kb": 2048
+            },
+            {
+              "f": "proxy_ai_eval.txt",
+              "kb": 1.9
+            },
+            {
+              "f": "proxy_bench.txt",
+              "kb": 7.5
+            },
+            {
+              "f": "proxy_bench2.txt",
+              "kb": 17.3
+            },
+            {
+              "f": "proxy_cold.txt",
+              "kb": 0.8
+            },
+            {
+              "f": "proxy_eval.txt",
+              "kb": 11.7
+            },
+            {
+              "f": "proxy_eval2.txt",
+              "kb": 2.2
+            },
+            {
+              "f": "proxy_eval3.txt",
+              "kb": 2.2
+            },
+            {
+              "f": "proxy_eval4.txt",
+              "kb": 2.1
+            },
+            {
+              "f": "proxy_eval5.txt",
+              "kb": 2.1
+            }
+          ],
+          "ms": 10
+        },
+        {
+          "name": "最终未捕获异常必须为 0",
+          "group": "G17 构建产物与体积",
+          "status": "fail",
+          "error": "存在未捕获异常(2): [{\"text\":\"TypeError: Cannot read properties of undefined (reading 'label')\\n    at renderGameUI (file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html:6061:57)\\n    at resetGame (file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html:5508:3)\\n    at HTMLButtonElement.\",\"line\":6060,\"url\":\"file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html\"},{\"text\":\"TypeError: Cannot read properties of undefined (reading 'label')\\n    at renderReviewWith (file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html:7255:67)\\n    at file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html:7187",
+          "ms": 0
+        },
+        {
+          "name": "最终 console.error 统计",
+          "group": "G17 构建产物与体积",
+          "status": "pass",
+          "detail": {
+            "errors": 0,
+            "totalConsoleEvents": 0
+          },
+          "ms": 0
+        },
+        {
+          "name": "截屏：最终态",
+          "group": "G17 构建产物与体积",
+          "status": "pass",
+          "detail": {
+            "path": "E:/ai开发五子棋/gomoku/_shots/e2e_20261003/09_final.png"
+          },
+          "ms": 182
+        },
+        {
+          "name": "清理测试残留 localStorage",
+          "group": "G17 构建产物与体积",
+          "status": "pass",
+          "detail": "cleaned",
+          "ms": 2
+        },
+        {
+          "name": "代理最终存活",
+          "group": "G17 构建产物与体积",
+          "status": "pass",
+          "detail": {
+            "ok": true,
+            "ms": 1
+          },
+          "ms": 1
+        }
+      ]
+    },
+    {
+      "group": "G19 焦点陷阱与键盘导航",
+      "pass": 0,
+      "fail": 4,
+      "results": [
+        {
+          "name": "G19.1 设置面板：Tab 焦点不逃逸遮罩外",
+          "group": "G19 焦点陷阱与键盘导航",
+          "status": "fail",
+          "error": "JS exception in eval: TypeError: Cannot read properties of null (reading 'click')\n    at <anonymous>:1:61",
+          "ms": 2
+        },
+        {
+          "name": "G19.2 Shift+Tab 焦点不逃逸遮罩外",
+          "group": "G19 焦点陷阱与键盘导航",
+          "status": "fail",
+          "error": "JS exception in eval: TypeError: Cannot read properties of null (reading 'click')\n    at <anonymous>:1:61",
+          "ms": 1
+        },
+        {
+          "name": "G19.3 遮罩关闭后焦点回到触发按钮",
+          "group": "G19 焦点陷阱与键盘导航",
+          "status": "fail",
+          "error": "JS exception in eval: TypeError: Cannot read properties of null (reading 'click')\n    at <anonymous>:1:13",
+          "ms": 0
+        },
+        {
+          "name": "G19.4 合规弹窗 Esc 关闭后焦点归还",
+          "group": "G19 焦点陷阱与键盘导航",
+          "status": "fail",
+          "error": "api.send is not a function",
+          "ms": 207
+        }
+      ]
+    }
+  ],
+  "results": [
+    {
+      "name": "Chrome CDP 可连接",
+      "group": "G0 环境与代理就绪",
+      "status": "pass",
+      "detail": "Chrome/156.0.8078.48",
+      "ms": 1017
+    },
+    {
+      "name": "设置足量视口（headless 默认 762x428 → canvas 在首屏外）",
+      "group": "G0 环境与代理就绪",
+      "status": "pass",
+      "detail": {
+        "w": 1440,
+        "h": 1000
+      },
+      "ms": 5
+    },
+    {
+      "name": "代理 /health 可达",
+      "group": "G0 环境与代理就绪",
+      "status": "pass",
+      "detail": {
+        "provider": "SenseNova",
+        "model": "deepseek-v4-flash",
+        "keyReady": true,
+        "ms": 7
+      },
+      "ms": 7
+    },
+    {
+      "name": "注入 confirm/下载 shim 并导航",
+      "group": "G1 页面加载与静态断言",
+      "status": "pass",
+      "detail": "3535ms",
+      "ms": 3535
+    },
+    {
+      "name": "清空 localStorage 并刷新（模拟首次使用）",
+      "group": "G1 页面加载与静态断言",
+      "status": "pass",
+      "detail": "cleared",
+      "ms": 3015
+    },
+    {
+      "name": "标题与语言",
+      "group": "G1 页面加载与静态断言",
+      "status": "pass",
+      "detail": {
+        "title": "五子棋 · 人机对弈与技巧研习",
+        "lang": "zh-CN"
+      },
+      "ms": 2
+    },
+    {
+      "name": "核心全局对象齐备",
+      "group": "G1 页面加载与静态断言",
+      "status": "fail",
+      "error": "JS exception in eval: ReferenceError: Progress is not defined\n    at <anonymous>:2:61 @line 1",
+      "ms": 1
+    },
+    {
+      "name": "核心函数全部可调用",
+      "group": "G1 页面加载与静态断言",
+      "status": "fail",
+      "error": "不可用函数(4): exportGames,exportSGF,buildSGF,renderProgress | 期望 0，实际 4",
+      "ms": 2
+    },
+    {
+      "name": "GA 合规接口齐备",
+      "group": "G1 页面加载与静态断言",
+      "status": "pass",
+      "detail": "initCompliance:function,track:function,collect:function,setCollect:function,agreed:function,setAgreed:function,captureError:function,exportLogs:function,addPlayMinutes:function,startSession:function,endSession:function",
+      "ms": 1
+    },
+    {
+      "name": "控件全量清点",
+      "group": "G1 页面加载与静态断言",
+      "status": "fail",
+      "error": "按钮 id 有重复 | 期望 54，实际 56",
+      "ms": 2
+    },
+    {
+      "name": "视图注册表：tab 与 #view-* 一一对应且可声明式切换",
+      "group": "G1 页面加载与静态断言",
+      "status": "fail",
+      "error": "#view-* 应与 tab 一一对应 | 期望 \"game,learn,battle,puzzle,lab,report\"，实际 \"game,lab,learn,battle,puzzle,report\"",
+      "ms": 1
+    },
+    {
+      "name": "视图注册表：hash 深链 + 非法 hash 回退",
+      "group": "G1 页面加载与静态断言",
+      "status": "pass",
+      "detail": {
+        "battle": {
+          "hash": "#battle",
+          "active": "battle",
+          "boxOn": true
+        },
+        "puzzle": {
+          "hash": "#puzzle",
+          "active": "puzzle",
+          "boxOn": true
+        },
+        "learn": {
+          "hash": "#learn",
+          "active": "learn",
+          "boxOn": true
+        },
+        "clicked": {
+          "hash": "#game",
+          "active": "game"
+        },
+        "bad": {
+          "active": "game",
+          "anyOn": 1
+        }
+      },
+      "ms": 1566
+    },
+    {
+      "name": "无外链依赖（可 file:// 离线运行）",
+      "group": "G1 页面加载与静态断言",
+      "status": "pass",
+      "detail": "0 外链",
+      "ms": 1
+    },
+    {
+      "name": "加载期无未捕获异常",
+      "group": "G1 页面加载与静态断言",
+      "status": "pass",
+      "detail": "0",
+      "ms": 0
+    },
+    {
+      "name": "加载期无 console.error",
+      "group": "G1 页面加载与静态断言",
+      "status": "pass",
+      "detail": {
+        "errors": 0,
+        "warns": 0
+      },
+      "ms": 0
+    },
+    {
+      "name": "截屏：初始页",
+      "group": "G1 页面加载与静态断言",
+      "status": "pass",
+      "detail": {
+        "path": "E:/ai开发五子棋/gomoku/_shots/e2e_20261003/01_initial.png"
+      },
+      "ms": 236
+    },
+    {
+      "name": "首次进入自动弹出合规弹窗",
+      "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
+      "status": "pass",
+      "detail": {
+        "on": true,
+        "display": "flex",
+        "z": "110"
+      },
+      "ms": 3
+    },
+    {
+      "name": "三个合规 tab 均可切换",
+      "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
+      "status": "pass",
+      "detail": "privacy,agreement,collect",
+      "ms": 280
+    },
+    {
+      "name": "同意前 agreed=false（不采集）",
+      "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
+      "status": "pass",
+      "detail": {
+        "agreed": false,
+        "collect": true
+      },
+      "ms": 2
+    },
+    {
+      "name": "点「我已阅读并同意」→ 关闭 + agreed=true",
+      "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
+      "status": "pass",
+      "detail": {
+        "clicked": "我已阅读并同意",
+        "on": false,
+        "display": "none",
+        "agreed": true,
+        "collect": true
+      },
+      "ms": 227
+    },
+    {
+      "name": "采集开关 toggle + aria-checked 同步",
+      "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
+      "status": "pass",
+      "detail": {
+        "before": {
+          "collect": true,
+          "aria": "true"
+        },
+        "off": {
+          "collect": false,
+          "aria": "false"
+        },
+        "on": {
+          "collect": true,
+          "aria": "true"
+        }
+      },
+      "ms": 263
+    },
+    {
+      "name": "「暂不同意」必须同时关闭采集",
+      "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
+      "status": "pass",
+      "detail": {
+        "pre": {
+          "agreed": false,
+          "collect": true
+        },
+        "clicked": "暂不同意",
+        "post": {
+          "on": false,
+          "agreed": false,
+          "collect": false
+        }
+      },
+      "ms": 3213
+    },
+    {
+      "name": "拒绝后 track 不写入事件",
+      "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
+      "status": "pass",
+      "detail": {
+        "events": 0
+      },
+      "ms": 129
+    },
+    {
+      "name": "四个合规入口链接",
+      "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
+      "status": "pass",
+      "detail": "openPrivacy,openAgreement,openCollect",
+      "ms": 389
+    },
+    {
+      "name": "openLogs 无日志时给提示不报错",
+      "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
+      "status": "pass",
+      "detail": {
+        "clicked": "导出日志",
+        "toast": "还没有错误日志"
+      },
+      "ms": 210
+    },
+    {
+      "name": "防沉迷：累计满 120 分钟触发提醒",
+      "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
+      "status": "pass",
+      "detail": {
+        "at119": "",
+        "at121": "已连续对弈 120 分钟，注意休息、保护视力",
+        "dailyMin": 121
+      },
+      "ms": 140
+    },
+    {
+      "name": "跨天重置时长计数",
+      "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
+      "status": "pass",
+      "detail": {
+        "collect": true,
+        "agreed": true,
+        "dailyMin": 5,
+        "dailyDate": "2026-10-24"
+      },
+      "ms": 3167
+    },
+    {
+      "name": "session 计时钩子",
+      "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
+      "status": "pass",
+      "detail": {
+        "before": 5,
+        "after": 5,
+        "note": "不足 1 分钟不累加"
+      },
+      "ms": 305
+    },
+    {
+      "name": "截屏：合规弹窗",
+      "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
+      "status": "pass",
+      "detail": {
+        "path": "E:/ai开发五子棋/gomoku/_shots/e2e_20261003/02_compliance.png"
+      },
+      "ms": 488
+    },
+    {
+      "name": "未开始落子被拒 + 提示文案",
+      "group": "G3 对局核心流程",
+      "status": "pass",
+      "detail": {
+        "hint": "请先点击「开始对局」再落子。",
+        "history": 0
+      },
+      "ms": 461
+    },
+    {
+      "name": "btnStartGame 启动对局",
+      "group": "G3 对局核心流程",
+      "status": "pass",
+      "detail": {
+        "clicked": "对局中",
+        "started": true,
+        "turn": 1
+      },
+      "ms": 209
+    },
+    {
+      "name": "玩家落子坐标映射正确",
+      "group": "G3 对局核心流程",
+      "status": "fail",
+      "error": "Cannot read properties of undefined (reading 'r')",
+      "ms": 246
+    },
+    {
+      "name": "棋盘真实绘制（canvas 非空）",
+      "group": "G3 对局核心流程",
+      "status": "pass",
+      "detail": {
+        "opaquePixels": 577600
+      },
+      "ms": 4
+    },
+    {
+      "name": "重复落同一格被拒",
+      "group": "G3 对局核心流程",
+      "status": "fail",
+      "error": "(7,7) 上只应有一颗子，实际 0 | 期望 1，实际 0",
+      "ms": 394
+    },
+    {
+      "name": "越界点击不落子",
+      "group": "G3 对局核心流程",
+      "status": "fail",
+      "error": "前置落子失败",
+      "ms": 964
+    },
+    {
+      "name": "btnRestart 重开（AI 思考中也可用）",
+      "group": "G3 对局核心流程",
+      "status": "pass",
+      "detail": {
+        "clicked": "新开局",
+        "n": 0,
+        "started": false
+      },
+      "ms": 311
+    },
+    {
+      "name": "gameOverlay「再来一局」",
+      "group": "G3 对局核心流程",
+      "status": "pass",
+      "detail": {
+        "on": false,
+        "n": 0,
+        "started": false
+      },
+      "ms": 311
+    },
+    {
+      "name": "切换到双人对战",
+      "group": "G3 对局核心流程",
+      "status": "pass",
+      "detail": {
+        "clicked": "双人对战本地轮流落子"
+      },
+      "ms": 214
+    },
+    {
+      "name": "双人模式双方轮流落子",
+      "group": "G3 对局核心流程",
+      "status": "fail",
+      "error": "双人模式应连落 2 子 | 期望 2，实际 0",
+      "ms": 839
+    },
+    {
+      "name": "切回人机 + 执白（AI 先手）",
+      "group": "G3 对局核心流程",
+      "status": "pass",
+      "detail": {
+        "mode": "ai",
+        "color": 2
+      },
+      "ms": 336
+    },
+    {
+      "name": "执白开局 AI（黑）自动先手",
+      "group": "G3 对局核心流程",
+      "status": "pass",
+      "detail": {
+        "moves": 1,
+        "turn": 2,
+        "ms": 687
+      },
+      "ms": 689
+    },
+    {
+      "name": "六档难度 DIFF_CFG 结构完整",
+      "group": "G3 对局核心流程",
+      "status": "fail",
+      "error": "档位键不匹配 | 期望 \"easy,medium,hard,dsp,eng,ultra\"，实际 \"easy,hard,dsp,ultra\"",
+      "ms": 2
+    },
+    {
+      "name": "UI 难度档位与 DIFF_CFG 完全一致（无漂移）",
+      "group": "G3 对局核心流程",
+      "status": "pass",
+      "detail": {
+        "ui": [
+          "easy",
+          "hard",
+          "dsp",
+          "ultra"
+        ],
+        "cfg": [
+          "easy",
+          "hard",
+          "dsp",
+          "ultra"
+        ],
+        "count": 4
+      },
+      "ms": 2
+    },
+    {
+      "name": "逐档切换难度（UI 可点档位 + 提示文案跟随）",
+      "group": "G3 对局核心流程",
+      "status": "pass",
+      "detail": "easy→入门,hard→进阶,dsp→大师,ultra→终极",
+      "ms": 677
+    },
+    {
+      "name": "代码设置 medium/hard 也可用",
+      "group": "G3 对局核心流程",
+      "status": "pass",
+      "detail": "medium,hard",
+      "ms": 189
+    },
+    {
+      "name": "engine 子选项随「地狱」档显示",
+      "group": "G3 对局核心流程",
+      "status": "fail",
+      "error": "JS exception in eval: Error: 分段项不存在: #diffSeg [data-diff=\"eng\"]\n    at <anonymous>:2:18\n    at <anonymous>:4:78 @line 1",
+      "ms": 1
+    },
+    {
+      "name": "引擎六选项逐个切换（含自研 fusion）",
+      "group": "G3 对局核心流程",
+      "status": "pass",
+      "detail": "figrid,yixin,yixin18,rapfi25,fusion,rapfi",
+      "ms": 957
+    },
+    {
+      "name": "地狱档选自研 fusion 能真实落子（端到端）",
+      "group": "G3 对局核心流程",
+      "status": "fail",
+      "error": "JS exception in eval: Error: 分段项不存在: #diffSeg [data-diff=\"eng\"]\n    at <anonymous>:2:18\n    at <anonymous>:4:78 @line 1",
+      "ms": 409
+    },
+    {
+      "name": "禁手开关切换",
+      "group": "G3 对局核心流程",
+      "status": "pass",
+      "detail": "on/off OK",
+      "ms": 317
+    },
+    {
+      "name": "禁手规则：十字双活三判定为禁手（三三）",
+      "group": "G3 对局核心流程",
+      "status": "pass",
+      "detail": {
+        "cross": true,
+        "single": false,
+        "four": false
+      },
+      "ms": 2
+    },
+    {
+      "name": "禁手生效：点禁手点不落子并提示",
+      "group": "G3 对局核心流程",
+      "status": "fail",
+      "error": "应提示禁手，实际 toast=「」",
+      "ms": 1401
+    },
+    {
+      "name": "关闭禁手后同一格可落",
+      "group": "G3 对局核心流程",
+      "status": "fail",
+      "error": "自由规则下该格应落下黑子 | 期望 1，实际 0",
+      "ms": 1053
+    },
+    {
+      "name": "LLM 状态栏在「大师」档可见",
+      "group": "G3 对局核心流程",
+      "status": "pass",
+      "detail": {
+        "hidden": false,
+        "display": "flex",
+        "text": "大模型已连接（deepseek-v4-flash） 重测"
+      },
+      "ms": 613
+    },
+    {
+      "name": "checkLLMProxy 探测代理（无 Key → state=off）",
+      "group": "G3 对局核心流程",
+      "status": "pass",
+      "detail": {
+        "ok": true,
+        "state": "on",
+        "text": "大模型已连接（deepseek-v4-flash）",
+        "model": "deepseek-v4-flash"
+      },
+      "ms": 2
+    },
+    {
+      "name": "llmRetryBtn 重测按钮",
+      "group": "G3 对局核心流程",
+      "status": "pass",
+      "detail": {
+        "clicked": "重测",
+        "status": "大模型已连接（deepseek-v4-flash） 重测"
+      },
+      "ms": 818
+    },
+    {
+      "name": "双人模式悔棋撤 1 手",
+      "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+      "status": "fail",
+      "error": "双人悔棋应撤 1 手 | 期望 -1，实际 0",
+      "ms": 1164
+    },
+    {
+      "name": "人机模式悔棋撤 2 手",
+      "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+      "status": "fail",
+      "error": "AI 未响应，手数 0",
+      "ms": 1155
+    },
+    {
+      "name": "空盘悔棋不报错",
+      "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+      "status": "pass",
+      "detail": {
+        "clicked": "悔棋",
+        "history": 0
+      },
+      "ms": 517
+    },
+    {
+      "name": "btnHint 给出建议落点",
+      "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+      "status": "pass",
+      "detail": {
+        "hint": {
+          "r": 7,
+          "c": 7
+        },
+        "ms": 202,
+        "toast": "AI 建议落子：H8"
+      },
+      "ms": 580
+    },
+    {
+      "name": "提示不自动落子",
+      "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+      "status": "pass",
+      "detail": {
+        "history": 0
+      },
+      "ms": 1
+    },
+    {
+      "name": "提示点已在棋盘上标记",
+      "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+      "status": "pass",
+      "detail": {
+        "opaquePixels": 577600
+      },
+      "ms": 8
+    },
+    {
+      "name": "双人模式下「提示」按钮禁用",
+      "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+      "status": "pass",
+      "detail": {
+        "disabled": true,
+        "mode": "pvp",
+        "title": "请求本地 AI 给出建议落子点（不自动落子）"
+      },
+      "ms": 797
+    },
+    {
+      "name": "btnResign 认输 → 终局",
+      "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+      "status": "fail",
+      "error": "前置落子失败，history=0",
+      "ms": 1325
+    },
+    {
+      "name": "认输结果应记入 localStorage 为 lose",
+      "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+      "status": "fail",
+      "error": "对局未存档",
+      "ms": 1
+    },
+    {
+      "name": "回归守门：认输判负（Game.win=null）不再被记成和棋",
+      "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+      "status": "pass",
+      "detail": {
+        "resign": "lose",
+        "resignWinner": 2,
+        "fiveWin": "win",
+        "boardDraw": "draw"
+      },
+      "ms": 4
+    },
+    {
+      "name": "对局上限 100 局滚动",
+      "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+      "status": "pass",
+      "detail": {
+        "cap": 100,
+        "current": 0
+      },
+      "ms": 1
+    },
+    {
+      "name": "btnExport 触发下载 + blob",
+      "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+      "status": "fail",
+      "error": "JS exception in eval: Error: 元素不存在: #btnExport\n    at <anonymous>:2:18\n    at <anonymous>:4:112 @line 1",
+      "ms": 1
+    },
+    {
+      "name": "导出 JSON 内容含完整字段",
+      "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+      "status": "fail",
+      "error": "导出内容为空",
+      "ms": 1
+    },
+    {
+      "name": "btnExportSGF 生成合法 SGF",
+      "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+      "status": "fail",
+      "error": "SGF 为空",
+      "ms": 1
+    },
+    {
+      "name": "buildSGF 括号闭合（用真实存档记录）",
+      "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+      "status": "pass",
+      "detail": {
+        "note": "无存档记录，跳过"
+      },
+      "ms": 1
+    },
+    {
+      "name": "音效开关切换 + aria 同步",
+      "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+      "status": "pass",
+      "detail": {
+        "before": {
+          "cls": "switch on",
+          "aria": "true"
+        },
+        "after": {
+          "cls": "switch",
+          "aria": "false"
+        },
+        "back": "true"
+      },
+      "ms": 317
+    },
+    {
+      "name": "verifyGameRemote 存在（服务端复核入口）",
+      "group": "G4 悔棋 / 提示 / 认输 / 导出 / 音效",
+      "status": "pass",
+      "detail": "function",
+      "ms": 1
+    },
+    {
+      "name": "默认不限时：计时器隐藏且不计时",
+      "group": "G19 让子 / 限时模式",
+      "status": "fail",
+      "error": "默认应不限时 | 期望 0，实际 undefined",
+      "ms": 132
+    },
+    {
+      "name": "开启 5 分钟限时：首手前不计时，首手后显示 5:00",
+      "group": "G19 让子 / 限时模式",
+      "status": "fail",
+      "error": "JS exception in eval: Error: 分段项不存在: #timeSeg [data-time=\"300\"]\n    at <anonymous>:2:18\n    at <anonymous>:4:78 @line 1",
+      "ms": 106
+    },
+    {
+      "name": "切换 3 分钟档：新对局显示 3:00",
+      "group": "G19 让子 / 限时模式",
+      "status": "fail",
+      "error": "JS exception in eval: Error: 分段项不存在: #timeSeg [data-time=\"180\"]\n    at <anonymous>:2:18\n    at <anonymous>:4:78 @line 1",
+      "ms": 106
+    },
+    {
+      "name": "倒计时归零：当前回合玩家判负并停止计时",
+      "group": "G19 让子 / 限时模式",
+      "status": "fail",
+      "error": "JS exception in eval: Error: 分段项不存在: #timeSeg [data-time=\"300\"]\n    at <anonymous>:2:18\n    at <anonymous>:4:78 @line 1",
+      "ms": 107
+    },
+    {
+      "name": "剩余 ≤30 秒加 warn 高亮，31 秒不加",
+      "group": "G19 让子 / 限时模式",
+      "status": "fail",
+      "error": "JS exception in eval: Error: 分段项不存在: #timeSeg [data-time=\"300\"]\n    at <anonymous>:2:18\n    at <anonymous>:4:78 @line 1",
+      "ms": 106
+    },
+    {
+      "name": "关闭限时：切回「不限」后计时器复位隐藏",
+      "group": "G19 让子 / 限时模式",
+      "status": "fail",
+      "error": "JS exception in eval: Error: 分段项不存在: #timeSeg [data-time=\"0\"]\n    at <anonymous>:2:18\n    at <anonymous>:4:78 @line 1",
+      "ms": 106
+    },
+    {
+      "name": "让 2 子：白方先落 2 子于天元上下，仍由黑先行",
+      "group": "G19 让子 / 限时模式",
+      "status": "fail",
+      "error": "JS exception in eval: Error: 分段项不存在: #handicapSeg [data-handicap=\"2\"]\n    at <anonymous>:2:18\n    at <anonymous>:4:78 @line 1",
+      "ms": 109
+    },
+    {
+      "name": "让 4 子：4 个标准位对称分布且不误判",
+      "group": "G19 让子 / 限时模式",
+      "status": "fail",
+      "error": "JS exception in eval: Error: 分段项不存在: #handicapSeg [data-handicap=\"4\"]\n    at <anonymous>:2:18\n    at <anonymous>:4:78 @line 1",
+      "ms": 105
+    },
+    {
+      "name": "让 6 子：6 个标准位",
+      "group": "G19 让子 / 限时模式",
+      "status": "fail",
+      "error": "JS exception in eval: Error: 分段项不存在: #handicapSeg [data-handicap=\"6\"]\n    at <anonymous>:2:18\n    at <anonymous>:4:78 @line 1",
+      "ms": 106
+    },
+    {
+      "name": "让子后照常行棋：黑落一子后轮到白方",
+      "group": "G19 让子 / 限时模式",
+      "status": "fail",
+      "error": "JS exception in eval: Error: 分段项不存在: #handicapSeg [data-handicap=\"4\"]\n    at <anonymous>:2:18\n    at <anonymous>:4:78 @line 1",
+      "ms": 107
+    },
+    {
+      "name": "人机执白 + 让子：让子应给后手白方，不能误给 AI",
+      "group": "G19 让子 / 限时模式",
+      "status": "fail",
+      "error": "JS exception in eval: Error: 分段项不存在: #handicapSeg [data-handicap=\"4\"]\n    at <anonymous>:2:18\n    at <anonymous>:4:78 @line 1",
+      "ms": 481
+    },
+    {
+      "name": "关闭让子：切回「无」后棋盘清空",
+      "group": "G19 让子 / 限时模式",
+      "status": "fail",
+      "error": "JS exception in eval: Error: 分段项不存在: #handicapSeg [data-handicap=\"4\"]\n    at <anonymous>:2:18\n    at <anonymous>:4:78 @line 1",
+      "ms": 111
+    },
+    {
+      "name": "难度 easy：完整对局",
+      "group": "G5 本地 AI 三档完整对局",
+      "status": "fail",
+      "error": "对局手数过少: 0",
+      "ms": 32830
+    },
+    {
+      "name": "难度 medium：完整对局",
+      "group": "G5 本地 AI 三档完整对局",
+      "status": "fail",
+      "error": "对局手数过少: 0",
+      "ms": 32799
+    },
+    {
+      "name": "难度 hard：完整对局",
+      "group": "G5 本地 AI 三档完整对局",
+      "status": "fail",
+      "error": "JS exception in eval: TypeError: Cannot read properties of undefined (reading 'label')\n    at renderGameUI (file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html:6061:57)\n    at resetGame (file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html:5508:3)\n    at <anonymous>:1:1 @line 6060",
+      "ms": 7
+    },
+    {
+      "name": "三档完整对局汇总",
+      "group": "G5 本地 AI 三档完整对局",
+      "status": "pass",
+      "detail": {
+        "easy": {
+          "ms": 32613,
+          "over": false,
+          "moves": 0,
+          "aiWait": 32514,
+          "win": null,
+          "prob": 0
+        },
+        "medium": {
+          "ms": 32592,
+          "over": false,
+          "moves": 0,
+          "aiWait": 32504,
+          "win": null,
+          "prob": 0
+        }
+      },
+      "ms": 0
+    },
+    {
+      "name": "对局结束后自动弹出棋局结果",
+      "group": "G5 本地 AI 三档完整对局",
+      "status": "pass",
+      "detail": {
+        "over": false,
+        "win": null,
+        "overlayOrReview": false
+      },
+      "ms": 2
+    },
+    {
+      "name": "winProbs 与 history 长度对齐",
+      "group": "G5 本地 AI 三档完整对局",
+      "status": "pass",
+      "detail": {
+        "history": 0,
+        "prob": 0
+      },
+      "ms": 1
+    },
+    {
+      "name": "截屏：对局中盘",
+      "group": "G5 本地 AI 三档完整对局",
+      "status": "pass",
+      "detail": {
+        "path": "E:/ai开发五子棋/gomoku/_shots/e2e_20261003/03_game.png"
+      },
+      "ms": 568
+    },
+    {
+      "name": "战绩卡片随对局刷新",
+      "group": "G5 本地 AI 三档完整对局",
+      "status": "fail",
+      "error": "JS exception in eval: ReferenceError: renderProgress is not defined\n    at <anonymous>:1:1",
+      "ms": 1
+    },
+    {
+      "name": "代理 /ask 无 Key 返回 ok:false",
+      "group": "G6 大模型档 dsp（Key 为空 → 兜底路径）",
+      "status": "fail",
+      "error": "/ask 应返回 ok:false，实际 {\"ok\":true,\"move\":{\"r\":8,\"c\":7},\"think\":\"系统精算复核：模型首选 I8，但 H7 的全盘威胁净分更高（0 分），已改下 H7。模型思路：黑棋仅单子H8，无直接威胁。选择I8紧贴黑棋，既限制其发展，又为白棋创造横向潜力，符合开局占位原则。\"}",
+      "ms": 2863
+    },
+    {
+      "name": "大师档：AI 经兜底正常落子",
+      "group": "G6 大模型档 dsp（Key 为空 → 兜底路径）",
+      "status": "fail",
+      "error": "JS exception in eval: TypeError: Cannot read properties of undefined (reading 'label')\n    at renderGameUI (file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html:6061:57)\n    at resetGame (file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html:5508:3)\n    at <anonymous>:1:1 @line 6060",
+      "ms": 3
+    },
+    {
+      "name": "引擎 rapfi 连走 3 手合法",
+      "group": "G7 五个离线引擎 + 自研 fusion + 多引擎会诊 vote",
+      "status": "pass",
+      "detail": {
+        "coldMs": 745,
+        "steadyMs": 1436,
+        "moves": [
+          [
+            7,
+            7
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            5,
+            6
+          ]
+        ]
+      },
+      "ms": 3617
+    },
+    {
+      "name": "引擎 figrid 连走 3 手合法",
+      "group": "G7 五个离线引擎 + 自研 fusion + 多引擎会诊 vote",
+      "status": "pass",
+      "detail": {
+        "coldMs": 3800,
+        "steadyMs": 2253,
+        "moves": [
+          [
+            7,
+            7
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            8,
+            6
+          ]
+        ]
+      },
+      "ms": 8306
+    },
+    {
+      "name": "引擎 yixin 连走 3 手合法",
+      "group": "G7 五个离线引擎 + 自研 fusion + 多引擎会诊 vote",
+      "status": "pass",
+      "detail": {
+        "coldMs": 644,
+        "steadyMs": 1897,
+        "moves": [
+          [
+            7,
+            7
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            5,
+            6
+          ]
+        ]
+      },
+      "ms": 4438
+    },
+    {
+      "name": "引擎 yixin18 连走 3 手合法",
+      "group": "G7 五个离线引擎 + 自研 fusion + 多引擎会诊 vote",
+      "status": "pass",
+      "detail": {
+        "coldMs": 1271,
+        "steadyMs": 2357,
+        "moves": [
+          [
+            7,
+            7
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            7,
+            8
+          ]
+        ]
+      },
+      "ms": 5990
+    },
+    {
+      "name": "引擎 rapfi25 连走 3 手合法",
+      "group": "G7 五个离线引擎 + 自研 fusion + 多引擎会诊 vote",
+      "status": "pass",
+      "detail": {
+        "coldMs": 1806,
+        "steadyMs": 1878,
+        "moves": [
+          [
+            7,
+            7
+          ],
+          [
+            6,
+            6
+          ],
+          [
+            5,
+            6
+          ]
+        ]
+      },
+      "ms": 5561
+    },
+    {
+      "name": "三引擎并行不互相阻塞",
+      "group": "G7 五个离线引擎 + 自研 fusion + 多引擎会诊 vote",
+      "status": "pass",
+      "detail": {
+        "parallelMs": 1771,
+        "each": [
+          "rapfi:669",
+          "figrid:1771",
+          "rapfi25:627"
+        ]
+      },
+      "ms": 1771
+    },
+    {
+      "name": "自研融合引擎 fusion 可用（proxy 特判路径 + scripts/ 导入）",
+      "group": "G7 五个离线引擎 + 自研 fusion + 多引擎会诊 vote",
+      "status": "pass",
+      "detail": {
+        "move": {
+          "r": 6,
+          "c": 6
+        },
+        "reason": "深度搜索 d=5",
+        "emptyMove": {
+          "r": 7,
+          "c": 7
+        },
+        "emptyReason": "天元开局"
+      },
+      "ms": 1551
+    },
+    {
+      "name": "多引擎会诊 vote 可用（本地融合 + rapfi 并行，分歧取本地）",
+      "group": "G7 五个离线引擎 + 自研 fusion + 多引擎会诊 vote",
+      "status": "pass",
+      "detail": {
+        "ms": 4152,
+        "move": {
+          "r": 5,
+          "c": 7
+        },
+        "rule": "freestyle",
+        "fusionMove": {
+          "r": 5,
+          "c": 7
+        },
+        "agree": true
+      },
+      "ms": 4153
+    },
+    {
+      "name": "未知引擎名被拒",
+      "group": "G7 五个离线引擎 + 自研 fusion + 多引擎会诊 vote",
+      "status": "pass",
+      "detail": {
+        "err": "未知引擎: no_such_engine（可选 rapfi/figrid/yixin/rapfi25/yixin18）"
+      },
+      "ms": 1
+    },
+    {
+      "name": "禁手规则下发（rule=1）落点合法",
+      "group": "G7 五个离线引擎 + 自研 fusion + 多引擎会诊 vote",
+      "status": "pass",
+      "detail": {
+        "move": {
+          "r": 6,
+          "c": 6
+        },
+        "ms": 1779
+      },
+      "ms": 1779
+    },
+    {
+      "name": "ultra=true 空盘一手返回合法点",
+      "group": "G8 终极档 ultra（超长思考）",
+      "status": "pass",
+      "detail": {
+        "ms": 580,
+        "move": [
+          7,
+          7
+        ]
+      },
+      "ms": 580
+    },
+    {
+      "name": "ultra 后代理仍存活",
+      "group": "G8 终极档 ultra（超长思考）",
+      "status": "pass",
+      "detail": {
+        "ok": true,
+        "ms": 1
+      },
+      "ms": 1
+    },
+    {
+      "name": "切到学习 tab",
+      "group": "G9 学习视图",
+      "status": "pass",
+      "detail": {
+        "learn": true,
+        "learnDisplay": "block",
+        "gameOff": true
+      },
+      "ms": 367
+    },
+    {
+      "name": "课程列表分类与数量",
+      "group": "G9 学习视图",
+      "status": "pass",
+      "detail": {
+        "total": 14,
+        "byCat": {
+          "基础": 5,
+          "进攻": 3,
+          "防守": 2,
+          "开局": 4
+        },
+        "dynamic": 6,
+        "static": 8,
+        "items": 14,
+        "groups": [
+          "基础篇",
+          "进攻篇",
+          "防守篇",
+          "开局篇"
+        ]
+      },
+      "ms": 2
+    },
+    {
+      "name": "逐课渲染全部无异常",
+      "group": "G9 学习视图",
+      "status": "pass",
+      "detail": {
+        "total": 14,
+        "first": "连五：胜利条件",
+        "last": "浦月开局：斜指必胜"
+      },
+      "ms": 863
+    },
+    {
+      "name": "点击课程列表项切换",
+      "group": "G9 学习视图",
+      "status": "pass",
+      "detail": {
+        "index": 2,
+        "active": 1
+      },
+      "ms": 208
+    },
+    {
+      "name": "上一步/下一步/重播控制",
+      "group": "G9 学习视图",
+      "status": "pass",
+      "detail": {
+        "replayLen": 9,
+        "play": 9,
+        "nextDisabled": true,
+        "prevDisabled": false
+      },
+      "ms": 1140
+    },
+    {
+      "name": "顶部到底边界禁用",
+      "group": "G9 学习视图",
+      "status": "pass",
+      "detail": {
+        "prev": true,
+        "next": false
+      },
+      "ms": 2
+    },
+    {
+      "name": "自动播放推进 + 再点暂停",
+      "group": "G9 学习视图",
+      "status": "pass",
+      "detail": {
+        "playAfter2s": 2,
+        "timer": null,
+        "paused": 2
+      },
+      "ms": 3669
+    },
+    {
+      "name": "自动播放到底自动停止",
+      "group": "G9 学习视图",
+      "status": "pass",
+      "detail": {
+        "play": 9,
+        "timer": null,
+        "len": 9
+      },
+      "ms": 2504
+    },
+    {
+      "name": "静态课程控件全禁用",
+      "group": "G9 学习视图",
+      "status": "pass",
+      "detail": {
+        "next": true,
+        "prev": true,
+        "play": true,
+        "reset": true,
+        "info": "静态棋型"
+      },
+      "ms": 125
+    },
+    {
+      "name": "点击学习棋盘棋子定位到该手",
+      "group": "G9 学习视图",
+      "status": "fail",
+      "error": "点第 3 手应定位 play=3，实际 0 | 期望 3，实际 0",
+      "ms": 430
+    },
+    {
+      "name": "点击学习棋盘空位只提示不改进度",
+      "group": "G9 学习视图",
+      "status": "pass",
+      "detail": {
+        "before": 0
+      },
+      "ms": 292
+    },
+    {
+      "name": "静态课程点棋盘给提示",
+      "group": "G9 学习视图",
+      "status": "pass",
+      "detail": {
+        "toast": "该课为静态棋型，无逐手演示"
+      },
+      "ms": 451
+    },
+    {
+      "name": "学习棋盘真实渲染",
+      "group": "G9 学习视图",
+      "status": "pass",
+      "detail": {
+        "opaquePixels": 289444
+      },
+      "ms": 213
+    },
+    {
+      "name": "截屏：学习视图",
+      "group": "G9 学习视图",
+      "status": "pass",
+      "detail": {
+        "path": "E:/ai开发五子棋/gomoku/_shots/e2e_20261003/04_learn.png"
+      },
+      "ms": 203
+    },
+    {
+      "name": "切回对局 tab",
+      "group": "G9 学习视图",
+      "status": "pass",
+      "detail": "ok",
+      "ms": 260
+    },
+    {
+      "name": "切到残局 tab",
+      "group": "G10 残局杀题（Puzzle）",
+      "status": "pass",
+      "detail": {
+        "active": true,
+        "display": "block",
+        "title": "残局 · 真题·连续威胁 3 手杀",
+        "hasCanvas": true,
+        "tabs": [
+          "game",
+          "learn",
+          "battle",
+          "puzzle",
+          "lab",
+          "report"
+        ]
+      },
+      "ms": 368
+    },
+    {
+      "name": "题库与初始渲染",
+      "group": "G10 残局杀题（Puzzle）",
+      "status": "pass",
+      "detail": {
+        "total": 107,
+        "index": 0,
+        "solved": false,
+        "dots": 0,
+        "step": "第 1 / 107 关",
+        "desc": "黑先胜（東海連珠会真题 c007，VCT / 官方 Lvl-2）：存在一条强制必",
+        "result": "🌑 黑先：与 AI 对弈，获胜即可过关！"
+      },
+      "ms": 1
+    },
+    {
+      "name": "回归守门：四个 .view 是 main 下的兄弟节点（section 必须闭合）",
+      "group": "G10 残局杀题（Puzzle）",
+      "status": "pass",
+      "detail": {
+        "parents": [
+          "MAIN",
+          "MAIN",
+          "MAIN",
+          "MAIN"
+        ],
+        "allUnderMain": true,
+        "open": 6,
+        "close": 6,
+        "battleDisplay": "none",
+        "puzzleDisplay": "block"
+      },
+      "ms": 34
+    },
+    {
+      "name": "残局面板可见且棋盘已渲染",
+      "group": "G10 残局杀题（Puzzle）",
+      "status": "pass",
+      "detail": {
+        "w": 760,
+        "h": 760,
+        "wrapW": 760,
+        "viewW": 1132,
+        "opaque": 577600
+      },
+      "ms": 436
+    },
+    {
+      "name": "杀题：提示按钮标出可杀点",
+      "group": "G10 残局杀题（Puzzle）",
+      "status": "pass",
+      "detail": {
+        "clicked": "💡 提示",
+        "hinted": true,
+        "kills": 1
+      },
+      "ms": 376
+    },
+    {
+      "name": "杀题：错误落点被拒并记错",
+      "group": "G10 残局杀题（Puzzle）",
+      "status": "fail",
+      "error": "错误落点应被拒: {\"wrongs\":0,\"solved\":false,\"text\":\"AI 思考中...\"}",
+      "ms": 512
+    },
+    {
+      "name": "杀题：正确落点判定通过",
+      "group": "G10 残局杀题（Puzzle）",
+      "status": "fail",
+      "error": "正确落点未通过: {\"solved\":false,\"cls\":\"pz-prompt ai-thinking\",\"text\":\"AI 思考中...\"}",
+      "ms": 501
+    },
+    {
+      "name": "杀题：重试复位",
+      "group": "G10 残局杀题（Puzzle）",
+      "status": "pass",
+      "detail": {
+        "solved": false,
+        "wrongs": 0,
+        "hinted": false
+      },
+      "ms": 267
+    },
+    {
+      "name": "杀题：上一题/下一题边界",
+      "group": "G10 残局杀题（Puzzle）",
+      "status": "pass",
+      "detail": {
+        "first": {
+          "prev": true,
+          "next": false
+        },
+        "last": {
+          "next": true,
+          "prev": false
+        },
+        "total": 107
+      },
+      "ms": 735
+    },
+    {
+      "name": "杀题：已解题点击不再响应",
+      "group": "G10 残局杀题（Puzzle）",
+      "status": "fail",
+      "error": "未解题",
+      "ms": 453
+    },
+    {
+      "name": "截屏：残局杀题",
+      "group": "G10 残局杀题（Puzzle）",
+      "status": "pass",
+      "detail": {
+        "path": "E:/ai开发五子棋/gomoku/_shots/e2e_20261003/05_puzzle.png"
+      },
+      "ms": 254
+    },
+    {
+      "name": "切到 AI 对战 tab",
+      "group": "G11 AI 对战实验室",
+      "status": "pass",
+      "detail": "ok",
+      "ms": 372
+    },
+    {
+      "name": "五个配置组项数正确",
+      "group": "G11 AI 对战实验室",
+      "status": "pass",
+      "detail": {
+        "black": 7,
+        "white": 7,
+        "time": 4,
+        "num": 5,
+        "forbid": 2,
+        "blackKeys": [
+          "dsp",
+          "eng",
+          "yixin",
+          "yixin18",
+          "rapfi25",
+          "fusion",
+          "local"
+        ],
+        "timeKeys": [
+          "500",
+          "2000",
+          "5000",
+          "15000"
+        ],
+        "numKeys": [
+          "1",
+          "3",
+          "5",
+          "10",
+          "100"
+        ],
+        "aiOptionsNotInUI": []
+      },
+      "ms": 2
+    },
+    {
+      "name": "对战前数据库基线",
+      "group": "G11 AI 对战实验室",
+      "status": "pass",
+      "detail": {
+        "games": 229,
+        "newestId": 285
+      },
+      "ms": 4
+    },
+    {
+      "name": "local vs local：1 局 500ms 完整对弈",
+      "group": "G11 AI 对战实验室",
+      "status": "pass",
+      "detail": {
+        "ms": 42244,
+        "done": 0,
+        "moves": 64,
+        "stats": {
+          "blackWin": 0,
+          "whiteWin": 1,
+          "draw": 0
+        },
+        "progress": "全部完成（1 局）",
+        "rank": "本地 vs 本地28局 · 黑胜率68%Rapfi2025 vs 融合·自研14局 · 黑胜率21% · 禁手14弈心2"
+      },
+      "ms": 42499
+    },
+    {
+      "name": "对战结果写入 SQLite",
+      "group": "G11 AI 对战实验室",
+      "status": "pass",
+      "detail": {
+        "before": 229,
+        "after": 230,
+        "grew": true,
+        "black": "local",
+        "white": "local",
+        "winner": 2,
+        "total": 64
+      },
+      "ms": 404
+    },
+    {
+      "name": "唯一棋谱必定落库（确定性持久化验证）",
+      "group": "G11 AI 对战实验室",
+      "status": "pass",
+      "detail": {
+        "id": 287,
+        "before": 230,
+        "after": 231,
+        "moves": 9
+      },
+      "ms": 16
+    },
+    {
+      "name": "/get_game 读回完整棋谱",
+      "group": "G11 AI 对战实验室",
+      "status": "pass",
+      "detail": {
+        "id": 287,
+        "moves": 9,
+        "total": 9,
+        "winProbs": 0,
+        "keys": "id,ts,black_ai,white_ai,timeout_ms,prompt_version,result,winner,total,forbid,moves,win_probs,meta"
+      },
+      "ms": 1
+    },
+    {
+      "name": "/verify_game 服务端裁决与存档一致",
+      "group": "G11 AI 对战实验室",
+      "status": "pass",
+      "detail": {
+        "clientWinner": 1,
+        "serverWinner": 0,
+        "serverFive": false,
+        "total": 9,
+        "violations": 0
+      },
+      "ms": 0
+    },
+    {
+      "name": "/game_stats 聚合统计结构",
+      "group": "G11 AI 对战实验室",
+      "status": "pass",
+      "detail": {
+        "totalGames": 231,
+        "blackWins": 153,
+        "whiteWins": 78,
+        "draws": 0,
+        "avgTotal": 28.2,
+        "matchCombos": 31
+      },
+      "ms": 1
+    },
+    {
+      "name": "切换白方 AI 后战报过滤跟随",
+      "group": "G11 AI 对战实验室",
+      "status": "pass",
+      "detail": {
+        "white": "local",
+        "games": "「本地(黑) vs 本地(白)」28 局10/24 19:21本地(黑) vs 本地(白)白胜64手10/9 22:20本地(黑) vs 本地(白)黑胜25手10/6 22:17本"
+      },
+      "ms": 1206
+    },
+    {
+      "name": "对战进行中「停止」可中断",
+      "group": "G11 AI 对战实验室",
+      "status": "pass",
+      "detail": {
+        "running": true,
+        "clicked": "停止",
+        "after": {
+          "active": false,
+          "progress": "已停止（1 局完成）",
+          "status": "正在停止…"
+        }
+      },
+      "ms": 6285
+    },
+    {
+      "name": "对战中切换设置弹 confirm 确认",
+      "group": "G11 AI 对战实验室",
+      "status": "pass",
+      "detail": {
+        "confirms": [
+          "停止当前对战并应用新设置？当前进行中的局将作废，已完成的局保留。"
+        ]
+      },
+      "ms": 6393
+    },
+    {
+      "name": "截屏：AI 对战",
+      "group": "G11 AI 对战实验室",
+      "status": "pass",
+      "detail": {
+        "path": "E:/ai开发五子棋/gomoku/_shots/e2e_20261003/06_battle.png"
+      },
+      "ms": 663
+    },
+    {
+      "name": "题库 12 题结构完整",
+      "group": "G12 每日挑战",
+      "status": "pass",
+      "detail": {
+        "total": 12,
+        "bad": []
+      },
+      "ms": 1
+    },
+    {
+      "name": "日期散列全年覆盖度",
+      "group": "G12 每日挑战",
+      "status": "pass",
+      "detail": {
+        "days": 366,
+        "unique": 12,
+        "total": 12
+      },
+      "ms": 1
+    },
+    {
+      "name": "答案正确性：按 make/block 两种模式分别校验",
+      "group": "G12 每日挑战",
+      "status": "pass",
+      "detail": {
+        "make": 8,
+        "block": 4,
+        "allValid": true
+      },
+      "ms": 8
+    },
+    {
+      "name": "打开每日挑战弹窗",
+      "group": "G12 每日挑战",
+      "status": "fail",
+      "error": "JS exception in eval: ReferenceError: Progress is not defined\n    at <anonymous>:5:17\n    at <anonymous>:5:99 @line 4",
+      "ms": 581
+    },
+    {
+      "name": "回归守门：openDaily 正确调用模块级 _dailyCanvasInit()",
+      "group": "G12 每日挑战",
+      "status": "fail",
+      "error": "JS exception in eval: ReferenceError: Progress is not defined\n    at <anonymous>:3:26 @line 2",
+      "ms": 1
+    },
+    {
+      "name": "每日题：未选点提交给提示",
+      "group": "G12 每日挑战",
+      "status": "pass",
+      "detail": {
+        "text": "请先在棋盘上点选你的落子。",
+        "cls": "dr wrong"
+      },
+      "ms": 218
+    },
+    {
+      "name": "每日挑战开箱可用：关闭重开后点棋盘即记录选点",
+      "group": "G12 每日挑战",
+      "status": "fail",
+      "error": "JS exception in eval: ReferenceError: Progress is not defined\n    at <anonymous>:1:55",
+      "ms": 1
+    },
+    {
+      "name": "每日题：点已占子提示换点",
+      "group": "G12 每日挑战",
+      "status": "fail",
+      "error": "JS exception in eval: ReferenceError: Progress is not defined\n    at <anonymous>:1:1",
+      "ms": 0
+    },
+    {
+      "name": "每日题：提交正确答案判 good",
+      "group": "G12 每日挑战",
+      "status": "fail",
+      "error": "JS exception in eval: ReferenceError: Progress is not defined\n    at <anonymous>:1:1",
+      "ms": 0
+    },
+    {
+      "name": "每日题：错误落点判 wrong",
+      "group": "G12 每日挑战",
+      "status": "fail",
+      "error": "JS exception in eval: ReferenceError: Progress is not defined\n    at <anonymous>:1:1",
+      "ms": 1
+    },
+    {
+      "name": "每日挑战埋点 daily_puzzle 记录",
+      "group": "G12 每日挑战",
+      "status": "fail",
+      "error": "未记录 daily_puzzle 埋点",
+      "ms": 1
+    },
+    {
+      "name": "关闭每日挑战弹窗",
+      "group": "G12 每日挑战",
+      "status": "pass",
+      "detail": "ok",
+      "ms": 216
+    },
+    {
+      "name": "终局后自动弹出复盘",
+      "group": "G13 复盘面板",
+      "status": "fail",
+      "error": "JS exception in eval: TypeError: Cannot read properties of undefined (reading 'label')\n    at renderGameUI (file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html:6061:57)\n    at resetGame (file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html:5508:3)\n    at <anonymous>:1:1 @line 6060",
+      "ms": 2
+    },
+    {
+      "name": "复盘面板内容完整渲染",
+      "group": "G13 复盘面板",
+      "status": "fail",
+      "error": "星级未渲染: ",
+      "ms": 2
+    },
+    {
+      "name": "复盘：点击要点查看快照 + 恢复",
+      "group": "G13 复盘面板",
+      "status": "pass",
+      "detail": {
+        "note": "本局无要点项"
+      },
+      "ms": 1
+    },
+    {
+      "name": "复盘：关闭与再来一局",
+      "group": "G13 复盘面板",
+      "status": "pass",
+      "detail": {
+        "on": false,
+        "started": false,
+        "n": 0,
+        "over": false
+      },
+      "ms": 685
+    },
+    {
+      "name": "openReview 三种结局标题正确",
+      "group": "G13 复盘面板",
+      "status": "fail",
+      "error": "JS exception in eval: TypeError: Cannot read properties of undefined (reading 'label')\n    at renderGameUI (file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html:6061:57)\n    at resetGame (file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html:5508:3)\n    at <anonymous>:1:1 @line 6060",
+      "ms": 1
+    },
+    {
+      "name": "大模型复盘点评端点（无 Key 降级）",
+      "group": "G13 复盘面板",
+      "status": "pass",
+      "detail": {
+        "ok": true,
+        "ms": 10897
+      },
+      "ms": 10898
+    },
+    {
+      "name": "POST /review 入参契约（两种 history 形态都接受，非法形态给明确码）",
+      "group": "G13 复盘面板",
+      "status": "fail",
+      "error": "对象形态 history 应通过校验并走到「无 Key」，实际 {\"ok\":true,\"text\":\"【亮点】\\n1. 第1手(7,7)天元开局，占据棋盘中心，为后续发展奠定基础，这是五子棋的标准开局策略。\\n2. 第3手(8,7)与天元形成横向活二，虽然简单但保持了棋形的灵活性，为后续进攻留有余地。\\n3. 第5手(7,8)与天元形成斜线活二，同时限制了对方在左下区域的扩张，攻守 | 期望 \"no_api_key\"，实际 undefined",
+      "ms": 11742
+    },
+    {
+      "name": "截屏：复盘面板",
+      "group": "G13 复盘面板",
+      "status": "pass",
+      "detail": {
+        "path": "E:/ai开发五子棋/gomoku/_shots/e2e_20261003/07_review.png"
+      },
+      "ms": 2037
+    },
+    {
+      "name": "清空战绩后从零统计",
+      "group": "G14 战绩 / 成就 / 段位",
+      "status": "fail",
+      "error": "JS exception in eval: ReferenceError: renderProgress is not defined\n    at <anonymous>:1:42",
+      "ms": 1
+    },
+    {
+      "name": "段位映射全表覆盖",
+      "group": "G14 战绩 / 成就 / 段位",
+      "status": "fail",
+      "error": "15局/12胜 应得「大师」 | 期望 \"大师\"，实际 \"青铜\"",
+      "ms": 5
+    },
+    {
+      "name": "成就 15 项逐一点亮",
+      "group": "G14 战绩 / 成就 / 段位",
+      "status": "pass",
+      "detail": "first_win,win_10,forbid_win,streak_3,play_50,dsp_win,ultra_win,combo_five",
+      "ms": 10
+    },
+    {
+      "name": "成就边界：9 胜不触发 win_10",
+      "group": "G14 战绩 / 成就 / 段位",
+      "status": "pass",
+      "detail": {
+        "wins": 9,
+        "win_10": false
+      },
+      "ms": 2
+    },
+    {
+      "name": "成就边界：禁手负局不点亮 forbid_win",
+      "group": "G14 战绩 / 成就 / 段位",
+      "status": "pass",
+      "detail": {
+        "forbid_win": false
+      },
+      "ms": 1
+    },
+    {
+      "name": "成就边界：2 连胜不点亮 streak_3",
+      "group": "G14 战绩 / 成就 / 段位",
+      "status": "pass",
+      "detail": {
+        "streak": 2,
+        "streak_3": false
+      },
+      "ms": 2
+    },
+    {
+      "name": "连胜中断计算",
+      "group": "G14 战绩 / 成就 / 段位",
+      "status": "pass",
+      "detail": {
+        "streak": 4
+      },
+      "ms": 1
+    },
+    {
+      "name": "战绩卡片渲染 15 个成就位",
+      "group": "G14 战绩 / 成就 / 段位",
+      "status": "fail",
+      "error": "JS exception in eval: ReferenceError: renderProgress is not defined\n    at <anonymous>:1:1",
+      "ms": 0
+    },
+    {
+      "name": "GA.track 埋点写入格式",
+      "group": "G14 战绩 / 成就 / 段位",
+      "status": "pass",
+      "detail": {
+        "total": 7,
+        "last": {
+          "t": 1792840959553,
+          "ev": "e2e_probe",
+          "d": {
+            "a": 1,
+            "b": "x"
+          }
+        }
+      },
+      "ms": 205
+    },
+    {
+      "name": "GA.captureError 错误上报",
+      "group": "G14 战绩 / 成就 / 段位",
+      "status": "pass",
+      "detail": {
+        "total": 3,
+        "last": {
+          "t": 1792840959761,
+          "msg": "e2e_boom_error",
+          "src": "test.js",
+          "loc": "42:7",
+          "stack": "Error: e2e_boom_error\n    at <anonymous>:1:53"
+        }
+      },
+      "ms": 215
+    },
+    {
+      "name": "未同意时不收集错误",
+      "group": "G14 战绩 / 成就 / 段位",
+      "status": "pass",
+      "detail": {
+        "before": null,
+        "after": null
+      },
+      "ms": 3229
+    },
+    {
+      "name": "事件日志上限 200 滚动",
+      "group": "G14 战绩 / 成就 / 段位",
+      "status": "pass",
+      "detail": {
+        "n": 200,
+        "first": "flood_30",
+        "last": "flood_229"
+      },
+      "ms": 429
+    },
+    {
+      "name": "localStorage 键清点",
+      "group": "G14 战绩 / 成就 / 段位",
+      "status": "pass",
+      "detail": {
+        "gomoku_prefs": 58,
+        "gomoku_events": 10061
+      },
+      "ms": 2
+    },
+    {
+      "name": "截屏：战绩卡片",
+      "group": "G14 战绩 / 成就 / 段位",
+      "status": "pass",
+      "detail": {
+        "path": "E:/ai开发五子棋/gomoku/_shots/e2e_20261003/08_stats.png"
+      },
+      "ms": 593
+    },
+    {
+      "name": "GET /health",
+      "group": "G15 代理端点全覆盖",
+      "status": "pass",
+      "detail": {
+        "ok": true,
+        "model": "deepseek-v4-flash",
+        "keyReady": true,
+        "ms": 2
+      },
+      "ms": 2
+    },
+    {
+      "name": "GET /health?probe=1 强制探测",
+      "group": "G15 代理端点全覆盖",
+      "status": "pass",
+      "detail": {
+        "api_ok": true,
+        "ms": 1489
+      },
+      "ms": 1489
+    },
+    {
+      "name": "POST /hello 页面登记",
+      "group": "G15 代理端点全覆盖",
+      "status": "pass",
+      "detail": {
+        "ok": true,
+        "pages": 5
+      },
+      "ms": 1
+    },
+    {
+      "name": "POST /bye 页面注销",
+      "group": "G15 代理端点全覆盖",
+      "status": "pass",
+      "detail": {
+        "ok": true,
+        "pages": 4
+      },
+      "ms": 2
+    },
+    {
+      "name": "GET /hello 应 404（仅 POST）",
+      "group": "G15 代理端点全覆盖",
+      "status": "pass",
+      "detail": {
+        "status": 404
+      },
+      "ms": 1
+    },
+    {
+      "name": "POST /ask 空棋谱",
+      "group": "G15 代理端点全覆盖",
+      "status": "pass",
+      "detail": {
+        "ok": true,
+        "ms": 1
+      },
+      "ms": 1
+    },
+    {
+      "name": "POST /ask 带 with_think+forbid=1",
+      "group": "G15 代理端点全覆盖",
+      "status": "fail",
+      "error": "无 Key 应返回 code=no_api_key，实际 {\"ok\":false,\"err\":\"商汤账号 token 套餐额度已用尽（429），本手已自动改用内置本地 AI；如需大模型档请充值或更换 API Key 后重启代理。\",\"code\":\"quota_exhausted\"} | 期望 \"no_api_key\"，实际 \"quota_exhausted\"",
+      "ms": 130
+    },
+    {
+      "name": "POST /ask 非法坐标被拒（不再静默当空盘）",
+      "group": "G15 代理端点全覆盖",
+      "status": "pass",
+      "detail": {
+        "code": "bad_moves",
+        "err": "第 1 手坐标越界（25,25），应在 0..14"
+      },
+      "ms": 1
+    },
+    {
+      "name": "POST /ask 拒绝非整数坐标与错误形态",
+      "group": "G15 代理端点全覆盖",
+      "status": "pass",
+      "detail": "非整数✓ 字符串✓ 布尔值✓ 非数组项✓",
+      "ms": 1
+    },
+    {
+      "name": "POST /ask 重复落点边界",
+      "group": "G15 代理端点全覆盖",
+      "status": "pass",
+      "detail": {
+        "ok": false,
+        "code": "quota_exhausted",
+        "err": "商汤账号 token 套餐额度已用尽（429），本手已自动改用内置本地 AI；如需大模型档请充值或更换 API Key 后重启代理。"
+      },
+      "ms": 344
+    },
+    {
+      "name": "POST /ask 非数组 moves 被拒",
+      "group": "G15 代理端点全覆盖",
+      "status": "pass",
+      "detail": {
+        "code": "bad_moves",
+        "err": "moves 必须是数组（收到 str）"
+      },
+      "ms": 1
+    },
+    {
+      "name": "POST /save_game 正常存档",
+      "group": "G15 代理端点全覆盖",
+      "status": "pass",
+      "detail": {
+        "id": 237,
+        "ms": 2
+      },
+      "ms": 2
+    },
+    {
+      "name": "POST /save_game 空棋谱边界",
+      "group": "G15 代理端点全覆盖",
+      "status": "pass",
+      "detail": {
+        "ok": false,
+        "err": "moves 不能为空"
+      },
+      "ms": 0
+    },
+    {
+      "name": "POST /save_game 同一棋谱去重行为",
+      "group": "G15 代理端点全覆盖",
+      "status": "pass",
+      "detail": {
+        "id1": 238,
+        "id2": 238,
+        "dedup": true
+      },
+      "ms": 2
+    },
+    {
+      "name": "POST /list_games 分页",
+      "group": "G15 代理端点全覆盖",
+      "status": "pass",
+      "detail": {
+        "returned": 2
+      },
+      "ms": 2
+    },
+    {
+      "name": "POST /get_game 不存在的 id",
+      "group": "G15 代理端点全覆盖",
+      "status": "pass",
+      "detail": {
+        "ok": false,
+        "err": "no such game"
+      },
+      "ms": 1
+    },
+    {
+      "name": "POST /verify_game 空棋谱",
+      "group": "G15 代理端点全覆盖",
+      "status": "pass",
+      "detail": {
+        "ok": false,
+        "data": {
+          "ok": false,
+          "err": "moves 不能为空"
+        }
+      },
+      "ms": 0
+    },
+    {
+      "name": "POST /verify_game 五连裁决",
+      "group": "G15 代理端点全覆盖",
+      "status": "pass",
+      "detail": {
+        "winner": 1,
+        "ms": 2
+      },
+      "ms": 3
+    },
+    {
+      "name": "POST /verify_game 禁手局面检出",
+      "group": "G15 代理端点全覆盖",
+      "status": "pass",
+      "detail": {
+        "data": {
+          "ok": true,
+          "five": false,
+          "winner": 0,
+          "at": -1,
+          "total": 3,
+          "forbid_violations": [
+            {
+              "hand": 2,
+              "err": "黑白未交替"
+            },
+            {
+              "hand": 3,
+              "err": "黑白未交替"
+            }
+          ]
+        }
+      },
+      "ms": 7
+    },
+    {
+      "name": "POST /ask_engine 默认引擎",
+      "group": "G15 代理端点全覆盖",
+      "status": "pass",
+      "detail": {
+        "engine": "rapfi",
+        "move": {
+          "r": 6,
+          "c": 6
+        },
+        "ms": 2126
+      },
+      "ms": 2126
+    },
+    {
+      "name": "POST /ask_engine 非法坐标被拒",
+      "group": "G15 代理端点全覆盖",
+      "status": "pass",
+      "detail": {
+        "code": "bad_moves",
+        "err": "第 1 手坐标越界（30,30），应在 0..14"
+      },
+      "ms": 1
+    },
+    {
+      "name": "POST /review 无 Key 降级",
+      "group": "G15 代理端点全覆盖",
+      "status": "pass",
+      "detail": {
+        "ok": false,
+        "err": "商汤账号 token 套餐额度已用尽（429），本手已自动改用内置本地 AI；如需大模型档请充值或更换 API Key 后重启代理。",
+        "ms": 132
+      },
+      "ms": 133
+    },
+    {
+      "name": "页面内跨域 POST 到代理（file:// → http://127.0.0.1:8766）",
+      "group": "G15 代理端点全覆盖",
+      "status": "pass",
+      "detail": {
+        "get": "HTTP 200",
+        "postJson": "HTTP 200"
+      },
+      "ms": 446
+    },
+    {
+      "name": "OPTIONS 预检：允许源 → 204 + 完整 CORS 头",
+      "group": "G15 代理端点全覆盖",
+      "status": "pass",
+      "detail": {
+        "status": 204,
+        "acao": "null",
+        "acam": "GET, POST, OPTIONS",
+        "acah": "Content-Type, Authorization"
+      },
+      "ms": 1
+    },
+    {
+      "name": "OPTIONS 预检：文件源与大模型档所需头齐备",
+      "group": "G15 代理端点全覆盖",
+      "status": "pass",
+      "detail": "file:// 空源=204 | file:// null 源=204 | 同源 127.0.0.1:8766=204 | 同源 localhost:8766=204 | 跨域 evil.example=403 | 本地其它端口 5173=403",
+      "ms": 8
+    },
+    {
+      "name": "POST /game_stats 聚合结构",
+      "group": "G15 代理端点全覆盖",
+      "status": "pass",
+      "detail": {
+        "total": 231,
+        "shape": "total,black_wins,white_wins,draws,avg_total,forbid_total,by_match,player",
+        "combos": 31
+      },
+      "ms": 4
+    },
+    {
+      "name": "CORS Origin 空（file:// 直连）",
+      "group": "G16 CORS 与协议边界",
+      "status": "pass",
+      "detail": {
+        "origin": "",
+        "status": 200
+      },
+      "ms": 1
+    },
+    {
+      "name": "CORS Origin: null（file:// 常见）",
+      "group": "G16 CORS 与协议边界",
+      "status": "pass",
+      "detail": {
+        "origin": "null",
+        "status": 200
+      },
+      "ms": 1
+    },
+    {
+      "name": "CORS Origin: http://127.0.0.1:8766",
+      "group": "G16 CORS 与协议边界",
+      "status": "pass",
+      "detail": {
+        "origin": "http://127.0.0.1:8766",
+        "status": 200
+      },
+      "ms": 0
+    },
+    {
+      "name": "CORS Origin: http://localhost:8766",
+      "group": "G16 CORS 与协议边界",
+      "status": "pass",
+      "detail": {
+        "origin": "http://localhost:8766",
+        "status": 200
+      },
+      "ms": 1
+    },
+    {
+      "name": "CORS Origin: http://evil.example",
+      "group": "G16 CORS 与协议边界",
+      "status": "pass",
+      "detail": {
+        "origin": "http://evil.example",
+        "status": 403
+      },
+      "ms": 0
+    },
+    {
+      "name": "CORS Origin: http://127.0.0.1:5173",
+      "group": "G16 CORS 与协议边界",
+      "status": "pass",
+      "detail": {
+        "origin": "http://127.0.0.1:5173",
+        "status": 403
+      },
+      "ms": 1
+    },
+    {
+      "name": "CORS Origin: http://localhost.evil.com:8766",
+      "group": "G16 CORS 与协议边界",
+      "status": "pass",
+      "detail": {
+        "origin": "http://localhost.evil.com:8766",
+        "status": 403
+      },
+      "ms": 1
+    },
+    {
+      "name": "CORS Origin: https://127.0.0.1:8766",
+      "group": "G16 CORS 与协议边界",
+      "status": "pass",
+      "detail": {
+        "origin": "https://127.0.0.1:8766",
+        "status": 403
+      },
+      "ms": 2
+    },
+    {
+      "name": "CORS 拒绝跨域 POST /ask",
+      "group": "G16 CORS 与协议边界",
+      "status": "pass",
+      "detail": {
+        "status": 403
+      },
+      "ms": 0
+    },
+    {
+      "name": "OPTIONS 预检响应头",
+      "group": "G16 CORS 与协议边界",
+      "status": "pass",
+      "detail": {
+        "status": 501
+      },
+      "ms": 1
+    },
+    {
+      "name": "未知路径 404",
+      "group": "G16 CORS 与协议边界",
+      "status": "pass",
+      "detail": {
+        "status": 404,
+        "body": {
+          "ok": false,
+          "err": "not found"
+        }
+      },
+      "ms": 1
+    },
+    {
+      "name": "畸形 JSON 容错",
+      "group": "G16 CORS 与协议边界",
+      "status": "pass",
+      "detail": {
+        "status": 400,
+        "body": "{\"ok\": false, \"err\": \"bad json: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)\"}"
+      },
+      "ms": 1
+    },
+    {
+      "name": "超大请求体不崩溃",
+      "group": "G16 CORS 与协议边界",
+      "status": "pass",
+      "detail": {
+        "status": 200,
+        "alive": true
+      },
+      "ms": 222
+    },
+    {
+      "name": "可达性守门：对局视图的常驻控件不得处于隐藏容器内",
+      "group": "G18 控件可达性（设置面板 / 隐藏容器）",
+      "status": "fail",
+      "error": "以下常驻控件用户够不着：btnExport(不存在)、btnExportSGF(不存在)、dailyOpen(被隐藏祖先挡住 by view-report)、statsOpen(不存在)、statsSummary(不存在) | 期望 0，实际 5",
+      "ms": 315
+    },
+    {
+      "name": "设置齿轮能打开设置面板",
+      "group": "G18 控件可达性（设置面板 / 隐藏容器）",
+      "status": "pass",
+      "detail": {
+        "on": true,
+        "display": "flex"
+      },
+      "ms": 435
+    },
+    {
+      "name": "设置面板内主题与音效控件可见可用",
+      "group": "G18 控件可达性（设置面板 / 隐藏容器）",
+      "status": "pass",
+      "detail": {
+        "sizes": {
+          "theme": {
+            "w": 366,
+            "h": 63
+          },
+          "sound": {
+            "w": 48,
+            "h": 26
+          },
+          "close": {
+            "w": 46,
+            "h": 44
+          }
+        },
+        "themeChanged": false,
+        "sound": "true→false"
+      },
+      "ms": 792
+    },
+    {
+      "name": "设置面板可关闭",
+      "group": "G18 控件可达性（设置面板 / 隐藏容器）",
+      "status": "pass",
+      "detail": {
+        "on": false,
+        "display": "none"
+      },
+      "ms": 307
+    },
+    {
+      "name": "index.html 体积与结构",
+      "group": "G17 构建产物与体积",
+      "status": "pass",
+      "detail": {
+        "bytes": 623509,
+        "kb": 608.9,
+        "scripts": 3,
+        "styles": 2,
+        "inlineWorker": true,
+        "external": 0,
+        "ids": 214
+      },
+      "ms": 7
+    },
+    {
+      "name": "index.min.html 压缩比",
+      "group": "G17 构建产物与体积",
+      "status": "pass",
+      "detail": {
+        "exists": true,
+        "raw": 623509,
+        "min": 367376,
+        "ratio": 41.1
+      },
+      "ms": 29
+    },
+    {
+      "name": "index.min.html 与 index.html 功能对齐（含构建戳新鲜度）",
+      "group": "G17 构建产物与体积",
+      "status": "pass",
+      "detail": {
+        "markers": 7,
+        "stamp": "6e935df0bbade36a",
+        "fresh": true
+      },
+      "ms": 25
+    },
+    {
+      "name": "index.min.html 真实加载可用",
+      "group": "G17 构建产物与体积",
+      "status": "pass",
+      "detail": {
+        "game": "object",
+        "battle": "object",
+        "puzzle": "object",
+        "ga": "object",
+        "diff": 4,
+        "lessons": 14,
+        "puzzleSet": 107,
+        "buttons": 164,
+        "canvases": 12,
+        "proxy": "http://127.0.0.1:8766",
+        "checkWin": {
+          "four": false,
+          "five": true
+        }
+      },
+      "ms": 7051
+    },
+    {
+      "name": "src/ 源码规模统计",
+      "group": "G17 构建产物与体积",
+      "status": "pass",
+      "detail": {
+        "files": 34,
+        "totalLines": 21690,
+        "largest": "features/puzzle_data.js:11618"
+      },
+      "ms": 91
+    },
+    {
+      "name": "SQLite 数据库规模",
+      "group": "G17 构建产物与体积",
+      "status": "pass",
+      "detail": {
+        "bytes": 1765376,
+        "kb": 1724,
+        "games": 231,
+        "combos": 31
+      },
+      "ms": 6
+    },
+    {
+      "name": "引擎目录完整性",
+      "group": "G17 构建产物与体积",
+      "status": "pass",
+      "detail": [
+        {
+          "dir": "engine_rapfi",
+          "exists": true,
+          "exes": [
+            "engine.exe"
+          ],
+          "mb": 43.3
+        },
+        {
+          "dir": "engine_rapfi25",
+          "exists": true,
+          "exes": [
+            "pbrain-rapfi_avx2.exe"
+          ],
+          "mb": 40.6
+        },
+        {
+          "dir": "engine_yixin",
+          "exists": true,
+          "exes": [
+            "pbrain-Yixin2018.exe"
+          ],
+          "mb": 1
+        },
+        {
+          "dir": "engine_figrid",
+          "exists": true,
+          "exes": [
+            "figrid.exe"
+          ],
+          "mb": 2.2
+        },
+        {
+          "dir": "yixin",
+          "exists": false
+        }
+      ],
+      "ms": 48
+    },
+    {
+      "name": "logs 目录存在",
+      "group": "G17 构建产物与体积",
+      "status": "pass",
+      "detail": [
+        {
+          "f": "engine_stderr.log",
+          "kb": 0
+        },
+        {
+          "f": "gen_err.txt",
+          "kb": 0.9
+        },
+        {
+          "f": "gen_err3.txt",
+          "kb": 0
+        },
+        {
+          "f": "proxy.log",
+          "kb": 279.3
+        },
+        {
+          "f": "proxy.log.1",
+          "kb": 2048
+        },
+        {
+          "f": "proxy_ai_eval.txt",
+          "kb": 1.9
+        },
+        {
+          "f": "proxy_bench.txt",
+          "kb": 7.5
+        },
+        {
+          "f": "proxy_bench2.txt",
+          "kb": 17.3
+        },
+        {
+          "f": "proxy_cold.txt",
+          "kb": 0.8
+        },
+        {
+          "f": "proxy_eval.txt",
+          "kb": 11.7
+        },
+        {
+          "f": "proxy_eval2.txt",
+          "kb": 2.2
+        },
+        {
+          "f": "proxy_eval3.txt",
+          "kb": 2.2
+        },
+        {
+          "f": "proxy_eval4.txt",
+          "kb": 2.1
+        },
+        {
+          "f": "proxy_eval5.txt",
+          "kb": 2.1
+        }
+      ],
+      "ms": 10
+    },
+    {
+      "name": "最终未捕获异常必须为 0",
+      "group": "G17 构建产物与体积",
+      "status": "fail",
+      "error": "存在未捕获异常(2): [{\"text\":\"TypeError: Cannot read properties of undefined (reading 'label')\\n    at renderGameUI (file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html:6061:57)\\n    at resetGame (file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html:5508:3)\\n    at HTMLButtonElement.\",\"line\":6060,\"url\":\"file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html\"},{\"text\":\"TypeError: Cannot read properties of undefined (reading 'label')\\n    at renderReviewWith (file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html:7255:67)\\n    at file:///E:/ai%E5%BC%80%E5%8F%91%E4%BA%94%E5%AD%90%E6%A3%8B/gomoku/index.html:7187",
+      "ms": 0
+    },
+    {
+      "name": "最终 console.error 统计",
+      "group": "G17 构建产物与体积",
+      "status": "pass",
+      "detail": {
+        "errors": 0,
+        "totalConsoleEvents": 0
+      },
+      "ms": 0
+    },
+    {
+      "name": "截屏：最终态",
+      "group": "G17 构建产物与体积",
+      "status": "pass",
+      "detail": {
+        "path": "E:/ai开发五子棋/gomoku/_shots/e2e_20261003/09_final.png"
+      },
+      "ms": 182
+    },
+    {
+      "name": "清理测试残留 localStorage",
+      "group": "G17 构建产物与体积",
+      "status": "pass",
+      "detail": "cleaned",
+      "ms": 2
+    },
+    {
+      "name": "代理最终存活",
+      "group": "G17 构建产物与体积",
+      "status": "pass",
+      "detail": {
+        "ok": true,
+        "ms": 1
+      },
+      "ms": 1
+    },
+    {
+      "name": "G19.1 设置面板：Tab 焦点不逃逸遮罩外",
+      "group": "G19 焦点陷阱与键盘导航",
+      "status": "fail",
+      "error": "JS exception in eval: TypeError: Cannot read properties of null (reading 'click')\n    at <anonymous>:1:61",
+      "ms": 2
+    },
+    {
+      "name": "G19.2 Shift+Tab 焦点不逃逸遮罩外",
+      "group": "G19 焦点陷阱与键盘导航",
+      "status": "fail",
+      "error": "JS exception in eval: TypeError: Cannot read properties of null (reading 'click')\n    at <anonymous>:1:61",
+      "ms": 1
+    },
+    {
+      "name": "G19.3 遮罩关闭后焦点回到触发按钮",
+      "group": "G19 焦点陷阱与键盘导航",
+      "status": "fail",
+      "error": "JS exception in eval: TypeError: Cannot read properties of null (reading 'click')\n    at <anonymous>:1:13",
+      "ms": 0
+    },
+    {
+      "name": "G19.4 合规弹窗 Esc 关闭后焦点归还",
+      "group": "G19 焦点陷阱与键盘导航",
+      "status": "fail",
+      "error": "api.send is not a function",
+      "ms": 207
+    }
+  ]
+}
