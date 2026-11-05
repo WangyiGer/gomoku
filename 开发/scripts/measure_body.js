@@ -1,0 +1,75 @@
+const { spawn } = require("child_process");
+const http = require("http");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+function findChrome() {
+  const cands = [
+    "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+    "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+    "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
+    path.join(process.env.LOCALAPPDATA || "", "Google\\Chrome\\Application\\chrome.exe"),
+  ];
+  for (const p of cands) { try { if (fs.existsSync(p)) return p; } catch (e) {} }
+  throw new Error("no chrome");
+}
+function getJSON(port, p) {
+  return new Promise((res, rej) => {
+    http.get({ host: "127.0.0.1", port, path: p }, (r) => {
+      let b = ""; r.on("data", (c) => (b += c)); r.on("end", () => { try { res(JSON.parse(b)); } catch (e) { rej(e); } });
+    }).on("error", rej);
+  });
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function attach(ws) {
+  let id = 0; const pending = new Map();
+  ws.addEventListener("message", (ev) => {
+    const m = JSON.parse(ev.data);
+    if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
+  });
+  const cmd = (method, params = {}) => new Promise((res, rej) => {
+    const myId = ++id;
+    pending.set(myId, (m) => (m.error ? rej(new Error(JSON.stringify(m.error))) : res(m.result)));
+    ws.send(JSON.stringify({ id: myId, method, params }));
+  });
+  return { cmd };
+}
+async function main() {
+  const width = parseInt(process.argv[2] || "1366", 10);
+  const height = parseInt(process.argv[3] || "768", 10);
+  const chrome = findChrome();
+  const port = 9600 + Math.floor(Math.random() * 300);
+  const userDir = path.join(os.tmpdir(), "mb_" + Date.now());
+  const proc = spawn(chrome, [
+    "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
+    "--disable-extensions", "--disable-dev-shm-usage", "--lang=zh-CN",
+    "--user-data-dir=" + userDir, "--remote-debugging-port=" + port,
+    "--remote-allow-origins=*", "about:blank",
+  ], { stdio: ["ignore", "ignore", "ignore"] });
+  let target = null;
+  for (let i = 0; i < 80; i++) {
+    try { const l = await getJSON(port, "/json/list"); target = l.find((t) => t.type === "page"); if (target) break; } catch (e) {}
+    await sleep(250);
+  }
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((r) => ws.addEventListener("open", r));
+  const api = attach(ws);
+  await api.cmd("Page.enable");
+  await api.cmd("Runtime.enable");
+  await api.cmd("Page.addScriptToEvaluateOnNewDocument", {
+    source:
+      'try{var p=JSON.parse(localStorage.getItem("gomoku_prefs")||"{}");' +
+      'p.collect=true;p.agreed=true;localStorage.setItem("gomoku_prefs",JSON.stringify(p));' +
+      'localStorage.setItem("gomoku_guide_seen","1");}catch(e){}',
+  });
+  await api.cmd("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+  await api.cmd("Page.navigate", { url: "file:///E:/ai开发五子棋/开发/index.html" });
+  await sleep(2500);
+  const expr = "(function(){var gl=document.querySelector('.game-layout');var bc=document.querySelector('.board-card');var bw=document.querySelector('.board-wrap');var gcs=getComputedStyle(gl);var bcs=getComputedStyle(bc);var wcs=getComputedStyle(bw);var cv=bw.querySelector('canvas');return {gl:{display:gcs.display,height:gcs.height,alignItems:gcs.alignItems},bc:{display:bcs.display,height:bcs.height,offsetH:bc.offsetHeight},bw:{flex:wcs.flex,minHeight:wcs.minHeight,aspectRatio:wcs.aspectRatio,width:wcs.width,height:wcs.height,offsetH:bw.offsetHeight},canvas:{cssW:cv?Math.round(cv.getBoundingClientRect().width):null,attrW:cv?cv.width:null},bodyScrollH:document.body.scrollHeight};})()";
+  const r = await api.cmd("Runtime.evaluate", { expression: expr, returnByValue: true });
+  console.log(JSON.stringify(r.result.value, null, 2));
+  try { ws.close(); } catch (e) {}
+  try { proc.kill(); } catch (e) {}
+}
+main().catch((e) => { console.error("FAIL " + (e && e.message)); process.exit(1); });

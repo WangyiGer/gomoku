@@ -13,7 +13,7 @@ const Game = {
   over: false,
   thinking: false,
   started: false,
-  _engName: "rapfi",       // 离线引擎档当前选择的引擎：rapfi | figrid
+  _engName: "rapfi25",     // 终极档当前选择的引擎（默认冠军 Rapfi 2025），可在 engSub 切换
   _aiProb: null,       // 最近一步 AI 的启发式胜率估计
   _session: 0,         // 对局会话编号：新开局 +1，防止旧 AI 响应误落子
   _probTrace: [],      // 本局每步后的黑方胜率轨迹（与 history 对齐，终局时随对局一起存档）
@@ -78,7 +78,12 @@ function startGameTimer(){
   if(!Game._timerEnabled || Game._timerId) return;
   Game._timerId = setInterval(function(){
     if(Game.over) return;
-    if(Game.turn === Game.playerColor && !Game.thinking){
+    if(Game.mode === "pvp"){
+      // 双人模式：双方都是人类，当前回合方的思考时间计入其各自时钟
+      // （旧逻辑复用 AI 的 thinking 条件，pvp 下 thinking 恒 false，导致非 playerColor 方永不计时）
+      if(Game.turn === Game.playerColor) Game._playerTime--;
+      else Game._aiTime--;
+    } else if(Game.turn === Game.playerColor && !Game.thinking){
       Game._playerTime--;
     } else if(Game.turn !== Game.playerColor && Game.thinking){
       Game._aiTime--;
@@ -91,7 +96,8 @@ function startGameTimer(){
     }
     if(Game._aiTime <= 0 && !Game.over){
       Game.over = true;
-      endGame(Game.playerColor, "AI 超时");
+      // 双人模式另一方是人类而非 AI，文案需如实区分
+      endGame(Game.playerColor, Game.mode === "pvp" ? "白方超时判负" : "AI 超时");
     }
   }, 1000);
 }
@@ -284,7 +290,7 @@ function loadPosition(cfg){
   if(sideLabel) sideLabel.style.display = isAI ? "" : "none";
   if(diffSeg) diffSeg.style.display = isAI ? "" : "none";
   if(diffLabel) diffLabel.style.display = isAI ? "" : "none";
-  var engSub = $("engSub"); if(engSub) engSub.style.display = (Game.difficulty === "eng") ? "" : "none";
+  var engSub = $("engSub"); if(engSub) engSub.style.display = (Game.difficulty === "ultra") ? "" : "none";
   var sb = $("btnStartGame"); if(sb){ sb.textContent = "对局中"; sb.disabled = true; }
   hideOverlay();
   var rv = $("reviewOverlay"); if(rv) rv.classList.remove("on");
@@ -356,6 +362,7 @@ function placeStone(r, c, color){
 }
 
 function endGame(winner, sub){
+  stopGameTimer();                                      // 任何终局都停止限时计时器，避免 interval 泄漏
   saveGameRecord(winner);                               // 终局自动存档（localStorage）
   if(typeof GA !== "undefined" && GA.endSession) GA.endSession();   // 结算本局对弈时长（防沉迷）
   if(typeof GA !== "undefined" && GA.track) GA.track("game_end", {      // 运营埋点
@@ -630,16 +637,11 @@ async function scheduleAI(){
           toast("大模型响应异常，本手使用本地 AI 兜底");
         }
       }
-    }else if(Game.difficulty === "eng"){
-      $("gameHint").textContent = (ENGINE_LABELS[Game._engName] || "离线引擎") + " 思考中…" + (Game._engName === "yixin18" ? "（弈心2018 每手约 2-4 秒，请耐心等待）" : "请稍候");
-      move = await aiMoveEngine();
-      if(!move){
-        toast("离线引擎异常，本手使用本地 AI 兜底");
-      }
     }else if(Game.difficulty === "ultra"){
-      // 终极档：固定 Rapfi 2025 冠军引擎，不限时长全力深度推演
-      $("gameHint").textContent = "Rapfi 2025 冠军引擎全力推演中（不限时长，通常数十秒）…请稍候";
-      move = await aiMoveEngine(undefined, ULTRA_TIMEOUT_MS, { engine:"rapfi25", ultra:true });
+      // 终极档：不限时长全力深度推演，默认 Rapfi 2025 冠军引擎，可在 engSub 切换其他引擎
+      const _ultraEng = Game._engName || "rapfi25";
+      $("gameHint").textContent = (ENGINE_LABELS[_ultraEng] || "离线引擎") + " 全力推演中（不限时长，通常数十秒）…请稍候";
+      move = await aiMoveEngine(undefined, ULTRA_TIMEOUT_MS, { engine:_ultraEng, ultra:true });
       if(!move){
         toast("终极引擎异常，本手使用本地 AI 兜底");
       }

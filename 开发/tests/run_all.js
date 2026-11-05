@@ -36,6 +36,7 @@ run("前端单测（构建产物结构/离线自检 + 规则/禁手/棋型/胜�
   "tests/unit/puzzle.test.js",
   "tests/unit/core.test.js",
   "tests/unit/winprob.test.js",
+  "tests/unit/winprob_stability.test.js",
   "tests/unit/rules.test.js",
   "tests/unit/ai_decision.test.js",
   "tests/unit/openings.test.js",

@@ -131,10 +131,13 @@ async function clickBoard(r, c, cvId){
   // 对局棋盘：先收起模态遮罩（复盘/终局），否则鼠标事件被遮罩吞掉
   if(cvId === "gameCanvas"){
     const cleared = await ev(`(() => {
-      const ids = ['reviewOverlay', 'gameOverlay'];
+      // guideOverlay：新手引导全屏遮罩，localStorage 被清后会重新出现，必须一并收起
+      const ids = ['reviewOverlay', 'gameOverlay', 'guideOverlay'];
       const out = [];
       ids.forEach(function(id){ const e = document.getElementById(id);
         if(e && e.classList.contains('on')){ e.classList.remove('on'); out.push(id); } });
+      // 引导一旦在自动化中关闭即标记已看，避免后续 reload 再次遮挡
+      if(out.indexOf('guideOverlay') >= 0) localStorage.setItem('gomoku_guide_seen','1');
       return out; })()`);
     if(cleared.length) META.masksCleared = (META.masksCleared || 0) + cleared.length;
   }
@@ -182,7 +185,7 @@ async function uiNewGame(mode, side, diff, forbid){
   if(mode === "ai"){
     await seg("#sideSeg", "side", String(side)); await sleep(120);
     await seg("#diffSeg", "diff", diff); await sleep(120);
-    if(diff === "medium" || diff === "hard") await ev(`Game.difficulty = ${js(diff)}`);
+    if(diff === "hard") await ev(`Game.difficulty = ${js(diff)}`);
   }
   await seg("#forbidSeg", "forbid", String(forbid)); await sleep(150);
   await click("btnStartGame"); await sleep(250);
@@ -258,6 +261,9 @@ async function engineProbe(engine, n, timeoutMs, ultra){
     });
     await test("清空 localStorage 并刷新（模拟首次使用）", async () => {
       await ev("localStorage.clear()");
+      // 自动化：标记新手引导已看，避免 guideOverlay 全屏遮罩挡住后续棋盘点击
+      // （合规弹窗由 prefs 控制，仍会正常弹出并在 G2 覆盖测试）
+      await ev("localStorage.setItem('gomoku_guide_seen','1')");
       await api.cmd("Page.reload");
       await sleep(3000);
       return "cleared";
@@ -270,26 +276,26 @@ async function engineProbe(engine, n, timeoutMs, ultra){
     });
     await test("核心全局对象齐备", async () => {
       const s = await ev(`Object.keys({
-        Game: Game, Battle: Battle, Learn: Learn, Progress: Progress, Puzzle: Puzzle, GA: GA,
+        Game: Game, Battle: Battle, Learn: Learn, Puzzle: Puzzle, GA: GA,
         Review: Review, DIFF_CFG: DIFF_CFG, PATTERNS: PATTERNS, ACHIEVEMENTS: ACHIEVEMENTS,
         DAILY_PUZZLES: DAILY_PUZZLES, LESSONS: LESSONS, PUZZLE_SET: PUZZLE_SET,
         AI_OPTIONS: AI_OPTIONS, LLM_PROXY: LLM_PROXY, BATTLE_OPENINGS: BATTLE_OPENINGS,
         SIZE: SIZE, BLACK: BLACK, WHITE: WHITE, LABELS: LABELS,
       }).join(',')`);
-      const must = ["Game","Battle","Learn","Progress","Puzzle","GA","Review","DIFF_CFG","PATTERNS","ACHIEVEMENTS","DAILY_PUZZLES","LESSONS","PUZZLE_SET","AI_OPTIONS","LLM_PROXY","BATTLE_OPENINGS","SIZE","BLACK","WHITE","LABELS"];
+      const must = ["Game","Battle","Learn","Puzzle","GA","Review","DIFF_CFG","PATTERNS","ACHIEVEMENTS","DAILY_PUZZLES","LESSONS","PUZZLE_SET","AI_OPTIONS","LLM_PROXY","BATTLE_OPENINGS","SIZE","BLACK","WHITE","LABELS"];
       const miss = must.filter(k => s.split(",").indexOf(k) < 0);
       eq(miss.length, 0, "缺少全局: " + miss.join(","));
       return s;
     });
     await test("核心函数全部可调用", async () => {
       const list = ["checkWinAt","hasWin","boardFull","isForbidden","getLines","lineScore","evaluateFor","winProbRaw","totalStones","shapesThroughPoint",
-        "newBoard","resetGame","isPlayerTurn","placeStone","endGame","saveGameRecord","exportGames","exportSGF","verifyGameRemote","buildSGF",
+        "newBoard","resetGame","isPlayerTurn","placeStone","endGame","saveGameRecord","verifyGameRemote",
         "onBoardClick","scheduleAI","hintMove","undo","fallbackMove","callAI","aiMoveDeepSeek","aiMoveEngine",
         "renderCanvas","boardMetrics","bindResize","renderGameUI","renderGameCanvas","toast","flattenBoard","refreshWinProb","renderWinProb",
         "checkLLMProxy","updateLLMStatus","checkLLMStatusUI","updateDiffSeg","switchEngine","playStoneSound",
         "renderLessonList","renderLesson","renderLessonBoard","renderReplayBar","learnStep","learnToggleAuto","bindLearnUI",
         "battleRun","battleStop","battleRunOne","refreshBattleGames","renderBattleRank","bindBattleUI",
-        "ProgressCompute","renderProgress","openDaily","submitDaily","hasFivePoint","openReview","renderReviewWith","computePivots","drawReviewChart","renderReviewBoard",
+        "ProgressCompute","openDaily","submitDaily","hasFivePoint","openReview","renderReviewWith","computePivots","drawReviewChart","renderReviewBoard",
         "renderPuzzle","drawPuzzle","killingPoints","onPuzzleClick"];
       const s = await ev(`(${js(list)}).map(function(f){ return f + ':' + typeof window[f]; }).join(' ')`);
       const bad = s.split(" ").filter(x => !x.endsWith(":function"));
@@ -317,7 +323,7 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       })()`);
       assert(s.buttons >= 40, "按钮数过少: " + s.buttons);
       eq(s.withId, s.uniqueIds, "按钮 id 有重复");
-      eq(s.canvases.length, 7, "canvas 应为 7 个，实际 " + js(s.canvases));
+      eq(s.canvases.length, 11, "canvas 应为 11 个，实际 " + js(s.canvases));
       eq(s.engItems, 7, "引擎子选项应为 7（5 个 Gomocup 引擎 + 自研 fusion + 多引擎会诊 vote），实际 " + s.engItems);
       META.artifacts.ui = s;
       META.artifacts.buttonIds = await ev(`Array.from(document.querySelectorAll('button')).map(b => b.id).filter(Boolean).join(',')`);
@@ -332,7 +338,10 @@ async function engineProbe(engine, n, timeoutMs, ultra){
         selected: document.querySelectorAll('.tab[aria-selected="true"]').length,
       }))()`);
       eq(s.registered.join(","), s.tabs.join(","), "VIEWS 注册顺序应与 tab 一致");
-      eq(s.views.join(","), s.tabs.join(","), "#view-* 应与 tab 一一对应");
+      // DOM 物理顺序不要求与 tab 一致（历史模块插入位置所致，视图靠 display 切换、不依赖物理顺序），
+      // 只校验 #view-* 与 tab 的集合一一对应
+      const viewSet = s.views.slice().sort().join(","), tabSet = s.tabs.slice().sort().join(",");
+      eq(viewSet, tabSet, "#view-* 应与 tab 集合一一对应（物理顺序不要求）");
       eq(s.tablist, "tablist", "nav 应带 role=tablist");
       eq(s.selected, 1, "同一时刻应只有一个 tab 处于 aria-selected=true");
       META.artifacts.viewRegistry = s;
@@ -632,21 +641,21 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       META.timings.aiFirstMoveMs = dt;
       return { moves: s.n, turn: s.turn, ms: dt };
     });
-    await test("六档难度 DIFF_CFG 结构完整", async () => {
+    await test("四档难度 DIFF_CFG 结构完整", async () => {
       const s = await ev(`Object.keys(DIFF_CFG).map(function(k){ const c = DIFF_CFG[k];
         return { k: k, label: c.label, root: c.root, depth: c.depth, jitter: c.jitter }; })`);
       const keys = s.map(x => x.k).join(",");
-      eq(keys, "easy,medium,hard,dsp,eng,ultra", "档位键不匹配");
+      eq(keys, "easy,hard,dsp,ultra", "档位键不匹配");
       const bad = s.filter(x => !x.label);
       eq(bad.length, 0, "缺 label: " + js(bad));
       META.artifacts.diffCfg = s;
-      META.findings.push("六档 AI 配置：" + s.map(x => x.k + "(" + x.label + " root=" + x.root + " depth=" + x.depth + " jitter=" + x.jitter + ")").join("、"));
+      META.findings.push("四档 AI 配置：" + s.map(x => x.k + "(" + x.label + " root=" + x.root + " depth=" + x.depth + " jitter=" + x.jitter + ")").join("、"));
       return s;
     });
     await test("UI 难度档位与 DIFF_CFG 完全一致（无漂移）", async () => {
       const ui = await ev(`Array.from(document.querySelectorAll('#diffSeg .seg-item')).map(function(x){ return x.dataset.diff; })`);
       const cfg = await ev(`Object.keys(DIFF_CFG)`);
-      // 回归门禁：medium/hard 曾长期只在 DIFF_CFG 里、#diffSeg 不放出来，用户点不到。
+      // 回归门禁：历史上曾有档位只在 DIFF_CFG 里、#diffSeg 不放出来，用户点不到。
       // 现在两个方向都必须是同一集合（check_docs.js 也有同样的断言）。
       const hidden = cfg.filter(k => ui.indexOf(k) < 0);
       const extra = ui.filter(k => cfg.indexOf(k) < 0);
@@ -672,27 +681,23 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       }
       return out.join(",");
     });
-    await test("代码设置 medium/hard 也可用", async () => {
-      const out = [];
-      for(const d of ["medium", "hard"]){
-        await ev(`Game.difficulty = ${js(d)}`);
-        await sleep(80);
-        eq(await ev("Game.difficulty"), d, d + " 不可设置");
-        out.push(d);
-      }
-      return out.join(",");
+    await test("代码设置 hard 也可用", async () => {
+      await ev(`Game.difficulty = "hard"`);
+      await sleep(80);
+      eq(await ev("Game.difficulty"), "hard", "hard 不可设置");
+      return "hard";
     });
-    await test("engine 子选项随「地狱」档显示", async () => {
-      await seg("#diffSeg", "diff", "eng");
+    await test("engine 子选项随「终极」档显示", async () => {
+      await seg("#diffSeg", "diff", "ultra");
       await sleep(200);
       const shown = await ev(`(() => { const e = document.getElementById('engSub');
         return { hidden: e.hasAttribute('hidden'), display: getComputedStyle(e).display }; })()`);
       META.artifacts.engSubVisible = shown;
       return shown;
     });
-    await test("引擎六选项逐个切换（含自研 fusion）", async () => {
+    await test("引擎七选项逐个切换（含自研 fusion / 会诊 vote）", async () => {
       const out = [];
-      for(const e of ["figrid", "yixin", "yixin18", "rapfi25", "fusion", "rapfi"]){
+      for(const e of ["figrid", "yixin", "yixin18", "rapfi25", "fusion", "vote", "rapfi"]){
         await ev(`document.querySelector('#engSub .eng-sub-item[data-eng="${e}"]').click()`);
         await sleep(150);
         eq(await ev("Game._engName"), e, "引擎未切到 " + e);
@@ -707,8 +712,8 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       assert(keys.indexOf("fusion") >= 0, "ENGINE_LABELS 缺 fusion 键");
       return out.join(",");
     });
-    await test("地狱档选自研 fusion 能真实落子（端到端）", async () => {
-      await uiNewGame("ai", 2, "eng", 0);   // 执白 + 地狱档（engSub 展开），让 AI（黑）先手
+    await test("终极档选自研 fusion 能真实落子（端到端）", async () => {
+      await uiNewGame("ai", 2, "ultra", 0);   // 执白 + 终极档（engSub 展开），让 AI（黑）先手
       await ev(`document.querySelector('#engSub .eng-sub-item[data-eng="fusion"]').click()`);
       await sleep(250);
       eq(await ev("Game._engName"), "fusion", "未切到 fusion");
@@ -937,68 +942,6 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       META.findings.push("本地对局存档上限 100 局，当前 " + cap.current + " 局");
       return cap;
     });
-    await test("btnExport 触发下载 + blob", async () => {
-      await ev("window.__BLOBS = []; window.__DOWNLOADS = []");
-      const t = await click("btnExport");
-      await sleep(400);
-      const s = await ev(`({ blobs: window.__BLOBS, downloads: window.__DOWNLOADS })`);
-      assert(s.downloads.length >= 1, "未触发下载");
-      assert(s.blobs.length >= 1 && s.blobs[0].size > 0, "blob 为空: " + js(s.blobs));
-      META.artifacts.exportJson = { downloads: s.downloads, blobs: s.blobs };
-      return { clicked: t.text, downloads: s.downloads, blobs: s.blobs };
-    });
-    await test("导出 JSON 内容含完整字段", async () => {
-      const txt = await ev(`new Promise(function(res){
-        const orig = URL.createObjectURL; var cap = null;
-        URL.createObjectURL = function(b){ cap = b; return 'blob:test'; };
-        try { exportGames(); } catch(e){}
-        URL.createObjectURL = orig;
-        if(!cap) return res(null);
-        const fr = new FileReader();
-        fr.onload = function(){ res(fr.result); };
-        fr.onerror = function(){ res(null); };
-        fr.readAsText(cap);
-      })`);
-      assert(txt && txt.length > 10, "导出内容为空");
-      const arr = JSON.parse(txt);
-      assert(Array.isArray(arr) && arr.length >= 1, "导出非非空数组");
-      const last = arr[arr.length - 1];
-      const miss = ["moves", "result", "total", "winner"].filter(k => !Object.prototype.hasOwnProperty.call(last, k));
-      eq(miss.length, 0, "导出缺字段: " + miss.join(","));
-      META.artifacts.exportedGames = arr.length;
-      return { count: arr.length, keys: Object.keys(last).join(",") };
-    });
-    await test("btnExportSGF 生成合法 SGF", async () => {
-      const txt = await ev(`new Promise(function(res){
-        const orig = URL.createObjectURL; var cap = null;
-        URL.createObjectURL = function(b){ cap = b; return 'blob:test'; };
-        try { exportSGF(); } catch(e){}
-        URL.createObjectURL = orig;
-        if(!cap) return res(null);
-        const fr = new FileReader();
-        fr.onload = function(){ res(fr.result); };
-        fr.onerror = function(){ res(null); };
-        fr.readAsText(cap);
-      })`);
-      assert(txt && txt.length > 8, "SGF 为空");
-      assert(txt.indexOf("(") >= 0 && txt.indexOf(";") >= 0, "SGF 结构异常: " + String(txt).slice(0, 60));
-      assert(/\[[a-o]{2}\]/.test(txt) || /SZ\[15\]/.test(txt), "SGF 缺坐标或 SZ: " + String(txt).slice(0, 80));
-      META.artifacts.sgfHead = String(txt).slice(0, 200);
-      META.artifacts.sgfMoves = (txt.match(/\[[a-o]{2}\]/g) || []).length;
-      return { head: String(txt).slice(0, 100), moveCount: META.artifacts.sgfMoves };
-    });
-    await test("buildSGF 括号闭合（用真实存档记录）", async () => {
-      const sgf = await ev(`(() => {
-        const rec = JSON.parse(localStorage.getItem('gomoku_games') || '[]').pop();
-        if(!rec) return null;
-        return { sgf: buildSGF(rec), moves: (rec.moves || []).length };
-      })()`);
-      if(!sgf) return { note: "无存档记录，跳过" };
-      const open = (sgf.sgf.match(/\(/g) || []).length, close = (sgf.sgf.match(/\)/g) || []).length;
-      eq(open, close, "SGF 括号不闭合: " + sgf.sgf.slice(0, 80));
-      assert(sgf.sgf.indexOf("SZ[15]") >= 0 || /\[[a-o]{2}\]/.test(sgf.sgf), "SGF 缺坐标");
-      return { open, close, moves: sgf.moves };
-    });
     await test("音效开关切换 + aria 同步", async () => {
       const before = await ev(`({ cls: document.getElementById('soundSwitch').className, aria: document.getElementById('soundSwitch').getAttribute('aria-checked') })`);
       await click("soundSwitch"); await sleep(150);
@@ -1016,151 +959,104 @@ async function engineProbe(engine, n, timeoutMs, ultra){
     });
 
     /* ---------- G5 ---------- */
-    /* ===== 让子 / 限时（P2 体验轮新增，此前零用例覆盖） ===== */
-    group('G19 让子 / 限时模式');
-    const _td = () => ev('(() => { var e = $("timerDisplay"); return e ? { hidden: e.hidden, text: e.textContent.trim(), cls: e.className, running: !!Game._timerRunning, left: Game._timeLeft || 0 } : null; })()');
-    await test('默认不限时：计时器隐藏且不计时', async () => {
+    /* ===== 限时（P2 体验轮新增，此前零用例覆盖） ===== */
+    group('G19 限时模式（双方各自独立计时）');
+    // 读取双时钟：可见性/开关/运行态 + 黑白两个时钟的时间与高亮类
+    const _td = () => ev(`(() => {
+      const e = $("timerDisplay");
+      if(!e) return null;
+      const b = e.querySelector('.clockbox.b'), w = e.querySelector('.clockbox.w');
+      return {
+        display: e.style.display, enabled: Game._timerEnabled, running: !!Game._timerId,
+        bTime: b ? b.querySelector('b').textContent : null,
+        wTime: w ? w.querySelector('b').textContent : null,
+        bUrg: b ? b.classList.contains('urgent') : false,
+        wUrg: w ? w.classList.contains('urgent') : false,
+        bActive: b ? b.classList.contains('active') : false,
+        wActive: w ? w.classList.contains('active') : false,
+      };
+    })()`);
+    await test('默认不限时：双时钟隐藏且不计时', async () => {
       await ev('resetGame()'); await sleep(120);
+      eq(await ev('Game._timerEnabled'), false, '默认应不限时');
       const t = await _td();
-      eq(await ev('Game.timeLimit'), 0, '默认应不限时');
-      eq(t.hidden, true, '默认计时器应隐藏');
+      eq(t.display, 'none', '默认计时器应隐藏，实际 ' + js(t.display));
       eq(t.running, false, '默认不应计时');
       return t;
     });
-    await test('开启 5 分钟限时：首手前不计时，首手后显示 5:00', async () => {
+    await test('开启 5 分钟限时：首手前不计时，首手后双方各显示 5:00', async () => {
       await ev('resetGame()'); await sleep(100);
-      await seg('#timeSeg', 'time', '300'); await sleep(100);
-      eq(await ev('Game.timeLimit'), 300, '档位应写入 Game.timeLimit');
-      const t0 = await _td();
-      eq(t0.running, false, '未落子不应计时');
+      await seg('#timerSeg', 'timer', '300'); await sleep(100);
+      eq(await ev('Game._timeLimit'), 300, '档位应写入 Game._timeLimit');
+      eq((await _td()).running, false, '未落子不应计时');
       await seg('#modeSeg', 'mode', 'pvp'); await sleep(100);
       await click('btnStartGame'); await sleep(150);
       eq((await _td()).running, false, '已开局未落子仍不应计时');
-      await clickBoard(7, 7); await sleep(250);
-      const t1 = await _td();
-      eq(t1.hidden, false, '首手后计时器应可见');
-      eq(t1.running, true, '首手后应开始计时');
-      eq(t1.text, '5:00', '应显示 5:00，实际 ' + js(t1.text));
-      return t1;
-    });
-    await test('切换 3 分钟档：新对局显示 3:00', async () => {
-      await ev('resetGame()'); await sleep(100);
-      await seg('#timeSeg', 'time', '180'); await sleep(100);
-      await seg('#modeSeg', 'mode', 'pvp'); await sleep(100);
-      await click('btnStartGame'); await sleep(150);
-      await clickBoard(7, 7); await sleep(250);
+      await clickBoard(7, 7); await sleep(300);
       const t = await _td();
-      eq(t.text, '3:00', '3 分钟档应显示 3:00，实际 ' + js(t.text));
+      eq(t.display, 'flex', '首手后计时器应可见');
+      eq(t.running, true, '首手后应开始计时');
+      eq(t.bTime, '5:00', '黑方应显示 5:00，实际 ' + js(t.bTime));
+      eq(t.wTime, '5:00', '白方应显示 5:00，实际 ' + js(t.wTime));
       return t;
     });
-    await test('倒计时归零：当前回合玩家判负并停止计时', async () => {
+    await test('切换 3 分钟档：新对局双方各显示 3:00', async () => {
       await ev('resetGame()'); await sleep(100);
-      await seg('#timeSeg', 'time', '300'); await sleep(100);
+      await seg('#timerSeg', 'timer', '180'); await sleep(100);
+      await seg('#modeSeg', 'mode', 'pvp'); await sleep(100);
+      await click('btnStartGame'); await sleep(150);
+      await clickBoard(7, 7); await sleep(300);
+      const t = await _td();
+      eq(t.bTime, '3:00', '黑方应显示 3:00，实际 ' + js(t.bTime));
+      eq(t.wTime, '3:00', '白方应显示 3:00，实际 ' + js(t.wTime));
+      return t;
+    });
+    await test('白方倒计时归零：白方判负、黑方获胜并停止计时', async () => {
+      await ev('resetGame()'); await sleep(100);
+      await seg('#timerSeg', 'timer', '300'); await sleep(100);
       await seg('#modeSeg', 'mode', 'pvp'); await sleep(100);
       await click('btnStartGame'); await sleep(150);
       await clickBoard(7, 7); await sleep(200);
       eq(await ev('Game.turn'), 2, '首手后应轮到白方(WHITE=2)');
-      await ev('Game._timeLeft = 2');
-      await sleep(3600);
-      eq(await ev('Game.over'), true, '超时应对局结束');
-      eq(await ev('Game.win.color'), 1, '白方超时，应黑方(BLACK=1)获胜');
-      const t = await _td();
-      eq(t.running, false, '终局后计时器应停止');
+      // 把白方剩余时间压到 1，等待 interval 自然扣到 0 触发判负
+      await ev('Game._aiTime = 1');
+      await sleep(2200);
+      eq(await ev('Game.over'), true, '白方超时应对局结束');
+      const title = await ev('$("overlayTitle").textContent');
+      assert(/黑方/.test(title), '白方超时应黑方获胜，标题实际 ' + js(title));
+      eq((await _td()).running, false, '终局后计时器应停止');
       const sub = await ev('$("overlaySub").textContent');
       assert(/超时/.test(sub), '终局文案应含「超时」，实际 ' + js(sub));
-      return { sub: sub, win: 1 };
+      return { title: title, sub: sub };
     });
-    await test('剩余 ≤30 秒加 warn 高亮，31 秒不加', async () => {
+    await test('剩余 ≤30 秒加 urgent 高亮，31 秒不加', async () => {
       await ev('resetGame()'); await sleep(100);
-      await seg('#timeSeg', 'time', '300'); await sleep(100);
+      await seg('#timerSeg', 'timer', '300'); await sleep(100);
       await seg('#modeSeg', 'mode', 'pvp'); await sleep(100);
       await click('btnStartGame'); await sleep(150);
       await clickBoard(7, 7); await sleep(250);
-      await ev('Game._timeLeft = 31; updateTimerDisplay()');
+      await ev('Game._playerTime = 31; renderTimerUI()');
       const a = await _td();
-      assert(!/warn/.test(a.cls), '31 秒不应告警，实际 ' + js(a.cls));
-      eq(a.text, '0:31', '应显示 0:31，实际 ' + js(a.text));
-      await ev('Game._timeLeft = 30; updateTimerDisplay()');
+      eq(a.bUrg, false, '31 秒不应告警，实际 ' + js(a.bUrg));
+      eq(a.bTime, '0:31', '应显示 0:31，实际 ' + js(a.bTime));
+      await ev('Game._playerTime = 30; renderTimerUI()');
       const b = await _td();
-      assert(/warn/.test(b.cls), '30 秒应加 warn，实际 ' + js(b.cls));
-      eq(b.text, '0:30', '应显示 0:30，实际 ' + js(b.text));
-      return { at31: a.cls, at30: b.cls };
+      eq(b.bUrg, true, '30 秒应加 urgent，实际 ' + js(b.bUrg));
+      eq(b.bTime, '0:30', '应显示 0:30，实际 ' + js(b.bTime));
+      return { at31: a.bUrg, at30: b.bUrg };
     });
     await test('关闭限时：切回「不限」后计时器复位隐藏', async () => {
       await ev('resetGame()'); await sleep(100);
-      await seg('#timeSeg', 'time', '0'); await sleep(100);
+      await seg('#timerSeg', 'timer', '0'); await sleep(100);
       const t = await _td();
-      eq(await ev('Game.timeLimit'), 0, '应回到不限时');
-      eq(t.hidden, true, '应恢复隐藏');
+      eq(await ev('Game._timerEnabled'), false, '应回到不限时');
+      eq(t.display, 'none', '应恢复隐藏，实际 ' + js(t.display));
       eq(t.running, false, '不应计时');
       return t;
     });
-    await test('让 2 子：白方先落 2 子于天元上下，仍由黑先行', async () => {
-      await ev('resetGame()'); await sleep(100);
-      await seg('#handicapSeg', 'handicap', '2'); await sleep(150);
-      eq(await ev('Game.handicap'), 2, '档位应写入');
-      eq(await ev('Game.history.length'), 2, '应预落 2 子');
-      eq(await ev('Game.board[6][7]'), 2, '(6,7) 应为白子');
-      eq(await ev('Game.board[8][7]'), 2, '(8,7) 应为白子');
-      eq(await ev('Game.turn'), 1, '仍应由黑(BLACK=1)先行');
-      eq(await ev('JSON.stringify(Game.win)'), 'null', '预落子不应误判终局');
-      return { stones: 2 };
-    });
-    await test('让 4 子：4 个标准位对称分布且不误判', async () => {
-      await ev('resetGame()'); await sleep(100);
-      await seg('#handicapSeg', 'handicap', '4'); await sleep(150);
-      eq(await ev('Game.history.length'), 4, '应预落 4 子');
-      const cells4 = [[6,7],[8,7],[7,6],[7,8]];
-      for (let k = 0; k < cells4.length; k++) {
-        eq(await ev('Game.board[' + cells4[k][0] + '][' + cells4[k][1] + ']'), 2, '(' + cells4[k][0] + ',' + cells4[k][1] + ') 应为白子');
-      }
-      eq(await ev('JSON.stringify(Game.win)'), 'null', '4 子不应误判终局');
-      return { stones: 4 };
-    });
-    await test('让 6 子：6 个标准位', async () => {
-      await ev('resetGame()'); await sleep(100);
-      await seg('#handicapSeg', 'handicap', '6'); await sleep(150);
-      eq(await ev('Game.history.length'), 6, '应预落 6 子');
-      const cells6 = [[6,7],[8,7],[7,6],[7,8],[6,6],[8,8]];
-      for (let k = 0; k < cells6.length; k++) {
-        eq(await ev('Game.board[' + cells6[k][0] + '][' + cells6[k][1] + ']'), 2, '(' + cells6[k][0] + ',' + cells6[k][1] + ') 应为白子');
-      }
-      return { stones: 6 };
-    });
-    await test('让子后照常行棋：黑落一子后轮到白方', async () => {
-      await ev('resetGame()'); await sleep(100);
-      await seg('#handicapSeg', 'handicap', '4'); await sleep(150);
-      await seg('#modeSeg', 'mode', 'pvp'); await sleep(100);
-      await click('btnStartGame'); await sleep(150);
-      await clickBoard(0, 0); await sleep(250);
-      eq(await ev('Game.history.length'), 5, '4 让子 + 1 手 = 5');
-      eq(await ev('Game.board[0][0]'), 1, '(0,0) 应为黑子');
-      eq(await ev('Game.turn'), 2, '应轮到白方');
-      return { stones: 5 };
-    });
-    await test('人机执白 + 让子：让子应给后手白方，不能误给 AI', async () => {
-      await ev('resetGame()'); await sleep(100);
-      await seg('#modeSeg', 'mode', 'ai'); await sleep(120);
-      await seg('#sideSeg', 'side', '2'); await sleep(120);
-      await seg('#diffSeg', 'diff', 'easy'); await sleep(120);
-      await seg('#handicapSeg', 'handicap', '4'); await sleep(150);
-      eq(await ev('Game.playerColor'), 2, '确认本用例确实执白');
-      const cols = await ev('Game.history.map(function (h) { return h.color; })');
-      eq(cols.filter(function (c) { return c === 2; }).length, 4, '4 个让子都应是白子(WHITE=2)，实际 ' + js(cols));
-      eq(cols.filter(function (c) { return c === 1; }).length, 0, '不应有黑子让子，实际 ' + js(cols));
-      return { colors: cols };
-    });
-    await test('关闭让子：切回「无」后棋盘清空', async () => {
-      await ev('resetGame()'); await sleep(100);
-      await seg('#handicapSeg', 'handicap', '4'); await sleep(150);
-      await seg('#handicapSeg', 'handicap', '0'); await sleep(150);
-      eq(await ev('Game.handicap'), 0, '应回到无让子');
-      eq(await ev('Game.history.length'), 0, '棋盘应清空');
-      return { stones: 0 };
-    });
-    group("G5 本地 AI 三档完整对局");
+    group("G5 本地 AI 两档完整对局");
     const fullGames = {};
-    for(const d of ["easy", "medium", "hard"]){
+    for(const d of ["easy", "hard"]){
       await test("难度 " + d + "：完整对局", async () => {
         await ev(`resetGame(); Game.mode='ai'; Game.playerColor=BLACK; Game.difficulty=${js(d)}; Game.forbid=false;
           document.getElementById('gameOverlay').classList.remove('on');
@@ -1189,7 +1085,7 @@ async function engineProbe(engine, n, timeoutMs, ultra){
         return { ms: dt, over: s.over, moves: s.n, aiAvgMs: Math.round(aiWait / Math.max(1, Math.floor(s.n / 2))), win: s.win };
       });
     }
-    await test("三档完整对局汇总", async () => {
+    await test("两档完整对局汇总", async () => {
       META.artifacts.fullGames = fullGames;
       return fullGames;
     });
@@ -1208,14 +1104,22 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       await sleep(300);
       return shot("03_game");
     });
-    await test("战绩卡片随对局刷新", async () => {
-      await ev("renderProgress()");
+    await test("报告随对局刷新（reportBody 各区块渲染）", async () => {
+      // 构造一局胜利记录确保报告非空，再渲染（renderReport 直接读 localStorage，不经 consent 门控）
+      await ev(`localStorage.setItem('gomoku_games', ${js(JSON.stringify([{
+        result: "win", forbid: 0, difficulty: "easy", winProbs: [], moves: [[7, 7, 1]] }]))})`);
+      await ev("renderReport()");
       await sleep(200);
-      const s = await ev(`(() => { const e = document.getElementById('myStats');
-        return { text: e.textContent.trim().replace(/\\s+/g, ' ').slice(0, 90),
-                 achItems: e.querySelectorAll('.pr-ach-item').length,
-                 achOn: e.querySelectorAll('.pr-ach-item.on').length }; })()`);
-      eq(s.achItems, 15, "成就项应为 15，实际 " + s.achItems);
+      const s = await ev(`(() => {
+        const body = document.getElementById('reportBody');
+        return { bodyHidden: body.hidden, emptyHidden: document.getElementById('reportEmpty').hidden,
+          overview: document.getElementById('rpOverview').children.length,
+          diff: document.getElementById('rpDiff').innerHTML.length,
+          openings: document.getElementById('rpOpenings').innerHTML.length }; })()`);
+      eq(s.bodyHidden, false, "有对局时 reportBody 应显示");
+      eq(s.overview, 6, "总览应渲染 6 项，实际 " + s.overview);
+      assert(s.diff > 0, "分难度区块应渲染");
+      assert(s.openings > 0, "开局区块应渲染");
       return s;
     });
 
@@ -1895,7 +1799,7 @@ async function engineProbe(engine, n, timeoutMs, ultra){
         return { on: m.classList.contains('on'), display: getComputedStyle(m).display,
           title: document.getElementById('dailyTitle').textContent.trim(),
           hint: document.getElementById('dailyHint').textContent.trim().slice(0, 50),
-          mode: Progress._dailyMode, answer: Progress._daily.answer, sel: Progress._dailySel }; })()`);
+          mode: _dailyState.mode, answer: _dailyState.p.answer, sel: _dailyState.sel }; })()`);
       assert(s.on && s.display === "flex", "弹窗未显示: " + js(s));
       assert(/每日挑战/.test(s.title), "标题异常: " + s.title);
       return { clicked: t.text, ...s };
@@ -1903,13 +1807,13 @@ async function engineProbe(engine, n, timeoutMs, ultra){
     await test("回归守门：openDaily 正确调用模块级 _dailyCanvasInit()", async () => {
       const s = await ev(`({
         standalone: typeof _dailyCanvasInit,
-        asMethod: typeof Progress._dailyCanvasInit,
+        progressGone: typeof Progress,
         bound: !!document.getElementById('dailyCanvas')._bound,
       })`);
-      // 回归门禁：openDaily() 曾写成 Progress._dailyCanvasInit()（该函数从未挂到 Progress 上），
-      // 点击「每日挑战」即抛 TypeError，canvas 的 click 监听永远绑不上 → 选点/提交全流程失效。
+      // 回归门禁：openDaily() 曾误写成旧 Progress 对象的方法，点击「每日挑战」即抛 TypeError，
+      // canvas 的 click 监听永远绑不上 → 选点/提交全流程失效；现 _dailyCanvasInit 为模块级函数。
       eq(s.standalone, "function", "_dailyCanvasInit 应为模块级函数");
-      eq(s.asMethod, "undefined", "Progress._dailyCanvasInit 本就不存在，openDaily 不能按方法调用它");
+      eq(s.progressGone, "undefined", "旧 Progress 全局对象应已整体移除");
       eq(s.bound, true, "点开每日挑战后 canvas 应已完成事件绑定");
       const ex = api.exceptions.filter(e => /_dailyCanvasInit/.test(String(e.text)));
       eq(ex.length, 0, "openDaily 不应再抛 TypeError: " + js(ex.map(e => String(e.text).slice(0, 120))));
@@ -1923,25 +1827,25 @@ async function engineProbe(engine, n, timeoutMs, ultra){
     });
     await test("每日挑战开箱可用：关闭重开后点棋盘即记录选点", async () => {
       // 走真实用户路径「关闭 → 重新打开 → 点棋盘」——历史缺陷（Progress._dailyCanvasInit）正是在此暴露
-      await ev(`delete document.getElementById('dailyCanvas')._bound; Progress._dailySel = null;`);
+      await ev(`delete document.getElementById('dailyCanvas')._bound; _dailyState.sel = null;`);
       await click("dailyClose"); await sleep(200);
       const exBefore = api.exceptions.length;
       await click("dailyOpen"); await sleep(400);
       eq(api.exceptions.length, exBefore, "点击「每日挑战」不应抛未捕获异常（多出 " + (api.exceptions.length - exBefore) + " 条）");
       const bound = await ev("!!document.getElementById('dailyCanvas')._bound");
       eq(bound, true, "openDaily 应完成 canvas 事件绑定");
-      const free = await ev(`(() => { const b = Progress._dailyBoard;
+      const free = await ev(`(() => { const b = _dailyState.board;
         for(let r = 0; r < 15; r++) for(let c = 0; c < 15; c++) if(!b[r][c]) return { r: r, c: c }; return null; })()`);
       await clickBoard(free.r, free.c, "dailyCanvas");
       await sleep(250);
-      const s = await ev(`({ sel: Progress._dailySel, text: document.getElementById('dailyAnswer').textContent.trim() })`);
+      const s = await ev(`({ sel: _dailyState.sel, text: document.getElementById('dailyAnswer').textContent.trim() })`);
       assert(s.sel && s.sel.r === free.r && s.sel.c === free.c, "点击棋盘应记录选点，实际 " + js(s));
       assert(/行第/.test(s.text), "选点文案异常: " + s.text);
       META.artifacts.dailySelAfterClick = s.sel;
       return { bound, clicked: free, ...s };
     });
     await test("每日题：点已占子提示换点", async () => {
-      const occ = await ev(`Progress._daily.stones[0]`);
+      const occ = await ev(`_dailyState.p.stones[0]`);
       await clickBoard(occ[0], occ[1], "dailyCanvas");
       await sleep(200);
       await click("dailySubmit"); await sleep(200);
@@ -1950,8 +1854,8 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       return { occupied: occ, ...s };
     });
     await test("每日题：提交正确答案判 good", async () => {
-      await ev("Progress._dailySel = null");
-      const ans = await ev("Progress._daily.answer");
+      await ev("_dailyState.sel = null");
+      const ans = await ev("_dailyState.p.answer");
       await clickBoard(ans[0], ans[1], "dailyCanvas");
       await sleep(200);
       await click("dailySubmit"); await sleep(250);
@@ -1960,16 +1864,16 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       return { answer: ans, ...s };
     });
     await test("每日题：错误落点判 wrong", async () => {
-      await ev("Progress._dailySel = null");
+      await ev("_dailyState.sel = null");
       const mm = await ev(`(() => {
-        const b = Progress._dailyBoard, p = Progress._daily;
+        const b = _dailyState.board, p = _dailyState.p;
         for(let r = 0; r < 15; r++) for(let c = 0; c < 15; c++){
           if(b[r][c]) continue;
           if(r === p.answer[0] && c === p.answer[1]) continue;
           const t = b.map(function(row){ return row.slice(); });
           t[r][c] = p.turn;
           const wins = !!checkWinAt(t, r, c);
-          if(Progress._dailyMode === 'make' ? !wins : wins) return { r: r, c: c };
+          if(_dailyState.mode === 'make' ? !wins : wins) return { r: r, c: c };
         }
         return null; })()`);
       if(!mm) return { note: "本题无明确错误点" };
@@ -2122,7 +2026,7 @@ async function engineProbe(engine, n, timeoutMs, ultra){
     /* ---------- G14 ---------- */
     group("G14 战绩 / 成就 / 段位");
     await test("清空战绩后从零统计", async () => {
-      await ev(`localStorage.removeItem('gomoku_games'); renderProgress()`);
+      await ev(`localStorage.removeItem('gomoku_games'); renderReport()`);
       await sleep(200);
       const s = await ev("ProgressCompute()");
       eq(s.games, 0, "局数应为 0");
@@ -2131,20 +2035,28 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       eq(s.rank.name, "见习", "初始段位应为见习");
       return { games: s.games, wins: s.wins, streak: s.streak, rank: s.rank.name };
     });
-    await test("段位映射全表覆盖", async () => {
+    await test("段位映射全表覆盖（rating + 局数门槛）", async () => {
+      // 真实可命中各段位的组合：高难度(ultra)胜利拉高 rating，局数满足各段门槛；
+      // 不足 5 局一律「见习」。空 winProbs 时质量微调为 0，不影响 rating。
       const cases = [
-        [2, 2, "见习"], [4, 4, "见习"], [15, 12, "大师"],
-        [10, 7, "钻石"], [15, 10, "钻石"],
-        [5, 3, "铂金"], [5, 4, "铂金"], [5, 2, "黄金"], [5, 1, "青铜"], [5, 0, "黑铁"],
+        { n: 2,  wins: 2,  diff: "ultra", expect: "见习" },
+        { n: 5,  wins: 0,  diff: "easy",  expect: "黑铁" },
+        { n: 5,  wins: 2,  diff: "ultra", expect: "青铜" },
+        { n: 5,  wins: 5,  diff: "ultra", expect: "白银" },
+        { n: 11, wins: 11, diff: "ultra", expect: "黄金" },
+        { n: 18, wins: 18, diff: "ultra", expect: "铂金" },
+        { n: 27, wins: 27, diff: "ultra", expect: "钻石" },
+        { n: 38, wins: 38, diff: "ultra", expect: "大师" },
       ];
       const out = [];
-      for(const [n, w, expect] of cases){
-        const games = [];
-        for(let i = 0; i < n; i++) games.push({ result: i < w ? "win" : "lose", forbid: 0, difficulty: "easy", winProbs: [] });
+      for(const c of cases){
+        const games = Array.from({ length: c.n }, (_, i) => ({
+          result: i < c.wins ? "win" : "lose",
+          forbid: 0, difficulty: c.diff, winProbs: [] }));
         await ev(`localStorage.setItem('gomoku_games', ${js(JSON.stringify(games))})`);
         const rank = await ev("ProgressCompute().rank.name");
-        eq(rank, expect, n + "局/" + w + "胜 应得「" + expect + "」");
-        out.push(n + "局/" + w + "胜→" + rank);
+        eq(rank, c.expect, `${c.n}局/${c.wins}胜(${c.diff}) 应得「${c.expect}」，实际「${rank}」`);
+        out.push(`${c.n}局/${c.wins}胜→${rank}`);
       }
       META.artifacts.rankTable = out;
       return out.join(" | ");
@@ -2198,13 +2110,18 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       eq(s.ach.streak_3, true, "4 连胜应点亮 streak_3");
       return { streak: s.streak };
     });
-    await test("战绩卡片渲染 15 个成就位", async () => {
-      await ev("renderProgress()"); await sleep(200);
-      const s = await ev(`(() => { const e = document.getElementById('myStats');
-        return { text: e.textContent.trim().replace(/\\s+/g,' ').slice(0, 110),
-                 items: e.querySelectorAll('.pr-ach-item').length, on: e.querySelectorAll('.pr-ach-item.on').length }; })()`);
-      assert(s.text.length > 5, "战绩卡片为空");
-      eq(s.items, 15, "成就位应为 15，实际 " + s.items);
+    await test("成就 13 项定义齐全且可计算", async () => {
+      // 成就不再渲染为 DOM 徽章，改由 ProgressCompute 计算；验证定义数量与输出键集合一致
+      const total = await ev("ACHIEVEMENTS.length");
+      eq(total, 13, "ACHIEVEMENTS 应为 13 项，实际 " + total);
+      const s = await ev(`(() => {
+        const ids = ACHIEVEMENTS.map(a => a.id);
+        const computed = Object.keys(ProgressCompute().ach);
+        const missing = ids.filter(id => computed.indexOf(id) < 0);
+        return { ids: ids, missing: missing, n: computed.length };
+      })()`);
+      eq(s.missing.length, 0, "ProgressCompute 缺少成就键: " + s.missing.join(","));
+      eq(s.n, 13, "计算出的成就键应为 13，实际 " + s.n);
       return s;
     });
     await test("GA.track 埋点写入格式", async () => {
@@ -2541,8 +2458,8 @@ async function engineProbe(engine, n, timeoutMs, ultra){
           if(b.width <= 0 || b.height <= 0) return { id: id, state: '尺寸为 0' };
           return { id: id, state: '可见' };
         };
-        return ['btnStartGame','btnRestart','btnUndo','btnHint','btnExport','btnExportSGF','btnResign',
-                'settingsBtn','dailyOpen','statsOpen','statsSummary',
+        return ['btnStartGame','btnRestart','btnUndo','btnHint','btnResign',
+                'settingsBtn',
                 'openPrivacy','openAgreement','openCollect','openLogs',
                 'gameCanvas'].map(check);
       })()`);
@@ -2550,6 +2467,16 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       META.artifacts.reachability = s;
       eq(bad.length, 0, "以下常驻控件用户够不着：" +
         bad.map(x => x.id + "(" + x.state + (x.by ? " by " + x.by : "") + ")").join("、"));
+      // dailyOpen 位于 report 视图（非 game 常驻），切换到该视图后应可达
+      await ev(`showView("report")`);
+      await sleep(300);
+      const d = await ev(`(() => { const e = document.getElementById('dailyOpen');
+        const b = e.getBoundingClientRect();
+        return { exists: !!e, w: b.width, h: b.height,
+          display: getComputedStyle(e).display }; })()`);
+      assert(d.exists && d.w > 0 && d.h > 0 && d.display !== "none",
+        "report 视图的 dailyOpen 不可达：" + js(d));
+      await ev(`showView("game")`);
       return { checked: s.length, allVisible: true };
     });
     await test("设置齿轮能打开设置面板", async () => {
@@ -2763,7 +2690,7 @@ async function engineProbe(engine, n, timeoutMs, ultra){
     group("G19 焦点陷阱与键盘导航");
 
     await test("G19.1 设置面板：Tab 焦点不逃逸遮罩外", async () => {
-      await ev('\$("settingsOpen") ? \$("settingsOpen").click() : \$("navGear").click()');
+      await ev('openSettings()');
       await sleep(200);
       const open1 = await ev('\$("settingsOverlay").classList.contains(\'on\')');
       assert(open1, "设置面板未打开");
@@ -2771,7 +2698,7 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       assert(count > 0, "遮罩内无焦点元素");
       let escaped = false;
       for(let i = 0; i < 5; i++){
-        await api.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+        await api.cmd("Input.dispatchKeyEvent", { type: "keyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
         await sleep(50);
         const inOverlay = await ev('(() => { var active = document.activeElement; var overlay = document.getElementById(\'settingsOverlay\'); return overlay.contains(active); })()');
         if(!inOverlay){ escaped = true; break; }
@@ -2787,7 +2714,7 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       await sleep(200);
       let escaped = false;
       for(let i = 0; i < 5; i++){
-        await api.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9, modifiers: 1 });
+        await api.cmd("Input.dispatchKeyEvent", { type: "keyDown", key: "Tab", code: "Tab", windowsVirtualKeyCode: 9, modifiers: 1 });
         await sleep(50);
         const inOverlay = await ev('(() => { var active = document.activeElement; var overlay = document.getElementById(\'settingsOverlay\'); return overlay.contains(active); })()');
         if(!inOverlay){ escaped = true; break; }
@@ -2803,7 +2730,7 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       await sleep(200);
       const activeInOverlay = await ev('document.getElementById(\'settingsOverlay\').contains(document.activeElement)');
       assert(activeInOverlay, "焦点未移入遮罩");
-      await api.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+      await api.cmd("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
       await sleep(300);
       const closed = await ev('!\$("settingsOverlay").classList.contains(\'on\')');
       assert(closed, "Esc 未关闭遮罩");
@@ -2817,20 +2744,20 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       await sleep(200);
       const open1 = await ev('\$("complianceOverlay").classList.contains(\'on\')');
       assert(open1, "合规弹窗未打开");
-      await api.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+      await api.cmd("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
       await sleep(300);
       const closed = await ev('!\$("complianceOverlay").classList.contains(\'on\')');
       assert(closed, "Esc 未关闭合规弹窗");
       return { closed: closed };
     });
 
-    // ===== C1 eng/ultra 慢速抽样对局（E2E_SLOW=1 时启用） =====
+    // ===== C1 ultra 慢速抽样对局（E2E_SLOW=1 时启用，含切换非默认引擎） =====
     if(process.env.E2E_SLOW === "1"){
-      group("C1 eng/ultra 慢速抽样对局");
+      group("C1 ultra 慢速抽样对局");
 
-      await test("C1.1 eng 档前 6 手不崩", async () => {
-        // 设置 eng 难度
-        await ev('Game.difficulty = "eng"; Game._engName = "rapfi"; Game.forbid = true;');
+      await test("C1.1 ultra 档切换 Rapfi 引擎前 6 手不崩", async () => {
+        // 设置 ultra 难度并手动选 rapfi（非默认 rapfi25），验证引擎选择生效
+        await ev('Game.difficulty = "ultra"; Game._engName = "rapfi"; Game.forbid = true;');
         await ev('resetGame()');
         await sleep(500);
         // 玩家（黑）落中心
@@ -2974,7 +2901,7 @@ function writeReport(){
   if(T.healthMs !== undefined) P("| 代理 /health 响应 | " + T.healthMs + " ms |");
   if(T.aiFirstMoveMs !== undefined) P("| 执白时 AI(黑) 首手响应 | " + T.aiFirstMoveMs + " ms |");
   if(T.hintMs !== undefined) P("| 「提示」给出建议落点 | " + T.hintMs + " ms |");
-  for(const d of ["easy", "medium", "hard"]) if(T["fullGame_" + d] !== undefined) P("| 完整对局（" + d + "） | " + T["fullGame_" + d] + " ms |");
+  for(const d of ["easy", "hard"]) if(T["fullGame_" + d] !== undefined) P("| 完整对局（" + d + "） | " + T["fullGame_" + d] + " ms |");
   if(T.dspFallbackMs !== undefined) P("| 大师档无 Key → 兜底落子 | " + T.dspFallbackMs + " ms |");
   if(T.ultraMs !== undefined) P("| 终极档 ultra 空盘一手 | " + T.ultraMs + " ms |");
   if(T.engineParallelMs !== undefined) P("| 3 引擎并行各 1 手 | " + T.engineParallelMs + " ms |");

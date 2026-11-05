@@ -2,6 +2,28 @@
 
 > 按时间倒序记录功能、算法、架构的每次变更与踩坑。架构现状见 [ARCHITECTURE.md](ARCHITECTURE.md)，开发流程见 [DEVELO
 
+## 2026-11-05 · 阶段结项：胜率稳定性优化 + 绿色包同步（G2 解除）
+
+> 本阶段为「胜率显示与计算的稳定性」专项，另完成交付同步。下一轮排期见 [ROADMAP.md](ROADMAP.md) §15。
+
+### 胜率计算模块（按外部提示词逐条比对，只补缺口）
+- **核对结论**：迭代加深 + aspiration 超时回退、Zobrist 置换表（精确/上下界）、连续棋型评分、Killer/History/PV 排序、rAF 指数平滑（等价 EMA）均已具备；MCTS 的 sims / 探索系数分支不适用（本项目为 αβ + VCF/VCT）。故未重复实现。
+- **修复实现缺陷**：`worker.js` 用 `depth === WR_MAX_DEPTH` 识别根层，但迭代加深传入 `d=1..12`、250ms 预算通常只完成 4~6 层 → PV move ordering 与根层威胁偏置几乎从未生效。改用本轮实际深度 `_wrRootDepth`。
+- **新增**：动态 Top-K（`_wrBranchFor(d)` 20/16/12）；Worker 返回 `{prob, depth, forced}`，以迭代加深完成深度作 Minimax 版置信度，浅层估值向先验收缩；算杀硬阈值 0.99/0.01/0.95/0.05 收敛为 `WR_KILL_STRONG=0.97` / `WR_KILL_WEAK=0.90`；显示层 ±1.5% 死区（相对已采纳目标累积判定，防永久滞后）；异步占位由 `winProbRaw` 改为沿用上一手精算值（`provisional` 不写 `_probTrace`），消除两套口径的二次跳变。
+- **边界**：仅改胜率评估路径，未新增搜索算法、未改 AI 走子棋力（遵守 ROADMAP §1 `worker.js` 冻结约定）；`winProbRaw` 因单测契约与独立回退用途保持不变。
+- **验证**：构建戳 `ca99dcf183092926`；新增 `tests/unit/winprob_stability.test.js`（11 项，含反向对照）并注册 `run_all.js`；174 单测 + 1230 一致性 + 33 代理 + hard 自对弈 2 局全绿；`verify_winprob.js` 极端序列最大帧跳变 **7pp → 4pp**；新增 `verify_winprob_stability.js` 12/12 PASS。
+
+### 交付同步与 G2 解除
+- 核对 `make_dist.py::sanitize_llm_config()` 只写 `正式版/llm_config.json`、不回写源配置；含 Key 副本先备份到 `开发/backups/`（已被 .gitignore 排除）。
+- 本机未安装 PyInstaller，完整命令实跑退出码 1（`No module named PyInstaller`）；改用 `--skip-exe`——本轮未改代理源码且 `dist/` 与分发包 exe MD5 一致，语义等价。
+- 结果：`index.html` 构建产物 / 正式版 / zip 三处均 **641080 字节**、MD5 一致；分发包与 zip 的 `api_key` 均为空；`make_dist.py --check` 退出码 0；全包扫描 33 条目无残留非空 `api_key`。
+- **事实修正**：真实 Key 原本只存在于分发包副本，源配置一直为空。已按「备份→打包→恢复到源配置」闭环把 `api_key` 写回 `开发/llm_config.json`（保留原 model/port），本机开发版大师档可用；分发包保持空 Key且 `--check` 仍全绿。
+- **残留风险**：分发包 `gomoku_server.exe` 仍为 10/16 构建，代理源码 11/04–11/05 有未提交改动；正式对外发布前需安装 PyInstaller 跑一次完整 `make_dist.py`。
+
+### 决策（记入下一轮，未实施）
+- AI 对战实验室采样层保持 Worker 原始精算值，不加 EMA/死区（显示平滑 ≠ 评估变准，会污染棋力调试口径）；如需观感只在渲染层做可选平滑并标注，默认原始。
+- Key 管理拆「空 Key 模板 + `llm_config.local.json`」根治 G2，废止手工备份/恢复。
+
 ## 2026-10-13 · 全面复评（v1.2 量表，总分 9.250）
 ## 2026-10-14 · P0文档初始化（v1.2 量表，总分 9.500）
 

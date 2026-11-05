@@ -603,6 +603,10 @@ function analyzeGame(history, me, isWin){
    可调参数集中在下方 WR_* 常量。 */
 const WR_MAX_DEPTH = 12;        // P3: 迭代加深最大深度 8→12（配 aspiration windows 省时间）
 const WR_BRANCH = 20;           // 每层候选分支上限（启发分低于阈值的弱邻域点直接丢弃）
+const WR_BRANCH_MID = 16;       // 动态 Top-K：迭代加深第 4~6 层的分支上限
+const WR_BRANCH_DEEP = 12;      // 动态 Top-K：迭代加深第 7 层起的分支上限
+                                //   浅层保留完整候选防漏关键点，深层收敛分支降低预算中断概率，
+                                //   让同一局面更稳定地完成相同深度，减少「同局面不同估值」的波动。
 const WR_MIN_HEUR = 3.0;        // 候选启发分阈值：低于此值的邻域点不参与搜索（省预算）
 const WR_K = 50000;             // 胜率 sigmoid 的 K：winrate = 1/(1+10^(-score/K))。
                                 //   棋型分尺度：活三≈1e4、冲四≈6e4、活四≈1e6。
@@ -614,6 +618,11 @@ const WR_VCF_MAX_DEPTH = 32;    // P4: VCF 连续冲四深度 24→32
 const WR_VCT_MAX_DEPTH = 20;    // P4: VCT 连续威胁深度 12→20
 const WR_RHYTHM_BONUS = 2500;   // 行棋方节奏奖励：评估时轮到谁走给谁加分（先手节奏价值）
 const WR_EXTEND_DEPTH = 2;      // 威胁延伸层数：叶节点存在四威胁时再延伸的强制搜索深度
+/* 算杀短路端点收敛：原先 0.99/0.01/0.95/0.05 四档硬阈值会在相邻手制造近 98pp 阶跃。
+   按「杀的确定性」并为两档且收敛端点，减小阶跃幅度：VCF 为强（连续冲四，数学可靠），
+   VCT 与「对方不可一手解除」为弱（启发式 / 需枚举验证）。 */
+const WR_KILL_STRONG = 0.97;
+const WR_KILL_WEAK   = 0.90;
 const _WR_TIMEOUT = {};         // 时间预算超时哨兵（唯一对象，throw 判等用）
 const _WR_TT_SIZE = 1 << WR_TT_BITS, _WR_TT_MASK = _WR_TT_SIZE - 1;
 const _wrTTKey  = new Float64Array(_WR_TT_SIZE);   // 局面 Zobrist 哈希
@@ -633,6 +642,11 @@ const _wrFlat  = new Int8Array(SIZE*SIZE);          // 上一份棋盘扁平快�
 const _wrBoard = Array.from({length:SIZE}, () => new Uint8Array(SIZE));
 let _wrHash = 0, _wrHashValid = false;
 let _wrCachedHash = 0, _wrCachedProb = null;        // 同局面缓存（防重复请求）
+let _wrCachedDepth = 0, _wrCachedForced = false;    // 同局面缓存的置信度元数据
+/* 本轮胜率计算的元数据：迭代加深实际完成的完整层数、是否确定性短路。
+   depth 由主线程用作 Minimax 版置信度（对应提示词里 MCTS 的访问次数口径）。 */
+let _wrCompletedDepth = 0;
+let _wrLastForced = false;
 /* 候选收集复用 buffer（TypedArray，避免每节点分配对象） */
 const _wrSeen = new Uint8Array(SIZE*SIZE);          // 空点是否已入候选
 const _wrHArr = new Float64Array(SIZE*SIZE);        // 按格索引的启发分（邻域棋子加权）
@@ -876,6 +890,17 @@ function _wrHasForcedWin(board, side, budgetMs){
 /* 迭代加深 αβ：黑为 max 方（固定黑方视角）。last 传 (lr,lc)。
    增强：Killer/History 启发、PV move ordering（上一层最佳着法置顶）、威胁延伸（叶节点四威胁优先算杀）。 */
 let _wrNodes = 0, _wrDeadline = 0;
+/* 本轮迭代加深的根层深度与分支上限。
+   历史缺陷：代码用 depth === WR_MAX_DEPTH 识别根层，但迭代加深传入的 d 是 1..12，
+   250ms 预算通常只完成 4~6 层 → 根层 PV move ordering 与威胁偏置几乎从不生效，
+   「复用上一层最优着法排序」形同虚设。改用本轮实际 d 识别根层。 */
+let _wrRootDepth = 0;
+let _wrCurBranch = WR_BRANCH;
+function _wrBranchFor(d){
+  if(d <= 3) return WR_BRANCH;        // 浅层：完整候选，保证关键点不被裁掉
+  if(d <= 6) return WR_BRANCH_MID;
+  return WR_BRANCH_DEEP;              // 深层：收敛分支，降低超时中断概率
+}
 const _wrKillerR = new Int32Array(WR_MAX_DEPTH*2), _wrKillerC = new Int32Array(WR_MAX_DEPTH*2); // 每层 2 个杀手着法
 const _wrHist = new Int32Array(SIZE*SIZE);                  // 历史启发：截断着法加分（引导排序）
 const _wrLR = new Int32Array(WR_BRANCH), _wrLC = new Int32Array(WR_BRANCH); // 节点候选局部快照（叶节点威胁延伸会覆盖共享 _wrCR/_wrCC，必须隔离）
@@ -989,14 +1014,14 @@ function _wrSearch(board, hash, depth, alpha, beta, isBlack, lr, lc){
   }
   if((++_wrNodes & 1023) === 0 && Date.now() > _wrDeadline) throw _WR_TIMEOUT;  // 每 1024 节点查预算（64→1024，浅层查太勤反而慢）
   const color = isBlack ? BLACK : WHITE;
-  let cnt = _wrCandidates(board, WR_BRANCH, color);
-  if(depth === WR_MAX_DEPTH){
+  let cnt = _wrCandidates(board, _wrCurBranch, color);
+  if(depth === _wrRootDepth){
     /* 根层威胁偏置：对方「落子能成四」的点（活三端点/冲四延伸）是我方必堵点，
        加权重排，避免被己方邻域高分点挤出候选（树内保持轻量省预算，主变靠根层保证）。
        _wrVcfMoves 会覆盖共享 buffer，故先取结果再重新收集候选。 */
     const ts = _wrVcfMoves(board, 3 - color);
     if(ts.length){
-      cnt = _wrCandidates(board, WR_BRANCH, color);
+      cnt = _wrCandidates(board, _wrCurBranch, color);
       for(const tt of ts){
         for(let i=0;i<cnt;i++) if(_wrCR[i]===tt.r && _wrCC[i]===tt.c){ _wrCH[i] += 300000; break; }
       }
@@ -1024,7 +1049,7 @@ function _wrSearch(board, hash, depth, alpha, beta, isBlack, lr, lc){
     }
   }
   /* PV move ordering：根层把上一层最佳着法置顶 */
-  if(depth === WR_MAX_DEPTH && _wrBestR>=0 && board[_wrBestR][_wrBestC]===0){
+  if(depth === _wrRootDepth && _wrBestR>=0 && board[_wrBestR][_wrBestC]===0){
     for(let i=0;i<cnt;i++){
       if(_wrCR[i]===_wrBestR && _wrCC[i]===_wrBestC && i>0){
         const hr=_wrCH[i], rr=_wrCR[i], cc=_wrCC[i];
@@ -1046,7 +1071,7 @@ function _wrSearch(board, hash, depth, alpha, beta, isBlack, lr, lc){
       let v, cut = false;
       try{
         v = _wrSearch(board, hash ^ _wrZobAt(mr,mc,BLACK), depth-1, alpha, beta, false, mr, mc);
-        if(v > best){ best = v; if(depth === WR_MAX_DEPTH){ _wrBestR=mr; _wrBestC=mc; } }
+        if(v > best){ best = v; if(depth === _wrRootDepth){ _wrBestR=mr; _wrBestC=mc; } }
         if(best > alpha) alpha = best;
       }finally{
         board[mr][mc]=0;
@@ -1069,7 +1094,7 @@ function _wrSearch(board, hash, depth, alpha, beta, isBlack, lr, lc){
       let v, cut = false;
       try{
         v = _wrSearch(board, hash ^ _wrZobAt(mr,mc,WHITE), depth-1, alpha, beta, true, mr, mc);
-        if(v < best){ best = v; if(depth === WR_MAX_DEPTH){ _wrBestR=mr; _wrBestC=mc; } }
+        if(v < best){ best = v; if(depth === _wrRootDepth){ _wrBestR=mr; _wrBestC=mc; } }
         if(best < beta) beta = best;
       }finally{
         board[mr][mc]=0;
@@ -1092,6 +1117,7 @@ function _wrSearch(board, hash, depth, alpha, beta, isBlack, lr, lc){
 function _wrSearchRoot(budgetMs, sideToMove){
   _wrDeadline = Date.now() + budgetMs;
   _wrNodes = 0;
+  _wrCompletedDepth = 0;
   _wrBestR = -1; _wrBestC = -1;              // 清 PV 着法：残留会引导本次搜索走上一局面的主变（结果不稳定）
   _wrKillerR.fill(0); _wrKillerC.fill(0);    // 清杀手着法（跨局面残留错误引导排序）
   _wrHist.fill(0);                           // 清历史启发（同上）
@@ -1099,50 +1125,66 @@ function _wrSearchRoot(budgetMs, sideToMove){
   let best = _wrEvaluate(_wrBoard, rootBlack);
   let prevBest = 0;
   for(let d=1; d<=WR_MAX_DEPTH; d++){
+    /* 本轮根层深度 + 动态 Top-K：浅层多留候选、深层收敛分支。
+       既保证关键点不漏，也让预算内更可能完成一个完整深度 → 输出连续、置信度可量化。 */
+    _wrRootDepth = d;
+    _wrCurBranch = _wrBranchFor(d);
     /* P3: Aspiration windows——用上层的 best 做窄窗口，失败则展宽重试 */
     let delta = Math.max(200, Math.abs(prevBest) * 0.1);
     let alpha = prevBest - delta, beta = prevBest + delta;
-    let v, retries = 0;
+    let v, retries = 0, timedOut = false;
     while(true){
       try{
         v = _wrSearch(_wrBoard, _wrHash, d, alpha, beta, rootBlack, -1, -1);
       }catch(e){
         if(e !== _WR_TIMEOUT) throw e;
-        v = prevBest; break;                            // 超时：用上一层结果
+        v = prevBest; timedOut = true; break;          // 超时：回退上一层完整结果
       }
       if(v > beta){ alpha = v; retries++; }
       else if(v < alpha){ beta = v; retries++; }
       else break;                                       // 窗口内命中
-      if(retries > 5 || Date.now() > _wrDeadline){ v = prevBest; break; }  // 防死循环
+      if(retries > 5 || Date.now() > _wrDeadline){ v = prevBest; timedOut = true; break; }  // 防死循环
       if(retries > 0){
         const w = delta * retries;
         alpha = -Infinity; beta = Infinity;
       }
     }
     prevBest = v; best = v;
+    if(timedOut) break;                                // 本层未完成，不计入置信深度
+    _wrCompletedDepth = d;                            // 本层是一个「完整深度」的结果
     if(Math.abs(v) > 9900000) break;                    // 必胜/必败已定
     if(Date.now() > _wrDeadline) break;
   }
   return best;
 }
 /* 黑方胜率入口：五连 → 空盘 → 活四 → VCF/VCT 强制杀（行棋方优先）→ αβ sigmoid */
+function _wrForced(p){
+  _wrLastForced = true;      // 确定性短路（终局/算杀）：置信度恒满，不参与收缩
+  return p;
+}
 function _wrWinProbBlack(budgetMs){
+  _wrLastForced = false;
+  _wrCompletedDepth = 0;
   const bWin = _hasFive(_wrBoard, BLACK), wWin = _hasFive(_wrBoard, WHITE);
-  if(bWin && wWin) return 0.5;
-  if(bWin) return 1;
-  if(wWin) return 0;
+  if(bWin && wWin) return _wrForced(0.5);
+  if(bWin) return _wrForced(1);
+  if(wWin) return _wrForced(0);
   let stones = 0;
   for(let i=0;i<SIZE*SIZE;i++) if(_wrFlat[i]) stones++;
-  if(stones === 0) return WR_OPENING_BLACK;             // 空盘：先手优势
-  if(_countLiveFour(_wrBoard, BLACK)) return 0.99;      // 黑已有活四：白无法一步挡完，必胜前奏
-  if(_countLiveFour(_wrBoard, WHITE)) return 0.01;
+  if(stones === 0) return _wrForced(WR_OPENING_BLACK);  // 空盘：先手优势
+  if(_countLiveFour(_wrBoard, BLACK)) return _wrForced(WR_KILL_STRONG);        // 黑已有活四：白无法一步挡完
+  if(_countLiveFour(_wrBoard, WHITE)) return _wrForced(1 - WR_KILL_STRONG);
   _wrDeadline = Date.now() + Math.max(120, budgetMs);   // 算杀与 αβ 共享预算（VCF 命中通常几十 ms 内）
   const turn = (stones % 2 === 1) ? WHITE : BLACK;      // 黑先手：已有子数奇数是白刚走（轮黑）、偶数是黑刚走（轮白）
   const opp = 3 - turn;
-  /* 行棋方强制杀：VCF/VCT 命中直接 95~99%（不再走 sigmoid，强制杀与局面领先语义不同）。 */
+  /* 行棋方强制杀：不再走 sigmoid（强制杀与局面领先语义不同），
+     但端点按确定性分级收敛：VCF 0.97 > VCT 0.90，避免相邻手从常态直接跳到 0.99/0.01。 */
   try{
     const tf = _wrHasForcedWin(_wrBoard, turn, budgetMs);
-    if(tf) return turn === BLACK ? 0.99 : 0.01;
+    if(tf){
+      const p = tf === 1 ? WR_KILL_STRONG : WR_KILL_WEAK;
+      return _wrForced(turn === BLACK ? p : 1 - p);
+    }
   }catch(e){
     if(e !== _WR_TIMEOUT) throw e;                      // 算杀超时 → 交给 αβ
   }
@@ -1165,7 +1207,7 @@ function _wrWinProbBlack(budgetMs){
         }catch(e2){ if(e2 !== _WR_TIMEOUT) throw e2; }
         _wrBoard[rs[i]][cs[i]] = 0;
       }
-      if(!canBreak) return turn === BLACK ? 0.05 : 0.95;
+      if(!canBreak) return _wrForced(turn === BLACK ? 1 - WR_KILL_WEAK : WR_KILL_WEAK);
     }
   }catch(e){
     if(e !== _WR_TIMEOUT) throw e;                      // 算杀超时 → 交给 αβ
@@ -1190,12 +1232,20 @@ function _hasFiveFlat(flat, color){
   return false;
 }
 
-/* Worker 消息入口：增量棋盘 + 同局面缓存命中 */
+/* Worker 消息入口：增量棋盘 + 同局面缓存命中。
+   返回 {prob, depth, forced}：depth 是本轮迭代加深完成的完整层数，主线程据此做
+   置信度收缩；forced 表示确定性短路（终局 / 算杀），置信度恒满不收缩。 */
+function _wrPackResult(){
+  return { prob:_wrCachedProb, depth:_wrCachedDepth, forced:_wrCachedForced };
+}
 function wrHandleWinProb(flat, lastMove, budgetMs){
   if(flat && flat.length === SIZE*SIZE){
-    /* 五连快检：用输入棋盘直接判定，先于一切搜索（避免搜索超时污染后的误报） */
+    /* 五连快检：用输入棋盘直接判定，先于一切搜索（避免搜索超时污染后的误报）。
+       此路径不写同局面缓存（hash 尚未计算），避免污染后续命中。 */
     const bWin = _hasFiveFlat(flat, BLACK), wWin = _hasFiveFlat(flat, WHITE);
-    if(bWin || wWin) return bWin && wWin ? 0.5 : (bWin ? 1 : 0);
+    if(bWin || wWin){
+      return { prob: bWin && wWin ? 0.5 : (bWin ? 1 : 0), depth: 0, forced: true };
+    }
     let hash = 0;
     if(lastMove && lastMove.r>=0 && lastMove.c>=0 && lastMove.color &&
        _wrHashValid && _wrFlat[lastMove.r*SIZE+lastMove.c] === 0){
@@ -1206,21 +1256,24 @@ function wrHandleWinProb(flat, lastMove, budgetMs){
     }
     _wrCopyFlat(flat);
     _wrHash = hash; _wrHashValid = true;
-    if(_wrCachedProb !== null && _wrCachedHash === hash) return _wrCachedProb;  // 同局面缓存
+    if(_wrCachedProb !== null && _wrCachedHash === hash) return _wrPackResult();  // 同局面缓存
     /* 搜索会临时改动共享 _wrBoard，且超时(throw)路径不撤销落子 → 计算前后保护棋盘/哈希
        （修复：搜索超时污染导致后续 _hasFive 五连检测错误、胜率方向翻转） */
     const _sb = _wrBoard.map(row => row.slice());
     const _sh = _wrHash, _sv = _wrHashValid;
     try{
       _wrCachedProb = _wrWinProbBlack(budgetMs || WR_BUDGET_DEFAULT);
+      _wrCachedDepth = _wrCompletedDepth;
+      _wrCachedForced = _wrLastForced;
     }finally{
       for(let _i=0;_i<SIZE;_i++) _wrBoard[_i].set(_sb[_i]);
       _wrHash = _sh; _wrHashValid = _sv;
     }
     _wrCachedHash = hash;
-    return _wrCachedProb;
+    return _wrPackResult();
   }
-  return _wrWinProbBlack(budgetMs || WR_BUDGET_DEFAULT);
+  const p = _wrWinProbBlack(budgetMs || WR_BUDGET_DEFAULT);
+  return { prob:p, depth:_wrCompletedDepth, forced:_wrLastForced };
 }
 
 /* ---- 消息分发 ---- */
@@ -1408,7 +1461,8 @@ onmessage = function(e){
       postMessage({ id, ok:true, move, prob });
     }else if(type === "winprob"){
       const { board, lastMove, budgetMs } = e.data;
-      postMessage({ id, ok:true, prob: wrHandleWinProb(board, lastMove, budgetMs) });
+      const wr = wrHandleWinProb(board, lastMove, budgetMs);
+      postMessage({ id, ok:true, prob:wr.prob, depth:wr.depth, forced:wr.forced });
     }else if(type === "analyze"){
       const { history, me, isWin } = e.data;
       postMessage({ id, ok:true, result: analyzeGame(history || [], me, isWin) });

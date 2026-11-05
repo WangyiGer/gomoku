@@ -56,7 +56,7 @@ const ENGINE_REGISTRY = [
   { id: "rapfi", label: "弈心 Rapfi（NNUE 深度搜索）", icon: "🎯" },
   { id: "rapfi25", label: "Rapfi 2025（Gomocup 冠军）", icon: "🏆" },
   { id: "figrid", label: "图格里德 FIGRID（NNUE α-β）", icon: "🎮" },
-  { id: "yixin", label: "弈心 Yixin（六连冠）", icon: "👑" },
+  { id: "yixin", label: "Rapfi 别名（与 Rapfi 同引擎，非 Yixin）", icon: "👑" },
   { id: "yixin18", label: "弈心 2018（真本尊）", icon: "📚" },
   { id: "fusion", label: "融合·自研（本地算杀+搜索）", icon: "🧩" },
   { id: "vote", label: "多引擎会诊（融合+引擎投票）", icon: "🗳️" }

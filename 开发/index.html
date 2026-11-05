@@ -54,6 +54,14 @@
   --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
   --sans:"Noto Sans SC","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
   --mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,monospace;
+  /* ===== 按键交互令牌：统一按压手感 ===== */
+  --t-press:.1s;
+  --t-btn:.18s;
+  --ease-press:cubic-bezier(.33,.66,.33,1);
+  --ease-pop:cubic-bezier(.34,1.3,.5,1);
+  --press-sink:1px;
+  --press-scale:.965;
+  --tfn-btn:transform var(--t-press) var(--ease-press),background-color var(--t-btn) var(--ease-press),border-color var(--t-btn) var(--ease-press),color var(--t-btn) var(--ease-press),box-shadow var(--t-btn) var(--ease-press);
 }
 
 /* ===== 残局统计行 / 棋力报告组件（顶层规则，原误嵌套于 :root） ===== */
@@ -159,7 +167,7 @@ header{
 .nav{display:flex;gap:6px;margin-left:auto;}
 .tab{
   padding:9px 22px;border-radius:999px;font-size:15px;font-weight:500;
-  color:var(--sub);transition:all .2s;
+  color:var(--sub);transition:var(--tfn-btn);
   border:1px solid transparent;
   min-height:44px;
 }
@@ -221,7 +229,7 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 .board-status{margin-left:auto;font-size:13px;color:var(--sub);display:flex;align-items:center;gap:8px;}
 .thinking{display:none;align-items:center;gap:6px;color:var(--gold);}
 .thinking.on{display:inline-flex;}
-.btn-cancel-ai{padding:2px 10px;font-size:11px;border:1px solid var(--gold);border-radius:3px;background:transparent;color:var(--gold);cursor:pointer;transition:all .2s;}
+.btn-cancel-ai{padding:2px 10px;font-size:11px;border:1px solid var(--gold);border-radius:3px;background:transparent;color:var(--gold);cursor:pointer;transition:var(--tfn-btn);}
 .btn-cancel-ai:hover{background:var(--gold);color:#000;}
 .dots{display:inline-flex;gap:3px;}
 .dots i{width:4px;height:4px;border-radius:50%;background:var(--gold);animation:blink 1.2s infinite;}
@@ -254,12 +262,30 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 .board-foot{padding:12px 8px 2px;font-size:13px;color:var(--sub);line-height:1.7;}
 
 /* ===== 侧栏 ===== */
-.panel{display:flex;flex-direction:column;gap:18px;}
+.panel{display:flex;flex-direction:column;gap:20px;}
 /* 大屏（>960px）右侧栏吸顶：内容再长也能随时操作设置，不必来回滚整页 */
 @media (min-width:961px){
   .game-layout .panel{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;padding-right:4px;}
   .game-layout .panel::-webkit-scrollbar{width:6px;}
-  .game-layout .panel::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:3px;}
+  .game-layout .panel::-webkit-scrollbar-track{background:transparent;}
+  .game-layout .panel::-webkit-scrollbar-thumb{background:rgba(128,136,156,.38);border-radius:3px;}
+  .game-layout .panel::-webkit-scrollbar-thumb:hover{background:var(--gold);}
+}
+/* ===== 桌面端（>960px）：对局页改为视口内固定高度布局，操作按钮首屏可见、无需整页滚动 ===== */
+@media (min-width:961px){
+  /* 两栏容器高度 = 视口 - header(78) - main 上下留白(28+60)，body 因此不产生整页滚动 */
+  .game-layout{height:calc(100vh - 166px);align-items:stretch;}
+  /* 左卡片：Flex 纵向，由 grid stretch 给确定高度，min-height:0 允许内部弹性收缩 */
+  .board-card{display:flex;flex-direction:column;min-height:0;}
+  /* 棋盘：填充剩余高度并保持正方形（aspect-ratio）；width:auto 让高度驱动尺寸，max-width 防止过窄溢出 */
+  .board-wrap{
+    width:auto;flex:1 1 auto;min-height:0;align-self:center;
+    max-width:100%;
+  }
+  /* 右侧面板：取消吸顶，改为在固定高度内独立滚动；设置项多，其滚动不影响左栏操作 */
+  .game-layout .panel{
+    position:static;top:auto;height:100%;max-height:none;overflow-y:auto;
+  }
 }
 .card{
   background:linear-gradient(180deg,var(--panel2),var(--panel));
@@ -271,13 +297,15 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 }
 .card-title::before{content:"";width:4px;height:14px;border-radius:2px;background:var(--gold);}
 .seg{display:flex;background:rgba(12,14,22,.5);border-radius:10px;padding:4px;gap:4px;margin-bottom:10px;}
+/* 卡片内最后一个分段控件去掉底部多余间距，让卡片内边距统一、不拥挤 */
+.card > .seg:last-child{margin-bottom:0;}
 /* 对局/对战进行中锁定设置：禁止中途切换（防止状态错乱） */
 .seg.locked{pointer-events:none;opacity:.5;filter:grayscale(.3);}
 /* 离线引擎档（eng-sub）同样受锁：engSub 容器 class 是 eng-sub 而非 .seg，需单独覆盖 */
 .eng-sub.locked{pointer-events:none;opacity:.5;filter:grayscale(.3);}
 .seg-item{
   flex:1;text-align:center;padding:8px 4px;border-radius:8px;font-size:13px;color:var(--sub);
-  transition:all .18s;border:1px solid transparent;
+  transition:var(--tfn-btn);border:1px solid transparent;
 }
 .seg-item:hover{color:var(--text);}
 .seg-item.active{
@@ -288,11 +316,29 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 .seg.seg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;}
 .seg.seg-grid .seg-item{flex:none;padding:7px 2px;line-height:1.25;}
 .seg.seg-grid .seg-item .mini{font-size:10px;white-space:nowrap;}
+/* AI 难度（#diffSeg）：强制 2×2 等宽网格，四按钮大小完全一致、整齐对齐（覆盖通用 seg-grid 的 3 列） */
+#diffSeg{grid-template-columns:repeat(2,1fr);gap:8px;}
+#diffSeg .seg-item{flex:none;width:100%;min-width:0;padding:9px 8px;}
+#diffSeg .seg-item .mini{white-space:nowrap;}
+/* 选中项按下：微小缩放反馈（比通用按压更克制） */
+#diffSeg .seg-item:active:not(:disabled){transform:translateY(var(--press-sink)) scale(.98);}
+/* 未选中分段按钮：提亮文字保证深色背景可读，加微弱深色表面 */
+.seg-item:not(.active){
+  color:#a7adc2;
+  background:rgba(255,255,255,.04);
+}
+.seg-item:not(.active) .mini{color:#8a93a9;}
+/* 未选中 hover：表面变亮、文字转白，提示可点 */
+.seg-item:not(.active):hover{
+  color:#ffffff;
+  background:rgba(232,197,132,.16);
+}
+.seg-item:not(.active):hover .mini{color:#cdd4e4;}
 .eng-sub{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 2px 10px;padding:2px;}
 .eng-sub[hidden]{display:none;}
 .eng-sub-item{
   flex:1;text-align:center;padding:6px 4px;border-radius:8px;font-size:12px;color:var(--sub);
-  background:rgba(12,14,22,.35);border:1px dashed rgba(255,255,255,.12);cursor:pointer;transition:all .18s;
+  background:rgba(12,14,22,.35);border:1px dashed rgba(255,255,255,.12);cursor:pointer;transition:var(--tfn-btn);
 }
 .eng-sub-item:hover{color:var(--text);border-color:rgba(232,197,132,.4);}
 .eng-sub-item.active{color:var(--gold);font-weight:700;border-style:solid;border-color:rgba(232,197,132,.45);background:var(--panel2);}
@@ -310,9 +356,8 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 .btn{
   padding:11px 8px;border-radius:10px;font-size:14px;font-weight:600;text-align:center;
   background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--text);
-  transition:all .18s;display:flex;align-items:center;justify-content:center;gap:7px;
+  transition:var(--tfn-btn);display:flex;align-items:center;justify-content:center;gap:7px;
 }
-.btn:active{transform:translateY(1px) scale(.985);}
 .btn:hover{border-color:var(--gold);color:var(--gold);background:rgba(232,197,132,.07);}
 .btn.danger:hover{border-color:var(--red);color:var(--red);background:rgba(210,100,79,.07);}
 .btn:disabled{opacity:.4;cursor:not-allowed;pointer-events:none;}
@@ -374,7 +419,7 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 .replay-bar{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:16px;flex-wrap:wrap;}
 .ctl-btn{
   width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;
-  background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--text);transition:all .15s;
+  background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--text);transition:var(--tfn-btn);
 }
 .ctl-btn:hover{border-color:var(--gold);color:var(--gold);}
 .ctl-btn:disabled{opacity:.35;pointer-events:none;}
@@ -468,7 +513,7 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 .wp-labels #wpWhite::after{content:"";width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 32% 30%,#fff,#cdd3e6);}
 .wp-labels #wpCenter{color:var(--dim);font-size:11px;letter-spacing:.2em;}
 .wp-track{height:7px;border-radius:4px;background:linear-gradient(90deg,rgba(232,197,132,.18),rgba(111,214,232,.2));overflow:hidden;}
-.wp-fill{height:100%;width:50%;background:linear-gradient(90deg,var(--gold-deep),var(--gold),#ffe9bd);border-radius:4px;box-shadow:0 0 14px rgba(232,197,132,.5);transition:width .5s cubic-bezier(.2,.7,.3,1);}
+.wp-fill{height:100%;width:50%;background:linear-gradient(90deg,var(--gold-deep),var(--gold),#ffe9bd);border-radius:4px;box-shadow:0 0 14px rgba(232,197,132,.5);}
 .ai-review{margin:0 0 14px;padding:12px 14px;border:1px solid rgba(124,199,154,.35);border-radius:10px;background:linear-gradient(135deg,rgba(124,199,154,.10),rgba(232,197,132,.06));}
 .ai-review-title{font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--green);margin-bottom:6px;display:flex;align-items:center;gap:6px;}
 .ai-review-title::before{content:"AI";display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;background:rgba(124,199,154,.18);color:var(--green);font-size:11px;font-weight:900;}
@@ -510,11 +555,53 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
   border-radius:8px;
 }
 /* 按下瞬间的触觉反馈 */
-.btn:active:not(:disabled){ transform:translateY(1px); background:rgba(232,197,132,.12); }
-.btn.primary:active:not(:disabled){ transform:translateY(1px); box-shadow:0 2px 8px rgba(232,197,132,.3); }
-.seg-item:active, .eng-sub-item:active{ transform:scale(.97); }
-.ctl-btn:active:not(:disabled){ transform:translateY(1px); }
-.tab:active{ transform:translateY(1px); }
+/* 普通按钮 hover：轻微上浮 + 阴影，提示可点击 */
+.btn:not(.primary):hover{ transform:translateY(-1px); box-shadow:0 8px 22px -12px rgba(0,0,0,.7); }
+/* 普通按钮按下：快速下沉 + 轻缩 + 金色加深（实体按压） */
+.btn:not(.primary):active:not(:disabled){
+  transform:translateY(var(--press-sink)) scale(var(--press-scale));
+  background:rgba(232,197,132,.16);
+  box-shadow:none;
+}
+/* 主按钮按下：下沉 + 轻缩 + 金色阴影收缩（凹陷感） */
+.btn.primary:active:not(:disabled),.btn-primary:active:not(:disabled){
+  transform:translateY(var(--press-sink)) scale(var(--press-scale));
+  box-shadow:0 2px 10px rgba(232,197,132,.26), inset 0 1px 0 rgba(255,255,255,.22);
+}
+/* 其余可点击元素按下：统一快速下沉 + 轻缩 */
+.tab:active:not(:disabled),.seg-item:active:not(:disabled),.eng-sub-item:active:not(:disabled),
+ .ctl-btn:active:not(:disabled),.tier-chip:active:not(:disabled),.nav-gear:active:not(:disabled),
+ .theme-pick .tp:active:not(:disabled),.skin-item:active:not(:disabled),.pattern-opt:active:not(:disabled),
+ .btn-cancel-ai:active:not(:disabled),.tz-level:active:not(:disabled),.famous-item:active:not(:disabled),.ab-opt:active:not(:disabled){
+  transform:translateY(var(--press-sink)) scale(var(--press-scale));
+}
+
+/* ============================================================
+   其余控件点击反馈补全（覆盖全部视图与弹窗，保持既有视觉）
+   ============================================================ */
+/* 实体小按钮 / 标签按钮：按下快速下沉 + 轻缩 */
+.llm-check:active:not(:disabled),.snap-restore:active:not(:disabled),
+ .compliance-tabs button:active:not(:disabled),.review-list .review-item:active,
+ .lesson-item:active:not(:disabled){
+  transform:translateY(var(--press-sink)) scale(var(--press-scale));
+}
+/* 折叠头为整行文字，仅轻微下沉，避免缩放使文字明显变小 */
+.collapse-head:active:not(:disabled){
+  transform:translateY(var(--press-sink));
+}
+/* 文字链接无实体表面：按下变金 + 轻微收紧，不做下沉 */
+.compliance-links .link:active{
+  color:var(--gold);
+  transform:scale(.97);
+}
+/* 开关：按下轻微收缩，强化拨动手感 */
+.switch:active{
+  transform:scale(.94);
+}
+/* 为无过渡的控件补 transform/颜色过渡，保证按压平滑（不影响子元素 .chev 自身旋转） */
+.llm-check,.snap-restore,.collapse-head,.compliance-links .link,.review-list .review-item,.lesson-item{
+  transition:transform var(--t-press) var(--ease-press),color var(--t-btn) var(--ease-press),background-color var(--t-btn) var(--ease-press),border-color var(--t-btn) var(--ease-press);
+}
 
 /* 尊重系统「减少动态效果」偏好：关闭动画/过渡，保留功能 */
 @media (prefers-reduced-motion: reduce){
@@ -615,7 +702,7 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 /* 按钮样式 */
 .pz-btn-group{display:flex;gap:8px;margin-bottom:8px;}
 .pz-btn-nav{margin-bottom:0;}
-.pz-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;font-size:13px;font-weight:500;transition:all .2s ease;}
+.pz-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;font-size:13px;font-weight:500;transition:var(--tfn-btn);}
 .pz-btn-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;}
 .pz-btn-icon svg{width:15px;height:15px;}
 .pz-btn-wrong{border-color:var(--red);color:var(--red);}
@@ -630,7 +717,7 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 /* 难度筛选条 */
 .pz-tierbar{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0;padding:8px;background:rgba(0,0,0,.2);border-radius:8px;}
 .tier-chip{appearance:none;border:1px solid var(--line-2);background:rgba(255,255,255,.02);color:var(--sub);
-  font-size:11px;line-height:1;padding:5px 9px;border-radius:999px;cursor:pointer;transition:all .15s ease;flex:1;min-width:32px;text-align:center;}
+  font-size:11px;line-height:1;padding:5px 9px;border-radius:999px;cursor:pointer;transition:var(--tfn-btn);flex:1;min-width:32px;text-align:center;}
 .tier-chip:hover{border-color:var(--gold);color:var(--text);transform:translateY(-1px);}
 .tier-chip.sel{background:linear-gradient(135deg,var(--gold),var(--gold-d));color:#1a1408;border-color:var(--gold);font-weight:600;box-shadow:0 2px 8px rgba(217,171,87,.3);}
 
@@ -696,18 +783,16 @@ header::after{
   transform:translateY(-1px);
   box-shadow:0 10px 30px rgba(232,197,132,.42), inset 0 1px 0 rgba(255,255,255,.38);
 }
-.btn:active:not(:disabled){background:rgba(232,197,132,.14);}
 
 /* 设置齿轮按钮（顶栏右侧） */
 .nav-gear{
   display:flex;align-items:center;justify-content:center;
   width:44px;height:44px;border-radius:50%;flex:none;
   background:rgba(6,9,18,.6);border:1px solid var(--line);
-  color:var(--sub);cursor:pointer;transition:all .2s;
+  color:var(--sub);cursor:pointer;transition:var(--tfn-btn);
   min-height:44px;
 }
 .nav-gear:hover{color:var(--text);background:var(--gold-soft);border-color:var(--gold-line);}
-.nav-gear:active{transform:translateY(1px);}
 .nav-gear svg{display:block;}
 
 /* 设置面板 */
@@ -750,7 +835,7 @@ header::after{
 }
 .theme-pick .tp{
   flex:1;text-align:center;padding:8px 4px;border-radius:8px;font-size:12px;color:var(--sub);
-  border:1px solid transparent;transition:all .18s;cursor:pointer;min-height:40px;
+  border:1px solid transparent;transition:var(--tfn-btn);cursor:pointer;min-height:40px;
 }
 .theme-pick .tp:hover{color:var(--text);}
 .theme-pick .tp.active{
@@ -770,7 +855,7 @@ header::after{
 .skin-item{
   display:flex;flex-direction:column;align-items:center;gap:7px;padding:10px 6px;
   border-radius:var(--r-sm);border:1px solid var(--line);background:rgba(255,255,255,.02);
-  cursor:pointer;transition:all .18s;min-height:48px;
+  cursor:pointer;transition:var(--tfn-btn);min-height:48px;
 }
 .skin-item:hover{border-color:var(--line-2);transform:translateY(-1px);}
 .skin-item.active{border-color:var(--gold-line);background:var(--gold-soft);box-shadow:inset 0 1px 0 rgba(255,255,255,.06);}
@@ -867,7 +952,7 @@ header::after{
 .tz-level {
   flex: 1; min-width: 80px; text-align: center; padding: 10px 6px;
   border-radius: 10px; border: 2px solid var(--line); background: rgba(7,8,12,.4);
-  font-size: 0.85em; color: var(--sub); transition: all .2s;
+  font-size: 0.85em; color: var(--sub); transition:var(--tfn-btn);
 }
 .tz-level .lv-num { font-size: 1.4em; font-weight: 700; display: block; }
 .tz-level.done { border-color: var(--green); color: var(--green); background: rgba(124,199,154,.1); }
@@ -881,7 +966,7 @@ header::after{
 .famous-item {
   padding: 12px; margin-bottom: 10px; background: rgba(7,8,12,.4);
   border: 1px solid var(--line); border-radius: 10px; cursor: pointer;
-  transition: all .2s;
+  transition:var(--tfn-btn);
 }
 .famous-item:hover { border-color: var(--gold); background: rgba(217,171,87,.08); }
 .famous-title { font-weight: 700; color: var(--gold); margin-bottom: 4px; }
@@ -895,7 +980,7 @@ header::after{
 .ab-opt {
   flex: 1; padding: 8px; border: 2px solid var(--line); border-radius: 8px;
   background: rgba(7,8,12,.4); color: var(--sub); font-size: 0.9em; cursor: pointer;
-  transition: all .2s;
+  transition:var(--tfn-btn);
 }
 .ab-opt:hover { border-color: var(--gold); }
 .ab-opt.active { border-color: var(--gold); color: var(--gold); background: rgba(217,171,87,.12); }
@@ -921,7 +1006,7 @@ header::after{
 .pattern-game{display:flex;gap:16px;align-items:center;flex-wrap:wrap;}
 #patternCanvas{border-radius:8px;background:var(--board-wood);}
 .pattern-options{display:flex;flex-direction:column;gap:8px;}
-.pattern-opt{padding:8px 16px;border:2px solid var(--line);border-radius:6px;background:rgba(7,8,12,0.4);color:var(--sub);font-size:12px;cursor:pointer;transition:all .2s;}
+.pattern-opt{padding:8px 16px;border:2px solid var(--line);border-radius:6px;background:rgba(7,8,12,0.4);color:var(--sub);font-size:12px;cursor:pointer;transition:var(--tfn-btn);}
 .pattern-opt:hover{border-color:var(--gold);color:var(--gold);}
 .pattern-opt.correct{border-color:var(--green);color:var(--green);background:rgba(124,199,154,0.1);}
 .pattern-opt.wrong{border-color:var(--red);color:var(--red);background:rgba(224,104,90,0.1);}
@@ -979,7 +1064,7 @@ header::after{
 /* P0-1e：错题重练按钮 */
 #pzWrongOnlyBtn{
   position:relative;
-  transition:all .2s;
+  transition:var(--tfn-btn);
 }
 #pzWrongOnlyBtn.has-wrong::after{
   content:"";
@@ -1300,11 +1385,11 @@ header::after{
               <button class="seg-item" data-blind="1">开启<span class="mini">棋子同色·点击落子</span></button>
             </div>
             <div class="eng-sub" id="engSub" hidden>
-              <button class="eng-sub-item active" data-eng="rapfi">弈心 Rapfi</button>
+              <button class="eng-sub-item" data-eng="rapfi">弈心 Rapfi</button>
               <button class="eng-sub-item" data-eng="figrid">图格里德 FIGRID</button>
-              <button class="eng-sub-item" data-eng="yixin">弈心 Yixin<span class="mini">六连冠</span></button>
+              <button class="eng-sub-item" data-eng="yixin">Rapfi 别名<span class="mini">非 Yixin</span></button>
               <button class="eng-sub-item" data-eng="yixin18">弈心 2018<span class="mini">真本尊</span></button>
-              <button class="eng-sub-item" data-eng="rapfi25">Rapfi 2025<span class="mini">Gomocup冠军</span></button>
+              <button class="eng-sub-item active" data-eng="rapfi25">Rapfi 2025<span class="mini">Gomocup冠军</span></button>
               <button class="eng-sub-item" data-eng="fusion">融合·自研<span class="mini">算杀+搜索</span></button>
               <button class="eng-sub-item" data-eng="vote">会诊<span class="mini">融合+引擎</span></button>
             </div>
@@ -1456,7 +1541,7 @@ header::after{
           <div class="seg seg-grid" id="battleBlackSeg">
             <button class="seg-item active" data-ai="dsp">大模型<span class="mini">商汤 DeepSeek</span></button>
             <button class="seg-item" data-ai="eng">弈心<span class="mini">Rapfi</span></button>
-            <button class="seg-item" data-ai="yixin">弈心<span class="mini">六连冠</span></button>
+            <button class="seg-item" data-ai="yixin">Rapfi别名<span class="mini">非 Yixin</span></button>
             <button class="seg-item" data-ai="yixin18">弈心<span class="mini">真2018</span></button>
             <button class="seg-item" data-ai="rapfi25">Rapfi<span class="mini">2025</span></button>
             <button class="seg-item" data-ai="fusion">融合<span class="mini">自研</span></button>
@@ -1466,7 +1551,7 @@ header::after{
           <div class="seg seg-grid" id="battleWhiteSeg">
             <button class="seg-item" data-ai="dsp">大模型<span class="mini">商汤 DeepSeek</span></button>
             <button class="seg-item active" data-ai="eng">弈心<span class="mini">Rapfi</span></button>
-            <button class="seg-item" data-ai="yixin">弈心<span class="mini">六连冠</span></button>
+            <button class="seg-item" data-ai="yixin">Rapfi别名<span class="mini">非 Yixin</span></button>
             <button class="seg-item" data-ai="yixin18">弈心<span class="mini">真2018</span></button>
             <button class="seg-item" data-ai="rapfi25">Rapfi<span class="mini">2025</span></button>
             <button class="seg-item" data-ai="fusion">融合<span class="mini">自研</span></button>
@@ -2660,6 +2745,10 @@ function analyzeGame(history, me, isWin){
    可调参数集中在下方 WR_* 常量。 */
 const WR_MAX_DEPTH = 12;        // P3: 迭代加深最大深度 8→12（配 aspiration windows 省时间）
 const WR_BRANCH = 20;           // 每层候选分支上限（启发分低于阈值的弱邻域点直接丢弃）
+const WR_BRANCH_MID = 16;       // 动态 Top-K：迭代加深第 4~6 层的分支上限
+const WR_BRANCH_DEEP = 12;      // 动态 Top-K：迭代加深第 7 层起的分支上限
+                                //   浅层保留完整候选防漏关键点，深层收敛分支降低预算中断概率，
+                                //   让同一局面更稳定地完成相同深度，减少「同局面不同估值」的波动。
 const WR_MIN_HEUR = 3.0;        // 候选启发分阈值：低于此值的邻域点不参与搜索（省预算）
 const WR_K = 50000;             // 胜率 sigmoid 的 K：winrate = 1/(1+10^(-score/K))。
                                 //   棋型分尺度：活三≈1e4、冲四≈6e4、活四≈1e6。
@@ -2671,6 +2760,11 @@ const WR_VCF_MAX_DEPTH = 32;    // P4: VCF 连续冲四深度 24→32
 const WR_VCT_MAX_DEPTH = 20;    // P4: VCT 连续威胁深度 12→20
 const WR_RHYTHM_BONUS = 2500;   // 行棋方节奏奖励：评估时轮到谁走给谁加分（先手节奏价值）
 const WR_EXTEND_DEPTH = 2;      // 威胁延伸层数：叶节点存在四威胁时再延伸的强制搜索深度
+/* 算杀短路端点收敛：原先 0.99/0.01/0.95/0.05 四档硬阈值会在相邻手制造近 98pp 阶跃。
+   按「杀的确定性」并为两档且收敛端点，减小阶跃幅度：VCF 为强（连续冲四，数学可靠），
+   VCT 与「对方不可一手解除」为弱（启发式 / 需枚举验证）。 */
+const WR_KILL_STRONG = 0.97;
+const WR_KILL_WEAK   = 0.90;
 const _WR_TIMEOUT = {};         // 时间预算超时哨兵（唯一对象，throw 判等用）
 const _WR_TT_SIZE = 1 << WR_TT_BITS, _WR_TT_MASK = _WR_TT_SIZE - 1;
 const _wrTTKey  = new Float64Array(_WR_TT_SIZE);   // 局面 Zobrist 哈希
@@ -2690,6 +2784,11 @@ const _wrFlat  = new Int8Array(SIZE*SIZE);          // 上一份棋盘扁平快�
 const _wrBoard = Array.from({length:SIZE}, () => new Uint8Array(SIZE));
 let _wrHash = 0, _wrHashValid = false;
 let _wrCachedHash = 0, _wrCachedProb = null;        // 同局面缓存（防重复请求）
+let _wrCachedDepth = 0, _wrCachedForced = false;    // 同局面缓存的置信度元数据
+/* 本轮胜率计算的元数据：迭代加深实际完成的完整层数、是否确定性短路。
+   depth 由主线程用作 Minimax 版置信度（对应提示词里 MCTS 的访问次数口径）。 */
+let _wrCompletedDepth = 0;
+let _wrLastForced = false;
 /* 候选收集复用 buffer（TypedArray，避免每节点分配对象） */
 const _wrSeen = new Uint8Array(SIZE*SIZE);          // 空点是否已入候选
 const _wrHArr = new Float64Array(SIZE*SIZE);        // 按格索引的启发分（邻域棋子加权）
@@ -2933,6 +3032,17 @@ function _wrHasForcedWin(board, side, budgetMs){
 /* 迭代加深 αβ：黑为 max 方（固定黑方视角）。last 传 (lr,lc)。
    增强：Killer/History 启发、PV move ordering（上一层最佳着法置顶）、威胁延伸（叶节点四威胁优先算杀）。 */
 let _wrNodes = 0, _wrDeadline = 0;
+/* 本轮迭代加深的根层深度与分支上限。
+   历史缺陷：代码用 depth === WR_MAX_DEPTH 识别根层，但迭代加深传入的 d 是 1..12，
+   250ms 预算通常只完成 4~6 层 → 根层 PV move ordering 与威胁偏置几乎从不生效，
+   「复用上一层最优着法排序」形同虚设。改用本轮实际 d 识别根层。 */
+let _wrRootDepth = 0;
+let _wrCurBranch = WR_BRANCH;
+function _wrBranchFor(d){
+  if(d <= 3) return WR_BRANCH;        // 浅层：完整候选，保证关键点不被裁掉
+  if(d <= 6) return WR_BRANCH_MID;
+  return WR_BRANCH_DEEP;              // 深层：收敛分支，降低超时中断概率
+}
 const _wrKillerR = new Int32Array(WR_MAX_DEPTH*2), _wrKillerC = new Int32Array(WR_MAX_DEPTH*2); // 每层 2 个杀手着法
 const _wrHist = new Int32Array(SIZE*SIZE);                  // 历史启发：截断着法加分（引导排序）
 const _wrLR = new Int32Array(WR_BRANCH), _wrLC = new Int32Array(WR_BRANCH); // 节点候选局部快照（叶节点威胁延伸会覆盖共享 _wrCR/_wrCC，必须隔离）
@@ -3046,14 +3156,14 @@ function _wrSearch(board, hash, depth, alpha, beta, isBlack, lr, lc){
   }
   if((++_wrNodes & 1023) === 0 && Date.now() > _wrDeadline) throw _WR_TIMEOUT;  // 每 1024 节点查预算（64→1024，浅层查太勤反而慢）
   const color = isBlack ? BLACK : WHITE;
-  let cnt = _wrCandidates(board, WR_BRANCH, color);
-  if(depth === WR_MAX_DEPTH){
+  let cnt = _wrCandidates(board, _wrCurBranch, color);
+  if(depth === _wrRootDepth){
     /* 根层威胁偏置：对方「落子能成四」的点（活三端点/冲四延伸）是我方必堵点，
        加权重排，避免被己方邻域高分点挤出候选（树内保持轻量省预算，主变靠根层保证）。
        _wrVcfMoves 会覆盖共享 buffer，故先取结果再重新收集候选。 */
     const ts = _wrVcfMoves(board, 3 - color);
     if(ts.length){
-      cnt = _wrCandidates(board, WR_BRANCH, color);
+      cnt = _wrCandidates(board, _wrCurBranch, color);
       for(const tt of ts){
         for(let i=0;i<cnt;i++) if(_wrCR[i]===tt.r && _wrCC[i]===tt.c){ _wrCH[i] += 300000; break; }
       }
@@ -3081,7 +3191,7 @@ function _wrSearch(board, hash, depth, alpha, beta, isBlack, lr, lc){
     }
   }
   /* PV move ordering：根层把上一层最佳着法置顶 */
-  if(depth === WR_MAX_DEPTH && _wrBestR>=0 && board[_wrBestR][_wrBestC]===0){
+  if(depth === _wrRootDepth && _wrBestR>=0 && board[_wrBestR][_wrBestC]===0){
     for(let i=0;i<cnt;i++){
       if(_wrCR[i]===_wrBestR && _wrCC[i]===_wrBestC && i>0){
         const hr=_wrCH[i], rr=_wrCR[i], cc=_wrCC[i];
@@ -3103,7 +3213,7 @@ function _wrSearch(board, hash, depth, alpha, beta, isBlack, lr, lc){
       let v, cut = false;
       try{
         v = _wrSearch(board, hash ^ _wrZobAt(mr,mc,BLACK), depth-1, alpha, beta, false, mr, mc);
-        if(v > best){ best = v; if(depth === WR_MAX_DEPTH){ _wrBestR=mr; _wrBestC=mc; } }
+        if(v > best){ best = v; if(depth === _wrRootDepth){ _wrBestR=mr; _wrBestC=mc; } }
         if(best > alpha) alpha = best;
       }finally{
         board[mr][mc]=0;
@@ -3126,7 +3236,7 @@ function _wrSearch(board, hash, depth, alpha, beta, isBlack, lr, lc){
       let v, cut = false;
       try{
         v = _wrSearch(board, hash ^ _wrZobAt(mr,mc,WHITE), depth-1, alpha, beta, true, mr, mc);
-        if(v < best){ best = v; if(depth === WR_MAX_DEPTH){ _wrBestR=mr; _wrBestC=mc; } }
+        if(v < best){ best = v; if(depth === _wrRootDepth){ _wrBestR=mr; _wrBestC=mc; } }
         if(best < beta) beta = best;
       }finally{
         board[mr][mc]=0;
@@ -3149,6 +3259,7 @@ function _wrSearch(board, hash, depth, alpha, beta, isBlack, lr, lc){
 function _wrSearchRoot(budgetMs, sideToMove){
   _wrDeadline = Date.now() + budgetMs;
   _wrNodes = 0;
+  _wrCompletedDepth = 0;
   _wrBestR = -1; _wrBestC = -1;              // 清 PV 着法：残留会引导本次搜索走上一局面的主变（结果不稳定）
   _wrKillerR.fill(0); _wrKillerC.fill(0);    // 清杀手着法（跨局面残留错误引导排序）
   _wrHist.fill(0);                           // 清历史启发（同上）
@@ -3156,50 +3267,66 @@ function _wrSearchRoot(budgetMs, sideToMove){
   let best = _wrEvaluate(_wrBoard, rootBlack);
   let prevBest = 0;
   for(let d=1; d<=WR_MAX_DEPTH; d++){
+    /* 本轮根层深度 + 动态 Top-K：浅层多留候选、深层收敛分支。
+       既保证关键点不漏，也让预算内更可能完成一个完整深度 → 输出连续、置信度可量化。 */
+    _wrRootDepth = d;
+    _wrCurBranch = _wrBranchFor(d);
     /* P3: Aspiration windows——用上层的 best 做窄窗口，失败则展宽重试 */
     let delta = Math.max(200, Math.abs(prevBest) * 0.1);
     let alpha = prevBest - delta, beta = prevBest + delta;
-    let v, retries = 0;
+    let v, retries = 0, timedOut = false;
     while(true){
       try{
         v = _wrSearch(_wrBoard, _wrHash, d, alpha, beta, rootBlack, -1, -1);
       }catch(e){
         if(e !== _WR_TIMEOUT) throw e;
-        v = prevBest; break;                            // 超时：用上一层结果
+        v = prevBest; timedOut = true; break;          // 超时：回退上一层完整结果
       }
       if(v > beta){ alpha = v; retries++; }
       else if(v < alpha){ beta = v; retries++; }
       else break;                                       // 窗口内命中
-      if(retries > 5 || Date.now() > _wrDeadline){ v = prevBest; break; }  // 防死循环
+      if(retries > 5 || Date.now() > _wrDeadline){ v = prevBest; timedOut = true; break; }  // 防死循环
       if(retries > 0){
         const w = delta * retries;
         alpha = -Infinity; beta = Infinity;
       }
     }
     prevBest = v; best = v;
+    if(timedOut) break;                                // 本层未完成，不计入置信深度
+    _wrCompletedDepth = d;                            // 本层是一个「完整深度」的结果
     if(Math.abs(v) > 9900000) break;                    // 必胜/必败已定
     if(Date.now() > _wrDeadline) break;
   }
   return best;
 }
 /* 黑方胜率入口：五连 → 空盘 → 活四 → VCF/VCT 强制杀（行棋方优先）→ αβ sigmoid */
+function _wrForced(p){
+  _wrLastForced = true;      // 确定性短路（终局/算杀）：置信度恒满，不参与收缩
+  return p;
+}
 function _wrWinProbBlack(budgetMs){
+  _wrLastForced = false;
+  _wrCompletedDepth = 0;
   const bWin = _hasFive(_wrBoard, BLACK), wWin = _hasFive(_wrBoard, WHITE);
-  if(bWin && wWin) return 0.5;
-  if(bWin) return 1;
-  if(wWin) return 0;
+  if(bWin && wWin) return _wrForced(0.5);
+  if(bWin) return _wrForced(1);
+  if(wWin) return _wrForced(0);
   let stones = 0;
   for(let i=0;i<SIZE*SIZE;i++) if(_wrFlat[i]) stones++;
-  if(stones === 0) return WR_OPENING_BLACK;             // 空盘：先手优势
-  if(_countLiveFour(_wrBoard, BLACK)) return 0.99;      // 黑已有活四：白无法一步挡完，必胜前奏
-  if(_countLiveFour(_wrBoard, WHITE)) return 0.01;
+  if(stones === 0) return _wrForced(WR_OPENING_BLACK);  // 空盘：先手优势
+  if(_countLiveFour(_wrBoard, BLACK)) return _wrForced(WR_KILL_STRONG);        // 黑已有活四：白无法一步挡完
+  if(_countLiveFour(_wrBoard, WHITE)) return _wrForced(1 - WR_KILL_STRONG);
   _wrDeadline = Date.now() + Math.max(120, budgetMs);   // 算杀与 αβ 共享预算（VCF 命中通常几十 ms 内）
   const turn = (stones % 2 === 1) ? WHITE : BLACK;      // 黑先手：已有子数奇数是白刚走（轮黑）、偶数是黑刚走（轮白）
   const opp = 3 - turn;
-  /* 行棋方强制杀：VCF/VCT 命中直接 95~99%（不再走 sigmoid，强制杀与局面领先语义不同）。 */
+  /* 行棋方强制杀：不再走 sigmoid（强制杀与局面领先语义不同），
+     但端点按确定性分级收敛：VCF 0.97 > VCT 0.90，避免相邻手从常态直接跳到 0.99/0.01。 */
   try{
     const tf = _wrHasForcedWin(_wrBoard, turn, budgetMs);
-    if(tf) return turn === BLACK ? 0.99 : 0.01;
+    if(tf){
+      const p = tf === 1 ? WR_KILL_STRONG : WR_KILL_WEAK;
+      return _wrForced(turn === BLACK ? p : 1 - p);
+    }
   }catch(e){
     if(e !== _WR_TIMEOUT) throw e;                      // 算杀超时 → 交给 αβ
   }
@@ -3222,7 +3349,7 @@ function _wrWinProbBlack(budgetMs){
         }catch(e2){ if(e2 !== _WR_TIMEOUT) throw e2; }
         _wrBoard[rs[i]][cs[i]] = 0;
       }
-      if(!canBreak) return turn === BLACK ? 0.05 : 0.95;
+      if(!canBreak) return _wrForced(turn === BLACK ? 1 - WR_KILL_WEAK : WR_KILL_WEAK);
     }
   }catch(e){
     if(e !== _WR_TIMEOUT) throw e;                      // 算杀超时 → 交给 αβ
@@ -3247,12 +3374,20 @@ function _hasFiveFlat(flat, color){
   return false;
 }
 
-/* Worker 消息入口：增量棋盘 + 同局面缓存命中 */
+/* Worker 消息入口：增量棋盘 + 同局面缓存命中。
+   返回 {prob, depth, forced}：depth 是本轮迭代加深完成的完整层数，主线程据此做
+   置信度收缩；forced 表示确定性短路（终局 / 算杀），置信度恒满不收缩。 */
+function _wrPackResult(){
+  return { prob:_wrCachedProb, depth:_wrCachedDepth, forced:_wrCachedForced };
+}
 function wrHandleWinProb(flat, lastMove, budgetMs){
   if(flat && flat.length === SIZE*SIZE){
-    /* 五连快检：用输入棋盘直接判定，先于一切搜索（避免搜索超时污染后的误报） */
+    /* 五连快检：用输入棋盘直接判定，先于一切搜索（避免搜索超时污染后的误报）。
+       此路径不写同局面缓存（hash 尚未计算），避免污染后续命中。 */
     const bWin = _hasFiveFlat(flat, BLACK), wWin = _hasFiveFlat(flat, WHITE);
-    if(bWin || wWin) return bWin && wWin ? 0.5 : (bWin ? 1 : 0);
+    if(bWin || wWin){
+      return { prob: bWin && wWin ? 0.5 : (bWin ? 1 : 0), depth: 0, forced: true };
+    }
     let hash = 0;
     if(lastMove && lastMove.r>=0 && lastMove.c>=0 && lastMove.color &&
        _wrHashValid && _wrFlat[lastMove.r*SIZE+lastMove.c] === 0){
@@ -3263,21 +3398,24 @@ function wrHandleWinProb(flat, lastMove, budgetMs){
     }
     _wrCopyFlat(flat);
     _wrHash = hash; _wrHashValid = true;
-    if(_wrCachedProb !== null && _wrCachedHash === hash) return _wrCachedProb;  // 同局面缓存
+    if(_wrCachedProb !== null && _wrCachedHash === hash) return _wrPackResult();  // 同局面缓存
     /* 搜索会临时改动共享 _wrBoard，且超时(throw)路径不撤销落子 → 计算前后保护棋盘/哈希
        （修复：搜索超时污染导致后续 _hasFive 五连检测错误、胜率方向翻转） */
     const _sb = _wrBoard.map(row => row.slice());
     const _sh = _wrHash, _sv = _wrHashValid;
     try{
       _wrCachedProb = _wrWinProbBlack(budgetMs || WR_BUDGET_DEFAULT);
+      _wrCachedDepth = _wrCompletedDepth;
+      _wrCachedForced = _wrLastForced;
     }finally{
       for(let _i=0;_i<SIZE;_i++) _wrBoard[_i].set(_sb[_i]);
       _wrHash = _sh; _wrHashValid = _sv;
     }
     _wrCachedHash = hash;
-    return _wrCachedProb;
+    return _wrPackResult();
   }
-  return _wrWinProbBlack(budgetMs || WR_BUDGET_DEFAULT);
+  const p = _wrWinProbBlack(budgetMs || WR_BUDGET_DEFAULT);
+  return { prob:p, depth:_wrCompletedDepth, forced:_wrLastForced };
 }
 
 /* ---- 消息分发 ---- */
@@ -3465,7 +3603,8 @@ onmessage = function(e){
       postMessage({ id, ok:true, move, prob });
     }else if(type === "winprob"){
       const { board, lastMove, budgetMs } = e.data;
-      postMessage({ id, ok:true, prob: wrHandleWinProb(board, lastMove, budgetMs) });
+      const wr = wrHandleWinProb(board, lastMove, budgetMs);
+      postMessage({ id, ok:true, prob:wr.prob, depth:wr.depth, forced:wr.forced });
     }else if(type === "analyze"){
       const { history, me, isWin } = e.data;
       postMessage({ id, ok:true, result: analyzeGame(history || [], me, isWin) });
@@ -3841,7 +3980,7 @@ const ENGINE_REGISTRY = [
   { id: "rapfi", label: "弈心 Rapfi（NNUE 深度搜索）", icon: "🎯" },
   { id: "rapfi25", label: "Rapfi 2025（Gomocup 冠军）", icon: "🏆" },
   { id: "figrid", label: "图格里德 FIGRID（NNUE α-β）", icon: "🎮" },
-  { id: "yixin", label: "弈心 Yixin（六连冠）", icon: "👑" },
+  { id: "yixin", label: "Rapfi 别名（与 Rapfi 同引擎，非 Yixin）", icon: "👑" },
   { id: "yixin18", label: "弈心 2018（真本尊）", icon: "📚" },
   { id: "fusion", label: "融合·自研（本地算杀+搜索）", icon: "🧩" },
   { id: "vote", label: "多引擎会诊（融合+引擎投票）", icon: "🗳️" }
@@ -4477,6 +4616,34 @@ function winProb(board, me){
 }
 
 /* ================================================================
+   胜率稳定性：置信度收缩 + 显示死区（纯函数，主线程与单测共用）
+   ----------------------------------------------------------------
+   提示词中的「访问次数 / 模拟次数」是 MCTS 的置信度口径；本项目是
+   迭代加深 αβ + VCF/VCT，故用「本轮实际完成的完整搜索深度」作为等价置信度：
+   时间预算耗尽导致只完成浅层时，估值更应向先验（上一手已采纳值）收缩，
+   避免「同样的局面、不同的评估结果」在曲线上表现为虚假波动。
+   算杀 / 终局短路属于确定性结论，置信度恒为 1，不参与收缩。
+   ================================================================ */
+const WP_FULL_DEPTH = 6;       // 达到该深度即满置信（250ms 预算常态完成 4~6 层）
+const WP_MIN_WEIGHT = 0.40;    // 最低保留权重：即使深度 1 也不完全丢弃新信息
+const WP_DEADZONE   = 0.015;   // 显示死区 ±1.5%：小于此变化不刷新显示值
+
+function wpConfidenceWeight(depth, forced){
+  if(forced) return 1;
+  if(!Number.isFinite(depth) || depth <= 0) return WP_MIN_WEIGHT;   // 兼容无深度字段的旧响应
+  return Math.max(WP_MIN_WEIGHT, Math.min(1, depth / WP_FULL_DEPTH));
+}
+function wpShrinkByConfidence(prob, weight, prior){
+  const p0 = Number.isFinite(prior) ? prior : 0.5;
+  return p0 + (prob - p0) * weight;
+}
+/* 死区相对「上一次已采纳的目标」判定，而非当前显示值：
+   否则连续多次 <1.5% 的同向变化会被逐次丢弃，造成永久滞后。 */
+function wpInDeadzone(target, applied){
+  return Number.isFinite(applied) && Math.abs(target - applied) < WP_DEADZONE;
+}
+
+/* ================================================================
    ai/proxy_health：本地代理（http://127.0.0.1:8766）在线状态统一管理
    ----------------------------------------------------------------
    背景：浏览器 file:// 页面出于沙箱安全，无法自行启动本地进程。
@@ -4710,7 +4877,7 @@ const ULTRA_TIMEOUT_MS = 300000;  // 5 分钟（毫秒）
 /* 引擎标签：键必须与代理认的引擎名完全一致（ENGINE_SPECS 的键 + 代理特判的 fusion）。
    历史上这里写的是 fus，而代理认 fusion，导致该键一旦被选到就会报「未知引擎」——
    改名前务必同步 scripts/check_docs.js 的引擎一致性门禁。 */
-const ENGINE_LABELS = { rapfi:"弈心 Rapfi（NNUE 深度搜索）", figrid:"图格里德 FIGRID（NNUE α-β）", yixin:"弈心 Yixin（六连冠·Rapfi 内核）", yixin18:"弈心 2018（真本尊·孙锴原创 0.7.13）", rapfi25:"Rapfi 2025（Gomocup 冠军·NNUE）", fusion:"融合·自研（本地算杀+搜索）", vote:"多引擎会诊（融合+引擎投票）" };
+const ENGINE_LABELS = { rapfi:"弈心 Rapfi（NNUE 深度搜索）", figrid:"图格里德 FIGRID（NNUE α-β）", yixin:"Rapfi 别名（与 Rapfi 同引擎，非 Yixin）", yixin18:"弈心 2018（真本尊·孙锴原创 0.7.13）", rapfi25:"Rapfi 2025（Gomocup 冠军·NNUE）", fusion:"融合·自研（本地算杀+搜索）", vote:"多引擎会诊（融合+引擎投票）" };
 async function aiMoveEngine(moves, timeoutMs, opts){
   const eng = (opts && opts.engine) || Game._engName || "rapfi";
   const forbid = (opts && opts.forbid !== undefined) ? opts.forbid : (Game.forbid ? 1 : 0);
@@ -5002,8 +5169,7 @@ function checkLLMStatusUI(){
     ProxyHealth.get(true).then(function(r){
       if(Game.difficulty !== "ultra") return;
       if(r.state === "online"){
-        const name = diff === "ultra" ? "Rapfi 2025 冠军引擎"
-          : (ENGINE_LABELS[Game._engName] || "本地引擎");
+        const name = ENGINE_LABELS[Game._engName] || "Rapfi 2025 冠军引擎";
         updateLLMStatus("on", "本地引擎代理已连接（" + name + " 待命）");
       }else{
         updateLLMStatus("off", "引擎代理未启动 · 本手内置算法兜底（用桌面「五子棋」启动）");
@@ -5014,8 +5180,7 @@ function checkLLMStatusUI(){
     Game._engStatusTimer = setTimeout(function re(){
       if(Game.difficulty !== "ultra") return;
       if(ProxyHealth.state() !== "online"){ Game._engStatusTimer = setTimeout(re, 5000); return; }
-      const name = Game.difficulty === "ultra" ? "Rapfi 2025 冠军引擎"
-        : (ENGINE_LABELS[Game._engName] || "本地引擎");
+      const name = ENGINE_LABELS[Game._engName] || "Rapfi 2025 冠军引擎";
       updateLLMStatus("on", "本地引擎代理已连接（" + name + " 待命）");
     }, 5000);
     return;
@@ -5029,11 +5194,8 @@ function diffHintText(diff){
   if(diff === "dsp"){
     return "大师·大模型模式：请先启动本地代理服务（五子棋.bat）；未连接时本局自动兜底本地算法。";
   }
-  if(diff === "eng"){
-    return "地狱·离线引擎模式：" + (ENGINE_LABELS[Game._engName] || "本地引擎") + "，无需联网，经代理自动启动，可切换下方引擎。";
-  }
   if(diff === "ultra"){
-    return "终极·不限时长：Rapfi 2025 冠军引擎全力深度推演（通常数十秒）。思考时可在等待面板猜下一手，或点「放弃等待」随时脱身。";
+    return "终极·不限时长：" + (ENGINE_LABELS[Game._engName] || "Rapfi 2025 冠军引擎") + " 全力深度推演（通常数十秒），可在下方切换引擎。思考时可在等待面板猜下一手，或点「放弃等待」随时脱身。";
   }
   return label + "·本地算法模式：本地搜索 AI，无需联网、无需代理，打开即玩。";
 }
@@ -5046,7 +5208,7 @@ function updateDiffSeg(diff){
   });
   renderGameUI();
   const es = $("engSub");
-  if(es) es.hidden = diff !== "eng";
+  if(es) es.hidden = diff !== "ultra";
   // 大模型档与离线引擎档都显示连接状态灯并立即探测；纯本地档由检测函数自行隐藏
   if(diff === "dsp"){
     Game._llmFail = 0;   // 主动切换大模型：重置连续失败计数
@@ -5068,8 +5230,8 @@ function switchEngine(name){
   document.querySelectorAll("#engSub .eng-sub-item").forEach(x => {
     x.classList.toggle("active", x.dataset.eng === name);
   });
-  if(Game.difficulty === "eng" && Game.mode === "ai"){
-    $("gameHint").textContent = "离线引擎模式：" + (ENGINE_LABELS[name] || name) + "，无需联网，经代理自动启动。";
+  if(Game.difficulty === "ultra" && Game.mode === "ai"){
+    $("gameHint").textContent = "终极引擎已切换：" + (ENGINE_LABELS[name] || name) + "，无需联网，经代理自动启动。";
   }
   toast("离线引擎已切换为「" + (ENGINE_LABELS[name] || name) + "」");
 }
@@ -5307,7 +5469,7 @@ const Game = {
   over: false,
   thinking: false,
   started: false,
-  _engName: "rapfi",       // 离线引擎档当前选择的引擎：rapfi | figrid
+  _engName: "rapfi25",     // 终极档当前选择的引擎（默认冠军 Rapfi 2025），可在 engSub 切换
   _aiProb: null,       // 最近一步 AI 的启发式胜率估计
   _session: 0,         // 对局会话编号：新开局 +1，防止旧 AI 响应误落子
   _probTrace: [],      // 本局每步后的黑方胜率轨迹（与 history 对齐，终局时随对局一起存档）
@@ -5372,7 +5534,12 @@ function startGameTimer(){
   if(!Game._timerEnabled || Game._timerId) return;
   Game._timerId = setInterval(function(){
     if(Game.over) return;
-    if(Game.turn === Game.playerColor && !Game.thinking){
+    if(Game.mode === "pvp"){
+      // 双人模式：双方都是人类，当前回合方的思考时间计入其各自时钟
+      // （旧逻辑复用 AI 的 thinking 条件，pvp 下 thinking 恒 false，导致非 playerColor 方永不计时）
+      if(Game.turn === Game.playerColor) Game._playerTime--;
+      else Game._aiTime--;
+    } else if(Game.turn === Game.playerColor && !Game.thinking){
       Game._playerTime--;
     } else if(Game.turn !== Game.playerColor && Game.thinking){
       Game._aiTime--;
@@ -5385,7 +5552,8 @@ function startGameTimer(){
     }
     if(Game._aiTime <= 0 && !Game.over){
       Game.over = true;
-      endGame(Game.playerColor, "AI 超时");
+      // 双人模式另一方是人类而非 AI，文案需如实区分
+      endGame(Game.playerColor, Game.mode === "pvp" ? "白方超时判负" : "AI 超时");
     }
   }, 1000);
 }
@@ -5578,7 +5746,7 @@ function loadPosition(cfg){
   if(sideLabel) sideLabel.style.display = isAI ? "" : "none";
   if(diffSeg) diffSeg.style.display = isAI ? "" : "none";
   if(diffLabel) diffLabel.style.display = isAI ? "" : "none";
-  var engSub = $("engSub"); if(engSub) engSub.style.display = (Game.difficulty === "eng") ? "" : "none";
+  var engSub = $("engSub"); if(engSub) engSub.style.display = (Game.difficulty === "ultra") ? "" : "none";
   var sb = $("btnStartGame"); if(sb){ sb.textContent = "对局中"; sb.disabled = true; }
   hideOverlay();
   var rv = $("reviewOverlay"); if(rv) rv.classList.remove("on");
@@ -5650,6 +5818,7 @@ function placeStone(r, c, color){
 }
 
 function endGame(winner, sub){
+  stopGameTimer();                                      // 任何终局都停止限时计时器，避免 interval 泄漏
   saveGameRecord(winner);                               // 终局自动存档（localStorage）
   if(typeof GA !== "undefined" && GA.endSession) GA.endSession();   // 结算本局对弈时长（防沉迷）
   if(typeof GA !== "undefined" && GA.track) GA.track("game_end", {      // 运营埋点
@@ -5924,16 +6093,11 @@ async function scheduleAI(){
           toast("大模型响应异常，本手使用本地 AI 兜底");
         }
       }
-    }else if(Game.difficulty === "eng"){
-      $("gameHint").textContent = (ENGINE_LABELS[Game._engName] || "离线引擎") + " 思考中…" + (Game._engName === "yixin18" ? "（弈心2018 每手约 2-4 秒，请耐心等待）" : "请稍候");
-      move = await aiMoveEngine();
-      if(!move){
-        toast("离线引擎异常，本手使用本地 AI 兜底");
-      }
     }else if(Game.difficulty === "ultra"){
-      // 终极档：固定 Rapfi 2025 冠军引擎，不限时长全力深度推演
-      $("gameHint").textContent = "Rapfi 2025 冠军引擎全力推演中（不限时长，通常数十秒）…请稍候";
-      move = await aiMoveEngine(undefined, ULTRA_TIMEOUT_MS, { engine:"rapfi25", ultra:true });
+      // 终极档：不限时长全力深度推演，默认 Rapfi 2025 冠军引擎，可在 engSub 切换其他引擎
+      const _ultraEng = Game._engName || "rapfi25";
+      $("gameHint").textContent = (ENGINE_LABELS[_ultraEng] || "离线引擎") + " 全力推演中（不限时长，通常数十秒）…请稍候";
+      move = await aiMoveEngine(undefined, ULTRA_TIMEOUT_MS, { engine:_ultraEng, ultra:true });
       if(!move){
         toast("终极引擎异常，本手使用本地 AI 兜底");
       }
@@ -6114,11 +6278,17 @@ function refreshWinProb(){
     else renderWinProb(0.5);
     return;
   }
-  if(Game.history.length === 0){   // 空盘：先手优势（黑 55%），同步显示
+  if(Game.history.length === 0){   // 空盘：先手优势（黑 60%），同步显示
     renderWinProb(WR_OPENING_BLACK);
     return;
   }
-  renderWinProb(winProbRaw(Game.board, BLACK));          // 先给近似值防闪烁，再异步精算
+  /* 占位改为「沿用上一手已采纳的精算值」，不再调 winProbRaw。
+     原因：winProbRaw 是 K=42000 / exp 底 / pattern 表评估 / 无算杀与节奏的另一套口径，
+     与 Worker 精算（K=50000 / 10 底 / 段评分 + 算杀 + 节奏）不同；
+     先占位再精算会在同一手里制造一次额外的口径切换跳变。
+     占位标记 provisional：只挂目标、不写 _probTrace（存档只记精算真值）。 */
+  const prior = Number.isFinite(_wpApplied) ? _wpApplied : WR_OPENING_BLACK;
+  renderWinProb(prior, { provisional:true });
   const seq = ++_wpSeq, session = Game._session;
   const last = Game.history[Game.history.length - 1];
   callAI("winprob", {
@@ -6127,21 +6297,89 @@ function refreshWinProb(){
     budgetMs: WR_BUDGET_MS,
   }).then(res => {
     if(seq !== _wpSeq || session !== Game._session) return;   // 过期结果直接丢弃
-    if(res.ok && typeof res.prob === "number") renderWinProb(res.prob);
+    if(res.ok && typeof res.prob === "number"){
+      /* 置信度收缩：迭代加深完成深度越浅（越可能被预算中断），越向先验拉回。
+         Worker 的算杀 / 终局短路 forced=true，是确定性结论，不收缩。 */
+      const w = wpConfidenceWeight(res.depth, res.forced);
+      renderWinProb(wpShrinkByConfidence(res.prob, w, prior));
+    }
   });
 }
-function renderWinProb(pBlack){
-  const pct = Math.max(0, Math.min(100, Math.round(pBlack * 100)));
+/* ---- 实时胜率显示平滑：数据层置信度收缩 + 显示层死区 + rAF 指数缓动 ----
+   三层降噪叠加，解决「同一局面估值抖动 / 单步悬崖式跳变 / 均势微幅噪声」：
+   ① 数据层：占位不再混入 winProbRaw 的另一套口径；Worker 返回迭代加深完成深度，
+      浅层（预算中断）估值向先验收缩（见 ai/winprob.js）。
+   ② 显示层：±1.5% 死区，均势阶段无决策意义的微变不刷新数字。
+   ③ 时间层：rAF 指数缓动（等价连续时间 EMA，α = 1 - exp(-dt/WP_TAU)）。
+   终局/空盘立即到位；精算真值仍入 _probTrace，存档语义不变。 ---- */
+let _wpTarget = null;   // 目标真实胜率（黑方，已过置信度收缩）
+let _wpShown = null;    // 当前显示值
+let _wpApplied = null;  // 上一次「已采纳」的目标（死区累积判定基准）
+let _wpRaf = 0;
+let _wpLast = 0;
+const WP_TAU = 320;     // 缓动时间常数（毫秒）：越小越跟手、越大越平滑
+function _applyWinProbShown(){
+  const p = Math.max(0, Math.min(1, _wpShown));
+  const pct = Math.round(p * 100);
   $("wpBlack").textContent = "黑 " + pct + "%";
   $("wpWhite").textContent = "白 " + (100 - pct) + "%";
-  $("wpFill").style.width = pct + "%";                    // 0.2s transition 平滑过渡
-  /* 对局记录：每步（玩家/AI/悔棋/重开）后的黑方胜率入轨迹。
-     用长度对齐策略：history 变短（悔棋）时 pop 到对齐再 push，保证 trace[i] = 第 i+1 手后的胜率。 */
-  if(Game.history.length){
+  $("wpFill").style.width = pct + "%";
+}
+function _stopWinProbRaf(){
+  if(_wpRaf){ cancelAnimationFrame(_wpRaf); _wpRaf = 0; }
+}
+function _winProbFrame(now){
+  if(!_wpRaf) return;
+  const dt = now - _wpLast; _wpLast = now;
+  const k = 1 - Math.exp(-dt / WP_TAU);
+  _wpShown += (_wpTarget - _wpShown) * k;
+  if(Math.abs(_wpTarget - _wpShown) < 0.0008){
+    _wpShown = _wpTarget;
+    _applyWinProbShown();
+    _stopWinProbRaf();
+    return;
+  }
+  _applyWinProbShown();
+  _wpRaf = requestAnimationFrame(_winProbFrame);
+}
+function _startWinProbRaf(){
+  _stopWinProbRaf();
+  _wpLast = performance.now();
+  _wpRaf = requestAnimationFrame(_winProbFrame);
+}
+/* 统一目标入口。provisional 为占位：只把目标挂回上一手真值，
+   不消耗死区基准、不启动动画、不写 trace（见 renderWinProb）。 */
+function _setWinProbTarget(target, provisional){
+  _wpTarget = target;
+  /* 终局 / 空盘（含重开、悔到空盘）立即到位，保证终局语义与新局干净；
+     无显示起点时也立即定位并确立死区基准。 */
+  const instant = Game.over || Game.history.length === 0;
+  if(instant || _wpShown === null){
+    _stopWinProbRaf();
+    _wpShown = target;
+    _wpApplied = target;
+    _applyWinProbShown();
+    return;
+  }
+  if(provisional) return;
+  /* 死区：相对上一次已采纳目标判定（可累积，不会永久滞后）。
+     命中时保持显示值；_wpTarget 已更新，若缓动仍在运行会自然趋向最新目标。 */
+  if(wpInDeadzone(target, _wpApplied)) return;
+  _wpApplied = target;
+  if(!_wpRaf) _startWinProbRaf();
+}
+function renderWinProb(pBlack, opts){
+  const target = Math.max(0, Math.min(1, pBlack));
+  const provisional = !!(opts && opts.provisional);
+  /* 对局记录：每步（玩家/AI/悔棋/重开）后的精算真值入轨迹。
+     长度对齐策略：history 变短（悔棋）时 pop 到对齐再 push，保证 trace[i] = 第 i+1 手后的胜率。
+     占位不是本手估值，跳过写入，避免污染存档与复盘曲线。 */
+  if(!provisional && Game.history.length){
     Game._probTrace = Game._probTrace || [];
     while(Game._probTrace.length >= Game.history.length) Game._probTrace.pop();
-    Game._probTrace.push(pBlack);
+    Game._probTrace.push(target);
   }
+  _setWinProbTarget(target, provisional);
 }
 function flattenBoard(board){
   const f = new Int8Array(SIZE * SIZE);
@@ -7710,7 +7948,7 @@ function renderSeg(el, options, state){
    十一、AI 对战实验室：大模型 vs 弈心 自动对弈 + SQLite 存档
    （独立于 Game 状态，不干扰玩家对局；对局数据存 gomoku_games.db）
    ================================================================ */
-const AI_OPTIONS = { dsp: "大模型", eng: "弈心", yixin: "弈心Yixin", yixin18: "弈心2018", rapfi25: "Rapfi2025", fusion: "融合·自研", local: "本地" };
+const AI_OPTIONS = { dsp: "大模型", eng: "弈心", yixin: "Rapfi别名", yixin18: "弈心2018", rapfi25: "Rapfi2025", fusion: "融合·自研", local: "本地" };
 const Battle = {
   active: false, stop: false,
   black: "dsp", white: "eng",       // dsp=大模型(商汤 DeepSeek) | eng/yixin/yixin18/rapfi25=离线引擎 | local=内置算法

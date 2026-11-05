@@ -69,11 +69,17 @@ function refreshWinProb(){
     else renderWinProb(0.5);
     return;
   }
-  if(Game.history.length === 0){   // 空盘：先手优势（黑 55%），同步显示
+  if(Game.history.length === 0){   // 空盘：先手优势（黑 60%），同步显示
     renderWinProb(WR_OPENING_BLACK);
     return;
   }
-  renderWinProb(winProbRaw(Game.board, BLACK));          // 先给近似值防闪烁，再异步精算
+  /* 占位改为「沿用上一手已采纳的精算值」，不再调 winProbRaw。
+     原因：winProbRaw 是 K=42000 / exp 底 / pattern 表评估 / 无算杀与节奏的另一套口径，
+     与 Worker 精算（K=50000 / 10 底 / 段评分 + 算杀 + 节奏）不同；
+     先占位再精算会在同一手里制造一次额外的口径切换跳变。
+     占位标记 provisional：只挂目标、不写 _probTrace（存档只记精算真值）。 */
+  const prior = Number.isFinite(_wpApplied) ? _wpApplied : WR_OPENING_BLACK;
+  renderWinProb(prior, { provisional:true });
   const seq = ++_wpSeq, session = Game._session;
   const last = Game.history[Game.history.length - 1];
   callAI("winprob", {
@@ -82,21 +88,89 @@ function refreshWinProb(){
     budgetMs: WR_BUDGET_MS,
   }).then(res => {
     if(seq !== _wpSeq || session !== Game._session) return;   // 过期结果直接丢弃
-    if(res.ok && typeof res.prob === "number") renderWinProb(res.prob);
+    if(res.ok && typeof res.prob === "number"){
+      /* 置信度收缩：迭代加深完成深度越浅（越可能被预算中断），越向先验拉回。
+         Worker 的算杀 / 终局短路 forced=true，是确定性结论，不收缩。 */
+      const w = wpConfidenceWeight(res.depth, res.forced);
+      renderWinProb(wpShrinkByConfidence(res.prob, w, prior));
+    }
   });
 }
-function renderWinProb(pBlack){
-  const pct = Math.max(0, Math.min(100, Math.round(pBlack * 100)));
+/* ---- 实时胜率显示平滑：数据层置信度收缩 + 显示层死区 + rAF 指数缓动 ----
+   三层降噪叠加，解决「同一局面估值抖动 / 单步悬崖式跳变 / 均势微幅噪声」：
+   ① 数据层：占位不再混入 winProbRaw 的另一套口径；Worker 返回迭代加深完成深度，
+      浅层（预算中断）估值向先验收缩（见 ai/winprob.js）。
+   ② 显示层：±1.5% 死区，均势阶段无决策意义的微变不刷新数字。
+   ③ 时间层：rAF 指数缓动（等价连续时间 EMA，α = 1 - exp(-dt/WP_TAU)）。
+   终局/空盘立即到位；精算真值仍入 _probTrace，存档语义不变。 ---- */
+let _wpTarget = null;   // 目标真实胜率（黑方，已过置信度收缩）
+let _wpShown = null;    // 当前显示值
+let _wpApplied = null;  // 上一次「已采纳」的目标（死区累积判定基准）
+let _wpRaf = 0;
+let _wpLast = 0;
+const WP_TAU = 320;     // 缓动时间常数（毫秒）：越小越跟手、越大越平滑
+function _applyWinProbShown(){
+  const p = Math.max(0, Math.min(1, _wpShown));
+  const pct = Math.round(p * 100);
   $("wpBlack").textContent = "黑 " + pct + "%";
   $("wpWhite").textContent = "白 " + (100 - pct) + "%";
-  $("wpFill").style.width = pct + "%";                    // 0.2s transition 平滑过渡
-  /* 对局记录：每步（玩家/AI/悔棋/重开）后的黑方胜率入轨迹。
-     用长度对齐策略：history 变短（悔棋）时 pop 到对齐再 push，保证 trace[i] = 第 i+1 手后的胜率。 */
-  if(Game.history.length){
+  $("wpFill").style.width = pct + "%";
+}
+function _stopWinProbRaf(){
+  if(_wpRaf){ cancelAnimationFrame(_wpRaf); _wpRaf = 0; }
+}
+function _winProbFrame(now){
+  if(!_wpRaf) return;
+  const dt = now - _wpLast; _wpLast = now;
+  const k = 1 - Math.exp(-dt / WP_TAU);
+  _wpShown += (_wpTarget - _wpShown) * k;
+  if(Math.abs(_wpTarget - _wpShown) < 0.0008){
+    _wpShown = _wpTarget;
+    _applyWinProbShown();
+    _stopWinProbRaf();
+    return;
+  }
+  _applyWinProbShown();
+  _wpRaf = requestAnimationFrame(_winProbFrame);
+}
+function _startWinProbRaf(){
+  _stopWinProbRaf();
+  _wpLast = performance.now();
+  _wpRaf = requestAnimationFrame(_winProbFrame);
+}
+/* 统一目标入口。provisional 为占位：只把目标挂回上一手真值，
+   不消耗死区基准、不启动动画、不写 trace（见 renderWinProb）。 */
+function _setWinProbTarget(target, provisional){
+  _wpTarget = target;
+  /* 终局 / 空盘（含重开、悔到空盘）立即到位，保证终局语义与新局干净；
+     无显示起点时也立即定位并确立死区基准。 */
+  const instant = Game.over || Game.history.length === 0;
+  if(instant || _wpShown === null){
+    _stopWinProbRaf();
+    _wpShown = target;
+    _wpApplied = target;
+    _applyWinProbShown();
+    return;
+  }
+  if(provisional) return;
+  /* 死区：相对上一次已采纳目标判定（可累积，不会永久滞后）。
+     命中时保持显示值；_wpTarget 已更新，若缓动仍在运行会自然趋向最新目标。 */
+  if(wpInDeadzone(target, _wpApplied)) return;
+  _wpApplied = target;
+  if(!_wpRaf) _startWinProbRaf();
+}
+function renderWinProb(pBlack, opts){
+  const target = Math.max(0, Math.min(1, pBlack));
+  const provisional = !!(opts && opts.provisional);
+  /* 对局记录：每步（玩家/AI/悔棋/重开）后的精算真值入轨迹。
+     长度对齐策略：history 变短（悔棋）时 pop 到对齐再 push，保证 trace[i] = 第 i+1 手后的胜率。
+     占位不是本手估值，跳过写入，避免污染存档与复盘曲线。 */
+  if(!provisional && Game.history.length){
     Game._probTrace = Game._probTrace || [];
     while(Game._probTrace.length >= Game.history.length) Game._probTrace.pop();
-    Game._probTrace.push(pBlack);
+    Game._probTrace.push(target);
   }
+  _setWinProbTarget(target, provisional);
 }
 function flattenBoard(board){
   const f = new Int8Array(SIZE * SIZE);

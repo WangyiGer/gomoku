@@ -67,8 +67,7 @@ function checkLLMStatusUI(){
     ProxyHealth.get(true).then(function(r){
       if(Game.difficulty !== "ultra") return;
       if(r.state === "online"){
-        const name = diff === "ultra" ? "Rapfi 2025 冠军引擎"
-          : (ENGINE_LABELS[Game._engName] || "本地引擎");
+        const name = ENGINE_LABELS[Game._engName] || "Rapfi 2025 冠军引擎";
         updateLLMStatus("on", "本地引擎代理已连接（" + name + " 待命）");
       }else{
         updateLLMStatus("off", "引擎代理未启动 · 本手内置算法兜底（用桌面「五子棋」启动）");
@@ -79,8 +78,7 @@ function checkLLMStatusUI(){
     Game._engStatusTimer = setTimeout(function re(){
       if(Game.difficulty !== "ultra") return;
       if(ProxyHealth.state() !== "online"){ Game._engStatusTimer = setTimeout(re, 5000); return; }
-      const name = Game.difficulty === "ultra" ? "Rapfi 2025 冠军引擎"
-        : (ENGINE_LABELS[Game._engName] || "本地引擎");
+      const name = ENGINE_LABELS[Game._engName] || "Rapfi 2025 冠军引擎";
       updateLLMStatus("on", "本地引擎代理已连接（" + name + " 待命）");
     }, 5000);
     return;
@@ -94,11 +92,8 @@ function diffHintText(diff){
   if(diff === "dsp"){
     return "大师·大模型模式：请先启动本地代理服务（五子棋.bat）；未连接时本局自动兜底本地算法。";
   }
-  if(diff === "eng"){
-    return "地狱·离线引擎模式：" + (ENGINE_LABELS[Game._engName] || "本地引擎") + "，无需联网，经代理自动启动，可切换下方引擎。";
-  }
   if(diff === "ultra"){
-    return "终极·不限时长：Rapfi 2025 冠军引擎全力深度推演（通常数十秒）。思考时可在等待面板猜下一手，或点「放弃等待」随时脱身。";
+    return "终极·不限时长：" + (ENGINE_LABELS[Game._engName] || "Rapfi 2025 冠军引擎") + " 全力深度推演（通常数十秒），可在下方切换引擎。思考时可在等待面板猜下一手，或点「放弃等待」随时脱身。";
   }
   return label + "·本地算法模式：本地搜索 AI，无需联网、无需代理，打开即玩。";
 }
@@ -111,7 +106,7 @@ function updateDiffSeg(diff){
   });
   renderGameUI();
   const es = $("engSub");
-  if(es) es.hidden = diff !== "eng";
+  if(es) es.hidden = diff !== "ultra";
   // 大模型档与离线引擎档都显示连接状态灯并立即探测；纯本地档由检测函数自行隐藏
   if(diff === "dsp"){
     Game._llmFail = 0;   // 主动切换大模型：重置连续失败计数
@@ -133,8 +128,8 @@ function switchEngine(name){
   document.querySelectorAll("#engSub .eng-sub-item").forEach(x => {
     x.classList.toggle("active", x.dataset.eng === name);
   });
-  if(Game.difficulty === "eng" && Game.mode === "ai"){
-    $("gameHint").textContent = "离线引擎模式：" + (ENGINE_LABELS[name] || name) + "，无需联网，经代理自动启动。";
+  if(Game.difficulty === "ultra" && Game.mode === "ai"){
+    $("gameHint").textContent = "终极引擎已切换：" + (ENGINE_LABELS[name] || name) + "，无需联网，经代理自动启动。";
   }
   toast("离线引擎已切换为「" + (ENGINE_LABELS[name] || name) + "」");
 }

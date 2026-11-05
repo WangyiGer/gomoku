@@ -83,6 +83,12 @@ async function main() {
   const api = attach(ws);
   await api.cmd("Page.enable");
   await api.cmd("Runtime.enable");
+  await api.cmd("Page.addScriptToEvaluateOnNewDocument", {
+    source:
+      'try{var p=JSON.parse(localStorage.getItem("gomoku_prefs")||"{}");' +
+      'p.collect=true;p.agreed=true;localStorage.setItem("gomoku_prefs",JSON.stringify(p));' +
+      'localStorage.setItem("gomoku_guide_seen","1");}catch(e){}',
+  });
   await api.cmd("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
   await api.cmd("Page.navigate", { url });
   await sleep(waitMs);

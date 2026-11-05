@@ -2,7 +2,7 @@
    十一、AI 对战实验室：大模型 vs 弈心 自动对弈 + SQLite 存档
    （独立于 Game 状态，不干扰玩家对局；对局数据存 gomoku_games.db）
    ================================================================ */
-const AI_OPTIONS = { dsp: "大模型", eng: "弈心", yixin: "弈心Yixin", yixin18: "弈心2018", rapfi25: "Rapfi2025", fusion: "融合·自研", local: "本地" };
+const AI_OPTIONS = { dsp: "大模型", eng: "弈心", yixin: "Rapfi别名", yixin18: "弈心2018", rapfi25: "Rapfi2025", fusion: "融合·自研", local: "本地" };
 const Battle = {
   active: false, stop: false,
   black: "dsp", white: "eng",       // dsp=大模型(商汤 DeepSeek) | eng/yixin/yixin18/rapfi25=离线引擎 | local=内置算法

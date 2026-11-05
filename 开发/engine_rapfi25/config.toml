@@ -31,7 +31,10 @@ default_tt_size_kb = 131072
 
 
 [model]
-binary_file = "model210901.bin"
+# 权重/模型与 engine_rapfi 字节级相同（SHA256 核验），统一只在 engine_rapfi 保留一份，
+# 本引擎通过相对路径跨目录加载（2026-11-04 实测 freestyle/standard/renju 黑白四组权重均加载成功）。
+# 注意：分发包必须同时保留 engine_rapfi 与 engine_rapfi25 的相邻目录结构，不可只拷本目录。
+binary_file = "../engine_rapfi/model210901.bin"
 
 
 [model.evaluator]
@@ -47,12 +50,12 @@ draw_ratio = 1.0
 # The path of weights for different board sizes and rules. Weights are searched in order.
 # For mix9svqnnue
 [[model.evaluator.weights]]
-weight_file = "mix9svqfreestyle_bsmix.bin.lz4"
+weight_file = "../engine_rapfi/mix9svqfreestyle_bsmix.bin.lz4"
 [[model.evaluator.weights]]
-weight_file = "mix9svqstandard_bs15.bin.lz4"
+weight_file = "../engine_rapfi/mix9svqstandard_bs15.bin.lz4"
 [[model.evaluator.weights]]
-weight_file_black = "mix9svqrenju_bs15_black.bin.lz4"
-weight_file_white = "mix9svqrenju_bs15_white.bin.lz4"
+weight_file_black = "../engine_rapfi/mix9svqrenju_bs15_black.bin.lz4"
+weight_file_white = "../engine_rapfi/mix9svqrenju_bs15_white.bin.lz4"
 
 
 [search]

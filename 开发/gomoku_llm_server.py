@@ -1234,8 +1234,10 @@ ENGINE_SPECS = {
         "who_mode": "engine_color",
     },
     "yixin": {
+        # 注意：这是为兼容引擎列表而保留的 rapfi 别名——与 "rapfi" 指向完全相同的
+        # engine.exe，并非孙锴的真 Yixin。真 Yixin 见下方 "yixin18"。标签如实标注，避免误导。
         "dir": "engine_rapfi", "exe": "engine.exe",
-        "label": "弈心 Yixin（六冠王·Rapfi 内核）",
+        "label": "Rapfi 别名（与 Rapfi 同引擎，非 Yixin）",
         "need_stop": True,            # Rapfi 家族：INFO 触发 pondering，需 STOP 打断
         "who_mode": "fixed",
     },
