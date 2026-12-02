@@ -34,6 +34,8 @@ function renderLessonList(){
       box.appendChild(btn);
     });
   });
+  /* 课程列表下方的「开局定式」卡片（features/opening.js 提供，缺失时跳过） */
+  if (typeof openingRenderZone === "function") openingRenderZone();
 }
 
 function currentStage(lesson, play){

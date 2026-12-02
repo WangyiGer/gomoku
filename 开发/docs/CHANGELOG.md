@@ -2,6 +2,45 @@
 
 > 按时间倒序记录功能、算法、架构的每次变更与踩坑。架构现状见 [ARCHITECTURE.md](ARCHITECTURE.md)，开发流程见 [DEVELO
 
+## 2026-12-02 · 功能 5（P1e）：开局定式训练
+
+> 目标（设计文档 §4.5）：学习视图能按直指 / 斜指练开局定式，摆出前三手、让玩家选白4，答错给最佳点，进度进 SRS 与备份。
+
+### 一、新增数据 `src/features/opening_data.js`（首批 5 式）
+| 式 | 分组 | 白2 | 黑3 | ok=1 应手数 | 与 worker `_BASE_OPENINGS.third` 交叉验证 |
+|---|---|---|---|---|---|
+| 花月 | 直指 | (6,7) H9 | (6,8) I9 | 3 | `[6,8]` ✓ |
+| 浦月 | 斜指 | (6,8) I9 | (8,8) I7 | 3 | `[8,8]` ✓ |
+| 寒星 | 直指 | (6,7) H9 | (5,7) H10 | 7（含纵轴镜像等价） | `[5,7]` ✓ |
+| 恒星 | 斜指 | (6,8) I9 | (7,9) J8 | 4 | `[7,9]` ✓ |
+| 残月 | 直指 | (6,7) H9 | (6,9) J9 | 3 | `[6,9]` ✓ |
+
+- 白2 / 黑3 几何取自日本連珠社ルールブック 26 珠型图（`https://archive.renjusha.net/renju/ruleBook.html`），直指/斜指分组取自《中国五子棋竞赛规则(2013)》清单（`http://www.rifchina.com/m/view.php?aid=6963`），并与 587.renju.org.tw 标准 26 开局表互核；每条数据带 `source` 字段。
+- **ok=1 应手严格取自 worker 同名 base 的 `b5` 白4 键**（引擎实战在用），只有棋形在某个 D4 变换下自映射时才补镜像等价点（本批只有寒星关于纵轴对称成立）。
+  - 实现时踩到的坑：花月最初额外加了两个「镜像等价」点 `(7,6)/(8,5)`，但花月棋形并无对应对称轴（绕天元旋转后是浦月/花月·旋90…，不是自身），已删除；`scripts/verify_openings.js` 会按「棋形不变变换」校验封闭性，没对称轴就不允许补点。
+- 剔除：**疏星**（规则书黑3=(5,9) 与 worker `third=[4,7]` 的四个旋转均不符，不猜）、**角田月**（不在 26 开局权威清单）、worker 内的派生变体（花月强/浦月强/禁手攻）。
+
+### 二、新增 `src/features/opening.js`
+- `openingRenderZone()` 渲染 `#openingZone` 卡片：「开局定式 · 已掌握 x/5」+ 直指/斜指筛选 chips + 式列表（已掌握打 ✓）。
+- `openingOpen(i)` 动态创建模态（自注入 `<style>`，不依赖主树 CSS）：420×420 棋盘摆出前三手与手数标签，提示「轮到白棋（你）落子」。
+- 判定：命中 `ok=1` → 金环 +「正确：<note>」+ `srsReview(id,true,{kind:"opening",tags:["opening",名称]})`；命中 `ok=0` → 红三角 + ghost 标最佳点 +「这手的问题：<note>；推荐 <坐标>」+ 记错；空点 →「这一点不在本式应手集合内」+ 记错。
+- 「显示定式」画全部应手 ghost 环；「再来一次」重置；「下一式」顺序切换；关闭后列表刷新掌握度；`srsMastered` 缺失时静默降级为未掌握。
+
+### 三、接入
+`build.py` 在 `features/puzzle.js → whatif.js` 之后注册 `opening_data.js` + `opening.js`；`template.html` 在 `.lesson-main` 顶部放 `#openingZone`；`learn.js` 的 `renderLessonList()` 末尾调 `openingRenderZone()`（`typeof` 保护）。
+
+### 四、验证
+- `node scripts/verify_openings.js`：**PASS 5 / FAIL 0**（天元 / 白2 距离=1 / 盘内 / 查重 / 与 worker 黑3 旋转交叉验证 / 应手合法 / 对称封闭性）。
+- `python build.py --no-minify`：`index.html` 636158 字节；check_syntax 37 模块；check_docs 顶层函数 Python 47 + src/ JS 363 无重名。
+- `node tests/run_all.js`：前端单测 **229/230**（唯一失败仍是既有 `report_review` P0-3）、一致性 1230、Python 代理、自对弈冒烟全 PASS。
+- 新增 `tests/unit/opening.test.js`（6 例：数据完整性、对称封闭、判定函数、SRS 桩契约、掌握度降级、坐标换算），已注册进 `run_all.js`。
+- 新增无头验收 `node scripts/verify_opening.js`：**15/15 PASS**（卡片 5 式 + 3 chips → 打开花月 → 点正确应手「正确：贴住黑3…」且 SRS stage=1/kind=opening/tags 含花月 → 再来一次点错「这手的问题：…；推荐 I8」且 stage 回 0/wrong=1 → 显示定式 → 下一式 花月→浦月 → 关闭 → 刷 SRS 到 stage≥3 后卡片显示「已掌握 1/5」+ ✓）。截图 `_shots/p1e/opening_correct.png`、`_shots/p1e/opening_wrong.png`。
+
+### 五、已知边界
+- 首批只有 5 式（worker 可交叉验证的子集）；扩式需先在 worker `_BASE_OPENINGS` 补数据，或改用引擎离线生成（设计文档 §2.2 的 `gen_openings_train.py` 尚未做）。
+- 训练的是「白4 应手」这一个决策点，不含后续定式谱；「花月强/浦月强/禁手攻」等 worker 变体未纳入教学。
+- 开局 SRS 记录与残局共用 `gomoku_srs`（kind=opening），备份导出/导入已覆盖。
+
 ## 2026-12-02 · 功能 3（P1c）：复盘 What-if 分支推演
 
 > 目标（设计文档 §4.3）：终局复盘能「在第 N 手换我下」，分支不写战绩、不进 SRS，且原线与分支胜率同图可对比。

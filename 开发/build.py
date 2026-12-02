@@ -50,7 +50,9 @@ MAIN_PARTS = [
     "features/backup.js",    # 成长数据备份导出/导入（换机/清缓存不丢战绩）
     "features/puzzle_data.js", # 残局题库（107 题九等难度，含真题与生成题，须在 puzzle.js 前）
     "features/puzzle.js",    # 残局杀题
-    "features/whatif.js",    # 复盘 What-if 分支推演（依赖 game.loadPosition + 复盘快照）（判定走 rules.shapesThroughPoint + 题库 solPts，不加新搜索）
+    "features/whatif.js",    # 复盘 What-if 分支推演（依赖 game.loadPosition + 复盘快照）
+    "features/opening_data.js", # 开局定式题库（须在 opening.js 之前）
+    "features/opening.js",   # 开局定式训练（列表 + 动态模态演练，进度走 SRS）（判定走 rules.shapesThroughPoint + 题库 solPts，不加新搜索）
     "features/editor.js",    # 局面编辑器/研究室（摆局/判胜/求最佳/续弈/存题/FEN·SGF，依赖 game.loadPosition）
     "ui/compliance.js",      # 合规底子：隐私/协议/采集开关/防沉迷 + 埋点 + 崩溃上报
     "app/views.js",          # 视图注册表 + hash 路由（阶段 1.1）

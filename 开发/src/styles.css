@@ -1251,3 +1251,7 @@ header::after{
 #whatifCmpCanvas{flex:none;width:420px;max-width:100%;height:92px;border-radius:8px;background:rgba(6,8,16,.4);}
 #whatifCmp{flex:none;color:var(--sub);white-space:nowrap;}
 .whatif-bar .btn{flex:none;padding:4px 12px;font-size:12px;}
+
+/* ===== 开局定式训练卡片（功能 5）：容器留白，内部样式由 opening.js 注入 ===== */
+.opening-train{margin-bottom:14px;}
+.opening-train:empty{display:none;}

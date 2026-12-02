@@ -1262,6 +1262,10 @@ header::after{
 #whatifCmp{flex:none;color:var(--sub);white-space:nowrap;}
 .whatif-bar .btn{flex:none;padding:4px 12px;font-size:12px;}
 
+/* ===== 开局定式训练卡片（功能 5）：容器留白，内部样式由 opening.js 注入 ===== */
+.opening-train{margin-bottom:14px;}
+.opening-train:empty{display:none;}
+
 </style>
 </head>
 <body>
@@ -1530,6 +1534,8 @@ header::after{
     <div class="learn-layout">
       <aside class="card lesson-list" id="lessonList"></aside>
       <div class="lesson-main">
+        <!-- 开局定式训练入口（features/opening.js 填充：分组筛选 + 掌握度 + 模态演练） -->
+        <div class="card opening-train" id="openingZone"></div>
         <div class="card lesson-detail" id="lessonDetail">
           <div class="lesson-head">
             <div class="big-no" id="lessonNo">01</div>
@@ -7438,6 +7444,8 @@ function renderLessonList(){
       box.appendChild(btn);
     });
   });
+  /* 课程列表下方的「开局定式」卡片（features/opening.js 提供，缺失时跳过） */
+  if (typeof openingRenderZone === "function") openingRenderZone();
 }
 
 function currentStage(lesson, play){
@@ -22759,6 +22767,514 @@ function whatifDrawCmp(){
     cmp.textContent = "原线第 " + ply + " 手 " + (oVal == null ? "—" : oVal + "%") +
       " · 分支 " + (bVal == null ? "—" : bVal + "%");
   }
+}
+
+/* ================================================================
+   开局定式训练 · 题库（OPENING_SET）
+   ----------------------------------------------------------------
+   坐标：内部 0-based (row, col)，天元 (7,7)；seq 顺序 = 黑1、白2、黑3。
+   color：1 黑 / 2 白；askAt=3 表示第 4 手（白4）提问；turn=2 玩家执白。
+
+   数据可信度口径（禁止编造）：
+   - 分组（直指/斜指）：以《中国五子棋竞赛规则(2013)》指定开局清单为准，
+     并与日本連珠社ルールブック 26 珠型图相互核对；来源 URL 见每条 source。
+   - 前三手几何：与 src/ai/worker.js `_BASE_OPENINGS` 交叉验证——黑3 坐标
+     必须等于同名 base 开局的 third（或其 0/90/180/270° 旋转之一），
+     由 scripts/verify_openings.js 离线校验。
+   - ok=1 应手：严格取自 worker 同名 base 开局 b5 表的白4 键（引擎实战在用的
+     应手候选）；**仅当棋形在某个 D4 变换下自映射时**（如寒星关于纵轴对称）才补入
+     镜像等价点——花月/浦月/恒星/残月的棋形无对称不变轴，故不得凭「看起来对称」加点。
+     ok=0 为典型错误示范。
+   - 首批仅收录 worker 库中可交叉验证、且分组可查权威来源的 5 式；
+     疏星（规则书黑3 与 worker third 旋转系不符）、角田月（非标准 26 开局）
+     已剔除，原因见 scripts/verify_openings.js 运行报告与交付说明。
+   ================================================================ */
+
+var OPENING_SET = [
+  {
+    id: "opn-kagetsu",
+    name: "花月",
+    group: "直指",
+    tier: 2,
+    seq: [
+      { r: 7, c: 7, color: 1 },
+      { r: 6, c: 7, color: 2 },
+      { r: 6, c: 8, color: 1 }
+    ],
+    askAt: 3,
+    turn: 2,
+    options: [
+      { r: 7, c: 8, ok: 1, note: "贴住黑3，守住右侧要点" },
+      { r: 8, c: 9, ok: 1, note: "斜向展开，牵制黑棋先手" },
+      { r: 9, c: 7, ok: 1, note: "下方呼应天元，兼顾防守" },
+      { r: 5, c: 6, ok: 0, note: "远离黑子，黑棋轻松连片成势" },
+      { r: 9, c: 9, ok: 0, note: "漏防斜二，黑棋顺势走成活三" }
+    ],
+    idea: "黑3 斜二取势，白4 须贴近黑子限制其展开",
+    source: "日本連珠社ルールブック D04 花月（https://archive.renjusha.net/renju/ruleBook.html）；分组据《中国五子棋竞赛规则(2013)》直指清单（http://www.rifchina.com/m/view.php?aid=6963）；应手取自 worker _BASE_OPENINGS 花月 b5 表"
+  },
+  {
+    id: "opn-hogetsu",
+    name: "浦月",
+    group: "斜指",
+    tier: 2,
+    seq: [
+      { r: 7, c: 7, color: 1 },
+      { r: 6, c: 8, color: 2 },
+      { r: 8, c: 8, color: 1 }
+    ],
+    askAt: 3,
+    turn: 2,
+    options: [
+      { r: 7, c: 8, ok: 1, note: "紧贴黑3，封锁向上线路" },
+      { r: 6, c: 6, ok: 1, note: "左上拦挡，限制斜向联络" },
+      { r: 9, c: 8, ok: 1, note: "下方临近呼应，护住要点" },
+      { r: 5, c: 7, ok: 0, note: "距离过远，黑棋无人限制轻松展开" },
+      { r: 9, c: 9, ok: 0, note: "漏防斜向，黑棋连片即成好形" }
+    ],
+    idea: "黑3 斜二向下，白4 临近拦挡、不让黑棋轻松连片",
+    source: "日本連珠社ルールブック I7 浦月（https://archive.renjusha.net/renju/ruleBook.html）；分组据《中国五子棋竞赛规则(2013)》斜指清单（http://www.rifchina.com/m/view.php?aid=6963）；应手取自 worker _BASE_OPENINGS 浦月 b5 表"
+  },
+  {
+    id: "opn-kansei",
+    name: "寒星",
+    group: "直指",
+    tier: 3,
+    seq: [
+      { r: 7, c: 7, color: 1 },
+      { r: 6, c: 7, color: 2 },
+      { r: 5, c: 7, color: 1 }
+    ],
+    askAt: 3,
+    turn: 2,
+    options: [
+      { r: 5, c: 8, ok: 1, note: "右侧临近拦挡，压住黑棋跳二" },
+      { r: 5, c: 9, ok: 1, note: "右上呼应，封锁纵向展开" },
+      { r: 4, c: 7, ok: 1, note: "正面拦住黑棋直跳二" },
+      { r: 6, c: 9, ok: 1, note: "右侧远处牵制，防黑斜向联络" },
+      { r: 5, c: 6, ok: 1, note: "镜像等价·左侧临近拦挡" },
+      { r: 5, c: 5, ok: 1, note: "镜像等价·左上呼应防守" },
+      { r: 6, c: 5, ok: 1, note: "镜像等价·左侧牵制要点" },
+      { r: 7, c: 9, ok: 0, note: "放过纵向扩展，黑棋顺势走成活三" },
+      { r: 4, c: 5, ok: 0, note: "距离主战场过远，拦挡落空" }
+    ],
+    idea: "黑3 直跳二，白4 须在两侧临近拦挡",
+    source: "日本連珠社ルールブック D01 寒星（https://archive.renjusha.net/renju/ruleBook.html）；分组据《中国五子棋竞赛规则(2013)》直指清单（http://www.rifchina.com/m/view.php?aid=6963）；应手取自 worker _BASE_OPENINGS 寒星 b5 表"
+  },
+  {
+    id: "opn-kosei",
+    name: "恒星",
+    group: "斜指",
+    tier: 4,
+    seq: [
+      { r: 7, c: 7, color: 1 },
+      { r: 6, c: 8, color: 2 },
+      { r: 7, c: 9, color: 1 }
+    ],
+    askAt: 3,
+    turn: 2,
+    options: [
+      { r: 7, c: 8, ok: 1, note: "贴住黑3，封锁横向线路" },
+      { r: 8, c: 7, ok: 1, note: "左下呼应，限制斜向展开" },
+      { r: 8, c: 8, ok: 1, note: "下方临近守住中心点" },
+      { r: 9, c: 7, ok: 1, note: "下方呼应天元，兼顾攻防" },
+      { r: 6, c: 9, ok: 0, note: "漏防横向，黑棋连片成势" },
+      { r: 9, c: 9, ok: 0, note: "远离主战场，黑棋轻松展开" }
+    ],
+    idea: "黑3 横跳二取势，白4 贴住封锁线路",
+    source: "日本連珠社ルールブック I3 恒星（https://archive.renjusha.net/renju/ruleBook.html）；分组据《中国五子棋竞赛规则(2013)》斜指清单（http://www.rifchina.com/m/view.php?aid=6963）；应手取自 worker _BASE_OPENINGS 恒星 b5 表"
+  },
+  {
+    id: "opn-zangetsu",
+    name: "残月",
+    group: "直指",
+    tier: 3,
+    seq: [
+      { r: 7, c: 7, color: 1 },
+      { r: 6, c: 7, color: 2 },
+      { r: 6, c: 9, color: 1 }
+    ],
+    askAt: 3,
+    turn: 2,
+    options: [
+      { r: 7, c: 9, ok: 1, note: "下方贴住黑3，守住右侧" },
+      { r: 7, c: 6, ok: 1, note: "左侧临近呼应，限制斜向联络" },
+      { r: 8, c: 10, ok: 1, note: "右下牵制，防黑远端展开" },
+      { r: 6, c: 6, ok: 0, note: "放过斜向联络，黑棋走成好形" },
+      { r: 8, c: 8, ok: 0, note: "距黑3 过远，拦挡落空" }
+    ],
+    idea: "黑3 桂马形展开，白4 贴近要点牵制",
+    source: "日本連珠社ルールブック D05 残月（https://archive.renjusha.net/renju/ruleBook.html）；分组据《中国五子棋竞赛规则(2013)》直指清单（http://www.rifchina.com/m/view.php?aid=6963）；应手取自 worker _BASE_OPENINGS 残月 b5 表"
+  }
+];
+
+/* ================================================================
+   开局定式训练（features/opening.js）
+   ----------------------------------------------------------------
+   演练流程：摆出黑1/白2/黑3 三手 → 玩家执白选白4 应手 →
+   命中 ok=1 金环判定正确；命中 ok=0 红三角 + ghost 标出最佳应手；
+   空点提示不在应手集合内。进度经 SRS 记录（srs.js 由主树提供，
+   本模块全部用 typeof 保护，SRS 缺失时静默降级不抛错）。
+
+   顶层函数统一 opening* 前缀；DOM 全部由本模块动态创建，
+   容器 #openingZone 由模板/主树放入学习视图 .lesson-main 内。
+   ================================================================ */
+
+var OpeningTrain = {
+  idx: 0,            // 当前式在 OPENING_SET 中的下标
+  filter: "全部",    // 列表分组筛选：全部 / 直指 / 斜指
+  solved: false,     // 当前式是否已答对
+  wrongs: [],        // 玩家点错的点 {r,c}
+  correct: null,     // 答对的点 {r,c}
+  showAll: false,    // 是否展示全部定式应手
+  mask: null,        // 模态根节点
+  canvas: null,
+  prompt: null,
+  title: null,
+  _styleInjected: false
+};
+
+/* ---------- SRS 桥接（静默降级） ---------- */
+function openingReview(id, correct, meta) {
+  if (typeof srsReview === "function") {
+    try { srsReview(id, correct, meta); } catch (e) { /* 降级 */ }
+  }
+}
+function openingMastered(id) {
+  if (typeof srsMastered === "function") {
+    try { return !!srsMastered(id); } catch (e) { return false; }
+  }
+  if (typeof srsGet === "function") {
+    try { var rec = srsGet(id); return !!(rec && rec.stage >= 3); } catch (e) { return false; }
+  }
+  return false;
+}
+
+/* ---------- 小工具 ---------- */
+function openingList() {
+  return (typeof OPENING_SET !== "undefined" && OPENING_SET) || [];
+}
+function openingCoord(r, c) {
+  return LABELS[c] + (SIZE - r);
+}
+function openingGet(i) {
+  var list = openingList();
+  return list[((i % list.length) + list.length) % list.length];
+}
+function openingBestOption(op) {
+  for (var k = 0; k < op.options.length; k++) {
+    if (op.options[k].ok === 1) return op.options[k];
+  }
+  return null;
+}
+function openingFindOption(op, r, c) {
+  for (var k = 0; k < op.options.length; k++) {
+    if (op.options[k].r === r && op.options[k].c === c) return op.options[k];
+  }
+  return null;
+}
+
+/* ---------- 模态样式（仅注入一次，作用域限 .opening-mask） ---------- */
+function openingInjectStyle() {
+  if (OpeningTrain._styleInjected || typeof document === "undefined") return;
+  var st = document.createElement("style");
+  st.textContent =
+    ".opening-mask{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;" +
+    "background:rgba(4,8,20,.66);backdrop-filter:blur(3px);}" +
+    ".opening-dialog{width:460px;max-width:92vw;background:#1b2238;border:1px solid rgba(232,197,132,.35);" +
+    "border-radius:14px;padding:18px 18px 14px;box-shadow:0 18px 50px rgba(0,0,0,.55);color:#e9eefb;}" +
+    ".opening-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}" +
+    ".opening-head h3{margin:0;font-size:17px;}" +
+    ".opening-close{background:none;border:none;color:#9fb0d8;font-size:20px;cursor:pointer;line-height:1;padding:4px 8px;}" +
+    ".opening-prompt{min-height:38px;font-size:13.5px;line-height:1.55;color:#d7e0f5;margin:6px 0 10px;" +
+    "border-left:3px solid #e8c584;padding-left:10px;}" +
+    ".opening-prompt.ok{border-left-color:#7cc79a;}" +
+    ".opening-prompt.bad{border-left-color:#e0685a;}" +
+    ".opening-canvas-wrap{display:flex;justify-content:center;}" +
+    ".opening-canvas-wrap canvas{width:420px;max-width:100%;height:auto;border-radius:10px;}" +
+    ".opening-btns{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap;}" +
+    ".opening-btns button{background:#2a3554;border:1px solid rgba(232,197,132,.3);color:#e9eefb;" +
+    "border-radius:8px;padding:7px 13px;font-size:13px;cursor:pointer;}" +
+    ".opening-btns button:hover{background:#35436a;}" +
+    ".opening-btns button.main{background:#e8c584;color:#232012;border-color:#e8c584;}" +
+    ".opening-zone-list{display:flex;flex-direction:column;gap:8px;margin-top:10px;}" +
+    ".opening-chip-row{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap;}" +
+    ".opening-chip{background:#2a3554;border:1px solid rgba(255,255,255,.12);color:#cdd6ee;" +
+    "border-radius:999px;padding:5px 12px;font-size:12.5px;cursor:pointer;}" +
+    ".opening-chip.sel{background:#e8c584;color:#232012;border-color:#e8c584;}" +
+    ".opening-item{display:flex;align-items:center;gap:10px;background:#222b45;border:1px solid rgba(255,255,255,.08);" +
+    "border-radius:10px;padding:10px 12px;cursor:pointer;}" +
+    ".opening-item:hover{background:#2a3554;}" +
+    ".opening-item .oi-name{font-size:14px;flex:1;}" +
+    ".opening-item .oi-meta{font-size:12px;color:#9fb0d8;}" +
+    ".opening-item .oi-done{color:#7cc79a;font-size:14px;}";
+  document.head.appendChild(st);
+  OpeningTrain._styleInjected = true;
+}
+
+/* ---------- 列表区（#openingZone） ---------- */
+function openingRenderZone() {
+  if (typeof document === "undefined") return;
+  var zone = typeof $ === "function" ? $("openingZone") : null;
+  if (!zone) return;
+  openingInjectStyle();
+
+  var list = openingList();
+  var mastered = 0;
+  list.forEach(function (op) { if (openingMastered(op.id)) mastered++; });
+
+  zone.innerHTML = "";
+  var head = document.createElement("div");
+  head.className = "opening-head";
+  var h3 = document.createElement("h3");
+  h3.textContent = "开局定式 · 已掌握 " + mastered + "/" + list.length;
+  head.appendChild(h3);
+  zone.appendChild(head);
+
+  /* 分组筛选 chips */
+  var chipRow = document.createElement("div");
+  chipRow.className = "opening-chip-row";
+  ["全部", "直指", "斜指"].forEach(function (g) {
+    var chip = document.createElement("button");
+    chip.className = "opening-chip" + (OpeningTrain.filter === g ? " sel" : "");
+    chip.textContent = g;
+    chip.addEventListener("click", function () {
+      OpeningTrain.filter = g;
+      openingRenderZone();
+    });
+    chipRow.appendChild(chip);
+  });
+  zone.appendChild(chipRow);
+
+  var listBox = document.createElement("div");
+  listBox.className = "opening-zone-list";
+
+  list.forEach(function (op, i) {
+    if (OpeningTrain.filter !== "全部" && op.group !== OpeningTrain.filter) return;
+    var item = document.createElement("div");
+    item.className = "opening-item";
+    var name = document.createElement("span");
+    name.className = "oi-name";
+    name.textContent = op.name;
+    var meta = document.createElement("span");
+    meta.className = "oi-meta";
+    meta.textContent = op.group + " · 难度 " + op.tier;
+    var done = document.createElement("span");
+    done.className = "oi-done";
+    done.textContent = openingMastered(op.id) ? "✓" : "";
+    item.appendChild(name);
+    item.appendChild(meta);
+    item.appendChild(done);
+    item.addEventListener("click", function () { openingOpen(i); });
+    listBox.appendChild(item);
+  });
+
+  if (!listBox.children.length) {
+    var empty = document.createElement("div");
+    empty.className = "oi-meta";
+    empty.textContent = "该分组暂无可练定式。";
+    listBox.appendChild(empty);
+  }
+  zone.appendChild(listBox);
+}
+
+/* ---------- 模态 ---------- */
+function openingOpen(i) {
+  var op = openingGet(i);
+  if (!op) return;
+  OpeningTrain.idx = i;
+  openingResetState();
+  openingInjectStyle();
+
+  /* 每次打开重建模态节点，避免残留状态 */
+  openingClose();
+  var mask = document.createElement("div");
+  mask.className = "opening-mask";
+
+  var dlg = document.createElement("div");
+  dlg.className = "opening-dialog";
+
+  var head = document.createElement("div");
+  head.className = "opening-head";
+  var title = document.createElement("h3");
+  title.textContent = op.name + "（" + op.group + "）";
+  var closeBtn = document.createElement("button");
+  closeBtn.className = "opening-close";
+  closeBtn.textContent = "×";
+  closeBtn.addEventListener("click", openingClose);
+  head.appendChild(title);
+  head.appendChild(closeBtn);
+
+  var prompt = document.createElement("div");
+  prompt.className = "opening-prompt";
+  prompt.textContent = "轮到白棋（你）落子，请选出正确应手。";
+
+  var wrap = document.createElement("div");
+  wrap.className = "opening-canvas-wrap";
+  var canvas = document.createElement("canvas");
+  canvas.width = 420;
+  canvas.height = 420;
+  canvas.addEventListener("click", openingOnClick);
+  wrap.appendChild(canvas);
+
+  var btns = document.createElement("div");
+  btns.className = "opening-btns";
+  var btnSol = document.createElement("button");
+  btnSol.textContent = "显示定式";
+  btnSol.addEventListener("click", openingShowSolution);
+  var btnRetry = document.createElement("button");
+  btnRetry.textContent = "再来一次";
+  btnRetry.addEventListener("click", openingReset);
+  var btnNext = document.createElement("button");
+  btnNext.className = "main";
+  btnNext.textContent = "下一式";
+  btnNext.addEventListener("click", openingNext);
+  var btnClose = document.createElement("button");
+  btnClose.textContent = "关闭";
+  btnClose.addEventListener("click", openingClose);
+  btns.appendChild(btnSol);
+  btns.appendChild(btnRetry);
+  btns.appendChild(btnNext);
+  btns.appendChild(btnClose);
+
+  dlg.appendChild(head);
+  dlg.appendChild(prompt);
+  dlg.appendChild(wrap);
+  dlg.appendChild(btns);
+  mask.appendChild(dlg);
+  document.body.appendChild(mask);
+
+  OpeningTrain.mask = mask;
+  OpeningTrain.canvas = canvas;
+  OpeningTrain.prompt = prompt;
+  OpeningTrain.title = title;
+
+  openingDraw();
+}
+
+function openingClose() {
+  if (OpeningTrain.mask && OpeningTrain.mask.parentNode) {
+    OpeningTrain.mask.parentNode.removeChild(OpeningTrain.mask);
+  }
+  OpeningTrain.mask = null;
+  openingRenderZone(); /* 刷新掌握度勾选 */
+}
+
+function openingResetState() {
+  OpeningTrain.solved = false;
+  OpeningTrain.wrongs = [];
+  OpeningTrain.correct = null;
+  OpeningTrain.showAll = false;
+}
+
+function openingReset() {
+  openingResetState();
+  if (OpeningTrain.prompt) {
+    OpeningTrain.prompt.className = "opening-prompt";
+    OpeningTrain.prompt.textContent = "轮到白棋（你）落子，请选出正确应手。";
+  }
+  openingDraw();
+}
+
+function openingNext() {
+  var n = openingList().length;
+  openingOpen((OpeningTrain.idx + 1) % n);
+}
+
+function openingShowSolution() {
+  OpeningTrain.showAll = true;
+  openingDraw();
+}
+
+/* ---------- 棋盘绘制 ---------- */
+function openingDraw() {
+  var op = openingGet(OpeningTrain.idx);
+  if (!op || !OpeningTrain.canvas) return;
+  var board = newBoard();
+  var labels = [];
+  op.seq.forEach(function (m, i) {
+    board[m.r][m.c] = m.color;
+    labels.push({ r: m.r, c: m.c, n: i + 1 });
+  });
+
+  var marks = [];
+  var k, p;
+
+  /* 错误点：红三角 */
+  for (k = 0; k < OpeningTrain.wrongs.length; k++) {
+    p = OpeningTrain.wrongs[k];
+    marks.push({ r: p.r, c: p.c, type: "tri", color: "rgba(207,87,67,.6)" });
+  }
+  /* 全部定式应手：ghost 环 */
+  if (OpeningTrain.showAll) {
+    for (k = 0; k < op.options.length; k++) {
+      if (op.options[k].ok === 1) {
+        marks.push({ r: op.options[k].r, c: op.options[k].c, type: "ghost", color: "rgba(124,199,154,.85)" });
+      }
+    }
+  }
+  /* 答对点：金环 */
+  if (OpeningTrain.correct) {
+    marks.push({ r: OpeningTrain.correct.r, c: OpeningTrain.correct.c, type: "ring", color: UIC.gold });
+  }
+  /* 答错时 ghost 标出最佳应手（未展示全部定式时） */
+  if (!OpeningTrain.solved && OpeningTrain.wrongs.length) {
+    var best = openingBestOption(op);
+    if (best && !OpeningTrain.showAll) {
+      marks.push({ r: best.r, c: best.c, type: "ghost", color: "rgba(232,197,132,.9)" });
+    }
+  }
+
+  var last = op.seq[op.seq.length - 1];
+  renderCanvas(OpeningTrain.canvas, board, {
+    marks: marks,
+    labels: labels,
+    lastMove: { r: last.r, c: last.c },
+    lastColor: UIC.gold
+  });
+}
+
+/* ---------- 落子判定 ---------- */
+function openingOnClick(ev) {
+  var op = openingGet(OpeningTrain.idx);
+  if (!op || OpeningTrain.solved) return;
+  var cv = OpeningTrain.canvas;
+  var rect = cv.getBoundingClientRect();
+  var x = ev.clientX - rect.left, y = ev.clientY - rect.top;
+  var bm = boardMetrics(rect.width);
+  var c = Math.round((x - bm.pad) / bm.cell);
+  var r = Math.round((y - bm.pad) / bm.cell);
+  if (!inBoard(r, c)) return;
+
+  var meta = { kind: "opening", tier: op.tier, tags: ["opening", op.name], label: op.name };
+  var opt = openingFindOption(op, r, c);
+
+  if (opt && opt.ok === 1) {
+    OpeningTrain.solved = true;
+    OpeningTrain.correct = { r: r, c: c };
+    OpeningTrain.wrongs = [];
+    openingReview(op.id, true, meta);
+    if (OpeningTrain.prompt) {
+      OpeningTrain.prompt.className = "opening-prompt ok";
+      OpeningTrain.prompt.textContent = "正确：" + opt.note;
+    }
+  } else if (opt && opt.ok === 0) {
+    OpeningTrain.wrongs.push({ r: r, c: c });
+    openingReview(op.id, false, meta);
+    var best = openingBestOption(op);
+    var rec = best ? "；推荐 " + openingCoord(best.r, best.c) : "";
+    if (OpeningTrain.prompt) {
+      OpeningTrain.prompt.className = "opening-prompt bad";
+      OpeningTrain.prompt.textContent = "这手的问题：" + opt.note + rec;
+    }
+  } else {
+    openingReview(op.id, false, meta);
+    if (OpeningTrain.prompt) {
+      OpeningTrain.prompt.className = "opening-prompt bad";
+      OpeningTrain.prompt.textContent = "这一点不在本式应手集合内。";
+    }
+  }
+  openingDraw();
 }
 
 /* ================================================================
