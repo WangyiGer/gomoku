@@ -17,7 +17,10 @@ logs/
 gomoku_games.db
 
 # --- 密钥/本地配置（严禁提交）---
+# llm_config.example.json 是空 Key 模板，入库；本机真实 Key 放 llm_config.local.json。
+# 三份配置的职责与读取优先级见 gomoku_llm_server.py::load_config()。
 llm_config.json
+llm_config.local.json
 
 # --- 离线引擎二进制（保留 config.toml / README / AUTHORS 等源码）---
 *.exe

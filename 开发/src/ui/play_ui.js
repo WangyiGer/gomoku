@@ -204,6 +204,7 @@ function initStarfield(){
 function renderGameCanvas(){
   var blind = Game.blind ? 1 : 0;
   renderCanvas($("gameCanvas"), Game.board, {
+    animate: true,                           // 仅对局页开启落子微动效（复盘/研究室等不传）
     lastMove: blind ? null : Game.lastMove,   // 盲棋不标记最后一手，避免直接暴露刚落子的归属
     lastColor: Game.lastMove ? (Game.board[Game.lastMove.r][Game.lastMove.c]===BLACK ? "#e8c584" : "#6fd6e8") : null,
     winLine: Game.win && Game.win.line ? Game.win.line : null,

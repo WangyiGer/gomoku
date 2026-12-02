@@ -55,6 +55,10 @@ else:
     OUTER_CONFIG = os.path.join(os.path.dirname(BASE_DIR), "llm_config.json")
     OUTER_PROMPTS = os.path.join(os.path.dirname(BASE_DIR), "llm_prompts.json")
 CONFIG_FILE = os.path.join(BASE_DIR, "llm_config.json")
+# P1 Key 管理根治：本机真实 Key 只放 local（.gitignore 排除），入库的只有空 Key 模板。
+# 分发包由 make_dist.py 从模板生成 llm_config.json，永远不带开发者密钥。
+LOCAL_CONFIG = os.path.join(BASE_DIR, "llm_config.local.json")
+EXAMPLE_CONFIG = os.path.join(BASE_DIR, "llm_config.example.json")
 DB_PATH = os.path.join(BASE_DIR, "gomoku_games.db")   # SQLite 对局数据库（AI 对战/对局存档）
 DB_LOCK = threading.Lock()                            # SQLite 写串行化
 HOST = "127.0.0.1"
@@ -512,10 +516,19 @@ def _check_five(b, r, c, color, dr, dc):
 
 
 def load_config():
-    """读取大模型配置：优先 gomoku/llm_config.json（与 llm_config.example.json 同目录，
-    「复制 example → 改名 → 填 key」即生效）；回退最外层 llm_config.json；
-    文件缺失或损坏时返回空字典（用内置默认/环境变量）。"""
-    for path in (CONFIG_FILE, OUTER_CONFIG):
+    """读取大模型配置，优先级：
+       llm_config.local.json（本机真实 Key，不入库）→ llm_config.json（分发包/兼容旧配置）
+       → 最外层 llm_config.json → llm_config.example.json（空 Key 模板，入库兜底）。
+
+    根治「开发 / 打包 / 分发」三处 Key 冲突：
+      · 源码树：真实 Key 只在 local，被 .gitignore 排除，大师档照常可用；
+      · 版本库：只有 example 模板（api_key 恒为空）；
+      · 分发包：make_dist.py 从模板生成 llm_config.json，G2 从机制上不再触发，
+        不再需要打包前手工备份、打包后手工恢复。
+    环境变量 SENSENOVA_API_KEY 仍是最高优先级（见 config_str）。
+    文件缺失或损坏时跳过，全缺时返回空字典（用内置默认/环境变量）。
+    """
+    for path in (LOCAL_CONFIG, CONFIG_FILE, OUTER_CONFIG, EXAMPLE_CONFIG):
         if not os.path.isfile(path):
             continue
         try:

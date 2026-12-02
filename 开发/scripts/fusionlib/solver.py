@@ -25,14 +25,20 @@ class SolverTimeout(Exception):
 
 
 class Solver:
-    def __init__(self, deadline, vct_node_cap=40000):
+    def __init__(self, deadline, vct_node_cap=40000, vcf_node_cap=0):
         self.deadline = deadline              # time.time() 截止时刻
         self.vct_node_cap = vct_node_cap
+        self.vcf_node_cap = vcf_node_cap      # 单次 vcf() 调用的节点上限，0=不限
+        self.vcf_base = 0
         self.vcf_nodes = 0
         self.vct_nodes = 0
 
     def _tick_vcf(self):
         self.vcf_nodes += 1
+        # 叶节点 quiesce 会高频调用浅层 VCF：只按墙钟约束在 deadline=inf 的
+        # 确定性模式下会退化成指数爆炸，因此支持按「单次调用节点数」封顶。
+        if self.vcf_node_cap and self.vcf_nodes - self.vcf_base >= self.vcf_node_cap:
+            raise SolverTimeout()
         # VCF 单节点本身就重（多次全盘威胁扫描），必须每节点查墙钟，否则浅层
         # 延伸（节点数 <256）会完全绕过 deadline，被叶延伸高频调用时累计超时数倍。
         if time.time() > self.deadline:
@@ -108,6 +114,10 @@ class Solver:
 
     # -- VCF（_pzVcf），返回 (r, c, 攻击手数) 或 None --
     def vcf(self, b, side, depth, fixed=None):
+        self.vcf_base = self.vcf_nodes        # 单次顶层调用的节点预算起点
+        return self._vcf(b, side, depth, fixed)
+
+    def _vcf(self, b, side, depth, fixed=None):
         if depth <= 0:
             return None
         self._tick_vcf()
@@ -135,7 +145,7 @@ class Solver:
             worst = 1
             for (rr, cc) in reps:
                 b[rr][cc] = opp
-                sub = self.vcf(b, side, depth - 1)
+                sub = self._vcf(b, side, depth - 1)
                 b[rr][cc] = 0
                 if not sub:
                     all_win = False

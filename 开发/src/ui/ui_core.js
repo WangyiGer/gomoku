@@ -232,6 +232,68 @@ function bindReviewChartHover(){
 }
 let _chart = null;
 
+/* P0-3 本地最佳着法：对每一手玩家落子，在邻域候选上用 winProbRaw 评估，
+   选出「若下这里」的最高玩家视角胜率，与实际胜率对比。
+   不触碰冻结的 worker.js（仅复用 core/rules 的 winProbRaw）。
+   返回 { [plyIndex]: { best:{r,c}, bestProb, actualProb, delta } }，delta = 实际 − 最佳（≤0）。 */
+function computeBestMoves(history, me){
+  var result = {};
+  if(!Array.isArray(history) || !history.length) return result;
+  var board = newBoard();
+  for(var i = 0; i < history.length; i++){
+    var h = history[i];
+    if(!h || !inBoard(h.r, h.c)) continue;
+    board[h.r][h.c] = h.color;
+    if(h.color !== me) continue;
+    var actualProb = winProbRaw(board, me);
+    /* 候选：距任意已有子切比雪夫 2 格内的空点（与 worker killerMove 同口径） */
+    var cand = {};
+    for(var r = 0; r < SIZE; r++){
+      for(var c = 0; c < SIZE; c++){
+        if(board[r][c]) continue;
+        var near = false;
+        for(var dr = -2; dr <= 2 && !near; dr++){
+          for(var dc = -2; dc <= 2; dc++){
+            var nr = r + dr, nc = c + dc;
+            if(inBoard(nr, nc) && board[nr][nc]){ near = true; break; }
+          }
+        }
+        if(near) cand[r + "," + c] = [r, c];
+      }
+    }
+    /* 用原始评估分 evaluateFor 排序选最佳点（winProbRaw 的 sigmoid 在必胜局面会饱和到 ~1.0，
+       无法区分多个好点）；展示用的胜率仍走 winProbRaw（与全局胜率模型一致）。 */
+    var best = null, bestScore = -Infinity, bestProb = actualProb;
+    for(var key in cand){
+      var pos = cand[key];
+      board[pos[0]][pos[1]] = me;
+      var s = evaluateFor(board, me);
+      if(s > bestScore){ bestScore = s; best = pos; bestProb = winProbRaw(board, me); }
+      board[pos[0]][pos[1]] = EMPTY;
+    }
+    result[i] = {
+      best: best ? { r: best[0], c: best[1] } : null,
+      bestProb: best ? bestProb : actualProb,
+      actualProb: actualProb,
+      delta: actualProb - (best ? bestProb : actualProb)
+    };
+  }
+  return result;
+}
+
+/* 复盘前后步：在快照模式下上/下一手（复用已有快照机制做前后步回放） */
+function reviewStep(delta){
+  var total = (Game.history && Game.history.length) || 0;
+  if(!total) return;
+  if(Review._snapN == null) Review._snapN = total;   // 由完整棋谱切入首步
+  var n = Review._snapN + delta;
+  if(n < 1){ n = 1; }
+  if(n > total){ n = total; }
+  Review._snapN = n;
+  renderReviewBoard();
+  updateSnapbar();
+}
+
 function renderReviewBoard(){
   const end = Review._snapN || Game.history.length;
   const hist = Game.history.slice(0, end);
@@ -241,9 +303,9 @@ function renderReviewBoard(){
   const snapSet = new Set(hist.map(h => h.r + "," + h.c));
   for(const it of Review._items){
     if(!snapSet.has(it.r + "," + it.c)) continue;
-    const col = it.type==="good" ? UIC.green : (it.type==="best" ? "#6699cc" : UIC.red);
+    const col = it.type==="good" ? UIC.green : (it.bestR !== undefined ? "#6699cc" : UIC.red);
     marks.push({ r:it.r, c:it.c, type:"ring", color: col });
-    if(it.type === "best" && it.bestR !== undefined){
+    if(it.bestR !== undefined){
       marks.push({ r:it.bestR, c:it.bestC, type:"ghost", color:"#6699cc" });
     }
   }
@@ -263,10 +325,16 @@ function renderReviewBoard(){
 function updateSnapbar(){
   const bar = $("reviewSnapbar");
   if(!bar) return;
+  if(!bar._bound){                       // 前后步按钮（复盘分支回放）单次绑定
+    bar._bound = true;
+    const prev = $("reviewSnapPrev"), next = $("reviewSnapNext");
+    if(prev) prev.addEventListener("click", function(){ reviewStep(-1); });
+    if(next) next.addEventListener("click", function(){ reviewStep(1); });
+  }
   if(Review._snapN){
     bar.hidden = false;
     const snapIt = Review._items.find(x => x.n === Review._snapN);
-    if(snapIt && snapIt.type === "best" && snapIt.bestR !== undefined){
+    if(snapIt && snapIt.bestR !== undefined){
       $("reviewSnapText").textContent = "第 " + Review._snapN + " 手 · 你走了 " + LABELS[snapIt.c] + (15-snapIt.r) +
         " · 虚线环为 AI 推荐位 " + LABELS[snapIt.bestC] + (15-snapIt.bestR);
     }else{
@@ -357,6 +425,25 @@ function renderReviewWith(res, type, sub){
     stats = res.stats;
   }
   Review._items = all;
+  /* P0-3：本地最佳着法对比（不依赖 worker，遵守 worker.js 冻结约定）——
+     为复盘列表中的玩家落子补充「当时最佳点 + 若下这里/实际胜率对比条」。 */
+  var bestMoves = computeBestMoves(Game.history, me);
+  var withBest = 0;
+  for(var bi = 0; bi < all.length; bi++){
+    var it = all[bi];
+    var bh = (it.n && Game.history[it.n - 1]) ? Game.history[it.n - 1] : null;
+    if(bh && bh.color === me && bestMoves[it.n - 1]){
+      var bm = bestMoves[it.n - 1];
+      it.best = bm.best;
+      it.bestR = bm.best ? bm.best.r : undefined;
+      it.bestC = bm.best ? bm.best.c : undefined;
+      it.bestProb = bm.bestProb;
+      it.actualProb = bm.actualProb;
+      it.delta = bm.delta;
+      withBest++;
+    }
+  }
+  if(stats) stats.bests = withBest;
   const head = sub ? sub + "，" : "";
   const subEl = $("reviewSub");
   if(goods.length + bads.length === 0){
@@ -391,14 +478,23 @@ function renderReviewWith(res, type, sub){
   }else{
     for(const it of all){
       const div = document.createElement("div");
-      div.className = "review-item " + it.type;
-      div.title = "点击查看这一手的棋盘快照";
-      const badge = it.type === "good" ? "亮" : (it.type === "best" ? "优" : "改");
-      const bestStr = (it.type === "best" && it.bestR !== undefined)
+      div.className = "review-item " + (it.bestProb !== undefined ? "best" : it.type);
+      div.title = "点击查看这一手的棋盘快照（虚线环为 AI 推荐位）";
+      const badge = it.bestProb !== undefined ? "优" : (it.type === "good" ? "亮" : "改");
+      const bestStr = (it.bestR !== undefined)
         ? ' → 推荐 ' + LABELS[it.bestC] + (15-it.bestR) : '';
+      var cmp = "";
+      if(it.bestProb !== undefined && it.best){
+        var bx = Math.round(it.bestProb * 100), by = Math.round(it.actualProb * 100), bd = Math.round(it.delta * 100);
+        cmp = '<div class="rv-cmp">' +
+          '<span class="rv-cmp-best">若下 ' + LABELS[it.bestC] + (15 - it.bestR) + '：胜率 ' + bx + '%</span>' +
+          '<span class="rv-cmp-actual">实际 ' + by + '%</span>' +
+          '<span class="rv-cmp-delta ' + (bd >= 0 ? "good" : "bad") + '">（Δ ' + (bd >= 0 ? "+" : "") + bd + '%）</span>' +
+          '</div>';
+      }
       div.innerHTML = '<div class="rv-badge">' + badge + '</div>' +
         '<div><div class="rv-num">第 ' + it.n + ' 手 · ' + LABELS[it.c] + (15-it.r) + bestStr + '</div>' +
-        '<div class="rv-text">' + it.text + '</div></div>';
+        '<div class="rv-text">' + it.text + '</div>' + cmp + '</div>';
       div.addEventListener("click", () => {
         Review._snapN = (Review._snapN === it.n) ? null : it.n;   // 再点一次恢复全谱
         renderReviewBoard();

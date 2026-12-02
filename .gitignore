@@ -21,7 +21,9 @@ logs/
 *.db-shm
 
 # ===== 密钥 / 本地配置（严禁提交）=====
+# 入库的只有 llm_config.example.json（空 Key 模板）
 llm_config.json
+llm_config.local.json
 
 # ===== 离线引擎二进制（保留 config.toml / README / AUTHORS 等文本）=====
 *.exe

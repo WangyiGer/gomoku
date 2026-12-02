@@ -15,7 +15,7 @@
   1. 浏览器 Worker 内置 JS AI（入门档，纯前端、零冷启动）；
   2. 本地 Gomocup 引擎（rapfi / rapfi25 / figrid / yixin 等，通过子进程 Gomocup 协议调用，**离线**）；
   3. 自研融合引擎 fusion（纯 Python 标准库，棋型评估 + VCF/VCT 算杀 + 迭代加深 αβ，运行时不启动 exe、不联网）；
-  4. 云端大模型（仅「大师」档，需在 `llm_config.json` 填自己的 API Key，不填不影响所有本地玩法）。
+  4. 云端大模型（仅「大师」档，需在 `llm_config.local.json` 填自己的 API Key，不填不影响所有本地玩法）。
 - **规则**：标准 15 路五子棋，支持**有禁手（RIF/连珠）/ 无禁手（freestyle）**切换，黑棋禁长连、双四、双三。
 
 ---
@@ -58,7 +58,7 @@
 | `tests/` | 前端单测、Worker 一致性、Python 代理测试、原生引擎测试、e2e |
 | `docs/` | 架构、开发、部署、路线图、评分等正式文档 |
 | `规划文档/` | 项目级中文规划 / 评测 / 分析文档（6 份） |
-| `llm_config.json` | 大模型配置（`api_key`/模型/端口/超时）。**含密钥，已被 .gitignore 排除，不入库**；`llm_config.example.json` 是无密钥模板 |
+| `llm_config.example.json` / `llm_config.json` / `llm_config.local.json` | 空 Key 模板（**入库**）/ 分发包配置（由模板生成）/ 本机真实 Key（**.gitignore 排除**）。代理优先级 `local > llm_config.json > 外层 > 模板`，环境变量最高；详见 `gomoku_llm_server.py::load_config()` |
 | `gomoku_games.db` | 本地 SQLite 对局库（已被 .gitignore 排除） |
 | `backups/` | 成长数据备份导出文件（数据文件，已被 .gitignore 排除） |
 
@@ -117,5 +117,5 @@ node tests/run_all.js
 ## 8. 安全与隐私红线
 
 - 代理只绑定 `127.0.0.1`，不监听局域网 / 公网；不做账号、社交、广告、内购，不采集无关个人信息。
-- `llm_config.json` 的 API Key、`gomoku_games.db`、日志、备份目录均已在 `.gitignore` 中排除；**推送任何公开仓库或公开分发前，确认 Key 已清空**。
+- 本机真实 Key 只放 `llm_config.local.json`，与 `gomoku_games.db`、日志、备份目录均已被 `.gitignore` 排除；入库的 `llm_config.example.json` 恒为空 Key，分发包由 `make_dist.py` 从模板生成，G2 从机制上不再触发，无需手工备份/恢复。
 - 本地引擎与自研引擎全程离线运行；只有主动选择「大师」云端档时才会向云端接口发送棋盘坐标。

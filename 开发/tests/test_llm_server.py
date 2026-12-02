@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """gomoku_llm_server.py 的纯逻辑与探测单元测试（不访问真实网络）。"""
 
+import json
 import os
 import sys
 import unittest
@@ -242,6 +243,72 @@ class ShieldTest(unittest.TestCase):
         # 散子无威胁 → 返回 None，走真实引擎
         m = [[7, 7], [6, 6], [8, 8], [5, 9], [9, 5], [4, 11]]
         self.assertIsNone(server.shield_move(m))
+
+
+class LoadConfigPriorityTest(unittest.TestCase):
+    """P1 Key 管理根治：读取优先级 local > llm_config.json > 外层 > 空模板。"""
+
+    def setUp(self):
+        import tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        base = self.tmp.name
+        self.local = os.path.join(base, "llm_config.local.json")
+        self.main = os.path.join(base, "llm_config.json")
+        self.outer = os.path.join(base, "outer_llm_config.json")
+        self.example = os.path.join(base, "llm_config.example.json")
+        orig = (server.LOCAL_CONFIG, server.CONFIG_FILE,
+                server.OUTER_CONFIG, server.EXAMPLE_CONFIG)
+        server.LOCAL_CONFIG, server.CONFIG_FILE = self.local, self.main
+        server.OUTER_CONFIG, server.EXAMPLE_CONFIG = self.outer, self.example
+
+        def restore():
+            (server.LOCAL_CONFIG, server.CONFIG_FILE,
+             server.OUTER_CONFIG, server.EXAMPLE_CONFIG) = orig
+        self.addCleanup(restore)
+
+    @staticmethod
+    def _write(path, obj):
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(obj, f)
+
+    def test_local_wins_over_main_and_template(self):
+        self._write(self.local, {"api_key": "LOCAL", "model": "local-model"})
+        self._write(self.main, {"api_key": "MAIN"})
+        self._write(self.example, {"api_key": ""})
+        cfg = server.load_config()
+        self.assertEqual(cfg["api_key"], "LOCAL")
+        self.assertEqual(cfg["model"], "local-model")
+
+    def test_falls_back_to_main_when_no_local(self):
+        self._write(self.main, {"api_key": "MAIN"})
+        self._write(self.example, {"api_key": ""})
+        self.assertEqual(server.load_config()["api_key"], "MAIN")
+
+    def test_falls_back_to_outer_then_template(self):
+        self._write(self.outer, {"api_key": "OUTER"})
+        self._write(self.example, {"api_key": ""})
+        self.assertEqual(server.load_config()["api_key"], "OUTER")
+        os.remove(self.outer)
+        self.assertEqual(server.load_config()["api_key"], "")
+
+    def test_all_missing_returns_empty_dict(self):
+        self.assertEqual(server.load_config(), {})
+
+    def test_repo_template_has_no_key(self):
+        # 反向对照：若有人把真实 Key 写进入库模板，此断言立即失败
+        tpl = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                           "llm_config.example.json")
+        with open(tpl, encoding="utf-8") as f:
+            data = json.load(f)
+        self.assertEqual(data.get("api_key", ""), "")
+
+    def test_gitignore_excludes_local(self):
+        gi = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                          ".gitignore")
+        with open(gi, encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("llm_config.local.json", text)
 
 
 if __name__ == "__main__":

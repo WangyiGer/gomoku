@@ -480,15 +480,31 @@
           <h3>分难度胜率</h3>
           <div class="rp-diff" id="rpDiff"></div>
         </div>
+        <!-- 胜率曲线（P0-2）：跨对局按手数聚合的玩家视角平均胜率 -->
+        <div class="rp-card">
+          <h3>胜率曲线 <span class="rp-hint">（按手数聚合的玩家视角平均胜率）</span></h3>
+          <canvas id="rpWinCurve" class="rp-curve" width="640" height="150"></canvas>
+        </div>
         <!-- 进步趋势 -->
         <div class="rp-card">
           <h3>进步趋势 <span class="rp-hint">（最近 20 局胜率曲线）</span></h3>
           <canvas id="rpTrend" width="640" height="120"></canvas>
         </div>
+        <!-- 进步趋势（周/月度）（P0-2） -->
+        <div class="rp-card">
+          <h3>进步趋势 <span class="rp-hint">（按时间桶聚合的胜率，可切换周/月）</span></h3>
+          <div class="seg" id="rpTrendSeg"></div>
+          <canvas id="rpPeriodTrend" class="rp-curve" width="640" height="160"></canvas>
+        </div>
         <!-- 开局分布 -->
         <div class="rp-card">
           <h3>开局分布 <span class="rp-hint">（前 2 手聚类）</span></h3>
           <div class="rp-openings" id="rpOpenings"></div>
+        </div>
+        <!-- 失误类型分布（P0-2）：漏活三 / 不堵冲四 / 禁手失误 / 漏杀 / 其他 -->
+        <div class="rp-card">
+          <h3>失误类型分布 <span class="rp-hint">（玩家所下后胜率骤降 ≥15% 的手）</span></h3>
+          <div id="rpMistakes" class="rp-mistakes"></div>
         </div>
         <!-- 弱点画像 -->
         <div class="rp-card">
@@ -563,7 +579,9 @@
         <div class="ai-review-body loading" id="aiReviewText">大模型点评加载中…</div>
       </div>
       <div class="review-snapbar" id="reviewSnapbar" hidden>
+        <button class="snap-step" id="reviewSnapPrev" title="上一手" aria-label="上一手">‹</button>
         <span id="reviewSnapText">正在查看第 N 手棋盘快照</span>
+        <button class="snap-step" id="reviewSnapNext" title="下一手" aria-label="下一手">›</button>
         <button class="snap-restore" id="reviewSnapRestore">恢复完整棋谱</button>
       </div>
       <div id="reviewList" class="review-list"></div>

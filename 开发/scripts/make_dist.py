@@ -42,6 +42,8 @@ MIN_HTML = os.path.join(REPO, "index.min.html")   # 部署版（terser 压缩产
 BUILT_EXE = os.path.join(REPO, "dist", "gomoku_server.exe")
 ICO_SRC = os.path.join(REPO, "gomoku.ico")
 ENTRY = "gomoku_llm_server.py"
+# P1：分发包配置的唯一来源——入库的空 Key 模板，绝不复制本机 local 配置。
+EXAMPLE_CONFIG = os.path.join(REPO, "llm_config.example.json")
 
 # =============================================================================
 # 分发包启动资产（扁平结构：与 index.html / gomoku_server.exe 同处分发根）
@@ -272,6 +274,8 @@ def status():
                                 "跑 python scripts/make_dist.py 会自动清除")
         except Exception:
             problems.append("分发包 llm_config.json 无法解析（可能损坏）")
+    if os.path.exists(os.path.join(DIST_DIR, "llm_config.local.json")):
+        problems.append("分发包内存在 llm_config.local.json（可能携带本机 Key）——跑 python scripts/make_dist.py 会移除")
     if not os.path.exists(DIST_ZIP):
         problems.append("分发包压缩包不存在：" + DIST_ZIP)
     else:
@@ -345,8 +349,38 @@ def prune_runtime_junk():
     return n
 
 
+def emit_llm_config():
+    """P1 根治：从入库的空 Key 模板生成分发包 llm_config.json。
+
+    分发包配置不再来自本机开发目录（那里可能有真实 Key），而是唯一地来自
+    llm_config.example.json；同时清除分发目录里误放的 llm_config.local.json。
+    这样「开发 / 打包 / 分发」三处 Key 职责分离，G2 从机制上不再触发，
+    也不再需要打包前手工备份、打包后手工恢复。
+    """
+    if not os.path.exists(EXAMPLE_CONFIG):
+        raise SystemExit("缺少空 Key 模板：" + EXAMPLE_CONFIG)
+    with open(EXAMPLE_CONFIG, encoding="utf-8") as f:
+        tpl = json.load(f)
+    if not isinstance(tpl, dict):
+        raise SystemExit("模板不是 JSON 对象：" + EXAMPLE_CONFIG)
+    if tpl.get("api_key"):
+        raise SystemExit("模板 llm_config.example.json 含非空 api_key，禁止用于分发包")
+    dst = os.path.join(DIST_DIR, "llm_config.json")
+    with open(dst, "w", encoding="utf-8") as f:
+        json.dump(tpl, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    print("      -> llm_config.json（由空 Key 模板生成）")
+    stray = os.path.join(DIST_DIR, "llm_config.local.json")
+    if os.path.exists(stray):
+        os.remove(stray)
+        print("      -> 移除误入分发目录的 llm_config.local.json")
+
+
 def sanitize_llm_config():
-    """打包前把分发包 llm_config.json 的 api_key 置空。
+    """双保险：打包前把分发包 llm_config.json 的 api_key 置空。
+
+    主路径已是 emit_llm_config() 从模板生成；本函数保留用于防御模板被误改或
+    旧版分发包残留非空 Key 的情况。
 
     评分量表 G2 门槛：分发包内明文携带可用 API key -> 总分封顶 8.0。
     分发包是给用户下载的交付物，不该带开发者的密钥——拿到 zip 的人可以直接
@@ -420,6 +454,8 @@ def sync(skip_exe, with_key=False):
 
     print("      同步独立窗口启动资产 / 图标 ...")
     emit_assets()
+    print("      从空 Key 模板生成分发配置 ...")
+    emit_llm_config()
 
     if not skip_exe:
         print("[3/4] 同步 gomoku_server.exe ...")

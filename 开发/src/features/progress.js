@@ -154,6 +154,165 @@ function _loadLocalGames(){
   }catch(e){ return []; }
 }
 
+/* ============ P0-2 棋力分析（纯函数，可单测；复用 core/rules 的 threatOf / winProbRaw / isForbidden） ============
+   决策 D4：玩家所下一手后，玩家视角胜率一步下降 ≥ MISTAKE_DROP(15%) 记为一次失误；
+   再按该手前后棋盘棋型分类为 漏活三 / 不堵冲四 / 禁手失误 / 漏杀 / 其他。
+   阈值与分类皆为常量，便于调参。分类为启发式近似（基于落子前后棋盘的现存棋型扫描），
+   非精确求解，仅供趋势参考。 */
+var MISTAKE_DROP = 0.15;
+var ReportPeriod = "week";
+const MISTAKE_TYPES = [
+  { key:"missLiveThree", label:"漏活三" },
+  { key:"missRushFour",  label:"不堵冲四" },
+  { key:"forbidden",     label:"禁手失误" },
+  { key:"missKill",      label:"漏杀" },
+  { key:"other",         label:"其他" },
+];
+
+/* 黑方胜率 → 玩家视角胜率（玩家执白则取反；空盘基准 0.55/0.45 与 computeSkill 一致） */
+function _playerWinP(blackWin, playerColor){
+  return playerColor === BLACK ? blackWin : (1 - blackWin);
+}
+/* 重放到第 uptoExclusive 手（不含）时的棋盘 */
+function _boardUpTo(moves, uptoExclusive){
+  var b = newBoard();
+  for(var i=0;i<uptoExclusive && i<moves.length;i++){
+    var m = moves[i];
+    if(inBoard(m[0], m[1])) b[m[0]][m[1]] = m[2];
+  }
+  return b;
+}
+/* 点 (r,c) 在切比雪夫距离 dist 内是否存在 color 子（color=0 表示任意非空子） */
+function _nearColor(board, r, c, color, dist){
+  for(var dr=-dist; dr<=dist; dr++){
+    for(var dc=-dist; dc<=dist; dc++){
+      var rr=r+dr, cc=c+dc;
+      if(!inBoard(rr,cc)) continue;
+      var v = board[rr][cc];
+      if(v && (color===0 || v===color)) return true;
+    }
+  }
+  return false;
+}
+/* 扫描 board 中 color 已形成的连续棋型：4 连且至少一端开放（冲四/活四威胁）→ four；
+   3 连且两端皆开放（活三）→ liveThree。用于失误棋型分类。 */
+function _scanShapes(board, color){
+  var four = false, liveThree = false;
+  var dirs = [[0,1],[1,0],[1,1],[1,-1]];
+  for(var d=0; d<4; d++){
+    var dr = dirs[d][0], dc = dirs[d][1];
+    for(var r=0; r<SIZE; r++){
+      for(var c=0; c<SIZE; c++){
+        var pr = r - dr, pc = c - dc;
+        if(inBoard(pr, pc) && board[pr][pc] === color) continue;   // 非一段的起点
+        var run = 0, rr = r, cc = c;
+        while(inBoard(rr, cc) && board[rr][cc] === color){ run++; rr += dr; cc += dc; }
+        var afterEnd = inBoard(rr, cc) && board[rr][cc] === EMPTY;
+        var beforeEnd = inBoard(pr, pc) && board[pr][pc] === EMPTY;
+        if(run === 4 && (beforeEnd || afterEnd)) four = true;
+        if(run === 3 && beforeEnd && afterEnd) liveThree = true;
+      }
+    }
+  }
+  return { four:four, liveThree:liveThree };
+}
+/* 禁手攻击：禁手局且玩家执黑时，是否存在「相邻对方子 + 黑禁手点」（对方可借禁手施压） */
+function _forbiddenAttack(boardAfter, opp){
+  for(var r=0; r<SIZE; r++) for(var c=0; c<SIZE; c++){
+    if(boardAfter[r][c]) continue;
+    if(isForbidden(boardAfter, r, c) && _nearColor(boardAfter, r, c, opp, 1)) return true;
+  }
+  return false;
+}
+/* 失误类型分类（基于该手前后棋盘棋型）：漏活三 / 不堵冲四 / 禁手失误 / 漏杀 / 其他 */
+function classifyMistake(boardBefore, boardAfter, playerColor, forbid){
+  var opp = oppOf(playerColor);
+  if(forbid && playerColor === BLACK && _forbiddenAttack(boardAfter, opp)) return "forbidden";
+  var sh = _scanShapes(boardAfter, opp);
+  if(sh.four) return "missRushFour";
+  if(sh.liveThree) return "missLiveThree";
+  if(hasFivePoint(boardBefore, playerColor)) return "missKill";
+  return "other";
+}
+/* 跨对局聚合失误：返回各类型计数与总数（D4 阈值过滤） */
+function detectMistakes(games){
+  var counts = {}; MISTAKE_TYPES.forEach(function(t){ counts[t.key] = 0; });
+  var total = 0;
+  (games || []).forEach(function(g){
+    var moves = g.moves, wp = g.winProbs, pc = (g.playerColor === WHITE) ? WHITE : BLACK;
+    if(!Array.isArray(moves) || !Array.isArray(wp) || !wp.length) return;
+    var forbid = !!g.forbid;
+    for(var i=0;i<moves.length;i++){
+      var m = moves[i];
+      if(m[2] !== pc) continue;                  // 只看玩家所下
+      if(i >= wp.length) continue;
+      var before = _playerWinP(i === 0 ? INIT_BLACK_WINP : wp[i-1], pc);
+      var after  = _playerWinP(wp[i], pc);
+      if(before - after < MISTAKE_DROP) continue; // 未达失误阈值
+      var bBefore = _boardUpTo(moves, i);
+      var bAfter  = _boardUpTo(moves, i + 1);
+      counts[classifyMistake(bBefore, bAfter, pc, forbid)]++;
+      total++;
+    }
+  });
+  return { counts: counts, total: total };
+}
+/* 跨对局按手数聚合玩家视角平均胜率（用于「胜率曲线」） */
+function aggregateWinRateCurve(games, maxMoves){
+  maxMoves = maxMoves || 40;
+  var sums = [], counts = [];
+  (games || []).forEach(function(g){
+    var wp = g.winProbs, pc = (g.playerColor === WHITE) ? WHITE : BLACK;
+    if(!Array.isArray(wp)) return;
+    for(var i=0; i<Math.min(wp.length, maxMoves); i++){
+      sums[i] = (sums[i] || 0) + _playerWinP(wp[i], pc);
+      counts[i] = (counts[i] || 0) + 1;
+    }
+  });
+  var out = [];
+  for(var i=0; i<sums.length; i++) out.push(counts[i] ? sums[i] / counts[i] : null);
+  return out;
+}
+/* 跨对局按周/月时间桶聚合胜率（用于「进步趋势（周/月度）」） */
+function aggregateTrendByPeriod(games, period){
+  var buckets = {};
+  (games || []).forEach(function(g){
+    var ts = g.ts || 0, d = new Date(ts), key;
+    if(period === "month") key = d.getFullYear() + "-" + (d.getMonth() + 1);
+    else {
+      var onejan = new Date(d.getFullYear(), 0, 1);
+      var wk = Math.ceil((((d - onejan) / 86400000) + onejan.getDay() + 1) / 7);
+      key = d.getFullYear() + "-W" + wk;
+    }
+    if(!buckets[key]) buckets[key] = { n:0, w:0 };
+    buckets[key].n++; if(g.result === "win") buckets[key].w++;
+  });
+  return Object.keys(buckets).sort().map(function(k){
+    var b = buckets[k];
+    return { key:k, n:b.n, w:b.w, rate: b.n ? b.w / b.n : 0 };
+  });
+}
+/* 失误类型分布渲染（复用 .rp-diff-row 组件类；样本不足时给友好提示） */
+function _renderMistakes(el, mis){
+  if(!el) return;
+  if(!mis || !mis.total){
+    el.innerHTML = '<p style="color:var(--sub);font-size:13px;">暂未检测到明显失误（或样本不足）。继续保持！</p>';
+    return;
+  }
+  var colors = { missLiveThree:"#7fb069", missRushFour:"#d2644f", forbidden:"#b06bd2", missKill:"#e6b55c", other:"#8a93a8" };
+  var maxN = 1;
+  MISTAKE_TYPES.forEach(function(t){ if(mis.counts[t.key] > maxN) maxN = mis.counts[t.key]; });
+  el.innerHTML = MISTAKE_TYPES.map(function(t){
+    var n = mis.counts[t.key] || 0;
+    var pct = Math.round(n / mis.total * 100);
+    var color = colors[t.key];
+    var w = Math.round(n / maxN * 100);
+    return '<div class="rp-diff-row"><span>' + t.label + '</span>' +
+      '<div class="rp-diff-bar"><div style="width:' + w + '%;background:' + color + '"></div></div>' +
+      '<b style="color:' + color + '">' + n + ' 次 · ' + pct + '%</b></div>';
+  }).join("");
+}
+
 /* 统计：局数 / 胜局 / 胜率 / 当前连胜 / 达成成就 / 段位 / 五维 */
 function ProgressCompute(){
   var games = _loadLocalGames();
@@ -370,6 +529,28 @@ function renderReport(){
   }).join("");
   $("rpOpenings").innerHTML = opHtml || '<p style="color:var(--sub);font-size:13px;">暂无开局数据</p>';
 
+  /* 胜率曲线：跨对局按手数聚合的玩家视角平均胜率（数据集无关曲线，沿用 drawReviewChart 视觉） */
+  var curve = aggregateWinRateCurve(games, 40);
+  drawReportWinCurve($("rpWinCurve"), curve);
+
+  /* 失误类型分布：D4 阈值 + 棋型分类（漏活三 / 不堵冲四 / 禁手失误 / 漏杀 / 其他） */
+  var mis = detectMistakes(games);
+  _renderMistakes($("rpMistakes"), mis);
+
+  /* 进步趋势（周/月度）：时间桶聚合胜率，seg 切换周/月 */
+  ReportPeriod = ReportPeriod || "week";
+  var segEl = $("rpTrendSeg");
+  if(segEl){
+    renderSeg(segEl, [{ value:"week", label:"周" }, { value:"month", label:"月" }], {
+      value: ReportPeriod,
+      onChange: function(v){
+        ReportPeriod = v;
+        drawReportTrend($("rpPeriodTrend"), aggregateTrendByPeriod(games, v));
+      }
+    });
+  }
+  drawReportTrend($("rpPeriodTrend"), aggregateTrendByPeriod(games, ReportPeriod));
+
   /* 五维画像：由真实对局的走子质量聚合（确定性，不使用随机分） */
   _renderWeakness(s.dims);
 }
@@ -514,6 +695,108 @@ function _drawTrendChart(cv, trend){
   ctx.textAlign = "left"; ctx.fillStyle = "#8a93a8";
   ctx.fillText("第1局", 4, H - 4);
   ctx.fillText("第" + n + "局", W - 40, 12);
+}
+
+/* P0-2 胜率曲线：跨对局按手数聚合的玩家视角平均胜率（参数化为指定 canvas，沿用 drawReviewChart 视觉） */
+function drawReportWinCurve(cv, curve){
+  if(!cv) return;
+  if(!Array.isArray(curve) || !curve.length){
+    var c0 = cv.getContext && cv.getContext("2d");
+    if(c0) c0.clearRect(0, 0, cv.width || 640, cv.height || 150);
+    return;
+  }
+  var dpr = (typeof window !== "undefined" && window.devicePixelRatio) || 1;
+  var W = 640, H = 150;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  var ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  var padL = 40, padR = 22, padT = 12, padB = 22;
+  var iw = W - padL - padR, ih = H - padT - padB;
+  var n = curve.length;
+  var maxX = Math.max(1, n - 1);
+  function xAt(i){ return padL + (i / maxX) * iw; }
+  function yAt(p){ return padT + (1 - p) * ih; }
+  /* Y 轴网格 + 0/25/50/75/100 刻度 */
+  ctx.font = "9px sans-serif";
+  for(var g = 0; g <= 1.0001; g += 0.25){
+    var y = yAt(g);
+    ctx.strokeStyle = (g === 0.5) ? "rgba(95,168,224,.5)" : "rgba(255,255,255,.10)";
+    ctx.setLineDash(g === 0.5 ? [5, 4] : []);
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.textAlign = "left";
+    ctx.fillText(Math.round(g * 100) + "%", W - padR + 3, y + 3);
+  }
+  /* X 轴：首/末手标签 */
+  ctx.textAlign = "center"; ctx.fillStyle = "rgba(255,255,255,.5)";
+  ctx.fillText("第1手", xAt(0), H - 6);
+  ctx.fillText("第" + n + "手", xAt(n - 1), H - 6);
+  /* 面积（淡金） */
+  ctx.beginPath();
+  var started = false;
+  for(var i = 0; i < n; i++){
+    if(curve[i] === null || curve[i] === undefined) continue;
+    var xx = xAt(i), yy = yAt(curve[i]);
+    if(!started){ ctx.moveTo(xx, padT + ih); ctx.lineTo(xx, yy); started = true; }
+    else ctx.lineTo(xx, yy);
+  }
+  if(started){ ctx.lineTo(xAt(n - 1), padT + ih); ctx.closePath(); ctx.fillStyle = "rgba(232,197,132,.12)"; ctx.fill(); }
+  /* 主曲线 + 端点 */
+  ctx.beginPath();
+  started = false;
+  for(var j = 0; j < n; j++){
+    if(curve[j] === null || curve[j] === undefined) continue;
+    var xj = xAt(j), yj = yAt(curve[j]);
+    if(!started){ ctx.moveTo(xj, yj); started = true; } else ctx.lineTo(xj, yj);
+  }
+  ctx.strokeStyle = UIC.gold; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.stroke();
+  ctx.fillStyle = UIC.gold;
+  for(var k = 0; k < n; k++){
+    if(curve[k] === null || curve[k] === undefined) continue;
+    ctx.beginPath(); ctx.arc(xAt(k), yAt(curve[k]), 2.4, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+/* P0-2 进步趋势（周/月度）：时间桶胜率柱状图（参数化为指定 canvas） */
+function drawReportTrend(cv, buckets){
+  if(!cv) return;
+  if(!Array.isArray(buckets) || !buckets.length){
+    var c1 = cv.getContext && cv.getContext("2d");
+    if(c1) c1.clearRect(0, 0, cv.width || 640, cv.height || 160);
+    return;
+  }
+  var dpr = (typeof window !== "undefined" && window.devicePixelRatio) || 1;
+  var W = 640, H = 160;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  var ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  var padL = 40, padR = 12, padT = 12, padB = 28;
+  var iw = W - padL - padR, ih = H - padT - padB;
+  var n = buckets.length;
+  /* 50% 基准线 */
+  var y50 = padT + (1 - 0.5) * ih;
+  ctx.strokeStyle = "rgba(95,168,224,.5)"; ctx.setLineDash([5, 4]); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(padL, y50); ctx.lineTo(W - padR, y50); ctx.stroke(); ctx.setLineDash([]);
+  ctx.font = "9px sans-serif"; ctx.textAlign = "left"; ctx.fillStyle = "rgba(255,255,255,.55)";
+  ctx.fillText("50%", W - padR + 3, y50 + 3);
+  /* 柱 */
+  var bw = (iw / n) * 0.6;
+  for(var i = 0; i < n; i++){
+    var b = buckets[i];
+    var x = padL + (i + 0.2) * (iw / n);
+    var y = padT + (1 - b.rate) * ih;
+    var color = b.rate >= 0.5 ? UIC.green : (b.rate >= 0.3 ? UIC.gold : UIC.red);
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, bw, (padT + ih) - y);
+    ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.textAlign = "center";
+    ctx.fillText(Math.round(b.rate * 100) + "%", x + bw / 2, y - 4);
+    ctx.fillStyle = "rgba(255,255,255,.45)";
+    var key = b.key.length > 8 ? b.key.slice(0, 8) : b.key;
+    ctx.fillText(key, x + bw / 2, H - 10);
+  }
 }
 
 /* ============ 事件绑定：段位规则弹窗 + 每日挑战提交/关闭 ============ */

@@ -94,12 +94,14 @@ curl.exe http://127.0.0.1:8766/health
 
 | 文件 | 作用 |
 |---|---|
-| 最外层 `llm_config.json` | `api_key / model / port / timeout`；代理实际读取此文件 |
+| `llm_config.example.json` | **空 Key 模板，入库**；分发包 `llm_config.json` 由 `make_dist.py` 从此文件生成 |
+| `llm_config.local.json` | **本机真实 Key，`.gitignore` 排除**；开发者填这里，大师档即生效，不进包、不入库 |
+| `llm_config.json` | 分发包内由模板生成的空配置；最终用户也可直接把自己的 Key 填进来（兼容使用说明） |
 | `llm_prompts.json` | 大模型走子/复盘提示词，含 `version`；**改后 bump version** |
-| `llm_config.example.json` | 配置模板（不含真实 Key） |
 | 环境变量 | `SENSENOVA_API_KEY`（Key）、`LLM_PORT`、`LLM_MODEL`、`LLM_TIMEOUT` |
 
-配置优先级：环境变量 → `llm_config.json` → 内置默认。
+配置优先级：环境变量 → `llm_config.local.json` → `llm_config.json` → 最外层 `llm_config.json` → `llm_config.example.json` → 内置默认（见 `gomoku_llm_server.py::load_config()`）。
+**禁止**把真实 Key 写入 `llm_config.example.json`；模板含 Key 时 `make_dist.py` 会直接报错中止。
 
 ## 6. 引擎维护
 

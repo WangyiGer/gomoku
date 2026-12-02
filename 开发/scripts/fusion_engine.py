@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""fusion_engine.py —— 兼容入口 shim（fusion-2.0）。
+"""fusion_engine.py —— 兼容入口 shim（fusion-2.3）。
 
 真正实现已迁移到同目录包 ``fusionlib/``：
     board.py      棋盘 / 坐标 / 64 位确定性 Zobrist

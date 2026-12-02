@@ -4235,8 +4235,78 @@ const STAR_POINTS = (function(){
   return pts;
 })();
 
-/* 通用渲染：board 为二维数组(0/1/2)，opts 提供辅助绘制 */
-function renderCanvas(canvas, board, opts = {}){
+/* ================================================================
+   P0 落子微动效（Canvas 逐帧，非 CSS）
+   ----------------------------------------------------------------
+   对局页棋子绘在单个 canvas 内，不是 DOM 节点，CSS transform / @keyframes
+   无法作用于单枚棋子；故在 renderCanvas 内对「最后一手」棋子做半径缩放：
+   scale 1.22 → 1.00，ease-out，约 220ms。仅 opts.animate === true 开启
+   （只有对局页传），复盘 / 研究室 / 残局 / 每日挑战等重绘不受影响。
+   状态用 var 声明以便页面级回归脚本直接观测。
+   ================================================================ */
+var DROP_DURATION = 220;        // 动效时长（毫秒）
+var DROP_PEAK = 1.22;           // 起始放大倍率
+var _dropScale = 1;             // 当前帧缩放（1 = 静态）
+var _dropTarget = null;         // 当前参与缩放的最后一手 {r,c}
+var _dropAnim = null;           // 正在运行的动画对象
+var _dropLastKey = null;        // 已播放过动效的局面键，防主题切换/重绘重播
+
+/* 纯函数：ease-out cubic，t∈[0,1] → scale∈[1, DROP_PEAK]。可单测。 */
+function dropScaleAt(t){
+  if(t <= 0) return DROP_PEAK;
+  if(t >= 1) return 1;
+  var e = 1 - Math.pow(1 - t, 3);
+  return 1 + (DROP_PEAK - 1) * (1 - e);
+}
+/* 局面键：坐标 + 棋子颜色 + 总子数。悔棋/重开后 lastMove 指向空点时不触发。 */
+function _dropKey(board, lm){
+  var stones = 0;
+  for(var r = 0; r < board.length; r++)
+    for(var c = 0; c < board[r].length; c++) if(board[r][c]) stones++;
+  return lm.r + ":" + lm.c + ":" + board[lm.r][lm.c] + ":" + stones;
+}
+function _stopDropAnim(){
+  if(_dropAnim && _dropAnim.raf) cancelAnimationFrame(_dropAnim.raf);
+  _dropAnim = null;
+  _dropTarget = null;
+  _dropScale = 1;
+}
+function _syncDropAnim(canvas, board, opts, inAnimFrame){
+  if(inAnimFrame) return;                       // 动画帧内不递归启动
+  if(opts.animate !== true || !opts.lastMove){  // 仅对局页开启；盲棋 lastMove=null 自动跳过
+    _stopDropAnim();
+    return;
+  }
+  var lm = opts.lastMove;
+  if(!board[lm.r] || !board[lm.r][lm.c]){ _stopDropAnim(); return; }   // 悔棋/重开
+  var key = _dropKey(board, lm);
+  if(_dropLastKey === key){ _stopDropAnim(); return; }                  // 主题切换等重绘不重播
+  if(_dropAnim && _dropAnim.key === key && _dropAnim.canvas === canvas) return;
+  _dropLastKey = key;
+  _stopDropAnim();
+  _dropTarget = { r: lm.r, c: lm.c };
+  _dropScale = DROP_PEAK;                       // 首帧即为放大态，避免闪一下再变大
+  var anim = { key: key, canvas: canvas, board: board, opts: opts, start: 0, raf: 0 };
+  _dropAnim = anim;
+  var frame = function(now){
+    if(_dropAnim !== anim) return;              // 被新动画/取消替代，直接退出防竞态
+    if(!anim.start) anim.start = now;
+    var t = Math.min(1, (now - anim.start) / DROP_DURATION);
+    _dropScale = dropScaleAt(t);
+    renderCanvas(anim.canvas, anim.board, anim.opts, true);
+    if(t >= 1){
+      _stopDropAnim();
+      renderCanvas(anim.canvas, anim.board, anim.opts, true);   // 收敛到静态终态
+    }else{
+      anim.raf = requestAnimationFrame(frame);
+    }
+  };
+  anim.raf = requestAnimationFrame(frame);
+}
+
+/* 通用渲染：board 为二维数组(0/1/2)，opts 提供辅助绘制。
+   第 4 参 inAnimFrame 仅供动效内部逐帧重绘使用，跳过动效触发判定。 */
+function renderCanvas(canvas, board, opts = {}, inAnimFrame = false){
   var ctx = canvas.getContext("2d");
   var W = canvas.width, H = canvas.height;
   ctx.imageSmoothingEnabled = true;
@@ -4248,6 +4318,7 @@ function renderCanvas(canvas, board, opts = {}){
   var th = boardTheme();
   var m = boardMetrics(W), pad = m.pad, cell = m.cell;
   var R = cell * 0.44;
+  _syncDropAnim(canvas, board, opts, inAnimFrame);   // 动效状态须在绘制棋子前确定
 
   /* === 盘底 === */
   var bg = ctx.createLinearGradient(0, 0, W, H);
@@ -4346,19 +4417,22 @@ function renderCanvas(canvas, board, opts = {}){
   for(var r = 0; r < n; r++) for(var c = 0; c < n; c++){
     if(board[r][c]){
       var sp2 = pxOf(pad, cell, r, c);
-      drawStone(ctx, sp2.x, sp2.y, R, opts.blindColor || board[r][c], th);
+      /* 仅最后一手在动效期间缩放半径；其余棋子保持原尺寸，视觉焦点落在刚落下的子 */
+      var s = (_dropTarget && _dropTarget.r === r && _dropTarget.c === c) ? _dropScale : 1;
+      drawStone(ctx, sp2.x, sp2.y, R * s, opts.blindColor || board[r][c], th);
     }
   }
 
-  /* 最后一手 */
+  /* 最后一手（高亮环随棋子同步缩放，避免环与子脱节） */
   if(opts.lastMove){
     var lm = pxOf(pad, cell, opts.lastMove.r, opts.lastMove.c);
+    var ls = (_dropTarget && _dropTarget.r === opts.lastMove.r && _dropTarget.c === opts.lastMove.c) ? _dropScale : 1;
     ctx.save();
     var ac = opts.lastColor || th.accent;
     ctx.strokeStyle = ac;
     ctx.lineWidth = Math.max(2, R * 0.18);
     ctx.shadowColor = th.accentGlow; ctx.shadowBlur = R * 0.55;
-    ctx.beginPath(); ctx.arc(lm.x, lm.y, R * 0.62, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(lm.x, lm.y, R * 0.62 * ls, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
   }
 
@@ -6413,6 +6487,7 @@ function initStarfield(){
 function renderGameCanvas(){
   var blind = Game.blind ? 1 : 0;
   renderCanvas($("gameCanvas"), Game.board, {
+    animate: true,                           // 仅对局页开启落子微动效（复盘/研究室等不传）
     lastMove: blind ? null : Game.lastMove,   // 盲棋不标记最后一手，避免直接暴露刚落子的归属
     lastColor: Game.lastMove ? (Game.board[Game.lastMove.r][Game.lastMove.c]===BLACK ? "#e8c584" : "#6fd6e8") : null,
     winLine: Game.win && Game.win.line ? Game.win.line : null,

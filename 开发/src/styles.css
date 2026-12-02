@@ -88,6 +88,8 @@
 .rp-openings{display:flex;flex-wrap:wrap;gap:8px;}
 .rp-op-item{padding:4px 10px;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:6px;font-size:12px;color:var(--sub);}
 .rp-op-item b{color:var(--text);}
+.rp-mistakes{display:flex;flex-direction:column;gap:8px;}
+.rp-curve{display:block;width:100%;height:auto;border-radius:6px;background:rgba(0,0,0,.18);image-rendering:auto;}
 #rpTrend{width:100%;max-width:640px;height:120px;display:block;}
 
 /* ===== 内联样式收敛：报告页头部 / 段位规则弹窗 / 布局微调 ===== */
@@ -485,11 +487,20 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 .review-item.best .rv-badge{background:rgba(102,153,204,.16);color:#6699cc;border:1px solid rgba(102,153,204,.4);}
 .review-item .rv-num{font-size:11px;color:var(--dim);margin-bottom:3px;}
 .review-item .rv-text{font-size:13px;line-height:1.65;color:var(--text);}
+.rv-cmp{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;padding:6px 8px;border:1px dashed rgba(102,153,204,.4);border-radius:8px;background:rgba(102,153,204,.08);font-size:12px;}
+.rv-cmp-best{color:#9fc0e8;font-weight:600;}
+.rv-cmp-actual{color:var(--sub);}
+.rv-cmp-delta.good{color:var(--green);}
+.rv-cmp-delta.bad{color:var(--red);}
 .review-empty{color:var(--sub);font-size:14px;line-height:1.8;text-align:center;padding:24px 0;}
 /* 复盘快照 */
 .review-snapbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;padding:8px 12px;border:1px dashed rgba(232,197,132,.4);border-radius:8px;background:rgba(232,197,132,.07);font-size:12px;color:var(--green);}
 .review-snapbar .snap-restore{background:none;border:1px solid rgba(232,197,132,.5);color:var(--gold);border-radius:6px;padding:3px 10px;font-size:12px;cursor:pointer;white-space:nowrap;}
 .review-snapbar .snap-restore:hover{background:rgba(232,197,132,.12);}
+#reviewSnapText{flex:1;text-align:center;}
+.snap-step{flex:none;width:28px;height:28px;border-radius:7px;background:rgba(102,153,204,.16);border:1px solid rgba(102,153,204,.4);color:#9fc0e8;font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.snap-step:hover{background:rgba(102,153,204,.28);}
+.snap-step:active{transform:translateY(1px);}
 .review-list .review-item{cursor:pointer;transition:border-color .15s,background .15s;position:relative;}
 .review-list .review-item:hover{border-color:rgba(232,197,132,.6);}
 .review-list .review-item.active{border-color:var(--gold);background:rgba(232,197,132,.10);}
