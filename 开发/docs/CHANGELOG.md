@@ -2,6 +2,41 @@
 
 > 按时间倒序记录功能、算法、架构的每次变更与踩坑。架构现状见 [ARCHITECTURE.md](ARCHITECTURE.md)，开发流程见 [DEVELO
 
+## 2026-12-02 · 功能 4（P1d）：中途续盘 / 自动暂存
+
+> 目标（设计文档 §4.4）：未终局就刷新 / 关页，下次打开能接着下；终局或主动放弃后不得再提示。
+
+### 一、新增 `src/features/resume.js`
+- 存储 `localStorage["gomoku_draft"]`（**不进备份白名单**）：`{ts, mode, playerColor, difficulty, engName, forbid, style, timerEnabled, timeLimit, pTime, aTime, history:[{r,c,color}]}`；不存 board，靠 history 重放，避免两份棋面不一致。
+- `resumeSchedule()`：落子 / 悔棋 / 让子后 400ms 防抖写盘；`Game._whatif`（推演局）、未开始、已终局、空谱一律不写。
+- `resumeLoad()`：结构 + 语义双重校验——历史非空、首手黑、逐手在盘内、不得重复占位、手别不得连续、逐手 `checkWinAt` 中途不得出现终局；任一不合法或 `ts` 缺失 / 超过 7 天，静默清除返回 `null`。
+- `resumeOffer()`：启动后 ~300ms 与切回对局视图时调用；仅在 `Game.started !== true` 且草稿有效时弹 `#resumeOverlay`，每会话只提示一次。
+- `resumeContinue()`：`loadPosition` 重放 → **之后**覆盖计时字段（`loadPosition` 内部 resetGame 会重置计时）→ `renderTimerUI/startGameTimer` → 回到对局视图 → 清草稿。
+- `resumeDiscard()`：清草稿 + 收起遮罩。
+- `visibilitychange(hidden)` / `beforeunload` 兜底立即写一次。
+
+### 二、接入
+- `build.py`：`features/resume.js` 注册在 `features/game.js` 之后、`ui/play_ui.js` 之前。
+- `game.js` 四个 `typeof` 保护钩子：`placeStone` / `undo` / `setHandicap` 末尾 `resumeSchedule()`；`endGame` 开头（`stopGameTimer()` 之后）`resumeClear()`。
+- `views.js`：game 视图 mount 追加 `resumeOffer()`（切回对局页补提示）。
+- `template.html` 新增 `#resumeOverlay`（`#resumeTitle/#resumeInfo/#resumeContinue/#resumeDiscard`）；`styles.css` 新增 `.resume-overlay`（`position:fixed`，不依赖视图容器是否定位）。
+
+### 三、踩坑记录（重要）
+- **卸载路径不能删草稿**：最初 `resumeFlushNow()` 在「不满足写盘条件」时调用 `resumeClear()`，结果「刚打开、草稿正等用户选续盘」的页面一关闭就把草稿删了（无头验收直接暴露：刷新后提示不出现）。现改为：兜底刷盘只写不删，清除只走两条显式路径（`endGame` / `resumeDiscard`）。
+- 无头验收脚本里 `placeStone(r,c)` 漏传 `color` 会写出 `{r,c}` 这种无颜色的历史，`resumeLoad` 判为损坏并静默清除——这也算是校验器的正向证据：脏草稿不会污染棋局。
+
+### 四、验证
+- `python build.py --no-minify`：`index.html` 607929 字节；check_syntax `全部 34 个模块语法通过`。
+- `node scripts/check_docs.js`：顶层函数 Python 47 + src/ JS 333，无重名；通过。
+- `node tests/run_all.js`：前端单测 **216/217**（唯一失败仍是既有 `report_review` P0-3）、一致性 1230、Python 代理、自对弈冒烟全 PASS。
+- 新增 `tests/unit/resume.test.js`（15 例：往返 / 损坏草稿 5 类 / 防抖只写一次 / 终局清除 / 推演不写 / 7 天过期 / 弹窗条件 / 继续时 turn 与计时恢复 / 放弃清除），已注册进 `run_all.js`。
+- 新增无头验收 `node scripts/verify_resume.js`：**13/13 PASS**（落两子→自动写草稿→刷新弹「检测到 2 手未下完的一局」→继续后棋谱/视图/进行中状态恢复→终局清草稿→重复占位草稿静默清除→放弃清草稿→推演局不落草稿→零 JS 异常）。截图 `_shots/p1d/resume_prompt.png`、`_shots/p1d/resume_continued.png`。
+
+### 五、已知边界
+- 让子模式已下线，草稿只重放 `{r,c,color}`，不恢复让子计数。
+- 限时续盘按落盘快照恢复剩余时间，不补偿关页期间流逝。
+- 多标签同时开战时后写覆盖先写（单机场景可接受，未加锁）。
+
 ## 2026-12-02 · 功能 2（P0b）：SRS 间隔复习 + 真实弱点闭环 + 自适应每日队列
 
 > 目标（设计文档 §4.2）：错题按遗忘曲线到期复习，每日训练按弱项与正确率出题，弱点画像接通训练。本轮把「弱点 → 标签 → 选题 → 记录 → 再到期」这条闭环真正接上；弱点雷达本身在 11/11 已改为确定性指标（`_skillDimensions` 不含随机数），本轮核实并补齐映射与入口。

@@ -208,6 +208,7 @@ function setHandicap(n){
     toast("让子棋已关闭");
   }
   renderGameCanvas();
+  if(typeof resumeSchedule === "function") resumeSchedule();
 }
 
 /* 方案4：设置切换不再锁定，改为「进行中切换→确认弹窗→作废重开」；见各 seg 点击监听。 */
@@ -358,11 +359,14 @@ function placeStone(r, c, color){
       log.insertBefore(winEl, log.firstChild);
     }
   }
+  // 落子后防抖暂存（续盘用；终局 / 推演局在 resume.js 内自行判断并清草稿）
+  if(typeof resumeSchedule === "function") resumeSchedule();
 
 }
 
 function endGame(winner, sub){
   stopGameTimer();                                      // 任何终局都停止限时计时器，避免 interval 泄漏
+  if(typeof resumeClear === "function") resumeClear();  // 终局即清草稿：刷新后不再提示续盘
   saveGameRecord(winner);                               // 终局自动存档（localStorage）
   if(typeof GA !== "undefined" && GA.endSession) GA.endSession();   // 结算本局对弈时长（防沉迷）
   if(typeof GA !== "undefined" && GA.track) GA.track("game_end", {      // 运营埋点
@@ -735,6 +739,7 @@ function undo(){
   hideOverlay();
   renderGameUI();
   renderGameCanvas();
+  if(typeof resumeSchedule === "function") resumeSchedule();
 }
 
 /* 取消 AI 思考：中断当前请求，使用本地算法兜底 */

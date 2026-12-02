@@ -1233,3 +1233,9 @@ header::after{
 .rp-weak-review{display:flex;align-items:center;justify-content:space-between;gap:12px;
   margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);font-size:12px;color:var(--sub);}
 .rp-weak-review .btn{white-space:nowrap;}
+
+/* ===== 中途续盘弹窗（功能 4）：固定层，避免依赖视图容器定位 ===== */
+.resume-overlay{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;
+  background:rgba(18,20,29,.72);backdrop-filter:blur(3px);}
+.resume-overlay.on{display:flex;}
+.resume-overlay .btn-row{display:flex;gap:10px;justify-content:center;}

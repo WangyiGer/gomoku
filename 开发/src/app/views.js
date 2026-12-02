@@ -15,7 +15,7 @@
    刷新后停留在同一视图。新增视图时 scripts/check_docs.js 会校验 tab 与区块是否配对。
    ================================================================ */
 const VIEWS = [
-  { id: "game",   label: "对局",       mount: function(){ renderGameCanvas(); } },
+  { id: "game",   label: "对局",       mount: function(){ renderGameCanvas(); if(typeof resumeOffer === "function") resumeOffer(); } },
   { id: "learn",  label: "学习",       mount: function(){ renderLessonList(); renderLesson(); } },
   { id: "battle", label: "AI 对战",    mount: function(){ renderBattle(); } },
   { id: "puzzle", label: "残局",       mount: function(){ renderPuzzle(); }, unmount: function(){ if(typeof PuzzleStopTimer === "function") PuzzleStopTimer(); } },

@@ -39,6 +39,7 @@ MAIN_PARTS = [
     "ui/overlays.js",        # 合规 + 每日挑战弹窗动态渲染（从 template.html 移到 JS）
     "ui/more.js",            # 擂台赛 + 战绩 + 新手引导弹窗动态渲染（从 template.html 移到 JS）
     "features/game.js",      # 对局状态与落子流程
+    "features/resume.js",    # 中途续盘 / 自动暂存（gomoku_draft，不进备份；依赖 game.loadPosition）
     "ui/play_ui.js",         # 对局界面事件绑定
     "features/review.js",    # 复盘点评
     "features/learn.js",     # 学习界面

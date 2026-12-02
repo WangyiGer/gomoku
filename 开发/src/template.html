@@ -210,6 +210,17 @@
         </div>
       </aside>
     </div>
+    <!-- 中途续盘：检测到未终局草稿时询问（resume.js 自绑定，固定层覆盖全屏） -->
+    <div class="overlay resume-overlay" id="resumeOverlay" role="dialog" aria-modal="true" aria-label="继续未完成的对局">
+      <div class="overlay-box">
+        <div class="overlay-title" id="resumeTitle">发现未下完的对局</div>
+        <div class="overlay-sub" id="resumeInfo"></div>
+        <div class="btn-row">
+          <button class="btn primary" id="resumeContinue" type="button">继续这局</button>
+          <button class="btn danger" id="resumeDiscard" type="button">放弃</button>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- ===================== 视图：研究（局面编辑器） ===================== -->
