@@ -13,7 +13,7 @@
 - **四档难度**：入门（浅搜）/ 进阶（深搜）（纯前端 Worker 算法）→ 大师（大模型）→ 终极（离线引擎全力推演）
 - **本地 AI 算法**（Web Worker，不阻塞界面）：迭代加深 αβ + Zobrist 置换表 + 杀手着法/历史启发 + VCF(24层)/VCT(12层) 算杀 + 威胁延伸 + 黑棋禁手 + 职业开局库
 - **离线引擎**（Gomocup 协议，无需联网）：弈心 Rapfi（NNUE）、Rapfi 2025（Gomocup 冠军）、弈心 2018（孙锴原创六连冠）、图格里德 FIGRID、自研融合引擎 FusionEngine（实验性,对弈负于冠军引擎,定位教学/后备）
-- **大模型对弈**（大师档）：经本地代理转发商汤 SenseNova，浏览器不持有 Key
+- **大模型对弈**（大师档）：经本地代理转发玩家自配的 OpenAI 兼容服务，浏览器不持有 Key
 - **AI 对战实验室**：机机对弈、批量 100 局、SQLite 落库去重、引擎胜率排行
 - **实时胜率**：每手后棋型分差 → sigmoid 胜率，含胜率曲线图
 - **提示**：玩家回合一键请求本地 AI 建议落子点（金色光晕标记，不自动落子）
@@ -40,23 +40,24 @@ pythonw gomoku_llm_server.py
 :: 4. 双击 index.html
 ```
 
-### 大模型配置
-两种方式任选：
+### 大模型配置（P2i：全部由玩家自行填写，无内置服务商、无环境变量覆盖）
+本程序**不预设**大模型服务商，也不带任何 Key。首次打开大师档会提示「未配置」，按下面任一种方式填自己的 OpenAI 兼容服务即可：
 
-1. **页面里改（推荐，无需重启）**：打开游戏 → 设置 → 大模型（DSP），填：
-   - Base URL：`https://token.sensenova.cn/v1`（或你的 OpenAI 兼容服务地址，填到 `.../v1`）
-   - 模型名：如 `deepseek-v4-pro`（换服务时填对方文档的模型标识）
-   - API Key：保存后写入本机 `llm_config.local.json`，热更新立即生效；留空 = 不修改
+1. **页面里填（推荐，保存即生效、无需重启）**：打开游戏 → 设置 → 大模型（DSP）：
+   - Base URL：你的服务地址，填到 `.../v1`（例如 `https://你的服务商/v1`；粘贴完整 `.../v1/chat/completions` 也会自动归一化）
+   - 模型名：服务商文档里的模型标识
+   - API Key：保存后写入本机 `llm_config.local.json`（`.gitignore` 排除），热更新立即生效；留空 = 不修改
    
    点「测试连接」可先验证（8 秒超时），401/404/超时/不可达会给出对应中文提示。
 
-2. **改配置文件**：复制 `llm_config.example.json` → `llm_config.json`，填入 `api_key`：
+2. **改配置文件**：复制 `llm_config.example.json` → `llm_config.json`，填入自己的 `base_url` / `model` / `api_key`：
 ```json
-{ "api_key": "你的Key", "base_url": "https://token.sensenova.cn/v1",
-  "model": "deepseek-v4-pro", "port": 8766, "timeout": 90 }
+{ "api_key": "你的Key", "base_url": "https://你的服务商/v1",
+  "model": "服务商文档里的模型名", "port": 8766, "timeout": 90 }
 ```
-> 优先级：环境变量 > `llm_config.local.json`（页面保存）> `llm_config.json` > 外层 `llm_config.json` > example 模板。
-> 仅有 Key 才使用大师档；入门/进阶/本地大师/地狱/终极档完全离线，无需 Key。
+> 配置来源只有两个：`llm_config.local.json`（面板保存，优先）> `llm_config.json`（初始配置）。
+> 运行时不读环境变量、不读外层目录、不拿 example 当配置；`llm_config.example.json` 仅作模板/文档示例。
+> 未配置 Key 时大师档自动兜底本地算法；入门/进阶/本地大师/地狱/终极档完全离线，无需 Key。
 
 ## 🎚 难度体系 / Difficulty
 
@@ -64,7 +65,7 @@ pythonw gomoku_llm_server.py
 |---|---|---|
 | 入门 easy | 本地算法（Worker） | 浅层 αβ + 算杀，教学陪练 |
 | 进阶 hard | 本地算法（Worker） | 深度 4 αβ + VCF/VCT |
-| 大师 dsp | 大模型 | 商汤 DeepSeek 经代理 |
+| 大师 dsp | 玩家自配的大模型 | OpenAI 兼容接口，经本地代理转发 |
 | 终极 ultra | Rapfi 2025 | 不限时长全力推演 |
 
 ## 🏗 架构 / Architecture
@@ -85,7 +86,7 @@ pythonw gomoku_llm_server.py
 │  引擎进程管理（Rapfi/Yixin/FIGRID）· 页面全关 5min 自清理 · 单实例检测 · 日志轮转          │
 └─────────────────────────────────────────────────────────────────────────────┘
         │ 子进程                      │ HTTPS
-   engine_*/  (Gomocup)         token.sensenova.cn (大模型)
+   engine_*/  (Gomocup)         玩家自配服务 (OpenAI 兼容)
 ```
 
 **同源注入**：`core/consts.js` 与 `core/rules.js` 由 `build.py` 同时注入主线程段与 Worker 段，胜负检测/禁手/棋型评估/胜率映射在两边来自同一份代码，杜绝历史镜像漂移（曾因此出过 ReferenceError）。

@@ -57,7 +57,12 @@ class PromptTest(unittest.TestCase):
 
 
 class HealthTest(unittest.TestCase):
+    def setUp(self):
+        self._base = server.BASE_URL
+        server.BASE_URL = "https://health.example/v1"   # P2i：probe 需要 base_url
+
     def tearDown(self):
+        server.BASE_URL = self._base
         server.API_KEY = _ORIGINAL_KEY
         server.llm_chat = _ORIGINAL_LLM_CHAT
         server.PROBE_CACHE.update(time=0.0, ok=False, err="")
@@ -86,7 +91,12 @@ class HealthTest(unittest.TestCase):
 
 
 class ProbeTest(unittest.TestCase):
+    def setUp(self):
+        self._base = server.BASE_URL
+        server.BASE_URL = "https://probe.example/v1"    # P2i：probe 需要 base_url
+
     def tearDown(self):
+        server.BASE_URL = self._base
         server.API_KEY = _ORIGINAL_KEY
         server.llm_chat = _ORIGINAL_LLM_CHAT
         server.PROBE_CACHE.update(time=0.0, ok=False, err="")
@@ -246,7 +256,8 @@ class ShieldTest(unittest.TestCase):
 
 
 class LoadConfigPriorityTest(unittest.TestCase):
-    """P1 Key 管理根治：读取优先级 local > llm_config.json > 外层 > 空模板。"""
+    """P2i：运行配置只有单一来源——面板写的 local 优先，其次分发包初始 llm_config.json；
+    **不再**读外层配置、不再拿 example 当运行配置、不再读环境变量。"""
 
     def setUp(self):
         import tempfile
@@ -255,42 +266,63 @@ class LoadConfigPriorityTest(unittest.TestCase):
         base = self.tmp.name
         self.local = os.path.join(base, "llm_config.local.json")
         self.main = os.path.join(base, "llm_config.json")
-        self.outer = os.path.join(base, "outer_llm_config.json")
+        self.outer = os.path.join(base, "llm_config.json")   # 外层同名的干扰文件
         self.example = os.path.join(base, "llm_config.example.json")
-        orig = (server.LOCAL_CONFIG, server.CONFIG_FILE,
-                server.OUTER_CONFIG, server.EXAMPLE_CONFIG)
+        orig = (server.LOCAL_CONFIG, server.CONFIG_FILE, server.EXAMPLE_CONFIG)
         server.LOCAL_CONFIG, server.CONFIG_FILE = self.local, self.main
-        server.OUTER_CONFIG, server.EXAMPLE_CONFIG = self.outer, self.example
+        server.EXAMPLE_CONFIG = self.example
 
         def restore():
-            (server.LOCAL_CONFIG, server.CONFIG_FILE,
-             server.OUTER_CONFIG, server.EXAMPLE_CONFIG) = orig
+            (server.LOCAL_CONFIG, server.CONFIG_FILE, server.EXAMPLE_CONFIG) = orig
         self.addCleanup(restore)
+
+        self._env_saved = {}
+        for name in ("SENSENOVA_API_KEY", "LLM_BASE_URL", "LLM_MODEL", "LLM_TIMEOUT", "LLM_PORT"):
+            if name in os.environ:
+                self._env_saved[name] = os.environ.pop(name)
+
+        def restore_env():
+            for name, val in self._env_saved.items():
+                os.environ[name] = val
+        self.addCleanup(restore_env)
 
     @staticmethod
     def _write(path, obj):
         with open(path, "w", encoding="utf-8") as f:
             json.dump(obj, f)
 
-    def test_local_wins_over_main_and_template(self):
+    def test_local_wins_over_initial_config(self):
         self._write(self.local, {"api_key": "LOCAL", "model": "local-model"})
         self._write(self.main, {"api_key": "MAIN"})
-        self._write(self.example, {"api_key": ""})
         cfg = server.load_config()
         self.assertEqual(cfg["api_key"], "LOCAL")
         self.assertEqual(cfg["model"], "local-model")
 
-    def test_falls_back_to_main_when_no_local(self):
+    def test_falls_back_to_initial_config_when_no_local(self):
         self._write(self.main, {"api_key": "MAIN"})
-        self._write(self.example, {"api_key": ""})
         self.assertEqual(server.load_config()["api_key"], "MAIN")
 
-    def test_falls_back_to_outer_then_template(self):
-        self._write(self.outer, {"api_key": "OUTER"})
-        self._write(self.example, {"api_key": ""})
-        self.assertEqual(server.load_config()["api_key"], "OUTER")
-        os.remove(self.outer)
-        self.assertEqual(server.load_config()["api_key"], "")
+    def test_example_is_never_a_runtime_config(self):
+        # 只有 example 时运行配置必须为空（example 仅作模板/文档）
+        self._write(self.example, {"api_key": "SHOULD-NOT-LOAD", "model": "x"})
+        self.assertEqual(server.load_config(), {})
+
+    def test_env_vars_do_not_affect_config(self):
+        os.environ["SENSENOVA_API_KEY"] = "ENV-KEY"
+        os.environ["LLM_MODEL"] = "env-model"
+        os.environ["LLM_BASE_URL"] = "https://env.example/v1"
+        saved_cfg = server.CONFIG
+        server.CONFIG = {}              # 模拟「没有任何配置文件」的干净环境
+        try:
+            self.assertEqual(server.load_config(), {})
+            self.assertEqual(server.config_str("api_key", ""), "")
+            self.assertEqual(server.config_str("model", ""), "")
+            self.assertEqual(server.config_int("timeout", 90), 90)
+        finally:
+            server.CONFIG = saved_cfg
+            os.environ.pop("SENSENOVA_API_KEY", None)
+            os.environ.pop("LLM_MODEL", None)
+            os.environ.pop("LLM_BASE_URL", None)
 
     def test_all_missing_returns_empty_dict(self):
         self.assertEqual(server.load_config(), {})
@@ -372,29 +404,21 @@ class ConfigHotUpdateTest(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.local = os.path.join(self.tmp.name, "llm_config.local.json")
         saved = (server.LOCAL_CONFIG, server.BASE_URL, server.MODEL,
-                 server.TIMEOUT, server.API_KEY, server.CONFIG_SOURCE)
+                 server.TIMEOUT, server.API_KEY)
         server.LOCAL_CONFIG = self.local
-        server.BASE_URL = "https://token.sensenova.cn/v1"
-        server.MODEL = "deepseek-v4-pro"
+        server.BASE_URL = "https://api.example.com/v1"
+        server.MODEL = "model-a"
         server.TIMEOUT = 90
         server.API_KEY = "sk-oldkey-000000"
 
         def restore():
             (server.LOCAL_CONFIG, server.BASE_URL, server.MODEL,
-             server.TIMEOUT, server.API_KEY, server.CONFIG_SOURCE) = saved
+             server.TIMEOUT, server.API_KEY) = saved
         self.addCleanup(restore)
 
-        # 环境变量优先级最高：若测试进程带这些变量会挡住热更新，先剥离再恢复，
-        # 让用例结果不依赖开发机环境（并有独立用例专门验证 env 守卫）。
-        self._env_saved = {}
-        for name in ("SENSENOVA_API_KEY", "LLM_BASE_URL", "LLM_MODEL", "LLM_TIMEOUT"):
-            if name in os.environ:
-                self._env_saved[name] = os.environ.pop(name)
-
-        def restore_env():
-            for name, val in self._env_saved.items():
-                os.environ[name] = val
-        self.addCleanup(restore_env)
+        # P2i：环境变量已不再参与配置，用例无需剥离；保留一条反向断言防止回归
+        self._env_backup = {k: os.environ.get(k) for k in
+                            ("SENSENOVA_API_KEY", "LLM_MODEL", "LLM_BASE_URL")}
 
     def _read_local(self):
         with open(self.local, encoding="utf-8") as f:
@@ -456,14 +480,34 @@ class ConfigHotUpdateTest(unittest.TestCase):
             with self.assertRaises(ValueError, msg=repr(case)):
                 server.apply_config(case)
         # 全部校验失败 → 内存与磁盘都不应被改动
-        self.assertEqual(server.MODEL, "deepseek-v4-pro")
+        self.assertEqual(server.MODEL, "model-a")
         self.assertFalse(os.path.exists(self.local))
 
     def test_write_failure_does_not_change_memory(self):
         os.makedirs(self.local)      # 目录占位 → os.replace 必然失败
         with self.assertRaises(Exception):
             server.apply_config({"model": "should-not-apply"})
-        self.assertEqual(server.MODEL, "deepseek-v4-pro")
+        self.assertEqual(server.MODEL, "model-a")
+
+    def test_env_key_does_not_block_panel_save(self):
+        """P2i 核心：即使环境变量里还有 SENSENOVA_API_KEY/LLM_*，面板保存也必须真正生效。"""
+        old = {k: os.environ.get(k) for k in
+               ("SENSENOVA_API_KEY", "LLM_BASE_URL", "LLM_MODEL")}
+        os.environ["SENSENOVA_API_KEY"] = "sk-env-should-be-ignored"
+        os.environ["LLM_MODEL"] = "env-model-should-be-ignored"
+        os.environ["LLM_BASE_URL"] = "https://env.example/v1"
+        try:
+            server.apply_config({"base_url": "http://127.0.0.1:8899/v1",
+                                 "model": "panel-model", "api_key": "sk-panel-1234567890"})
+        finally:
+            for k, v in old.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+        self.assertEqual(server.API_KEY, "sk-panel-1234567890")
+        self.assertEqual(server.MODEL, "panel-model")
+        self.assertEqual(server.BASE_URL, "http://127.0.0.1:8899/v1")
 
 
 class LlmErrorClassificationTest(unittest.TestCase):
@@ -492,40 +536,6 @@ class LlmErrorClassificationTest(unittest.TestCase):
         with self.assertRaises(server.ConfigError) as ctx:
             server.llm_chat([{"role": "user", "content": "hi"}])
         self.assertIn("设置", ctx.exception.message)
-
-
-class ConfigEnvGuardTest(unittest.TestCase):
-    """P2h：环境变量仍最高——存在时面板保存只写文件、不覆盖运行值，并如实告知。"""
-
-    def setUp(self):
-        import tempfile
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-        self.local = os.path.join(self.tmp.name, "llm_config.local.json")
-        saved = (server.LOCAL_CONFIG, server.API_KEY, server.CONFIG_SOURCE)
-        server.LOCAL_CONFIG = self.local
-        server.API_KEY = "sk-env-pinned-123456"
-        self._old_env = os.environ.get("SENSENOVA_API_KEY")
-        os.environ["SENSENOVA_API_KEY"] = "sk-env-pinned-123456"
-
-        def restore():
-            server.LOCAL_CONFIG, server.API_KEY, server.CONFIG_SOURCE = saved
-            if self._old_env is None:
-                os.environ.pop("SENSENOVA_API_KEY", None)
-            else:
-                os.environ["SENSENOVA_API_KEY"] = self._old_env
-        self.addCleanup(restore)
-
-    def test_env_key_not_overridden_but_note_returned(self):
-        out = server.apply_config({"api_key": "sk-new-from-panel-9999"})
-        self.assertEqual(server.API_KEY, "sk-env-pinned-123456")
-        with open(self.local, encoding="utf-8") as f:
-            self.assertEqual(json.load(f)["api_key"], "sk-new-from-panel-9999")
-        self.assertTrue(any("SENSENOVA_API_KEY" in n for n in out["notes"]), out["notes"])
-
-    def test_snapshot_reports_env_override(self):
-        snap = server.get_config_snapshot()
-        self.assertIn("api_key", snap["env_override"])
 
 
 if __name__ == "__main__":

@@ -59,7 +59,8 @@ async function jfetch(method, url, body, ms) {
     r = await jfetch("GET", PROXY + "/config");
     ok("GET 回读 base_url/model", r.data.base_url === MOCK + "/v1" && r.data.model === "mock-model-a");
     ok("GET 回读 key_ready=true", r.data.key_ready === true);
-    ok("GET 回读 config_source=local", /llm_config\.local\.json/.test(r.data.config_source || ""), r.data.config_source);
+    ok("P2i：不再返回 config_source/env_override",
+      !("config_source" in r.data) && !("env_override" in r.data));
 
     r = await jfetch("POST", PROXY + "/config", { base_url: MOCK + "/v1", api_key: "" });
     ok("api_key 留空 = 不修改", r.status === 200 && r.data.config.key_masked === "sk-p****3456", JSON.stringify(r.data).slice(0, 160));

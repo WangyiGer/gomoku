@@ -49,7 +49,7 @@ GET /health
   "status": "ok",
   "version": "1.0",
   "engines": ["rapfi", "rapfi25", "figrid", "yixin", "yixin18", "fusion", "vote"],
-  "llm": {"configured": true, "model": "deepseek-v4-pro"}
+  "llm": {"configured": true, "model": "your-model"}
 }
 ```
 
@@ -78,7 +78,7 @@ Content-Type: application/json
   "ok": true,
   "move": {"r": 7, "c": 8},
   "prob": 0.65,
-  "engine": "deepseek-v4-pro",
+  "engine": "your-model",
   "latency": 3.2
 }
 ```
@@ -269,7 +269,8 @@ GET /prompts
 
 ### 3.10 /config - 读取/保存大模型配置（P2h）
 
-页面「设置 → 大模型（DSP）」使用，可把大模型换成任意 OpenAI 兼容服务。
+页面「设置 → 大模型（DSP）」使用，可配置任意 OpenAI 兼容服务。
+**P2i 起没有内置服务商与默认地址/模型**：未配置时返回空串，页面提示「未配置」，由玩家填写。
 
 **GET /config**
 
@@ -279,17 +280,17 @@ GET /config
 ```json
 {
   "ok": true,
-  "base_url": "https://token.sensenova.cn/v1",
-  "model": "deepseek-v4-pro",
+  "base_url": "https://api.example.com/v1",
+  "model": "gpt-4o-mini",
   "timeout": 90,
   "key_ready": true,
-  "key_masked": "sk-a****cdef",
-  "config_source": "llm_config.local.json"
+  "key_masked": "sk-a****cdef"
 }
 ```
 
 - **永不返回明文 Key**：`key_masked` 只保留前 4 后 4（长度 ≤8 时为 `****`）。
-- `config_source`：生效配置来源，如 `llm_config.local.json` / `llm_config.json` / `env:SENSENOVA_API_KEY` / `default`。
+- 未配置时：`base_url` / `model` 为 `""`，`key_ready=false`，`key_masked=""`。
+- 不再返回 `config_source` / `env_override`（P2i 已删除环境变量与多级配置链）。
 
 **POST /config**
 
@@ -319,7 +320,6 @@ Content-Type: application/json
     "timeout": 30,
     "key_ready": true,
     "key_masked": "sk-x****xxxx",
-    "config_source": "llm_config.local.json",
     "restarted": false
   }
 }
@@ -372,22 +372,23 @@ POST /config_test
 
 ## 5. 配置说明
 
-### 5.1 llm_config.json
+### 5.1 大模型配置（玩家自配，P2i）
 
 ```json
 {
-  "api_key": "sk-xxx",
-  "base_url": "https://token.sensenova.cn/v1",
-  "model": "deepseek-v4-pro",
+  "api_key": "你的Key",
+  "base_url": "https://你的服务商/v1",
+  "model": "服务商文档里的模型名",
   "port": 8766,
   "timeout": 90
 }
 ```
 
 - `base_url` 填到 `.../v1` 即可（也可粘贴完整 `.../v1/chat/completions`，代理会自动归一化）。
-- 优先级：环境变量（`SENSENOVA_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL` / `LLM_PORT` / `LLM_TIMEOUT`）
-  > `llm_config.local.json`（设置面板写入）> `llm_config.json` > 外层 `llm_config.json` > `llm_config.example.json`。
-- 面板保存后写入 `llm_config.local.json` 并立即生效；环境变量存在时仍以环境变量为准（面板显示的是实际生效值）。
+- **运行配置只有两个来源**：`llm_config.local.json`（设置面板保存，优先）> `llm_config.json`（分发包初始配置）。
+- 运行时不读环境变量、不读仓库外层配置、不拿 `llm_config.example.json` 当运行配置；example 仅作打包模板/文档示例。
+- **无内置服务商**：不预设 base_url 与模型名，未配置时 `base_url=""`、`model=""`、`key_ready=false`，页面提示「未配置」。
+- 面板保存后写入 `llm_config.local.json` 并立即热更新，无需重启；端口固定 8766。
 
 ### 5.2 llm_prompts.json
 

@@ -183,7 +183,7 @@ README_TXT = r'''五子棋（本地绿色版）使用说明
 【关于 API Key（大师档）】
 - 不需要大师档可忽略，其余档位离线可玩。
 - 自用：把你的 api_key 填进本目录 llm_config.json 的 "api_key" 字段；
-  或打开页面 → 设置 → 大模型（DSP），填 Base URL（如 https://token.sensenova.cn/v1）/ 模型名 / Key 后保存。
+  或打开页面 → 设置 → 大模型（DSP），填自己的 Base URL（填到 …/v1）/ 模型名 / API Key 后保存。
 - 想换其他 OpenAI 兼容服务：Base URL 填到 .../v1，模型名填对方文档里的模型标识。
 - 切勿把含真实 Key 的本包公开上传到网络或传给他人，以免额度被盗用。
 

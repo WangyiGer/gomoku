@@ -2,6 +2,34 @@
 
 > 按时间倒序记录功能、算法、架构的每次变更与踩坑。架构现状见 [ARCHITECTURE.md](ARCHITECTURE.md)，开发流程见 [DEVELO
 
+## 2026-12-02 · P2i（一）：配置去开发者化——玩家自配，无环境变量、无内置服务商
+
+> 背景：P2h 保留了「环境变量最高」与商汤默认地址/模型，导致本机 `SENSENOVA_API_KEY`（Machine 级）压过面板设置。按用户决定：以后模型配置全部由玩家在设置面板填写，开发者兼容逻辑删除。
+
+### 一、代理 `gomoku_llm_server.py`
+- **删除全部环境变量覆盖**：`SENSENOVA_API_KEY / LLM_BASE_URL / LLM_MODEL / LLM_TIMEOUT / LLM_PORT` 不再读取；`config_str/config_int` 去掉 `env_name` 参数，只读配置文件 + 默认值；`PORT` 固定 8766。
+- **删除内置服务商默认**：`LLM_BASE_DEFAULT` 与默认 model `deepseek-v4-flash` 移除；`BASE_URL=""`、`MODEL=""`，未配置时 `/config` 返回 `key_ready=false / base_url="" / model=""`，`llm_chat` 抛 `ConfigError`「未配置 Base URL/API Key」并指向设置面板。
+- **单一配置源**：`load_config()` 只读 `llm_config.local.json`（面板保存）→ `llm_config.json`（分发包初始配置）；不再读仓库外层配置，不再拿 `llm_config.example.json` 当运行配置；`OUTER_CONFIG` 常量删除。
+- **删除 `/config` 的 `config_source` / `env_override`** 与 `apply_config()` 里的环境变量守卫/`notes`；`/health` 去掉 `provider`、`config_source`（不再声明任何服务商）。
+- 保留：key 掩码、日志不打印明文、401/404/403/超时/不可达分类、`CFG_LOCK` 热更新（保存即生效）、`/config_test` 真实最小请求。
+- 去商汤化文案：429 额度提示、思考模式字段注释、`normalize_base_url` 示例、启动日志改为中性表述。
+
+### 二、设置面板 `src/ui/settings.js`
+- 删除整段「环境变量锁定 / Key 输入框置灰 / 保存后 notes 警示」逻辑；`dspFill` 回到纯回填，占位统一为「请填写 API Key」。
+- 状态行：`base_url/model/key` 任一缺失 → 「未配置：请填写 Base URL、模型名与 API Key 后保存」；齐全才显示「已配置」。
+- 输入占位去除商汤示例：`https://你的服务地址/v1`、`服务商文档里的模型名`。
+
+### 三、配置模板与文档
+- `llm_config.example.json`：`base_url` / `model` 置空（仅结构模板，不预设服务商），`api_key` 保持空。
+- `README.md`：大模型章节改写为「玩家自配（无内置服务商、无环境变量覆盖）」，架构图与难度表去掉商汤字样；`docs/API.md` 同步 `/config` 字段与单一配置源说明，示例模型名改为 `your-model`；`scripts/make_dist.py` 说明文案同步。
+
+### 四、验收（本机，`SENSENOVA_API_KEY` 仍为 Machine 级环境变量）
+- 单测 `tests.test_llm_server` **59/59**（含新增 `test_env_key_does_not_block_panel_save`、`test_env_vars_do_not_affect_config`、`test_example_is_never_a_runtime_config`；删除 `ConfigEnvGuardTest`）。
+- **冷启动**（把 `llm_config.local.json` 与 `llm_config.json` 移走、环境变量仍存在）：`GET /config` → `base_url="" / model="" / key_ready=false`（**未被环境变量填充**）；无头 `scripts/verify_model_config_cold.js` **17/17**：面板显示未配置 → 填 mock Base URL/模型/Key → 保存 → 测试连接 → `/ask` 命中 mock，且 DOM/storage 无明文 Key。
+- **热配置**：`scripts/verify_model_config.js` **47/47**（401/404/超时/不可达、掩码、归一化、`/ask` 免重启）；日志中测试 Key 出现 0 次。
+- **环境变量清空后**重启再测：`/config` 与 `/ask` 同样走玩家配置（两种情形一致）。
+- 验收后已恢复用户 `llm_config.local.json`（原 Key 保留），并重启代理；因新设计不再有默认 Base URL，该文件缺 `base_url` 时面板显示「未配置」，需玩家在设置里补填一次（Key 不丢）。
+
 ## 2026-12-02 · P2h：模型自定义配置（Base URL / 模型名 / API Key）
 
 > 目标（用户新增需求）：设置页可自定义大模型服务；代理新增 `GET/POST /config`，保存后免重启生效；单独批次提交，排在 P0b/P1c/P1d/P1e 四个批次之后。

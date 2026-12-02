@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-gomoku_llm_server.py — 五子棋大模型本地代理（商汤 SenseNova 平台）
+gomoku_llm_server.py — 五子棋大模型本地代理（OpenAI 兼容接口，玩家自配服务）
 ============================================================
 作用：给 gomoku/index.html 的「大模型」难度档与 AI 复盘点评提供本地转发服务，
       解决浏览器跨域（CORS）与 API Key 泄露问题。
@@ -27,12 +27,11 @@ gomoku_llm_server.py — 五子棋大模型本地代理（商汤 SenseNova 平�
   POST /config_test      → 用当前配置发一条最小 chat（8s 超时）测试连通性
                            → {"ok":true,"reply","base_url","model","ms"} 或 {"ok":false,"err","code"}
 
-配置优先级（高到低）：
-  环境变量 SENSENOVA_API_KEY / LLM_BASE_URL / LLM_MODEL / LLM_PORT / LLM_TIMEOUT
-  gomoku/llm_config.local.json（设置面板写入，本机真实 Key，.gitignore 排除）
-  gomoku/llm_config.json → 外层 llm_config.json → llm_config.example.json（空 Key 模板）
-  内置默认值（base_url 默认 https://token.sensenova.cn/v1）
-  设置面板保存的 base_url / model / api_key / timeout 会写入 local 并立即生效。
+配置来源（P2i：玩家自配，无环境变量覆盖、无内置服务商默认）：
+  1. llm_config.local.json —— 设置面板保存（唯一可写配置，优先级最高）
+  2. llm_config.json      —— 分发包/首次启动的初始配置（make_dist 由 example 模板生成）
+  两者都没有时 base_url / model / api_key 均为空，页面显示「未配置」，由玩家在面板填写。
+  设置面板保存后写入 local 并热更新内存，立即生效（无需重启）。
 
 依赖：Python 3.8+，标准库即可（urllib），无需 pip 安装。
 启动：python gomoku_llm_server.py，或双击 start_deepseek.bat / 五子棋.bat
@@ -58,30 +57,25 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 #   - PyInstaller 冻结(exe)运行：BASE_DIR = exe 所在目录（分发根），引擎/配置/数据库/前端与其同级。
 if getattr(sys, "frozen", False):
     BASE_DIR = os.path.dirname(os.path.abspath(sys.executable))
-    OUTER_CONFIG = os.path.join(BASE_DIR, "llm_config.json")
     OUTER_PROMPTS = os.path.join(BASE_DIR, "llm_prompts.json")
 else:
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-    OUTER_CONFIG = os.path.join(os.path.dirname(BASE_DIR), "llm_config.json")
     OUTER_PROMPTS = os.path.join(os.path.dirname(BASE_DIR), "llm_prompts.json")
-CONFIG_FILE = os.path.join(BASE_DIR, "llm_config.json")
-# P1 Key 管理根治：本机真实 Key 只放 local（.gitignore 排除），入库的只有空 Key 模板。
-# 分发包由 make_dist.py 从模板生成 llm_config.json，永远不带开发者密钥。
-LOCAL_CONFIG = os.path.join(BASE_DIR, "llm_config.local.json")
+CONFIG_FILE = os.path.join(BASE_DIR, "llm_config.json")     # 分发包/首次启动初始配置
+LOCAL_CONFIG = os.path.join(BASE_DIR, "llm_config.local.json")  # 设置面板保存（玩家唯一配置）
+# example 只作打包模板与文档示例，运行时不读（P2i）
 EXAMPLE_CONFIG = os.path.join(BASE_DIR, "llm_config.example.json")
 DB_PATH = os.path.join(BASE_DIR, "gomoku_games.db")   # SQLite 对局数据库（AI 对战/对局存档）
 DB_LOCK = threading.Lock()                            # SQLite 写串行化
 HOST = "127.0.0.1"
 # P2h 模型自定义配置：Base URL 可在设置面板填写（存 llm_config.local.json），
 # 归一化后不含 /chat/completions 后缀；真正请求时再拼 chat_url()。
-LLM_BASE_DEFAULT = "https://token.sensenova.cn/v1"
-CONFIG_SOURCE = ""      # 当前生效的配置文件（basename）或 env:SENSENOVA_API_KEY
 CFG_LOCK = threading.RLock()   # /config 热更新与 llm_chat 读取的互斥锁（防半更新状态）
 MAX_TOKENS = 512
 MOVE_TOKENS = 512   # 走子输出：含 move + 2-3 个候选点 + 推演，需更大空间
 MAX_RETRY = 3            # 429/5xx 时的额外重试次数（共 MAX_RETRY+1 次尝试）
 RETRY_BASE_DELAY = 1.0   # 退避起始秒数（1s, 2s, 4s ...）
-LLM_LOCK = threading.Lock()   # LLM 请求串行化：避免并发请求加剧商汤限流
+LLM_LOCK = threading.Lock()   # LLM 请求串行化：避免并发请求触发接口限流
 PROBE_CACHE = {"time": 0.0, "ok": False, "err": ""}
 PROBE_TTL = 30
 
@@ -530,20 +524,17 @@ def _check_five(b, r, c, color, dr, dc):
 
 
 def load_config():
-    """读取大模型配置，优先级：
-       llm_config.local.json（本机真实 Key，不入库）→ llm_config.json（分发包/兼容旧配置）
-       → 最外层 llm_config.json → llm_config.example.json（空 Key 模板，入库兜底）。
+    """读取玩家的大模型配置（P2i：单一配置源，无多级兜底、无环境变量覆盖）。
 
-    根治「开发 / 打包 / 分发」三处 Key 冲突：
-      · 源码树：真实 Key 只在 local，被 .gitignore 排除，大师档照常可用；
-      · 版本库：只有 example 模板（api_key 恒为空）；
-      · 分发包：make_dist.py 从模板生成 llm_config.json，G2 从机制上不再触发，
-        不再需要打包前手工备份、打包后手工恢复。
-    环境变量 SENSENOVA_API_KEY 仍是最高优先级（见 config_str）。
-    文件缺失或损坏时跳过，全缺时返回空字典（用内置默认/环境变量）。
+    运行配置只认两个文件，面板写入的优先：
+      1. llm_config.local.json —— 设置面板保存的文件（玩家自己的配置，优先级最高）
+      2. llm_config.json      —— 分发包/首次启动的初始配置（make_dist 由模板生成）
+
+    不再读取外层（仓库根）llm_config.json，也不再拿 llm_config.example.json 当运行配置
+    （example 只作打包模板与文档示例）。文件缺失或损坏时跳过，全缺返回空字典——
+    此时 base_url/model/key 均为空，页面显示「未配置」，由玩家自行填写。
     """
-    global CONFIG_SOURCE
-    for path in (LOCAL_CONFIG, CONFIG_FILE, OUTER_CONFIG, EXAMPLE_CONFIG):
+    for path in (LOCAL_CONFIG, CONFIG_FILE):
         if not os.path.isfile(path):
             continue
         try:
@@ -551,7 +542,6 @@ def load_config():
                 data = json.load(f)
             if isinstance(data, dict):
                 log("使用配置文件：%s" % path)
-                CONFIG_SOURCE = os.path.basename(path)
                 return data
         except Exception as e:
             log("读取配置失败 %s：%s" % (path, e))
@@ -572,22 +562,16 @@ def get_prompts():
         return {}
 
 
-def config_str(key, env_name, default):
-    """环境变量优先，其次配置文件，最后默认值。"""
-    value = os.environ.get(env_name, "").strip()
-    if value:
-        return value
-    return str(CONFIG.get(key) or default).strip()
+def config_str(key, default):
+    """从配置文件取值；缺失/非字符串时回退默认（P2i：不再读环境变量）。"""
+    value = CONFIG.get(key)
+    if value is None:
+        return default
+    return str(value).strip()
 
 
-def config_int(key, env_name, default):
-    """整数配置读取，环境变量优先；非法值时回退到默认值。"""
-    value = os.environ.get(env_name, "").strip()
-    if value:
-        try:
-            return int(value)
-        except ValueError:
-            log("环境变量 %s 的值 %r 不是合法整数，已忽略" % (env_name, value))
+def config_int(key, default):
+    """整数配置读取；非法值时回退默认（P2i：不再读环境变量）。"""
     try:
         return int(CONFIG.get(key, default))
     except (TypeError, ValueError):
@@ -609,9 +593,9 @@ def normalize_base_url(raw):
     """把用户填写的 Base URL 归一化为「不含 /chat/completions 的基础地址」。
 
     兼容：
-      https://token.sensenova.cn/v1
-      https://token.sensenova.cn/v1/
-      https://token.sensenova.cn/v1/chat/completions
+      https://api.example.com/v1
+      https://api.example.com/v1/
+      https://api.example.com/v1/chat/completions
     只允许 http/https；路径为空时按 OpenAI 兼容惯例补 /v1。
     非法输入抛 ValueError（message 可直接回给前端，中文可读）。
     """
@@ -670,13 +654,6 @@ def get_config_snapshot():
         "timeout": snap["timeout"],
         "key_ready": bool(snap["api_key"]),
         "key_masked": mask_key(snap["api_key"]),
-        "config_source": CONFIG_SOURCE or "default",
-        # 被环境变量钉死的字段（面板保存后仍以环境变量为准，UI 据此提示）
-        "env_override": [k for k, env in (("api_key", "SENSENOVA_API_KEY"),
-                                          ("base_url", "LLM_BASE_URL"),
-                                          ("model", "LLM_MODEL"),
-                                          ("timeout", "LLM_TIMEOUT"))
-                         if os.environ.get(env, "").strip()],
     }
 
 
@@ -707,7 +684,7 @@ def _write_local_config(patch):
 
 def apply_config(req):
     """校验并热更新配置，返回给前端的公开快照。非法输入抛 ValueError。"""
-    global BASE_URL, MODEL, TIMEOUT, API_KEY, CONFIG_SOURCE
+    global BASE_URL, MODEL, TIMEOUT, API_KEY
     patch = {}
     if "base_url" in req:
         patch["base_url"] = normalize_base_url(req.get("base_url"))
@@ -740,58 +717,43 @@ def apply_config(req):
 
     _write_local_config(patch)       # 先落盘：写失败直接抛异常，不产生「内存改了文件没改」
 
-    # 环境变量仍是最优先级：对应变量的存在时，本次保存只写文件、不改运行值，
-    # 并在响应里说明（否则用户会以为保存没生效）。
-    env_guard = (("base_url", "LLM_BASE_URL"), ("model", "LLM_MODEL"),
-                 ("timeout", "LLM_TIMEOUT"), ("api_key", "SENSENOVA_API_KEY"))
-    notes = []
+    # P2i：玩家配置即唯一来源——直接热更新内存，不再有环境变量守卫/多级覆盖
     with CFG_LOCK:
-        for field, env_name in env_guard:
-            if field not in patch:
-                continue
-            if os.environ.get(env_name, "").strip():
-                notes.append("环境变量 %s 已设置，%s 仍以环境变量为准（本次仅写入 local 配置）"
-                             % (env_name, field))
-                continue
-            if field == "base_url":
-                BASE_URL = patch["base_url"]
-            elif field == "model":
-                MODEL = patch["model"]
-            elif field == "timeout":
-                TIMEOUT = patch["timeout"]
-            elif field == "api_key":
-                API_KEY = patch["api_key"]
-        CONFIG_SOURCE = os.path.basename(LOCAL_CONFIG)
+        if "base_url" in patch:
+            BASE_URL = patch["base_url"]
+        if "model" in patch:
+            MODEL = patch["model"]
+        if "timeout" in patch:
+            TIMEOUT = patch["timeout"]
+        if "api_key" in patch:
+            API_KEY = patch["api_key"]
         snap = _snapshot_locked()
     # 配置变了，旧的连通性探测结论作废
     PROBE_CACHE.update(time=0.0, ok=False, err="")
-    log("配置已热更新：base_url=%s model=%s timeout=%s key=%s 来源=%s"
-        % (snap["base_url"], snap["model"], snap["timeout"],
-           mask_key(snap["api_key"]) or "未配置", CONFIG_SOURCE))
+    log("配置已热更新：base_url=%s model=%s timeout=%s key=%s"
+        % (snap["base_url"] or "未配置", snap["model"] or "未配置",
+           snap["timeout"], mask_key(snap["api_key"]) or "未配置"))
     return {
         "base_url": snap["base_url"],
         "model": snap["model"],
         "timeout": snap["timeout"],
         "key_ready": bool(snap["api_key"]),
         "key_masked": mask_key(snap["api_key"]),
-        "config_source": CONFIG_SOURCE,
         "restarted": False,
-        "notes": notes,
     }
 
 
 CONFIG = load_config()
-PORT = config_int("port", "LLM_PORT", 8766)
-API_KEY = config_str("api_key", "SENSENOVA_API_KEY", "")
-MODEL = config_str("model", "LLM_MODEL", "deepseek-v4-flash")
-TIMEOUT = config_int("timeout", "LLM_TIMEOUT", 90)
+PORT = 8766                                  # 前端固定请求 127.0.0.1:8766
+API_KEY = config_str("api_key", "")          # P2i：无内置默认，未配置即为空
+MODEL = config_str("model", "")              # 不预设服务商的模型名
+TIMEOUT = config_int("timeout", 90)
+BASE_URL = ""                                # 不预设服务商地址；玩家在设置面板填写
 try:
-    BASE_URL = normalize_base_url(config_str("base_url", "LLM_BASE_URL", LLM_BASE_DEFAULT))
+    BASE_URL = normalize_base_url(str(CONFIG.get("base_url") or ""))
 except ValueError as e:
-    log("配置的 base_url 非法（%s），回退默认 %s" % (e, LLM_BASE_DEFAULT))
-    BASE_URL = LLM_BASE_DEFAULT
-if os.environ.get("SENSENOVA_API_KEY", "").strip():
-    CONFIG_SOURCE = "env:SENSENOVA_API_KEY"
+    log("配置的 base_url 非法（%s），视为未配置，请在设置面板重新填写" % e)
+    BASE_URL = ""
 
 
 # ---------- 大模型调用 ----------
@@ -869,6 +831,8 @@ def llm_chat(messages, max_tokens=MOVE_TOKENS, temperature=0.3, timeout=None):
         model = MODEL
         key = API_KEY
         timeout = TIMEOUT if timeout is None else timeout
+    if not base:
+        raise ConfigError("未配置 Base URL：请在「设置 → 大模型（DSP）」填写后保存")
     if not key:
         raise ConfigError("未配置 API Key：请在「设置 → 大模型（DSP）」填写后保存")
     url = chat_url(base)
@@ -877,7 +841,7 @@ def llm_chat(messages, max_tokens=MOVE_TOKENS, temperature=0.3, timeout=None):
         "messages": messages,
         "max_tokens": max_tokens,
         "temperature": temperature,
-        # 商汤思考模式字段：非商汤服务会忽略未知字段，不影响 OpenAI 兼容端点
+        # 思考模式字段：不支持的服务会忽略未知字段，不影响 OpenAI 兼容端点
         "thinking": {"type": "disabled"},
     }
     data = json.dumps(body).encode("utf-8")
@@ -917,7 +881,7 @@ def llm_chat(messages, max_tokens=MOVE_TOKENS, temperature=0.3, timeout=None):
                 if e.code == 403:
                     raise LLMError("接口返回 403：无权访问该模型或接口（model=%s）" % model,
                                    code="forbidden")
-                # 429 额度耗尽（商汤 code=8 / token plan entitlement exhausted）：
+                # 429 额度耗尽（部分服务用 code=8 / token plan entitlement exhausted）：
                 # 这是「账户套餐额度用完」，不是频率限流，重试/退避都无意义、只会白等数秒，
                 # 立即失败并给独立 code，前端据此直接走内置本地 AI 兜底。
                 if e.code == 429:
@@ -927,8 +891,8 @@ def llm_chat(messages, max_tokens=MOVE_TOKENS, temperature=0.3, timeout=None):
                              or '"code":8' in low.replace(" ", "") or '"code":"8"' in low.replace(" ", ""))
                     if quota:
                         raise LLMError(
-                            "商汤账号 token 套餐额度已用尽（429），本手已自动改用内置本地 AI；"
-                            "如需大模型档请充值或在设置里更换 API Key。",
+                            "账号额度/套餐已用尽（429），本手已自动改用内置本地 AI；"
+                            "如需大模型档请充值或在设置里更换 Key。",
                             code="quota_exhausted")
                 if e.code == 429 or e.code >= 500:
                     if attempt > MAX_RETRY:
@@ -976,9 +940,9 @@ def api_probe(force=False):
     now = time.time()
     if not force and now - PROBE_CACHE.get("time", 0.0) < PROBE_TTL:
         return PROBE_CACHE["ok"], PROBE_CACHE["err"]
-    if not API_KEY:
+    if not BASE_URL or not API_KEY:
         PROBE_CACHE.update(time=now, ok=False,
-                           err="未配置 API Key，请修改 gomoku/llm_config.json 后重启服务")
+                           err="未配置大模型（Base URL / API Key），请在「设置 → 大模型（DSP）」填写后保存")
         return PROBE_CACHE["ok"], PROBE_CACHE["err"]
     try:
         llm_chat([{"role": "user", "content": "只回复：ok"}],
@@ -1866,10 +1830,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         payload = {
             "ok": True,
-            "provider": "SenseNova",
             "model": MODEL,
             "base_url": BASE_URL,
-            "config_source": CONFIG_SOURCE or "default",
             "key_ready": bool(API_KEY),
             "api_ok": None,
         }
@@ -2315,10 +2277,10 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    if not API_KEY:
-        log("警告：未检测到 API Key，大模型调用将全部失败。")
-        log("可在页面「设置 → 大模型（DSP）」填写 Key 并保存（无需重启），"
-            "或设置环境变量 SENSENOVA_API_KEY。")
+    if not BASE_URL or not API_KEY:
+        log("提示：大模型尚未配置（无内置服务商/无默认 Key）。")
+        log("请玩家在页面「设置 → 大模型（DSP）」填写 Base URL / 模型名 / API Key，"
+            "保存后立即生效，无需重启。")
     db_init()                                   # 初始化对局数据库
     _check_single_instance()                    # 单实例：已有健康代理则退出，避免端口冲突
     threading.Thread(target=_guard, daemon=True).start()   # 生命周期守护：全关自动清理
@@ -2332,7 +2294,7 @@ def main():
         pass
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     log("五子棋大模型代理已启动： http://%s:%d  （模型 %s，base_url %s）"
-        % (HOST, PORT, MODEL, BASE_URL))
+        % (HOST, PORT, MODEL or "未配置", BASE_URL or "未配置"))
     log("健康检查： http://127.0.0.1:%d/health" % PORT)
     log("生命周期：页面全部关闭 %ds 后自动清理引擎并退出代理" % PAGE_BYE_GRACE)
     try:

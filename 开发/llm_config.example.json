@@ -1,7 +1,7 @@
 {
   "api_key": "",
-  "base_url": "https://token.sensenova.cn/v1",
-  "model": "deepseek-v4-pro",
+  "base_url": "",
+  "model": "",
   "port": 8766,
   "timeout": 90
 }

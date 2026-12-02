@@ -40,9 +40,9 @@ const SETTINGS_HTML = `
       <div class="dsp-form">
         <label class="dsp-field"><span>Base URL</span>
           <input id="dspBaseUrl" class="dsp-input" type="text" inputmode="url"
-                 placeholder="https://token.sensenova.cn/v1" autocomplete="off" spellcheck="false"></label>
+                 placeholder="https://你的服务地址/v1" autocomplete="off" spellcheck="false"></label>
         <label class="dsp-field"><span>模型名</span>
-          <input id="dspModel" class="dsp-input" type="text" placeholder="deepseek-v4-pro"
+          <input id="dspModel" class="dsp-input" type="text" placeholder="服务商文档里的模型名"
                  autocomplete="off" spellcheck="false"></label>
         <label class="dsp-field"><span>API Key</span>
           <input id="dspApiKey" class="dsp-input" type="password" placeholder="已配置，留空不修改"
@@ -54,7 +54,7 @@ const SETTINGS_HTML = `
         <button class="btn primary" id="dspSave" style="flex:1;">保存</button>
         <button class="btn" id="dspTest" style="flex:1;">测试连接</button>
       </div>
-      <p class="dsp-status" id="dspStatus">需要本地代理（先启动 五子棋.bat）</p>
+      <p class="dsp-status" id="dspStatus">未配置：请填写 Base URL、模型名与 API Key（需本地代理）</p>
     </div>
     <div class="compliance-foot">
       <button class="btn primary" id="settingsClose">关闭</button>
@@ -109,18 +109,13 @@ function dspOffline(err){
 
 function dspFill(cfg){
   if(!cfg) return;
-  if(cfg.base_url && $("dspBaseUrl")) $("dspBaseUrl").value = cfg.base_url;
-  if(cfg.model && $("dspModel")) $("dspModel").value = cfg.model;
-  if(cfg.timeout && $("dspTimeout")) $("dspTimeout").value = cfg.timeout;
-  if($("dspApiKey")) $("dspApiKey").value = "";   // 明文 Key 永不回填
-  var envFixed = (cfg.env_override || []).indexOf("api_key") >= 0;
+  if($("dspBaseUrl")) $("dspBaseUrl").value = cfg.base_url || "";
+  if($("dspModel")) $("dspModel").value = cfg.model || "";
+  if($("dspTimeout")) $("dspTimeout").value = cfg.timeout || "";
   if($("dspApiKey")){
-    $("dspApiKey").disabled = envFixed;
-    $("dspApiKey").placeholder = envFixed
-      ? "由系统环境变量 SENSENOVA_API_KEY 固定，面板不可改"
-      : (cfg.key_ready ? "已配置，留空不修改" : "未配置，请填写");
+    $("dspApiKey").value = "";                    // 明文 Key 永不回填
+    $("dspApiKey").placeholder = cfg.key_ready ? "已配置，留空不修改" : "请填写 API Key";
   }
-  window._dspEnvOverride = cfg.env_override || [];
 }
 
 /* 打开设置面板时回填（GET /config，只含掩码） */
@@ -129,14 +124,10 @@ function dspLoad(){
   dspRequest("/config", { ms: 4000 }).then(function(j){
     if(j && j.ok){
       dspFill(j);
-      var envFixed = (j.env_override || []).indexOf("api_key") >= 0;
-      if(envFixed){
-        dspSetStatus("已配置（Key 由系统环境变量 SENSENOVA_API_KEY 固定，面板改动不生效）", "warn");
-      }else{
-        dspSetStatus(j.key_ready
-          ? ("已配置：" + j.model + "（key " + (j.key_masked || "****") + "）")
-          : "未配置 API Key：大模型档暂时不可用", j.key_ready ? "ok" : "warn");
-      }
+      var ready = j.key_ready && j.base_url && j.model;
+      dspSetStatus(ready
+        ? ("已配置：" + j.model + "（key " + (j.key_masked || "****") + "）")
+        : "未配置：请填写 Base URL、模型名与 API Key 后保存", ready ? "ok" : "warn");
     }else{
       dspSetStatus((j && j.err) || "读取配置失败", "err");
     }
@@ -160,12 +151,7 @@ function dspSave(){
   dspRequest("/config", { method: "POST", body: body, ms: 6000 }).then(function(j){
     if(j && j.ok && j.config){
       dspFill(j.config);
-      var notes = j.config.notes || [];
-      if(notes.length){
-        dspSetStatus(notes[0], "warn");     // 环境变量优先：如实说明，不谎称已生效
-      }else{
-        dspSetStatus("已保存并生效（无需重启）", "ok");
-      }
+      dspSetStatus("已保存并生效（无需重启）", "ok");
     }else{
       dspSetStatus((j && j.err) || "保存失败", "err");
     }
