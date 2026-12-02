@@ -2,6 +2,43 @@
 
 > 按时间倒序记录功能、算法、架构的每次变更与踩坑。架构现状见 [ARCHITECTURE.md](ARCHITECTURE.md)，开发流程见 [DEVELO
 
+## 2026-12-02 · P2h：模型自定义配置（Base URL / 模型名 / API Key）
+
+> 目标（用户新增需求）：设置页可自定义大模型服务；代理新增 `GET/POST /config`，保存后免重启生效；单独批次提交，排在 P0b/P1c/P1d/P1e 四个批次之后。
+
+### 一、代理 `gomoku_llm_server.py`
+- 常量 `LLM_URL`（硬编码商汤完整端点）→ `LLM_BASE_DEFAULT = "https://token.sensenova.cn/v1"` + 运行时可变 `BASE_URL`；请求时 `chat_url()` 拼 `/chat/completions`。
+- 新增 `normalize_base_url()`：去空白/尾斜杠、压缩重复斜杠；兼容用户粘贴 `.../v1` 或完整 `.../v1/chat/completions`（自动剥后缀）；只允许 http/https；拒绝 query / `#` / 空格；只剩主机时按 OpenAI 兼容惯例补 `/v1`。
+- 新增 `mask_key()`：前 4 后 4，长度 ≤8 全 `****`；`/config`、`/health`、日志、异常文案统一走它。
+- 新增 `CFG_LOCK`（RLock）：`apply_config()` 先原子写 `llm_config.local.json`（`tmp` + `os.replace`，`chmod 0o600` best-effort），再在锁内更新 `BASE_URL/MODEL/TIMEOUT/API_KEY`；`llm_chat()` 每次请求在锁内取快照（重试轮次也重读），因此保存后**无需重启**。
+- `GET /config` → `{ok, base_url, model, timeout, key_ready, key_masked, config_source, env_override}`，**不含明文 key**。
+- `POST /config` → 校验 `base_url/model/api_key?/timeout?`；非法输入 `400` + 中文 `code=bad_config`；`api_key` 留空/不传 = 不修改；返回 `{ok, config:{..., restarted:false, notes}}`。
+- 新增 `POST /config_test`：用当前配置发一条最小 chat（`max_tokens=4`，8s 超时），回 `{ok, ms, reply, base_url, model}` 或分类错误。
+- `llm_chat()` 错误分类：401→`invalid_key`（提示去设置更换）、404→`not_found`（提示检查 `/v1` 与模型名）、403→`forbidden`、超时→`timeout`、DNS/拒连→`unreachable`（后两者不再做无意义退避重试）；所有文案只含掩码 key。
+- `/health` 增 `base_url`、`config_source`；启动日志打印 `base_url`。
+- **环境变量仍最高优先级（如实执行）**：`SENSENOVA_API_KEY / LLM_BASE_URL / LLM_MODEL / LLM_TIMEOUT` 存在时，`apply_config()` 只写 local 文件、**不覆盖运行值**，并在 `notes` 中说明、`/config` 的 `env_override` 列出被钉字段——不谎称已生效。
+  - 本机实测：`SENSENOVA_API_KEY` 为**系统（Machine）级**环境变量，故面板里的 Key 会被环境变量压住（面板已把 Key 输入框置灰并给出说明）；要改用面板 Key 需先删除该机器级环境变量。
+
+### 二、设置面板 `src/ui/settings.js` + `src/styles.css`
+- 新增「大模型（DSP）」区块：Base URL / 模型名 / API Key（password）/ 超时（秒）+「保存」「测试连接」+ 状态行。
+- 打开设置即 `GET /config` 回填；`env_override` 含 `api_key` 时禁用 Key 输入并提示；保存走 `POST /config`，`notes` 存在时以警示色显示首条（不谎称生效）；测试连接走 `POST /config_test`（前端 12s 超时，代理侧 8s）。
+- Key 生命周期：只随 POST 一次性提交；**不写 localStorage / DOM 属性 / console**，保存后立即清空输入框；未配置时占位「未配置，请填写」。
+- 代理未启动/超时：状态行给明确提示，不影响主题/音效/备份等其他设置项。
+- 样式沿用深蓝金（`--gold` / `--line`），窄屏（≤420px）字段纵向堆叠不溢出。
+
+### 三、配置与文档
+- `llm_config.example.json` 增 `"base_url": "https://token.sensenova.cn/v1"`（`scripts/make_dist.py` 由该模板生成分发包配置，自动带上）；分发包说明与 `--with-key` 帮助文案同步「面板填写 / Base URL 填到 …/v1」。
+- `docs/API.md` 增 `/config`、`/config_test` 契约、`bad_config/invalid_key/not_found/forbidden/unreachable` 错误码与配置优先级；`README.md` 大模型配置改为「面板」与「配置文件」两条路径。
+- 新增 `tests/mock_openai.py`（本地假 OpenAI 服务：200 / 401 / 404 / slow，`/_last` 记录 path+model+Authorization 供断言）。
+
+### 四、验收
+- 单测：`tests/test_llm_server.py` 新增 `BaseUrlTest`(7)、`MaskKeyTest`(3)、`ConfigHotUpdateTest`(6)、`ConfigEnvGuardTest`(2)、`LlmErrorClassificationTest`(2)，**59/59 通过**。
+- 无头验收 `scripts/verify_model_config.js`：**47/47 通过** ——
+  A 契约（归一化/掩码/回读/留空不改 key）、A2 非法输入 7 类 400、B `config_test` + mock 收到 `model` 与 `Authorization`、C 保存后 `/ask` 立即打到新 base_url（热更新证据）、D 401/404/不可达/超时分类、E 设置面板回填/测试连接/保存生效 + 明文 Key 不在 DOM/storage/console（截图 `_shots/p2h/settings_dsp*.png`）。
+- 日志核查：`logs/proxy.log` 中测试 Key 出现次数 **0**。
+- 门禁：`node scripts/check_syntax.js` 37 模块、`python build.py` 642134 字节、`run_all` 见 ROADMAP。
+- 备注：验收会改写 `llm_config.local.json`，运行脚本前必须备份、跑完恢复并重启代理（本轮已按此执行，恢复后 key 掩码 `sk-2****klGx` 与验收前一致）。
+
 ## 2026-12-02 · 功能 5（P1e）：开局定式训练
 
 > 目标（设计文档 §4.5）：学习视图能按直指 / 斜指练开局定式，摆出前三手、让玩家选白4，答错给最佳点，进度进 SRS 与备份。

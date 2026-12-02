@@ -175,13 +175,16 @@ README_TXT = r'''五子棋（本地绿色版）使用说明
 【模式与档位】
 - 人机对战 / 双人对战 / AI 对战 / 残局 / 学习 / 研究 / 报告。
 - 入门、进阶：浏览器内置本地算法，完全离线。
-- 大师：云端大模型，需要在 llm_config.json 填 api_key（联网）。
+- 大师：云端大模型，需要在 llm_config.json 填 api_key（联网）；
+  也可直接在页面「设置 → 大模型（DSP）」填写 Base URL / 模型名 / Key，保存即生效。
 - 离线引擎档 / 终极：调用本地 Rapfi / Yixin 等引擎（engine_*/ 目录），完全离线、棋力最强。
 - 可自由切换“有禁手 / 无禁手”；开局后模式与对阵双方锁定，重开即可更换。
 
 【关于 API Key（大师档）】
 - 不需要大师档可忽略，其余档位离线可玩。
-- 自用：把你的 api_key 填进本目录 llm_config.json 的 "api_key" 字段。
+- 自用：把你的 api_key 填进本目录 llm_config.json 的 "api_key" 字段；
+  或打开页面 → 设置 → 大模型（DSP），填 Base URL（如 https://token.sensenova.cn/v1）/ 模型名 / Key 后保存。
+- 想换其他 OpenAI 兼容服务：Base URL 填到 .../v1，模型名填对方文档里的模型标识。
 - 切勿把含真实 Key 的本包公开上传到网络或传给他人，以免额度被盗用。
 
 【拷到别的电脑】

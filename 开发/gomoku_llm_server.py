@@ -19,11 +19,20 @@ gomoku_llm_server.py — 五子棋大模型本地代理（商汤 SenseNova 平�
                            "timeout_ms":int,"meta":{}} → {"ok":true,"id":N}（SQLite 存一局）
   POST /list_games       → 入参 {"limit":20,"offset":0} → {"ok":true,"list":[对局摘要...]}
   POST /get_game         → 入参 {"id":N} → {"ok":true,"game":{完整对局含 moves/win_probs}}
+  GET  /config           → {"ok":true,"base_url","model","timeout","key_ready","key_masked"}
+                           （永不返回明文 Key；供设置面板回填）
+  POST /config           → 入参 {"base_url","model","api_key"?,"timeout"?}
+                           → 校验后写 llm_config.local.json 并热更新内存（无需重启）
+                           → 非法输入 400 + 中文错误；api_key 留空 = 不修改
+  POST /config_test      → 用当前配置发一条最小 chat（8s 超时）测试连通性
+                           → {"ok":true,"reply","base_url","model","ms"} 或 {"ok":false,"err","code"}
 
 配置优先级（高到低）：
-  环境变量 SENSENOVA_API_KEY / LLM_MODEL / LLM_PORT / LLM_TIMEOUT
-  gomoku/llm_config.json 中的 api_key / model / port / timeout
-  内置默认值
+  环境变量 SENSENOVA_API_KEY / LLM_BASE_URL / LLM_MODEL / LLM_PORT / LLM_TIMEOUT
+  gomoku/llm_config.local.json（设置面板写入，本机真实 Key，.gitignore 排除）
+  gomoku/llm_config.json → 外层 llm_config.json → llm_config.example.json（空 Key 模板）
+  内置默认值（base_url 默认 https://token.sensenova.cn/v1）
+  设置面板保存的 base_url / model / api_key / timeout 会写入 local 并立即生效。
 
 依赖：Python 3.8+，标准库即可（urllib），无需 pip 安装。
 启动：python gomoku_llm_server.py，或双击 start_deepseek.bat / 五子棋.bat
@@ -33,6 +42,7 @@ import os
 import queue
 import sqlite3
 import re
+import socket
 import subprocess
 import sys
 import threading
@@ -62,7 +72,11 @@ EXAMPLE_CONFIG = os.path.join(BASE_DIR, "llm_config.example.json")
 DB_PATH = os.path.join(BASE_DIR, "gomoku_games.db")   # SQLite 对局数据库（AI 对战/对局存档）
 DB_LOCK = threading.Lock()                            # SQLite 写串行化
 HOST = "127.0.0.1"
-LLM_URL = "https://token.sensenova.cn/v1/chat/completions"
+# P2h 模型自定义配置：Base URL 可在设置面板填写（存 llm_config.local.json），
+# 归一化后不含 /chat/completions 后缀；真正请求时再拼 chat_url()。
+LLM_BASE_DEFAULT = "https://token.sensenova.cn/v1"
+CONFIG_SOURCE = ""      # 当前生效的配置文件（basename）或 env:SENSENOVA_API_KEY
+CFG_LOCK = threading.RLock()   # /config 热更新与 llm_chat 读取的互斥锁（防半更新状态）
 MAX_TOKENS = 512
 MOVE_TOKENS = 512   # 走子输出：含 move + 2-3 个候选点 + 推演，需更大空间
 MAX_RETRY = 3            # 429/5xx 时的额外重试次数（共 MAX_RETRY+1 次尝试）
@@ -528,6 +542,7 @@ def load_config():
     环境变量 SENSENOVA_API_KEY 仍是最高优先级（见 config_str）。
     文件缺失或损坏时跳过，全缺时返回空字典（用内置默认/环境变量）。
     """
+    global CONFIG_SOURCE
     for path in (LOCAL_CONFIG, CONFIG_FILE, OUTER_CONFIG, EXAMPLE_CONFIG):
         if not os.path.isfile(path):
             continue
@@ -536,6 +551,7 @@ def load_config():
                 data = json.load(f)
             if isinstance(data, dict):
                 log("使用配置文件：%s" % path)
+                CONFIG_SOURCE = os.path.basename(path)
                 return data
         except Exception as e:
             log("读取配置失败 %s：%s" % (path, e))
@@ -578,11 +594,204 @@ def config_int(key, env_name, default):
         return default
 
 
+def mask_key(key):
+    """Key 掩码：只暴露前 4 后 4（总长 ≤8 时全掩），永远不返回明文。
+    日志与 /config、/health 一律走这里，避免密钥出现在日志/页面/控制台。"""
+    key = str(key or "")
+    if not key:
+        return ""
+    if len(key) <= 8:
+        return "****"
+    return key[:4] + "****" + key[-4:]
+
+
+def normalize_base_url(raw):
+    """把用户填写的 Base URL 归一化为「不含 /chat/completions 的基础地址」。
+
+    兼容：
+      https://token.sensenova.cn/v1
+      https://token.sensenova.cn/v1/
+      https://token.sensenova.cn/v1/chat/completions
+    只允许 http/https；路径为空时按 OpenAI 兼容惯例补 /v1。
+    非法输入抛 ValueError（message 可直接回给前端，中文可读）。
+    """
+    if not isinstance(raw, str):
+        raise ValueError("Base URL 必须是字符串")
+    u = raw.strip()
+    if not u:
+        raise ValueError("Base URL 不能为空")
+    if any(ch in u for ch in " \t\r\n"):
+        raise ValueError("Base URL 不能包含空格或换行")
+    try:
+        parts = urllib.parse.urlsplit(u)
+    except ValueError:
+        raise ValueError("Base URL 格式不合法")
+    if parts.scheme not in ("http", "https"):
+        raise ValueError("Base URL 必须以 http:// 或 https:// 开头")
+    if not parts.netloc:
+        raise ValueError("Base URL 缺少主机名，例如 https://api.example.com/v1")
+    if parts.query or parts.fragment:
+        raise ValueError("Base URL 不能带查询参数或 # 片段")
+    path = re.sub(r"/+", "/", parts.path or "").rstrip("/")
+    # 用户可能直接粘贴完整端点 → 去掉后缀，只保留基础地址
+    for suffix in ("/chat/completions", "/completions"):
+        if path.endswith(suffix):
+            path = path[:-len(suffix)].rstrip("/")
+            break
+    # 只剩 host 时按惯例补 /v1（README 也写明推荐填到 .../v1）
+    if not path:
+        path = "/v1"
+    return "%s://%s%s" % (parts.scheme, parts.netloc, path)
+
+
+def chat_url(base_url=None):
+    """/v1 基础地址 → 实际 chat/completions 端点。"""
+    base = (base_url or BASE_URL).rstrip("/")
+    return base + "/chat/completions"
+
+
+def _snapshot_locked():
+    """调用方必须已持有 CFG_LOCK。"""
+    return {
+        "base_url": BASE_URL,
+        "model": MODEL,
+        "timeout": TIMEOUT,
+        "api_key": API_KEY,
+    }
+
+
+def get_config_snapshot():
+    """给 GET /config 用：绝不含明文 key。"""
+    with CFG_LOCK:
+        snap = _snapshot_locked()
+    return {
+        "base_url": snap["base_url"],
+        "model": snap["model"],
+        "timeout": snap["timeout"],
+        "key_ready": bool(snap["api_key"]),
+        "key_masked": mask_key(snap["api_key"]),
+        "config_source": CONFIG_SOURCE or "default",
+        # 被环境变量钉死的字段（面板保存后仍以环境变量为准，UI 据此提示）
+        "env_override": [k for k, env in (("api_key", "SENSENOVA_API_KEY"),
+                                          ("base_url", "LLM_BASE_URL"),
+                                          ("model", "LLM_MODEL"),
+                                          ("timeout", "LLM_TIMEOUT"))
+                         if os.environ.get(env, "").strip()],
+    }
+
+
+def _write_local_config(patch):
+    """把改动合并写入 llm_config.local.json（原子替换 + 尽量收紧权限）。
+    只写显式给出的字段，未给的字段保持文件原样（尤其 api_key 留空 = 不修改）。"""
+    data = {}
+    if os.path.isfile(LOCAL_CONFIG):
+        try:
+            with open(LOCAL_CONFIG, "r", encoding="utf-8") as f:
+                old = json.load(f)
+            if isinstance(old, dict):
+                data = old
+        except Exception as e:
+            log("读取 %s 失败（将重写）：%s" % (os.path.basename(LOCAL_CONFIG), e))
+    data.update(patch)
+    tmp = LOCAL_CONFIG + ".tmp"
+    os.makedirs(os.path.dirname(LOCAL_CONFIG), exist_ok=True)
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    os.replace(tmp, LOCAL_CONFIG)
+    try:
+        os.chmod(LOCAL_CONFIG, 0o600)   # Windows 上为只读位近似，POSIX 下真正 600
+    except Exception:
+        pass
+
+
+def apply_config(req):
+    """校验并热更新配置，返回给前端的公开快照。非法输入抛 ValueError。"""
+    global BASE_URL, MODEL, TIMEOUT, API_KEY, CONFIG_SOURCE
+    patch = {}
+    if "base_url" in req:
+        patch["base_url"] = normalize_base_url(req.get("base_url"))
+    if "model" in req:
+        model = str(req.get("model") or "").strip()
+        if not model:
+            raise ValueError("模型名不能为空")
+        if len(model) > 64:
+            raise ValueError("模型名过长（最多 64 字符）")
+        if not re.match(r"^[A-Za-z0-9._:/@-]+$", model):
+            raise ValueError("模型名只能包含字母、数字和 . _ - / : @")
+        patch["model"] = model
+    if "timeout" in req:
+        try:
+            timeout = int(req.get("timeout"))
+        except (TypeError, ValueError):
+            raise ValueError("超时必须是整数秒数")
+        if not (5 <= timeout <= 300):
+            raise ValueError("超时需在 5–300 秒之间")
+        patch["timeout"] = timeout
+    key_given = "api_key" in req
+    if key_given:
+        key = str(req.get("api_key") or "").strip()
+        if key:                      # 留空 = 不修改
+            if len(key) > 512:
+                raise ValueError("API Key 过长（最多 512 字符）")
+            if re.search(r"\s", key):
+                raise ValueError("API Key 不能包含空白字符")
+            patch["api_key"] = key
+
+    _write_local_config(patch)       # 先落盘：写失败直接抛异常，不产生「内存改了文件没改」
+
+    # 环境变量仍是最优先级：对应变量的存在时，本次保存只写文件、不改运行值，
+    # 并在响应里说明（否则用户会以为保存没生效）。
+    env_guard = (("base_url", "LLM_BASE_URL"), ("model", "LLM_MODEL"),
+                 ("timeout", "LLM_TIMEOUT"), ("api_key", "SENSENOVA_API_KEY"))
+    notes = []
+    with CFG_LOCK:
+        for field, env_name in env_guard:
+            if field not in patch:
+                continue
+            if os.environ.get(env_name, "").strip():
+                notes.append("环境变量 %s 已设置，%s 仍以环境变量为准（本次仅写入 local 配置）"
+                             % (env_name, field))
+                continue
+            if field == "base_url":
+                BASE_URL = patch["base_url"]
+            elif field == "model":
+                MODEL = patch["model"]
+            elif field == "timeout":
+                TIMEOUT = patch["timeout"]
+            elif field == "api_key":
+                API_KEY = patch["api_key"]
+        CONFIG_SOURCE = os.path.basename(LOCAL_CONFIG)
+        snap = _snapshot_locked()
+    # 配置变了，旧的连通性探测结论作废
+    PROBE_CACHE.update(time=0.0, ok=False, err="")
+    log("配置已热更新：base_url=%s model=%s timeout=%s key=%s 来源=%s"
+        % (snap["base_url"], snap["model"], snap["timeout"],
+           mask_key(snap["api_key"]) or "未配置", CONFIG_SOURCE))
+    return {
+        "base_url": snap["base_url"],
+        "model": snap["model"],
+        "timeout": snap["timeout"],
+        "key_ready": bool(snap["api_key"]),
+        "key_masked": mask_key(snap["api_key"]),
+        "config_source": CONFIG_SOURCE,
+        "restarted": False,
+        "notes": notes,
+    }
+
+
 CONFIG = load_config()
 PORT = config_int("port", "LLM_PORT", 8766)
 API_KEY = config_str("api_key", "SENSENOVA_API_KEY", "")
 MODEL = config_str("model", "LLM_MODEL", "deepseek-v4-flash")
 TIMEOUT = config_int("timeout", "LLM_TIMEOUT", 90)
+try:
+    BASE_URL = normalize_base_url(config_str("base_url", "LLM_BASE_URL", LLM_BASE_DEFAULT))
+except ValueError as e:
+    log("配置的 base_url 非法（%s），回退默认 %s" % (e, LLM_BASE_DEFAULT))
+    BASE_URL = LLM_BASE_DEFAULT
+if os.environ.get("SENSENOVA_API_KEY", "").strip():
+    CONFIG_SOURCE = "env:SENSENOVA_API_KEY"
 
 
 # ---------- 大模型调用 ----------
@@ -647,29 +856,43 @@ def check_moves(moves):
         norm_move(mv, i)
 
 
-def llm_chat(messages, max_tokens=MOVE_TOKENS, temperature=0.3, timeout=TIMEOUT):
-    """调用商汤 SenseNova，成功返回文本，失败抛出 LLMError。
+def llm_chat(messages, max_tokens=MOVE_TOKENS, temperature=0.3, timeout=None):
+    """调用 OpenAI 兼容接口，成功返回文本，失败抛出 LLMError。
 
+    P2h：base_url / model / key / timeout 一律从 CFG_LOCK 快照读取——
+    POST /config 热更新后下一次请求即生效，无需重启；锁保证不会读到半更新状态。
     限流/服务不可用（429/5xx）时按指数退避自动重试（读取 Retry-After 优先）；
     同一时刻只允许一个 LLM 请求（LLM_LOCK 串行化），降低并发触发限流的概率。
     """
-    if not API_KEY:
-        raise ConfigError("未配置 API Key，请修改 gomoku/llm_config.json 后重启服务")
+    with CFG_LOCK:
+        base = BASE_URL
+        model = MODEL
+        key = API_KEY
+        timeout = TIMEOUT if timeout is None else timeout
+    if not key:
+        raise ConfigError("未配置 API Key：请在「设置 → 大模型（DSP）」填写后保存")
+    url = chat_url(base)
     body = {
-        "model": MODEL,
+        "model": model,
         "messages": messages,
         "max_tokens": max_tokens,
         "temperature": temperature,
-        "thinking": {"type": "disabled"},   # 关闭推理模式，直接输出答案
+        # 商汤思考模式字段：非商汤服务会忽略未知字段，不影响 OpenAI 兼容端点
+        "thinking": {"type": "disabled"},
     }
     data = json.dumps(body).encode("utf-8")
     last_exc = None
     with LLM_LOCK:
         for attempt in range(1, MAX_RETRY + 2):
-            req = urllib.request.Request(LLM_URL, data=data, headers={
+            with CFG_LOCK:      # 每轮重读：重试期间用户改了配置就用新配置
+                base, model, key = BASE_URL, MODEL, API_KEY
+                url = chat_url(base)
+                body["model"] = model
+            data = json.dumps(body).encode("utf-8")
+            req = urllib.request.Request(url, data=data, headers={
                 "Content-Type": "application/json",
-                "Authorization": "Bearer " + API_KEY,
-                "User-Agent": "gomoku-llm-server/2.1",
+                "Authorization": "Bearer " + key,
+                "User-Agent": "gomoku-llm-server/2.2",
             })
             try:
                 with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -681,9 +904,19 @@ def llm_chat(messages, max_tokens=MOVE_TOKENS, temperature=0.3, timeout=TIMEOUT)
                     return text
             except urllib.error.HTTPError as e:
                 detail = e.read().decode("utf-8", "replace")[:200]
-                log("LLM HTTP %s: %s" % (e.code, detail))
+                log("LLM HTTP %s（%s model=%s）: %s" % (e.code, base, model, detail))
                 if e.code == 401:
-                    raise LLMError("商汤接口返回 401：API Key 无效或已过期", code="invalid_key")
+                    raise LLMError("接口返回 401：API Key 无效或已过期（key=%s）"
+                                   "，请到「设置 → 大模型（DSP）」更换后保存"
+                                   % (mask_key(key) or "未配置"),
+                                   code="invalid_key")
+                if e.code == 404:
+                    raise LLMError("接口返回 404：路径或模型名不存在（base_url=%s，model=%s）。"
+                                   "请检查 Base URL 是否填到 …/v1，以及模型名是否正确"
+                                   % (base, model), code="not_found")
+                if e.code == 403:
+                    raise LLMError("接口返回 403：无权访问该模型或接口（model=%s）" % model,
+                                   code="forbidden")
                 # 429 额度耗尽（商汤 code=8 / token plan entitlement exhausted）：
                 # 这是「账户套餐额度用完」，不是频率限流，重试/退避都无意义、只会白等数秒，
                 # 立即失败并给独立 code，前端据此直接走内置本地 AI 兜底。
@@ -695,13 +928,13 @@ def llm_chat(messages, max_tokens=MOVE_TOKENS, temperature=0.3, timeout=TIMEOUT)
                     if quota:
                         raise LLMError(
                             "商汤账号 token 套餐额度已用尽（429），本手已自动改用内置本地 AI；"
-                            "如需大模型档请充值或更换 API Key 后重启代理。",
+                            "如需大模型档请充值或在设置里更换 API Key。",
                             code="quota_exhausted")
                 if e.code == 429 or e.code >= 500:
                     if attempt > MAX_RETRY:
                         if e.code == 429:
-                            raise LLMError("商汤接口返回 429：请求过于频繁（已自动重试 %d 次仍失败）" % MAX_RETRY)
-                        raise LLMError("商汤接口返回 %s：服务暂时不可用" % e.code)
+                            raise LLMError("接口返回 429：请求过于频繁（已自动重试 %d 次仍失败）" % MAX_RETRY)
+                        raise LLMError("接口返回 %s：服务暂时不可用" % e.code)
                     # 退避等待：优先 Retry-After，否则 1s, 2s, 4s ...
                     wait = RETRY_BASE_DELAY * (2 ** (attempt - 1))
                     ra = e.headers.get("Retry-After")
@@ -710,21 +943,32 @@ def llm_chat(messages, max_tokens=MOVE_TOKENS, temperature=0.3, timeout=TIMEOUT)
                             wait = max(0.5, min(float(ra), 15))
                     except ValueError:
                         pass
-                    log("商汤限流/不可用(HTTP %s)，%.1fs 后重试 %d/%d ..." % (e.code, wait, attempt, MAX_RETRY))
+                    log("限流/不可用(HTTP %s)，%.1fs 后重试 %d/%d ..." % (e.code, wait, attempt, MAX_RETRY))
                     time.sleep(wait)
                     continue
-                raise LLMError("商汤接口返回 %s：%s" % (e.code, detail))
+                raise LLMError("接口返回 %s：%s" % (e.code, detail))
             except LLMError:
                 raise
             except Exception as e:
                 last_exc = e
-                log("LLM 请求失败: %s" % e)
+                reason = getattr(e, "reason", None) or e
+                if isinstance(reason, (TimeoutError, socket.timeout)) or "timed out" in str(reason).lower():
+                    log("LLM 请求超时（%.1fs, %s）" % (timeout, base))
+                    raise LLMError("请求超时（%ss）：Base URL %s 响应过慢或不可达"
+                                   % (timeout, base), code="timeout")
+                if isinstance(reason, (socket.gaierror, ConnectionRefusedError)):
+                    # DNS 解析失败 / 端口拒绝：重试无意义，立即给出可读提示
+                    log("LLM 网络不可达（%s）：%s" % (base, reason))
+                    raise LLMError("网络不可达：无法连接 %s（%s）。请检查 Base URL 与网络后重试"
+                                   % (chat_url(), reason), code="unreachable")
+                log("LLM 请求失败（%s）：%s" % (base, e))
                 if attempt > MAX_RETRY:
                     break
                 time.sleep(RETRY_BASE_DELAY * (2 ** (attempt - 1)))
                 continue
-    raise LLMError("无法连接商汤大模型服务，请检查网络后重试%s"
-                   % ("（%s）" % last_exc if last_exc else ""))
+    reason = getattr(last_exc, "reason", None) or last_exc
+    raise LLMError("网络不可达：无法连接 %s（%s）。请检查 Base URL 与网络后重试"
+                   % (chat_url(), reason), code="unreachable")
 
 
 def api_probe(force=False):
@@ -1611,6 +1855,12 @@ class Handler(BaseHTTPRequestHandler):
             self._send({"ok": False, "err": "forbidden origin"}, 403)
             return
         path, _, query = self.path.partition("?")
+        if path == "/config":
+            # P2h：只回公开字段（key 掩码），绝不返回明文
+            payload = get_config_snapshot()
+            payload["ok"] = True
+            self._send(payload)
+            return
         if path != "/health":
             self._send({"ok": False, "err": "not found"}, 404)
             return
@@ -1618,6 +1868,8 @@ class Handler(BaseHTTPRequestHandler):
             "ok": True,
             "provider": "SenseNova",
             "model": MODEL,
+            "base_url": BASE_URL,
+            "config_source": CONFIG_SOURCE or "default",
             "key_ready": bool(API_KEY),
             "api_ok": None,
         }
@@ -1678,6 +1930,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.handle_verify_game(req)
             elif path == "/game_stats":
                 self.handle_game_stats(req)
+            elif path == "/config":
+                self.handle_config(req)
+            elif path == "/config_test":
+                self.handle_config_test(req)
             else:
                 self._send({"ok": False, "err": "not found"}, 404)
         except InputError as e:
@@ -1709,6 +1965,39 @@ class Handler(BaseHTTPRequestHandler):
                             "code": "internal"})
             except Exception:
                 pass
+
+    # ---- P2h：模型自定义配置（GET /config 见 do_GET） ----
+    def handle_config(self, req):
+        """保存 Base URL / 模型名 / Key / 超时：校验 → 写 local 配置 → 热更新内存。
+        非法输入回 400 + 中文可读错误；api_key 留空表示不修改。"""
+        try:
+            result = apply_config(req)
+        except ValueError as e:
+            self._send({"ok": False, "err": str(e),
+                        "code": getattr(e, "code", None) or "bad_config"}, 400)
+            return
+        except Exception as e:
+            log("保存配置失败：%r" % e)
+            self._send({"ok": False, "err": "保存配置失败：%s（详情见 logs/proxy.log）" % e,
+                        "code": "config_write_failed"}, 500)
+            return
+        self._send({"ok": True, "config": result})
+
+    def handle_config_test(self, req):
+        """测试连接：用当前（或刚保存的）配置发一条最小 chat 请求，固定 8 秒超时。"""
+        t0 = time.time()
+        try:
+            text = llm_chat([{"role": "user", "content": "只回复：ok"}],
+                            max_tokens=4, temperature=0, timeout=8)
+        except LLMError as e:
+            self._send({"ok": False, "err": e.message,
+                        "code": getattr(e, "code", None) or "llm_error",
+                        "base_url": BASE_URL, "model": MODEL,
+                        "ms": int((time.time() - t0) * 1000)})
+            return
+        self._send({"ok": True, "reply": (text or "")[:40],
+                    "base_url": BASE_URL, "model": MODEL,
+                    "ms": int((time.time() - t0) * 1000)})
 
     # ---- 走子：让大模型选点（非法落点自动重试） ----
     def handle_ask(self, req):
@@ -2028,7 +2317,8 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     if not API_KEY:
         log("警告：未检测到 API Key，大模型调用将全部失败。")
-        log("请设置系统环境变量 SENSENOVA_API_KEY，或填写 %s 后重启。" % CONFIG_FILE)
+        log("可在页面「设置 → 大模型（DSP）」填写 Key 并保存（无需重启），"
+            "或设置环境变量 SENSENOVA_API_KEY。")
     db_init()                                   # 初始化对局数据库
     _check_single_instance()                    # 单实例：已有健康代理则退出，避免端口冲突
     threading.Thread(target=_guard, daemon=True).start()   # 生命周期守护：全关自动清理
@@ -2041,7 +2331,8 @@ def main():
     except Exception:
         pass
     server = ThreadingHTTPServer((HOST, PORT), Handler)
-    log("五子棋大模型代理已启动： http://%s:%d  （模型 %s）" % (HOST, PORT, MODEL))
+    log("五子棋大模型代理已启动： http://%s:%d  （模型 %s，base_url %s）"
+        % (HOST, PORT, MODEL, BASE_URL))
     log("健康检查： http://127.0.0.1:%d/health" % PORT)
     log("生命周期：页面全部关闭 %ds 后自动清理引擎并退出代理" % PAGE_BYE_GRACE)
     try:

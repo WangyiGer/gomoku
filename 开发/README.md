@@ -41,10 +41,21 @@ pythonw gomoku_llm_server.py
 ```
 
 ### 大模型配置
-复制 `llm_config.example.json` → `llm_config.json`，填入 `api_key`：
+两种方式任选：
+
+1. **页面里改（推荐，无需重启）**：打开游戏 → 设置 → 大模型（DSP），填：
+   - Base URL：`https://token.sensenova.cn/v1`（或你的 OpenAI 兼容服务地址，填到 `.../v1`）
+   - 模型名：如 `deepseek-v4-pro`（换服务时填对方文档的模型标识）
+   - API Key：保存后写入本机 `llm_config.local.json`，热更新立即生效；留空 = 不修改
+   
+   点「测试连接」可先验证（8 秒超时），401/404/超时/不可达会给出对应中文提示。
+
+2. **改配置文件**：复制 `llm_config.example.json` → `llm_config.json`，填入 `api_key`：
 ```json
-{ "api_key": "你的Key", "model": "deepseek-v4-pro", "port": 8766, "timeout": 90 }
+{ "api_key": "你的Key", "base_url": "https://token.sensenova.cn/v1",
+  "model": "deepseek-v4-pro", "port": 8766, "timeout": 90 }
 ```
+> 优先级：环境变量 > `llm_config.local.json`（页面保存）> `llm_config.json` > 外层 `llm_config.json` > example 模板。
 > 仅有 Key 才使用大师档；入门/进阶/本地大师/地狱/终极档完全离线，无需 Key。
 
 ## 🎚 难度体系 / Difficulty

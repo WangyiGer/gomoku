@@ -28,6 +28,9 @@
 | GET | /verify_game | 验证对局合法性 |
 | GET | /stats | 获取统计数据 |
 | GET | /prompts | 获取提示词配置 |
+| GET | /config | 读取大模型配置（Key 掩码） |
+| POST | /config | 保存大模型配置并热更新（无需重启） |
+| POST | /config_test | 用当前配置测试连通性（8s 超时） |
 
 ---
 
@@ -264,6 +267,90 @@ GET /prompts
 
 ---
 
+### 3.10 /config - 读取/保存大模型配置（P2h）
+
+页面「设置 → 大模型（DSP）」使用，可把大模型换成任意 OpenAI 兼容服务。
+
+**GET /config**
+
+```json
+GET /config
+```
+```json
+{
+  "ok": true,
+  "base_url": "https://token.sensenova.cn/v1",
+  "model": "deepseek-v4-pro",
+  "timeout": 90,
+  "key_ready": true,
+  "key_masked": "sk-a****cdef",
+  "config_source": "llm_config.local.json"
+}
+```
+
+- **永不返回明文 Key**：`key_masked` 只保留前 4 后 4（长度 ≤8 时为 `****`）。
+- `config_source`：生效配置来源，如 `llm_config.local.json` / `llm_config.json` / `env:SENSENOVA_API_KEY` / `default`。
+
+**POST /config**
+
+```json
+POST /config
+Content-Type: application/json
+
+{
+  "base_url": "https://api.example.com/v1",
+  "model": "gpt-4o-mini",
+  "api_key": "sk-xxx",      // 可省略；留空 = 不修改
+  "timeout": 30             // 可省略；5–300 秒
+}
+```
+
+- `base_url` 自动归一化：去尾斜杠；兼容带 `/chat/completions` 的完整端点；
+  只允许 `http://` / `https://`；只填主机时按惯例补 `/v1`。
+- 校验通过后写入 `llm_config.local.json`（原子替换，尽量收紧文件权限），
+  并**热更新内存配置**——下一次 `/ask`、`/review` 立即使用新配置，无需重启。
+- 合法响应：
+```json
+{
+  "ok": true,
+  "config": {
+    "base_url": "https://api.example.com/v1",
+    "model": "gpt-4o-mini",
+    "timeout": 30,
+    "key_ready": true,
+    "key_masked": "sk-x****xxxx",
+    "config_source": "llm_config.local.json",
+    "restarted": false
+  }
+}
+```
+- 非法输入 → `400`：
+```json
+{"ok": false, "err": "Base URL 必须以 http:// 或 https:// 开头", "code": "bad_config"}
+```
+
+**POST /config_test**
+
+```json
+POST /config_test
+{}
+```
+```json
+{"ok": true, "reply": "ok", "base_url": "https://api.example.com/v1",
+ "model": "gpt-4o-mini", "ms": 412}
+```
+失败示例（按错误类型分类，均中文可读）：
+```json
+{"ok": false, "code": "invalid_key", "err": "接口返回 401：API Key 无效或已过期（key=sk-a****cdef）…", "ms": 305}
+{"ok": false, "code": "not_found",  "err": "接口返回 404：路径或模型名不存在（base_url=…，model=…）。请检查 Base URL 是否填到 …/v1…"}
+{"ok": false, "code": "timeout",    "err": "请求超时（8s）：Base URL … 响应过慢或不可达"}
+{"ok": false, "code": "unreachable","err": "网络不可达：无法连接 …"}
+```
+
+> 说明：日志、异常、`/config`、`/health` 一律只出现掩码 Key，绝不打印完整 Key。
+
+---
+
 ## 4. 错误码
 
 | 错误码 | 说明 |
@@ -273,6 +360,11 @@ GET /prompts
 | engine_not_found | 引擎不存在 |
 | invalid_board | 棋盘数据无效 |
 | invalid_move | 落子坐标无效 |
+| bad_config | /config 入参非法（400，中文文案） |
+| invalid_key | Key 无效（401，提示去设置更换） |
+| not_found | 路径/模型不存在（404，检查 Base URL 与模型名） |
+| forbidden | 无权访问（403） |
+| unreachable | 网络不可达（Base URL 或网络问题） |
 | timeout | 请求超时 |
 | internal_error | 内部错误 |
 
@@ -285,12 +377,17 @@ GET /prompts
 ```json
 {
   "api_key": "sk-xxx",
+  "base_url": "https://token.sensenova.cn/v1",
   "model": "deepseek-v4-pro",
   "port": 8766,
-  "timeout": 10,
-  "keep_alive": false
+  "timeout": 90
 }
 ```
+
+- `base_url` 填到 `.../v1` 即可（也可粘贴完整 `.../v1/chat/completions`，代理会自动归一化）。
+- 优先级：环境变量（`SENSENOVA_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL` / `LLM_PORT` / `LLM_TIMEOUT`）
+  > `llm_config.local.json`（设置面板写入）> `llm_config.json` > 外层 `llm_config.json` > `llm_config.example.json`。
+- 面板保存后写入 `llm_config.local.json` 并立即生效；环境变量存在时仍以环境变量为准（面板显示的是实际生效值）。
 
 ### 5.2 llm_prompts.json
 

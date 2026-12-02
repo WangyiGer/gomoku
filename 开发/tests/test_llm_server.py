@@ -311,5 +311,222 @@ class LoadConfigPriorityTest(unittest.TestCase):
         self.assertIn("llm_config.local.json", text)
 
 
+class BaseUrlTest(unittest.TestCase):
+    """P2h：Base URL 归一化（兼容带/不带 /chat/completions、去尾斜杠、只允许 http/https）。"""
+
+    def test_plain_v1(self):
+        self.assertEqual(server.normalize_base_url("https://host/v1"),
+                         "https://host/v1")
+
+    def test_trailing_slash(self):
+        self.assertEqual(server.normalize_base_url("https://host/v1/"),
+                         "https://host/v1")
+        self.assertEqual(server.normalize_base_url("  https://host/v1// \n"),
+                         "https://host/v1")
+
+    def test_full_endpoint_is_trimmed(self):
+        self.assertEqual(server.normalize_base_url(
+            "https://token.sensenova.cn/v1/chat/completions"),
+            "https://token.sensenova.cn/v1")
+
+    def test_host_only_gets_v1(self):
+        self.assertEqual(server.normalize_base_url("http://127.0.0.1:8899"),
+                         "http://127.0.0.1:8899/v1")
+
+    def test_http_scheme_allowed(self):
+        self.assertEqual(server.normalize_base_url("http://host:8080/api/v1"),
+                         "http://host:8080/api/v1")
+
+    def test_rejects_bad_input(self):
+        for bad in ("", "   ", "ftp://host/v1", "host/v1", "https://",
+                    "https://host/v1?x=1", "https://host/v1#a", "https://ho st/v1"):
+            with self.assertRaises(ValueError, msg=repr(bad)):
+                server.normalize_base_url(bad)
+
+    def test_chat_url(self):
+        self.assertEqual(server.chat_url("https://host/v1/"),
+                         "https://host/v1/chat/completions")
+
+
+class MaskKeyTest(unittest.TestCase):
+    """P2h：Key 只以掩码形式出现在 /config、日志与报错里。"""
+
+    def test_normal_key(self):
+        self.assertEqual(server.mask_key("sk-abcdefgh12345678"), "sk-a****5678")
+
+    def test_short_key_fully_masked(self):
+        self.assertEqual(server.mask_key("12345678"), "****")
+        self.assertEqual(server.mask_key("abc"), "****")
+
+    def test_empty(self):
+        self.assertEqual(server.mask_key(""), "")
+        self.assertEqual(server.mask_key(None), "")
+
+
+class ConfigHotUpdateTest(unittest.TestCase):
+    """P2h：POST /config 的校验、落盘与内存热更新（无需重启）。"""
+
+    def setUp(self):
+        import tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.local = os.path.join(self.tmp.name, "llm_config.local.json")
+        saved = (server.LOCAL_CONFIG, server.BASE_URL, server.MODEL,
+                 server.TIMEOUT, server.API_KEY, server.CONFIG_SOURCE)
+        server.LOCAL_CONFIG = self.local
+        server.BASE_URL = "https://token.sensenova.cn/v1"
+        server.MODEL = "deepseek-v4-pro"
+        server.TIMEOUT = 90
+        server.API_KEY = "sk-oldkey-000000"
+
+        def restore():
+            (server.LOCAL_CONFIG, server.BASE_URL, server.MODEL,
+             server.TIMEOUT, server.API_KEY, server.CONFIG_SOURCE) = saved
+        self.addCleanup(restore)
+
+        # 环境变量优先级最高：若测试进程带这些变量会挡住热更新，先剥离再恢复，
+        # 让用例结果不依赖开发机环境（并有独立用例专门验证 env 守卫）。
+        self._env_saved = {}
+        for name in ("SENSENOVA_API_KEY", "LLM_BASE_URL", "LLM_MODEL", "LLM_TIMEOUT"):
+            if name in os.environ:
+                self._env_saved[name] = os.environ.pop(name)
+
+        def restore_env():
+            for name, val in self._env_saved.items():
+                os.environ[name] = val
+        self.addCleanup(restore_env)
+
+    def _read_local(self):
+        with open(self.local, encoding="utf-8") as f:
+            return json.load(f)
+
+    def test_save_updates_memory_and_file(self):
+        out = server.apply_config({
+            "base_url": "https://api.example.com/v1/chat/completions",
+            "model": "gpt-4o-mini",
+            "timeout": 30,
+            "api_key": "sk-newkey-abcdef123456",
+        })
+        self.assertEqual(server.BASE_URL, "https://api.example.com/v1")
+        self.assertEqual(server.MODEL, "gpt-4o-mini")
+        self.assertEqual(server.TIMEOUT, 30)
+        self.assertEqual(server.API_KEY, "sk-newkey-abcdef123456")
+        disk = self._read_local()
+        self.assertEqual(disk["base_url"], "https://api.example.com/v1")
+        self.assertEqual(disk["model"], "gpt-4o-mini")
+        self.assertEqual(disk["timeout"], 30)
+        self.assertEqual(disk["api_key"], "sk-newkey-abcdef123456")
+        self.assertEqual(out["base_url"], "https://api.example.com/v1")
+        self.assertFalse(out["restarted"])
+        self.assertNotIn("sk-newkey-abcdef123456", json.dumps(out))
+
+    def test_blank_key_keeps_existing(self):
+        server.apply_config({"model": "m1", "api_key": "sk-first-1234567890"})
+        server.apply_config({"model": "m2", "api_key": ""})
+        self.assertEqual(server.API_KEY, "sk-first-1234567890")
+        self.assertEqual(self._read_local()["api_key"], "sk-first-1234567890")
+        self.assertEqual(self._read_local()["model"], "m2")
+
+    def test_missing_key_field_keeps_existing_file_key(self):
+        server.apply_config({"model": "m1", "api_key": "sk-first-1234567890"})
+        before = self._read_local()["api_key"]
+        server.apply_config({"base_url": "http://127.0.0.1:8899/v1"})
+        self.assertEqual(self._read_local()["api_key"], before)
+        self.assertEqual(server.API_KEY, "sk-first-1234567890")
+
+    def test_snapshot_never_leaks_key(self):
+        snap = server.get_config_snapshot()
+        self.assertEqual(snap["key_masked"], "sk-o****0000")
+        self.assertNotIn("sk-oldkey-000000", json.dumps(snap))
+        self.assertTrue(snap["key_ready"])
+
+    def test_rejects_invalid_values(self):
+        bad_cases = [
+            {"base_url": "ftp://host/v1"},
+            {"base_url": ""},
+            {"model": ""},
+            {"model": "bad model"},
+            {"model": "x" * 65},
+            {"timeout": 1},
+            {"timeout": 301},
+            {"timeout": "abc"},
+            {"api_key": "sk-has space"},
+        ]
+        for case in bad_cases:
+            with self.assertRaises(ValueError, msg=repr(case)):
+                server.apply_config(case)
+        # 全部校验失败 → 内存与磁盘都不应被改动
+        self.assertEqual(server.MODEL, "deepseek-v4-pro")
+        self.assertFalse(os.path.exists(self.local))
+
+    def test_write_failure_does_not_change_memory(self):
+        os.makedirs(self.local)      # 目录占位 → os.replace 必然失败
+        with self.assertRaises(Exception):
+            server.apply_config({"model": "should-not-apply"})
+        self.assertEqual(server.MODEL, "deepseek-v4-pro")
+
+
+class LlmErrorClassificationTest(unittest.TestCase):
+    """P2h：401/404/超时/不可达 应归类为可读中文提示（不打印完整 Key）。"""
+
+    def setUp(self):
+        saved = (server.BASE_URL, server.MODEL, server.API_KEY, server.TIMEOUT)
+        server.BASE_URL = "http://no-such-host.invalid/v1"
+        server.MODEL = "m"
+        server.API_KEY = "sk-secret-1234567890"
+        server.TIMEOUT = 2
+
+        def restore():
+            (server.BASE_URL, server.MODEL, server.API_KEY, server.TIMEOUT) = saved
+        self.addCleanup(restore)
+
+    def test_unreachable_is_classified(self):
+        with self.assertRaises(server.LLMError) as ctx:
+            server.llm_chat([{"role": "user", "content": "hi"}], timeout=1)
+        self.assertIn("网络不可达", ctx.exception.message)
+        self.assertEqual(getattr(ctx.exception, "code", None), "unreachable")
+        self.assertNotIn("sk-secret-1234567890", ctx.exception.message)
+
+    def test_missing_key_message_points_to_settings(self):
+        server.API_KEY = ""
+        with self.assertRaises(server.ConfigError) as ctx:
+            server.llm_chat([{"role": "user", "content": "hi"}])
+        self.assertIn("设置", ctx.exception.message)
+
+
+class ConfigEnvGuardTest(unittest.TestCase):
+    """P2h：环境变量仍最高——存在时面板保存只写文件、不覆盖运行值，并如实告知。"""
+
+    def setUp(self):
+        import tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.local = os.path.join(self.tmp.name, "llm_config.local.json")
+        saved = (server.LOCAL_CONFIG, server.API_KEY, server.CONFIG_SOURCE)
+        server.LOCAL_CONFIG = self.local
+        server.API_KEY = "sk-env-pinned-123456"
+        self._old_env = os.environ.get("SENSENOVA_API_KEY")
+        os.environ["SENSENOVA_API_KEY"] = "sk-env-pinned-123456"
+
+        def restore():
+            server.LOCAL_CONFIG, server.API_KEY, server.CONFIG_SOURCE = saved
+            if self._old_env is None:
+                os.environ.pop("SENSENOVA_API_KEY", None)
+            else:
+                os.environ["SENSENOVA_API_KEY"] = self._old_env
+        self.addCleanup(restore)
+
+    def test_env_key_not_overridden_but_note_returned(self):
+        out = server.apply_config({"api_key": "sk-new-from-panel-9999"})
+        self.assertEqual(server.API_KEY, "sk-env-pinned-123456")
+        with open(self.local, encoding="utf-8") as f:
+            self.assertEqual(json.load(f)["api_key"], "sk-new-from-panel-9999")
+        self.assertTrue(any("SENSENOVA_API_KEY" in n for n in out["notes"]), out["notes"])
+
+    def test_snapshot_reports_env_override(self):
+        snap = server.get_config_snapshot()
+        self.assertIn("api_key", snap["env_override"])
+
+
 if __name__ == "__main__":
     unittest.main()
