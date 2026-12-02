@@ -54,10 +54,6 @@
   --tfn-btn:transform var(--t-press) var(--ease-press),background-color var(--t-btn) var(--ease-press),border-color var(--t-btn) var(--ease-press),color var(--t-btn) var(--ease-press),box-shadow var(--t-btn) var(--ease-press);
 }
 
-/* ===== 残局统计行 / 棋力报告组件（顶层规则，原误嵌套于 :root） ===== */
-/* P0-1d 残局统计行 */
-.pz-stats{font-size:12px;color:var(--sub);padding:8px 0 0;border-top:1px solid var(--border);margin-top:10px;}
-
 /* ===================== 棋力报告（P0-2）===================== */
 .report-wrap{max-width:760px;margin:0 auto;padding:20px 16px;}
 .report-title{font-size:23px;font-weight:800;color:var(--gold);margin:0 0 6px;letter-spacing:1px;}
@@ -103,8 +99,6 @@
 .rank-rule-close-row{text-align:center;}
 .lab-btn-row{margin-top:10px;}
 .panel-gap-16{gap:16px;}
-.daily-canvas{border-radius:var(--r-sm);box-shadow:0 10px 30px rgba(0,0,0,.4);}
-.box-narrow-500{max-width:500px;}
 
 /* ================================================================
    第二层：基础组件（Base Components）
@@ -354,9 +348,6 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 .btn.danger:hover{border-color:var(--red);color:var(--red);background:rgba(210,100,79,.07);}
 .btn:disabled{opacity:.4;cursor:not-allowed;pointer-events:none;}
 .btn svg{flex:none;}
-.info-rows{font-size:13px;color:var(--sub);display:flex;flex-direction:column;gap:8px;}
-.info-row{display:flex;justify-content:space-between;align-items:center;}
-.info-row b{color:var(--text);font-weight:600;font-family:var(--serif);font-size:15px;}
 .sound-toggle{display:flex;align-items:center;justify-content:space-between;padding-top:2px;}
 .switch{position:relative;width:48px;height:26px;border-radius:999px;background:rgba(12,14,22,.6);border:1px solid var(--line);transition:.2s;flex:none;min-height:26px;}
 .switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--sub);transition:.2s;}
@@ -613,24 +604,7 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
     scroll-behavior:auto !important;
   }
 }
-
-/* ===== 我的战绩 · 每日挑战 ===== */
-.pr-empty{font-size:12px;color:var(--sub);line-height:1.6;}
-.pr-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
-.pr-rank{font-family:var(--serif);font-size:20px;font-weight:900;color:var(--gold);}
-.pr-winrate{font-size:13px;color:var(--sub);}
-.pr-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px;}
-.pr-stats>div{background:rgba(12,14,22,.45);border:1px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center;}
-.pr-stats b{display:block;font-size:17px;font-weight:900;color:var(--txt);}
-.pr-stats span{font-size:11px;color:var(--sub);}
-.pr-ach{display:flex;flex-wrap:wrap;gap:6px;}
-.pr-ach-item{font-size:11px;color:var(--sub);background:rgba(12,14,22,.45);border:1px solid var(--line);border-radius:999px;padding:3px 9px;}
 .pr-ach-item.on{color:#0c0e16;background:var(--gold);border-color:var(--gold);font-weight:700;}
-
-/* 侧栏紧凑战绩摘要 */
-.stats-summary{font-size:12px;color:var(--sub);line-height:1.6;margin-bottom:8px;min-height:18px;}
-.stats-summary b{color:var(--gold);font-weight:700;}
-.stats-summary .stats-sep{color:var(--dim);margin:0 6px;}
 
 /* 战绩弹窗 */
 .stats-box{max-width:460px;}
@@ -706,8 +680,6 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 .pz-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;font-size:13px;font-weight:500;transition:var(--tfn-btn);}
 .pz-btn-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;}
 .pz-btn-icon svg{width:15px;height:15px;}
-.pz-btn-wrong{border-color:var(--red);color:var(--red);}
-.pz-btn-wrong:hover{background:rgba(224,104,90,.1);border-color:var(--red);}
 .pz-btn-wrong.primary{background:linear-gradient(135deg,var(--red),#a04030);color:#fff;border-color:var(--red);}
 
 /* 难度点 */
@@ -950,54 +922,26 @@ header::after{
 .collapse-card.open .collapse-head .chev{transform:rotate(180deg);}
 .collapse-body{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);}
 .collapse-card:not(.open) .collapse-body{display:none;}
-
-/* ========== 盲棋模式 ========== */
-.blind-card { border: 2px solid var(--gold); }
-.blind-hint { font-size: 0.85em; color: var(--sub); margin: 4px 0 10px; }
-.blind-row { display: flex; gap: 8px; align-items: center; }
 .blind-input {
   flex: 1; padding: 8px 12px; border: 2px solid rgba(217,171,87,.3); border-radius: 6px;
   font-size: 1.1em; font-weight: 700; text-transform: uppercase; text-align: center;
   background: rgba(7,8,12,.5); color: var(--text); outline: none; transition: border-color .15s;
 }
 .blind-input:focus { border-color: var(--gold); }
-.blind-feedback { font-size: 0.85em; margin-top: 8px; min-height: 1.2em; }
 .blind-feedback.err { color: var(--red); }
 .blind-feedback.ok { color: var(--green); }
 /* 盲棋模式下隐藏棋盘 */
 .blind-on .board-wrap { display: none !important; }
 .bt-rank .row .rate{color:var(--gold);}
-.pr-rank{color:var(--gold);}
 .pr-ach-item.on{background:var(--gold);border-color:var(--gold);color:#1a1408;}
 .compliance-tabs button.active{background:var(--gold);border-color:var(--gold);color:#1a1408;}
 .compliance-switch.on{background:rgba(217,171,87,.18);border-color:var(--gold);}
 .diff-dots i.on{background:var(--gold);}
-
-/* ========== 擂台赛 ========== */
-.tz-levels { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
-.tz-level {
-  flex: 1; min-width: 80px; text-align: center; padding: 10px 6px;
-  border-radius: 10px; border: 2px solid var(--line); background: rgba(7,8,12,.4);
-  font-size: 0.85em; color: var(--sub); transition:var(--tfn-btn);
-}
-.tz-level .lv-num { font-size: 1.4em; font-weight: 700; display: block; }
 .tz-level.done { border-color: var(--green); color: var(--green); background: rgba(124,199,154,.1); }
 .tz-level.current { border-color: var(--gold); color: var(--gold); background: rgba(217,171,87,.12); box-shadow: 0 0 12px rgba(217,171,87,.3); }
 .tz-level.locked { opacity: 0.4; }
-.tz-info { display: flex; justify-content: space-between; padding: 10px; background: rgba(7,8,12,.4); border-radius: 10px; margin-bottom: 10px; }
 .tz-info .label { color: var(--sub); font-size: 0.85em; }
 .tz-info .value { font-weight: 700; color: var(--gold); }
-
-/* ========== 名局回放 ========== */
-.famous-item {
-  padding: 12px; margin-bottom: 10px; background: rgba(7,8,12,.4);
-  border: 1px solid var(--line); border-radius: 10px; cursor: pointer;
-  transition:var(--tfn-btn);
-}
-.famous-item:hover { border-color: var(--gold); background: rgba(217,171,87,.08); }
-.famous-title { font-weight: 700; color: var(--gold); margin-bottom: 4px; }
-.famous-desc { font-size: 0.85em; color: var(--sub); margin-bottom: 4px; }
-.famous-author { font-size: 0.8em; color: var(--dim); }
 
 /* ========== A/B 测试 ========== */
 .ab-config-row { margin-bottom: 14px; }
@@ -1010,11 +954,6 @@ header::after{
 }
 .ab-opt:hover { border-color: var(--gold); }
 .ab-opt.active { border-color: var(--gold); color: var(--gold); background: rgba(217,171,87,.12); }
-.ab-result { margin-top: 14px; padding: 14px; background: rgba(7,8,12,.4); border-radius: 10px; }
-.ab-bar { height: 30px; border-radius: 6px; overflow: hidden; display: flex; margin: 10px 0; }
-.ab-bar-a { background: var(--gold); transition: width .5s; }
-.ab-bar-b { background: var(--green); transition: width .5s; }
-.ab-stats { display: flex; justify-content: space-between; font-size: 0.9em; }
 .ab-stats .win { color: var(--green); font-weight: 700; }
 .ab-stats .lose { color: var(--red); font-weight: 700; }
 .ab-stats .draw { color: var(--sub); font-weight: 700; }
@@ -1059,59 +998,6 @@ header::after{
 .guide-icon svg{width:20px;height:20px;}
 .guide-content h3{margin:0 0 4px;font-size:14px;color:var(--gold);}
 .guide-content p{margin:0;font-size:12px;color:var(--sub);line-height:1.5;}
-
-/* ================================================================
-   P0-1f：残局动画效果
-   ================================================================ */
-.pz-stone-anim{
-  position:fixed;
-  border-radius:50%;
-  pointer-events:none;
-  z-index:9999;
-  animation:pz-stone-bounce 0.4s ease-out forwards;
-}
-@keyframes pz-stone-bounce{
-  0%{transform:scale(1.5);opacity:0;}
-  50%{transform:scale(0.9);opacity:1;}
-  100%{transform:scale(1);opacity:0.9;}
-}
-.pz-win-flash{
-  position:fixed;
-  pointer-events:none;
-  z-index:9998;
-  background:radial-gradient(circle,rgba(124,171,135,.4) 0%,transparent 70%);
-  animation:pz-win-glow 0.6s ease-out forwards;
-}
-@keyframes pz-win-glow{
-  0%{opacity:0;transform:scale(0.8);}
-  50%{opacity:1;transform:scale(1.1);}
-  100%{opacity:0;transform:scale(1.2);}
-}
-/* P0-1e：错题重练按钮 */
-#pzWrongOnlyBtn{
-  position:relative;
-  transition:var(--tfn-btn);
-}
-#pzWrongOnlyBtn.has-wrong::after{
-  content:"";
-  position:absolute;
-  top:4px;
-  right:4px;
-  width:8px;
-  height:8px;
-  background:var(--red);
-  border-radius:50%;
-  box-shadow:0 0 4px rgba(224,104,90,.8);
-}
-#pzWrongOnlyBtn.on{
-  background:rgba(224,104,90,.2);
-  border-color:var(--red);
-  color:var(--red);
-}
-#pzWrongOnlyBtn.on::after{
-  display:none;
-}
-
 /* P0-3c：分阶段失误统计 */
 .rs-phases{
   font-size:12px;
@@ -1220,32 +1106,9 @@ header::after{
 .tp.star .sw{ background:linear-gradient(135deg,#2d1b4e,#0d0620); }
 .tp.neon .sw{ background:linear-gradient(135deg,#0a0a1a,#050510); border:1px solid #00ffc8; }
 .tp.jade .sw{ background:linear-gradient(135deg,#e8f5e9,#a5d6a7); }
-
-.tz-level .lv-desc{
-  display:block;
-  font-size:10px;
-  color:var(--sub);
-  margin-top:2px;
-}
 .tz-level.done .lv-desc{
   display:none;
 }
-
-.ab-progress{
-  text-align:center;
-  color:var(--gold);
-  margin-bottom:12px;
-  font-size:0.9em;
-}
-
-/* ===== 研究室（局面编辑器）输入控件 ===== */
-.lab-code{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--border);
-  background:rgba(10,13,24,.55);color:var(--text);padding:10px;font-size:12px;line-height:1.5;
-  font-family:ui-monospace,Consolas,Menlo,monospace;resize:vertical;margin-bottom:8px;}
-.lab-input{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--border);
-  background:rgba(10,13,24,.55);color:var(--text);padding:9px 10px;font-size:13px;margin:4px 0 6px;}
-.lab-code:focus,.lab-input:focus{outline:none;border-color:var(--gold);}
-.lab-input option{background:var(--panel);color:var(--text);}
 
 /* ===== SRS 复习队列（功能 2）===== */
 .pz-queue-tip{display:inline-flex;align-items:center;gap:8px;margin-left:10px;padding:2px 8px;

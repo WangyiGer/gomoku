@@ -34,9 +34,6 @@ function _loadCustomPuzzles(){
     return Array.isArray(a) ? a : [];
   }catch(e){ return []; }
 }
-function _saveCustomPuzzles(list){
-  try{ localStorage.setItem("gomoku_custom_puzzles", JSON.stringify(list)); }catch(e){}
-}
 
 /* ---------- FEN 风格局面码（描述任意静态局面；x=黑 o=白，数字=连续空位，后缀 手别/禁手） ---------- */
 function encodePosition(board, turn, forbid){

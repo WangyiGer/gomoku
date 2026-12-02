@@ -5,7 +5,7 @@
 const AI_OPTIONS = { dsp: "大模型", eng: "弈心", yixin: "Rapfi别名", yixin18: "弈心2018", rapfi25: "Rapfi2025", fusion: "融合·自研", local: "本地" };
 const Battle = {
   active: false, stop: false,
-  black: "dsp", white: "eng",       // dsp=大模型(商汤 DeepSeek) | eng/yixin/yixin18/rapfi25=离线引擎 | local=内置算法
+  black: "dsp", white: "eng",       // dsp=大模型(玩家配置) | eng/yixin/yixin18/rapfi25=离线引擎 | local=内置算法
   timeoutMs: 2000, games: 1,
   forbid: false,                    // 禁手开关：false 自由 / true 黑棋三三四四长连禁
   done: 0,

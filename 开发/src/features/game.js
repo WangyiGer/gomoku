@@ -537,21 +537,6 @@ function toggleFavorite(){
 }
 
 /* 导出收藏棋局：只导出标记为收藏的对局 */
-function exportFavorites(){
-  try{
-    var list = JSON.parse(localStorage.getItem("gomoku_games") || "[]");
-    if(!Array.isArray(list)) list = [];
-    var favs = list.filter(function(g){ return g.favorite; });
-    if(favs.length === 0){ toast("没有收藏的棋局"); return; }
-    var blob = new Blob([JSON.stringify(favs, null, 2)], { type: "application/json" });
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "gomoku-favorites.json";
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 3000);
-    toast("已导出 " + favs.length + " 局收藏棋谱");
-  }catch(e){ toast("导出失败：" + (e.message || e)); }
-}
 
 /* 服务端二次裁决：终局后把本局发送给代理 /verify_game 复核胜负/禁手/合法性。
    仅作旁路校验（只读、不写库、失败静默），用于发现引擎非法落点/裁决不一致等问题。 */

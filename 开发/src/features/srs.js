@@ -277,13 +277,6 @@ function srsAdaptiveQueue(limit, dims){
 }
 
 /* 题目标题（用于队列提示；找不到时退回 id） */
-function srsLabelOf(id){
-  var all = srsAllPuzzles();
-  var key = String(id);
-  for(var i = 0; i < all.length; i++){ if(String(all[i].id) === key) return all[i].title || key; }
-  var rec = srsGet(key);
-  return (rec && rec.label) || key;
-}
 
 /* 概览：到期数 / 总记录数 / 已掌握数 */
 function srsSummary(){

@@ -30,7 +30,7 @@ const AI_REGISTRY = [
   {
     id: "dsp",
     label: "大师",
-    desc: "大模型 SenseNova（无 Key 时兜底本地）",
+    desc: "大模型（玩家在设置面板配置，未配置时兜底本地）",
     kind: "llm",
     engine: null,
     timeout: 45000,
@@ -63,11 +63,4 @@ const ENGINE_REGISTRY = [
 ];
 
 /* 辅助函数 */
-function getAIOption(id){
-  return AI_REGISTRY.find(a => a.id === id);
-}
 
-function getEngineLabel(engineId){
-  const e = ENGINE_REGISTRY.find(x => x.id === engineId);
-  return e ? e.label : engineId;
-}

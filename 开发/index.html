@@ -64,10 +64,6 @@
   --tfn-btn:transform var(--t-press) var(--ease-press),background-color var(--t-btn) var(--ease-press),border-color var(--t-btn) var(--ease-press),color var(--t-btn) var(--ease-press),box-shadow var(--t-btn) var(--ease-press);
 }
 
-/* ===== 残局统计行 / 棋力报告组件（顶层规则，原误嵌套于 :root） ===== */
-/* P0-1d 残局统计行 */
-.pz-stats{font-size:12px;color:var(--sub);padding:8px 0 0;border-top:1px solid var(--border);margin-top:10px;}
-
 /* ===================== 棋力报告（P0-2）===================== */
 .report-wrap{max-width:760px;margin:0 auto;padding:20px 16px;}
 .report-title{font-size:23px;font-weight:800;color:var(--gold);margin:0 0 6px;letter-spacing:1px;}
@@ -113,8 +109,6 @@
 .rank-rule-close-row{text-align:center;}
 .lab-btn-row{margin-top:10px;}
 .panel-gap-16{gap:16px;}
-.daily-canvas{border-radius:var(--r-sm);box-shadow:0 10px 30px rgba(0,0,0,.4);}
-.box-narrow-500{max-width:500px;}
 
 /* ================================================================
    第二层：基础组件（Base Components）
@@ -364,9 +358,6 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 .btn.danger:hover{border-color:var(--red);color:var(--red);background:rgba(210,100,79,.07);}
 .btn:disabled{opacity:.4;cursor:not-allowed;pointer-events:none;}
 .btn svg{flex:none;}
-.info-rows{font-size:13px;color:var(--sub);display:flex;flex-direction:column;gap:8px;}
-.info-row{display:flex;justify-content:space-between;align-items:center;}
-.info-row b{color:var(--text);font-weight:600;font-family:var(--serif);font-size:15px;}
 .sound-toggle{display:flex;align-items:center;justify-content:space-between;padding-top:2px;}
 .switch{position:relative;width:48px;height:26px;border-radius:999px;background:rgba(12,14,22,.6);border:1px solid var(--line);transition:.2s;flex:none;min-height:26px;}
 .switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--sub);transition:.2s;}
@@ -623,24 +614,7 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
     scroll-behavior:auto !important;
   }
 }
-
-/* ===== 我的战绩 · 每日挑战 ===== */
-.pr-empty{font-size:12px;color:var(--sub);line-height:1.6;}
-.pr-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
-.pr-rank{font-family:var(--serif);font-size:20px;font-weight:900;color:var(--gold);}
-.pr-winrate{font-size:13px;color:var(--sub);}
-.pr-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px;}
-.pr-stats>div{background:rgba(12,14,22,.45);border:1px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center;}
-.pr-stats b{display:block;font-size:17px;font-weight:900;color:var(--txt);}
-.pr-stats span{font-size:11px;color:var(--sub);}
-.pr-ach{display:flex;flex-wrap:wrap;gap:6px;}
-.pr-ach-item{font-size:11px;color:var(--sub);background:rgba(12,14,22,.45);border:1px solid var(--line);border-radius:999px;padding:3px 9px;}
 .pr-ach-item.on{color:#0c0e16;background:var(--gold);border-color:var(--gold);font-weight:700;}
-
-/* 侧栏紧凑战绩摘要 */
-.stats-summary{font-size:12px;color:var(--sub);line-height:1.6;margin-bottom:8px;min-height:18px;}
-.stats-summary b{color:var(--gold);font-weight:700;}
-.stats-summary .stats-sep{color:var(--dim);margin:0 6px;}
 
 /* 战绩弹窗 */
 .stats-box{max-width:460px;}
@@ -716,8 +690,6 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 .pz-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;font-size:13px;font-weight:500;transition:var(--tfn-btn);}
 .pz-btn-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;}
 .pz-btn-icon svg{width:15px;height:15px;}
-.pz-btn-wrong{border-color:var(--red);color:var(--red);}
-.pz-btn-wrong:hover{background:rgba(224,104,90,.1);border-color:var(--red);}
 .pz-btn-wrong.primary{background:linear-gradient(135deg,var(--red),#a04030);color:#fff;border-color:var(--red);}
 
 /* 难度点 */
@@ -960,54 +932,26 @@ header::after{
 .collapse-card.open .collapse-head .chev{transform:rotate(180deg);}
 .collapse-body{margin-top:14px;padding-top:14px;border-top:1px dashed var(--line);}
 .collapse-card:not(.open) .collapse-body{display:none;}
-
-/* ========== 盲棋模式 ========== */
-.blind-card { border: 2px solid var(--gold); }
-.blind-hint { font-size: 0.85em; color: var(--sub); margin: 4px 0 10px; }
-.blind-row { display: flex; gap: 8px; align-items: center; }
 .blind-input {
   flex: 1; padding: 8px 12px; border: 2px solid rgba(217,171,87,.3); border-radius: 6px;
   font-size: 1.1em; font-weight: 700; text-transform: uppercase; text-align: center;
   background: rgba(7,8,12,.5); color: var(--text); outline: none; transition: border-color .15s;
 }
 .blind-input:focus { border-color: var(--gold); }
-.blind-feedback { font-size: 0.85em; margin-top: 8px; min-height: 1.2em; }
 .blind-feedback.err { color: var(--red); }
 .blind-feedback.ok { color: var(--green); }
 /* 盲棋模式下隐藏棋盘 */
 .blind-on .board-wrap { display: none !important; }
 .bt-rank .row .rate{color:var(--gold);}
-.pr-rank{color:var(--gold);}
 .pr-ach-item.on{background:var(--gold);border-color:var(--gold);color:#1a1408;}
 .compliance-tabs button.active{background:var(--gold);border-color:var(--gold);color:#1a1408;}
 .compliance-switch.on{background:rgba(217,171,87,.18);border-color:var(--gold);}
 .diff-dots i.on{background:var(--gold);}
-
-/* ========== 擂台赛 ========== */
-.tz-levels { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
-.tz-level {
-  flex: 1; min-width: 80px; text-align: center; padding: 10px 6px;
-  border-radius: 10px; border: 2px solid var(--line); background: rgba(7,8,12,.4);
-  font-size: 0.85em; color: var(--sub); transition:var(--tfn-btn);
-}
-.tz-level .lv-num { font-size: 1.4em; font-weight: 700; display: block; }
 .tz-level.done { border-color: var(--green); color: var(--green); background: rgba(124,199,154,.1); }
 .tz-level.current { border-color: var(--gold); color: var(--gold); background: rgba(217,171,87,.12); box-shadow: 0 0 12px rgba(217,171,87,.3); }
 .tz-level.locked { opacity: 0.4; }
-.tz-info { display: flex; justify-content: space-between; padding: 10px; background: rgba(7,8,12,.4); border-radius: 10px; margin-bottom: 10px; }
 .tz-info .label { color: var(--sub); font-size: 0.85em; }
 .tz-info .value { font-weight: 700; color: var(--gold); }
-
-/* ========== 名局回放 ========== */
-.famous-item {
-  padding: 12px; margin-bottom: 10px; background: rgba(7,8,12,.4);
-  border: 1px solid var(--line); border-radius: 10px; cursor: pointer;
-  transition:var(--tfn-btn);
-}
-.famous-item:hover { border-color: var(--gold); background: rgba(217,171,87,.08); }
-.famous-title { font-weight: 700; color: var(--gold); margin-bottom: 4px; }
-.famous-desc { font-size: 0.85em; color: var(--sub); margin-bottom: 4px; }
-.famous-author { font-size: 0.8em; color: var(--dim); }
 
 /* ========== A/B 测试 ========== */
 .ab-config-row { margin-bottom: 14px; }
@@ -1020,11 +964,6 @@ header::after{
 }
 .ab-opt:hover { border-color: var(--gold); }
 .ab-opt.active { border-color: var(--gold); color: var(--gold); background: rgba(217,171,87,.12); }
-.ab-result { margin-top: 14px; padding: 14px; background: rgba(7,8,12,.4); border-radius: 10px; }
-.ab-bar { height: 30px; border-radius: 6px; overflow: hidden; display: flex; margin: 10px 0; }
-.ab-bar-a { background: var(--gold); transition: width .5s; }
-.ab-bar-b { background: var(--green); transition: width .5s; }
-.ab-stats { display: flex; justify-content: space-between; font-size: 0.9em; }
 .ab-stats .win { color: var(--green); font-weight: 700; }
 .ab-stats .lose { color: var(--red); font-weight: 700; }
 .ab-stats .draw { color: var(--sub); font-weight: 700; }
@@ -1069,59 +1008,6 @@ header::after{
 .guide-icon svg{width:20px;height:20px;}
 .guide-content h3{margin:0 0 4px;font-size:14px;color:var(--gold);}
 .guide-content p{margin:0;font-size:12px;color:var(--sub);line-height:1.5;}
-
-/* ================================================================
-   P0-1f：残局动画效果
-   ================================================================ */
-.pz-stone-anim{
-  position:fixed;
-  border-radius:50%;
-  pointer-events:none;
-  z-index:9999;
-  animation:pz-stone-bounce 0.4s ease-out forwards;
-}
-@keyframes pz-stone-bounce{
-  0%{transform:scale(1.5);opacity:0;}
-  50%{transform:scale(0.9);opacity:1;}
-  100%{transform:scale(1);opacity:0.9;}
-}
-.pz-win-flash{
-  position:fixed;
-  pointer-events:none;
-  z-index:9998;
-  background:radial-gradient(circle,rgba(124,171,135,.4) 0%,transparent 70%);
-  animation:pz-win-glow 0.6s ease-out forwards;
-}
-@keyframes pz-win-glow{
-  0%{opacity:0;transform:scale(0.8);}
-  50%{opacity:1;transform:scale(1.1);}
-  100%{opacity:0;transform:scale(1.2);}
-}
-/* P0-1e：错题重练按钮 */
-#pzWrongOnlyBtn{
-  position:relative;
-  transition:var(--tfn-btn);
-}
-#pzWrongOnlyBtn.has-wrong::after{
-  content:"";
-  position:absolute;
-  top:4px;
-  right:4px;
-  width:8px;
-  height:8px;
-  background:var(--red);
-  border-radius:50%;
-  box-shadow:0 0 4px rgba(224,104,90,.8);
-}
-#pzWrongOnlyBtn.on{
-  background:rgba(224,104,90,.2);
-  border-color:var(--red);
-  color:var(--red);
-}
-#pzWrongOnlyBtn.on::after{
-  display:none;
-}
-
 /* P0-3c：分阶段失误统计 */
 .rs-phases{
   font-size:12px;
@@ -1230,32 +1116,9 @@ header::after{
 .tp.star .sw{ background:linear-gradient(135deg,#2d1b4e,#0d0620); }
 .tp.neon .sw{ background:linear-gradient(135deg,#0a0a1a,#050510); border:1px solid #00ffc8; }
 .tp.jade .sw{ background:linear-gradient(135deg,#e8f5e9,#a5d6a7); }
-
-.tz-level .lv-desc{
-  display:block;
-  font-size:10px;
-  color:var(--sub);
-  margin-top:2px;
-}
 .tz-level.done .lv-desc{
   display:none;
 }
-
-.ab-progress{
-  text-align:center;
-  color:var(--gold);
-  margin-bottom:12px;
-  font-size:0.9em;
-}
-
-/* ===== 研究室（局面编辑器）输入控件 ===== */
-.lab-code{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--border);
-  background:rgba(10,13,24,.55);color:var(--text);padding:10px;font-size:12px;line-height:1.5;
-  font-family:ui-monospace,Consolas,Menlo,monospace;resize:vertical;margin-bottom:8px;}
-.lab-input{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid var(--border);
-  background:rgba(10,13,24,.55);color:var(--text);padding:9px 10px;font-size:13px;margin:4px 0 6px;}
-.lab-code:focus,.lab-input:focus{outline:none;border-color:var(--gold);}
-.lab-input option{background:var(--panel);color:var(--text);}
 
 /* ===== SRS 复习队列（功能 2）===== */
 .pz-queue-tip{display:inline-flex;align-items:center;gap:8px;margin-left:10px;padding:2px 8px;
@@ -1631,7 +1494,7 @@ header::after{
           <div class="card-title">对战设置</div>
           <div class="row-label">黑方 AI（先手）</div>
           <div class="seg seg-grid" id="battleBlackSeg">
-            <button class="seg-item active" data-ai="dsp">大模型<span class="mini">商汤 DeepSeek</span></button>
+            <button class="seg-item active" data-ai="dsp">大模型<span class="mini">玩家自配</span></button>
             <button class="seg-item" data-ai="eng">弈心<span class="mini">Rapfi</span></button>
             <button class="seg-item" data-ai="yixin">Rapfi别名<span class="mini">非 Yixin</span></button>
             <button class="seg-item" data-ai="yixin18">弈心<span class="mini">真2018</span></button>
@@ -1641,7 +1504,7 @@ header::after{
           </div>
           <div class="row-label">白方 AI（后手）</div>
           <div class="seg seg-grid" id="battleWhiteSeg">
-            <button class="seg-item" data-ai="dsp">大模型<span class="mini">商汤 DeepSeek</span></button>
+            <button class="seg-item" data-ai="dsp">大模型<span class="mini">玩家自配</span></button>
             <button class="seg-item active" data-ai="eng">弈心<span class="mini">Rapfi</span></button>
             <button class="seg-item" data-ai="yixin">Rapfi别名<span class="mini">非 Yixin</span></button>
             <button class="seg-item" data-ai="yixin18">弈心<span class="mini">真2018</span></button>
@@ -1747,9 +1610,6 @@ header::after{
             </button>
             <button class="btn pz-btn" id="pzRetry" title="重新开始本题">
               <span class="pz-btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></span> 重试
-            </button>
-            <button class="btn pz-btn" id="pzWrongOnlyBtn" title="只看答错的题目">
-              <span class="pz-btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span> 只看错题
             </button>
           </div>
           <div class="pz-btn-group">
@@ -4072,7 +3932,7 @@ const AI_REGISTRY = [
   {
     id: "dsp",
     label: "大师",
-    desc: "大模型 SenseNova（无 Key 时兜底本地）",
+    desc: "大模型（玩家在设置面板配置，未配置时兜底本地）",
     kind: "llm",
     engine: null,
     timeout: 45000,
@@ -4105,14 +3965,7 @@ const ENGINE_REGISTRY = [
 ];
 
 /* 辅助函数 */
-function getAIOption(id){
-  return AI_REGISTRY.find(a => a.id === id);
-}
 
-function getEngineLabel(engineId){
-  const e = ENGINE_REGISTRY.find(x => x.id === engineId);
-  return e ? e.label : engineId;
-}
 
 /* ================================================================
    二、Canvas 棋盘渲染（对局 / 学习 / 复盘 / 每日挑战 共用）
@@ -4707,64 +4560,10 @@ function playStoneSound(){
 }
 
 /* 胜利音效：上行三音 */
-function playWinSound(){
-  if(!soundOn) return;
-  try{
-    const ctx = _getCtx();
-    if(!ctx) return;
-    const t = ctx.currentTime;
-    const freqs = [523, 659, 784]; // C5, D5, E5
-    freqs.forEach(function(f, i){
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(f, t + i * 0.12);
-      gain.gain.setValueAtTime(0.2, t + i * 0.12);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.12 + 0.15);
-      osc.connect(gain); gain.connect(ctx.destination);
-      osc.start(t + i * 0.12); osc.stop(t + i * 0.12 + 0.16);
-    });
-  }catch(e){ /* 忽略音频错误 */ }
-}
 
 /* 失败音效：下行两音 */
-function playLoseSound(){
-  if(!soundOn) return;
-  try{
-    const ctx = _getCtx();
-    if(!ctx) return;
-    const t = ctx.currentTime;
-    const freqs = [440, 330]; // A4, E4
-    freqs.forEach(function(f, i){
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(f, t + i * 0.15);
-      gain.gain.setValueAtTime(0.2, t + i * 0.15);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + i * 0.15 + 0.2);
-      osc.connect(gain); gain.connect(ctx.destination);
-      osc.start(t + i * 0.15); osc.stop(t + i * 0.15 + 0.21);
-    });
-  }catch(e){ /* 忽略音频错误 */ }
-}
 
 /* 提示音效：轻快的"叮"声 */
-function playHintSound(){
-  if(!soundOn) return;
-  try{
-    const ctx = _getCtx();
-    if(!ctx) return;
-    const t = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(880, t);
-    gain.gain.setValueAtTime(0.15, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
-    osc.connect(gain); gain.connect(ctx.destination);
-    osc.start(t); osc.stop(t + 0.21);
-  }catch(e){ /* 忽略音频错误 */ }
-}
 
 /* ================================================================
    ai/fallback：Worker 故障时的简单威胁启发兜底落子
@@ -4994,7 +4793,7 @@ var ProxyHealth = (function () {
      已建立连接后的思考超时（终极档长思考属正常）→ 不做网络重试。
    - 代理恢复由 ProxyHealth 后台复检自动感知，恢复后下一手动切回引擎。
    ================================================================ */
-/* 大模型：经本地代理（gomoku_llm_server.py）调用商汤 SenseNova */
+/* 大模型：经本地代理（gomoku_llm_server.py）调用玩家在设置面板配置的服务 */
 const LLM_PROXY = "http://127.0.0.1:8766";  // 8765 被工作区沙箱服务占用，代理改用 LLM_PORT=8766
 
 /* 离线提示去重：同一段离线期只提示一次，恢复后重置（避免每手 toast 刷屏） */
@@ -5658,7 +5457,7 @@ const OVERLAYS_HTML = `
     <div class="compliance-body">
       <div class="sec active" id="sec-privacy">
         <p>1. 本程序为本地单机应用，全部数据（对局记录、胜率轨迹、战绩统计）默认仅保存在你的设备本地浏览器中，<b>不会上传到任何服务器</b>。</p>
-        <p>2. 大模型「大师」难度与 AI 对战通过本地代理调用商汤大模型服务，仅发送当前对局的棋盘坐标用于走子决策；不发送任何个人身份信息。</p>
+        <p>2. 大模型「大师」难度与 AI 对战通过本地代理调用你在设置面板配置的大模型服务，仅发送当前对局的棋盘坐标用于走子决策；不发送任何个人身份信息。</p>
         <p>3. 你可以在「数据采集」页随时关闭对局记录的本地保存。</p>
       </div>
       <div class="sec" id="sec-agreement">
@@ -6314,21 +6113,6 @@ function toggleFavorite(){
 }
 
 /* 导出收藏棋局：只导出标记为收藏的对局 */
-function exportFavorites(){
-  try{
-    var list = JSON.parse(localStorage.getItem("gomoku_games") || "[]");
-    if(!Array.isArray(list)) list = [];
-    var favs = list.filter(function(g){ return g.favorite; });
-    if(favs.length === 0){ toast("没有收藏的棋局"); return; }
-    var blob = new Blob([JSON.stringify(favs, null, 2)], { type: "application/json" });
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "gomoku-favorites.json";
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 3000);
-    toast("已导出 " + favs.length + " 局收藏棋谱");
-  }catch(e){ toast("导出失败：" + (e.message || e)); }
-}
 
 /* 服务端二次裁决：终局后把本局发送给代理 /verify_game 复核胜负/禁手/合法性。
    仅作旁路校验（只读、不写库、失败静默），用于发现引擎非法落点/裁决不一致等问题。 */
@@ -8658,7 +8442,7 @@ function renderSeg(el, options, state){
 const AI_OPTIONS = { dsp: "大模型", eng: "弈心", yixin: "Rapfi别名", yixin18: "弈心2018", rapfi25: "Rapfi2025", fusion: "融合·自研", local: "本地" };
 const Battle = {
   active: false, stop: false,
-  black: "dsp", white: "eng",       // dsp=大模型(商汤 DeepSeek) | eng/yixin/yixin18/rapfi25=离线引擎 | local=内置算法
+  black: "dsp", white: "eng",       // dsp=大模型(玩家配置) | eng/yixin/yixin18/rapfi25=离线引擎 | local=内置算法
   timeoutMs: 2000, games: 1,
   forbid: false,                    // 禁手开关：false 自由 / true 黑棋三三四四长连禁
   done: 0,
@@ -10138,13 +9922,6 @@ function srsAdaptiveQueue(limit, dims){
 }
 
 /* 题目标题（用于队列提示；找不到时退回 id） */
-function srsLabelOf(id){
-  var all = srsAllPuzzles();
-  var key = String(id);
-  for(var i = 0; i < all.length; i++){ if(String(all[i].id) === key) return all[i].title || key; }
-  var rec = srsGet(key);
-  return (rec && rec.label) || key;
-}
 
 /* 概览：到期数 / 总记录数 / 已掌握数 */
 function srsSummary(){
@@ -22045,7 +21822,6 @@ var Puzzle = {
   _progress: null,     // 进度对象 { completed: [], current: 0 }
   _currentLevel: 0,    // 当前关卡（1-based）
   _totalLevels: 0,     // 总关卡数
-  _wrongOnly: false,    // 只看错题模式
   _showSolution: false,  // 显示答案
   _queue: null,         // SRS 复习队列：{ ids:[String], label:"到期错题 / 弱项推荐" }
 };
@@ -22056,10 +21832,6 @@ function _pzLoadProgress(){
 }
 function _pzSaveProgress(p){
   try{ localStorage.setItem("gomoku_puzzle_progress", JSON.stringify(p)); }catch(e){}
-}
-function _pzGetCurrentLevel(){
-  var prog = _pzLoadProgress();
-  return (prog.current || 0) + 1;
 }
 function _pzMarkLevelComplete(level){
   var prog = _pzLoadProgress();
@@ -22074,17 +21846,6 @@ function _pzIsLevelComplete(level){
 }
 
 /* P0-1e：错题重练模式切换 */
-function toggleWrongOnly(){
-  Puzzle._wrongOnly = !Puzzle._wrongOnly;
-  Puzzle._queue = null;            // 切「只看错题」视为退出复习队列
-  var btn = $("pzWrongOnlyBtn");
-  if(btn){
-    btn.classList.toggle("on", Puzzle._wrongOnly);
-    btn.textContent = Puzzle._wrongOnly ? "✓ 只看错题" : "只看错题";
-  }
-  Puzzle.index = 0;
-  renderPuzzle();
-}
 
 /* 错题 id 持久化到 localStorage（P0-1e） */
 function _pzLoadWrong(){
@@ -22092,9 +21853,6 @@ function _pzLoadWrong(){
 }
 function _pzSaveWrong(ids){
   try{ localStorage.setItem("gomoku_puzzle_wrong", JSON.stringify(ids)); }catch(e){}
-}
-function _pzIsWrong(p){
-  return _pzLoadWrong().indexOf(p.id) >= 0;
 }
 /* 统计持久化（连对/总数/答对） */
 function _pzLoadStats(){
@@ -22168,9 +21926,6 @@ function pzStartReviewQueue(ids, label){
   if(!ids || !ids.length){ toast("暂无到期错题"); return false; }
   Puzzle._queue = { ids: ids.map(function(x){ return String(x); }), label: label || "今日复习" };
   Puzzle.tier = 0;
-  Puzzle._wrongOnly = false;
-  var wb = $("pzWrongOnlyBtn");
-  if(wb){ wb.classList.remove("on"); wb.textContent = "只看错题"; }
   Puzzle.index = 0;
   if(typeof showView === "function" && typeof ViewRouter !== "undefined" && ViewRouter.current !== "puzzle") showView("puzzle");
   renderPuzzle();
@@ -22342,36 +22097,7 @@ function killingPoints(){
 }
 
 /* P0-1f：题面动画 - 落子弹跳 + 获胜闪光 */
-function _animateStonePlace(canvas, r, c, color){
-  if(!canvas) return;
-  var rect = canvas.getBoundingClientRect();
-  var m = boardMetrics(rect.width);
-  var x = rect.left + m.pad + c * m.cell;
-  var y = rect.top + m.pad + r * m.cell;
-  // 创建弹跳动画元素
-  var anim = document.createElement("div");
-  anim.className = "pz-stone-anim";
-  anim.style.left = (x - 12) + "px";
-  anim.style.top = (y - 12) + "px";
-  anim.style.width = "24px";
-  anim.style.height = "24px";
-  anim.style.background = color === BLACK ? "#1a1a1a" : "#f5f1e6";
-  anim.style.border = color === BLACK ? "2px solid " + UIC.gold : "2px solid #b98950";
-  document.body.appendChild(anim);
-  setTimeout(function(){ anim.remove(); }, 400);
-}
 
-function _animateWinFlash(canvas){
-  if(!canvas) return;
-  var flash = document.createElement("div");
-  flash.className = "pz-win-flash";
-  flash.style.left = canvas.getBoundingClientRect().left + "px";
-  flash.style.top = canvas.getBoundingClientRect().top + "px";
-  flash.style.width = canvas.getBoundingClientRect().width + "px";
-  flash.style.height = canvas.getBoundingClientRect().height + "px";
-  document.body.appendChild(flash);
-  setTimeout(function(){ flash.remove(); }, 600);
-}
 
 function onPuzzleClick(ev){
   if(Puzzle.solved) return;
@@ -22566,19 +22292,6 @@ function dotsOf(n){
 }
 
 /* P0-1：显示正确答案（答错后） */
-function showSolution(){
-  var p = curPuzzle();
-  if(!p || !p.solPts || p.solPts.length === 0) return;
-  var pr = $("pzResult");
-  if(!pr) return;
-  var sol = p.solPts[0];
-  pr.innerHTML = '<span>💡 参考答案：第 ' + (sol[0]+1) + ' 行第 ' + (sol[1]+1) + ' 列</span> ' +
-    '<button class="btn pz-btn-small" id="pzShowSolBtn">显示</button> ' +
-    '<button class="btn pz-btn-small" id="pzHideSolBtn">隐藏</button>';
-  var sb = $("pzShowSolBtn"), hb = $("pzHideSolBtn");
-  if(sb) sb.addEventListener("click", function(){ Puzzle._showSolution = true; drawPuzzle(); });
-  if(hb) hb.addEventListener("click", function(){ Puzzle._showSolution = false; drawPuzzle(); renderPuzzle(); });
-}
 
 /* 追踪答题（连对 + 统计 + SRS 间隔复习） */
 function trackPuzzle(correct, id){
@@ -22673,9 +22386,6 @@ var WhatIf = {
 };
 
 /* 当前是否在推演局（外部 UI 判定用） */
-function whatifActive(){
-  return !!WhatIf.active;
-}
 
 /* 由终局状态推导玩家视角结果字符串（win / lose / draw），仅作快照留档 */
 function whatifResultOf(g){
@@ -23465,9 +23175,6 @@ function _loadCustomPuzzles(){
     var a = JSON.parse(localStorage.getItem("gomoku_custom_puzzles") || "[]");
     return Array.isArray(a) ? a : [];
   }catch(e){ return []; }
-}
-function _saveCustomPuzzles(list){
-  try{ localStorage.setItem("gomoku_custom_puzzles", JSON.stringify(list)); }catch(e){}
 }
 
 /* ---------- FEN 风格局面码（描述任意静态局面；x=黑 o=白，数字=连续空位，后缀 手别/禁手） ---------- */

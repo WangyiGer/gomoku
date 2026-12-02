@@ -2,6 +2,58 @@
 
 > 按时间倒序记录功能、算法、架构的每次变更与踩坑。架构现状见 [ARCHITECTURE.md](ARCHITECTURE.md)，开发流程见 [DEVELO
 
+## 2026-12-02 · P2i（二）：死代码清理——零引用函数/CSS/杂物，证据见 `docs/DEADCODE_AUDIT_P2i.md`
+
+> 原则：**全仓库检索零引用 + 无运行时路径 + 不承担数据兼容**才删；不确定的一律标「保留待定」，不猜删。逐条证据（`rg` 命令与命中数）见 [DEADCODE_AUDIT_P2i.md](DEADCODE_AUDIT_P2i.md)。
+
+### 一、删除的零引用顶层函数（15 个，删除前 `rg '\b<name>\b' src tests scripts src/template.html` 均只有 1 处定义命中）
+| # | 函数 | 位置 | 说明 |
+|---|---|---|---|
+| 1 | `getAIOption(id)` | `src/core/ai_registry.js` | 注册表辅助函数，无调用方 |
+| 2 | `getEngineLabel(engineId)` | `src/core/ai_registry.js` | 同上 |
+| 3–5 | `playWinSound()` / `playLoseSound()` / `playHintSound()` | `src/ui/sound.js` | 未接线音效，落子音走 `playStoneSound`（保留） |
+| 6 | `_pzGetCurrentLevel()` | `src/features/puzzle.js` | 旧关卡流程残留 |
+| 7 | `toggleWrongOnly()` | `src/features/puzzle.js` | 「只看错题」按钮从未绑定 click，已一并删按钮与 `#pzWrongOnlyBtn` 样式 |
+| 8 | `_pzIsWrong(p)` | `src/features/puzzle.js` | 错题判定改由 `_pzLoadWrong()` 直接读 |
+| 9 | `_animateStonePlace(canvas,r,c,color)` | `src/features/puzzle.js` | 题面动画未接线，配套 `.pz-stone-anim` / `@keyframes pz-stone-bounce` 同删 |
+| 10 | `_animateWinFlash(canvas)` | `src/features/puzzle.js` | 同上，配套 `.pz-win-flash` / `@keyframes pz-win-glow` 同删 |
+| 11 | `showSolution()` | `src/features/puzzle.js` | 答案展示改走 `Puzzle._showSolution` 状态（保留的分支仍有效） |
+| 12 | `_saveCustomPuzzles(list)` | `src/features/editor.js` | 自定义残局写盘未接线；读侧 `_loadCustomPuzzles()` 为活路径，**保留** |
+| 13 | `exportFavorites()` | `src/features/game.js` | 收藏导出未接线；`toggleFavorite()` 保留 |
+| 14 | `srsLabelOf(id)` | `src/features/srs.js` | SRS 标签映射无调用方 |
+| 15 | `whatifActive()` | `src/features/whatif.js` | What-if 分支判断由视图状态直接读 |
+
+### 二、删除的零使用 CSS（39 类 + 2 组 keyframes + 1 个按钮）
+`ab-bar / ab-bar-a / ab-bar-b / ab-progress / ab-result / ab-stats`（旧 A/B 进度条）、`blind-card / blind-feedback / blind-hint / blind-row`（旧盲棋面板）、`box-narrow-500 / daily-canvas / has-wrong / info-row / info-rows / lab-code / lab-input / lv-desc / lv-num / pz-btn-wrong / pz-stats / stats-sep / stats-summary / tz-info / tz-level / tz-levels`（旧名局/段位/统计残留）、`famous-author / famous-desc / famous-item / famous-title`、`pr-ach / pr-ach-item / pr-empty / pr-rank / pr-stats / pr-top / pr-winrate`（旧战绩页）、`pz-stone-anim / pz-win-flash`。
+- **修正盘点口径**：`dsp-ok / dsp-err / dsp-warn` 虽然字面无引用，但由 `settings.js` 动态拼接（`"dsp-" + kind`）使用，**保留**；`blind-on`、`hl` 与活类混在同一条选择器里，未强拆，**保留待定**。
+
+### 三、去商汤/开发者化收尾（配合本批 ①）
+- `src/template.html`：AI 档位小标签「商汤 DeepSeek」→「玩家自配」。
+- `src/core/ai_registry.js`：档位描述「大模型 SenseNova（无 Key 时兜底本地）」→「大模型（玩家在设置面板配置，未配置时兜底本地）」。
+- `src/ui/overlays.js`：合规文案「调用商汤大模型服务」→「调用你在设置面板配置的大模型服务」。
+- `src/ai/remote_move.js`、`src/features/battle.js`：注释去服务商名。
+- 复核：`rg '商汤|SenseNova' src` → 0 命中。
+
+### 四、构建/发布脚本
+- `scripts/make_dist.py`：删除 `inject_key()`、`--with-key` 参数、`sync()` 的 `with_key` 形参与状态特判——打包不再往分发包里注入开发机 Key。
+
+### 五、可再生物清理（磁盘，均已 gitignore，不入库）
+- 一次性排查脚本：根目录 `check_syntax.js`(237 B) / `check_syntax2.js`(590 B) / `check_index.js`(779 B)——全仓 0 引用，正式门禁为 `scripts/check_syntax.js`。
+- 备份快照：`src/ai/worker.js.20261105.bak`、`src/core/rules.js.20261105.bak`（与现行 SHA256 一致，纯冗余）、`src/ui/play_ui.js.20261105.bak`、根 `styles.css.bak`、`五子棋.bat.bak`。
+- `__pycache__` ×3、`server.log`、`logs/` 下旧文本转储与 `proxy.log.1`（2.0 MB）、`build/gomoku_server`（PyInstaller 旧缓存）、`_shots/` 根目录 70 个调试 txt/json/log。
+- 保留：`_shots/p0b|p1c|p1d|p1e|p2h|p2i|e2e_20261003`（验收截图）、`logs/proxy.log`（在写）、`backups/`、`data/`、`dist/`（现有分发包，未重打）。
+
+### 六、保留待定（有证据说明「为什么没删」）
+`src/core/store.js`（`Store/AppStore`，未进 `MAIN_PARTS`、0 引用，但 ROADMAP 阶段 1.2 未拍板脚手架）、`src/api/api.js`（1.3 契约层）、`AI_REGISTRY/ENGINE_REGISTRY`（1.5 注册表，删了 `ai_registry.js` 即空文件）、`puzzleSolutions()`（`worker.js` 离线辅助）、`_startContinueGame()`（续盘兼容空壳）、`scripts/fusion_engine_v1.py`、`test2.py`、`test_puzzle_gen.py`（旧路径探针）、文档中 10 条指向未落地脚本的失效路径。
+
+### 七、验收
+- `node scripts/check_syntax.js`：37 模块通过（主线程/Worker 整段编译通过）。
+- `python build.py`：通过，产物 `index.html` 723308 B、`index.min.html` 380980 B，戳 `a7bb50e52ebca94f` 一致。
+- `node scripts/check_docs.js`：通过（Python 54 + JS 357 顶层函数无重名）。
+- `node tests/run_all.js`：Worker/主线程一致性 **1230/0**、Python 代理逻辑 PASS、自对弈冒烟 PASS；仅既有的 `P0-3 computeBestMoves` 1 项失败（与本批无关，历史遗留）。
+- 无头浏览器（headless，未占屏）：6 个视图（game/learn/battle/puzzle/lab/report）逐个 `showView()` 切换成功，`exceptions=[]`、`consoleErrors=[]`；`#pzWrongOnlyBtn` 已从 DOM 消失；设置面板四个字段全部可编辑、状态行「未配置：请填写 Base URL、模型名与 API Key 后保存」、页面无「环境变量/已锁定」字样、无「商汤/SenseNova」字样。
+- 配置回归：`node scripts/verify_model_config.js` **47/47**（mock 8899）。
+
 ## 2026-12-02 · P2i（一）：配置去开发者化——玩家自配，无环境变量、无内置服务商
 
 > 背景：P2h 保留了「环境变量最高」与商汤默认地址/模型，导致本机 `SENSENOVA_API_KEY`（Machine 级）压过面板设置。按用户决定：以后模型配置全部由玩家在设置面板填写，开发者兼容逻辑删除。

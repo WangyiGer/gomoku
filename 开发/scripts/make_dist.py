@@ -405,25 +405,6 @@ def sanitize_llm_config():
         print("      (警告) 无法处理 llm_config.json: %s" % e)
 
 
-def inject_key():
-    """--with-key：把当前环境变量 SENSENOVA_API_KEY 写入分发包 llm_config.json。
-
-    仅用于「私人自用、拷贝到自己其他电脑」的包，让大师档在新机开箱即用。
-    安全：key 只在打包时从环境变量读取，不写进源码；含 key 的 zip 严禁公开上传或外传。
-    """
-    key = os.environ.get("SENSENOVA_API_KEY", "").strip()
-    if not key:
-        print("      (警告) --with-key 已给，但环境变量 SENSENOVA_API_KEY 为空，保持 api_key 为空")
-        return
-    cfg = os.path.join(DIST_DIR, "llm_config.json")
-    with open(cfg, encoding="utf-8") as f:
-        data = json.load(f)
-    data["api_key"] = key
-    with open(cfg, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
-    print("      已写入 SENSENOVA_API_KEY（私人自用包：严禁公开上传/外传含 key 的 zip）")
-
-
 def emit_assets():
     """写出分发包启动资产（独立窗口启动器 / 一键安装器 / 使用说明）并同步图标。
 
@@ -441,7 +422,7 @@ def emit_assets():
     print("      -> gomoku.ico（%d 字节）" % os.path.getsize(ICO_SRC))
 
 
-def sync(skip_exe, with_key=False):
+def sync(skip_exe):
     if not os.path.isdir(DIST_DIR):
         raise SystemExit("分发目录不存在：" + DIST_DIR)
     if skip_exe:
@@ -469,10 +450,7 @@ def sync(skip_exe, with_key=False):
 
     print("[4/4] 重新压缩分发包 ...")
     prune_runtime_junk()
-    if with_key:
-        inject_key()
-    else:
-        sanitize_llm_config()
+    sanitize_llm_config()
     files = list_files(DIST_DIR)
     tmp = DIST_ZIP + ".tmp"
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
@@ -485,8 +463,6 @@ def sync(skip_exe, with_key=False):
 def main():
     ap = argparse.ArgumentParser(description="刷新五子棋绿色分发包")
     ap.add_argument("--skip-exe", action="store_true", help="跳过 PyInstaller，只同步 index.html 并重打包")
-    ap.add_argument("--with-key", action="store_true",
-                    help="把环境变量 SENSENOVA_API_KEY 写入分发包（仅私人自用，含 key 的 zip 严禁公开上传）")
     ap.add_argument("--check", action="store_true", help="只校验同步状态，不修改文件")
     args = ap.parse_args()
 
@@ -501,13 +477,12 @@ def main():
         print("修复：python scripts/make_dist.py")
         return 1
 
-    sync(args.skip_exe, args.with_key)
+    sync(args.skip_exe)
     ok, problems = status()
     if not ok:
-        # --skip-exe 时 exe 不一致是预期内的；--with-key 时含 key 是预期内的
+        # --skip-exe 时 exe 不一致是预期内的
         hard = [p for p in problems
-                if not (args.skip_exe and "gomoku_server.exe" in p)
-                and not (args.with_key and "api_key" in p)]
+                if not (args.skip_exe and "gomoku_server.exe" in p)]
         if hard:
             print("[失败] 同步后仍有问题：")
             for p in hard:

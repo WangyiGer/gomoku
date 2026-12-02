@@ -24,9 +24,6 @@ var WhatIf = {
 };
 
 /* 当前是否在推演局（外部 UI 判定用） */
-function whatifActive(){
-  return !!WhatIf.active;
-}
 
 /* 由终局状态推导玩家视角结果字符串（win / lose / draw），仅作快照留档 */
 function whatifResultOf(g){

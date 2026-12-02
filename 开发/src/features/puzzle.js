@@ -58,7 +58,6 @@ var Puzzle = {
   _progress: null,     // 进度对象 { completed: [], current: 0 }
   _currentLevel: 0,    // 当前关卡（1-based）
   _totalLevels: 0,     // 总关卡数
-  _wrongOnly: false,    // 只看错题模式
   _showSolution: false,  // 显示答案
   _queue: null,         // SRS 复习队列：{ ids:[String], label:"到期错题 / 弱项推荐" }
 };
@@ -69,10 +68,6 @@ function _pzLoadProgress(){
 }
 function _pzSaveProgress(p){
   try{ localStorage.setItem("gomoku_puzzle_progress", JSON.stringify(p)); }catch(e){}
-}
-function _pzGetCurrentLevel(){
-  var prog = _pzLoadProgress();
-  return (prog.current || 0) + 1;
 }
 function _pzMarkLevelComplete(level){
   var prog = _pzLoadProgress();
@@ -87,17 +82,6 @@ function _pzIsLevelComplete(level){
 }
 
 /* P0-1e：错题重练模式切换 */
-function toggleWrongOnly(){
-  Puzzle._wrongOnly = !Puzzle._wrongOnly;
-  Puzzle._queue = null;            // 切「只看错题」视为退出复习队列
-  var btn = $("pzWrongOnlyBtn");
-  if(btn){
-    btn.classList.toggle("on", Puzzle._wrongOnly);
-    btn.textContent = Puzzle._wrongOnly ? "✓ 只看错题" : "只看错题";
-  }
-  Puzzle.index = 0;
-  renderPuzzle();
-}
 
 /* 错题 id 持久化到 localStorage（P0-1e） */
 function _pzLoadWrong(){
@@ -105,9 +89,6 @@ function _pzLoadWrong(){
 }
 function _pzSaveWrong(ids){
   try{ localStorage.setItem("gomoku_puzzle_wrong", JSON.stringify(ids)); }catch(e){}
-}
-function _pzIsWrong(p){
-  return _pzLoadWrong().indexOf(p.id) >= 0;
 }
 /* 统计持久化（连对/总数/答对） */
 function _pzLoadStats(){
@@ -181,9 +162,6 @@ function pzStartReviewQueue(ids, label){
   if(!ids || !ids.length){ toast("暂无到期错题"); return false; }
   Puzzle._queue = { ids: ids.map(function(x){ return String(x); }), label: label || "今日复习" };
   Puzzle.tier = 0;
-  Puzzle._wrongOnly = false;
-  var wb = $("pzWrongOnlyBtn");
-  if(wb){ wb.classList.remove("on"); wb.textContent = "只看错题"; }
   Puzzle.index = 0;
   if(typeof showView === "function" && typeof ViewRouter !== "undefined" && ViewRouter.current !== "puzzle") showView("puzzle");
   renderPuzzle();
@@ -355,36 +333,7 @@ function killingPoints(){
 }
 
 /* P0-1f：题面动画 - 落子弹跳 + 获胜闪光 */
-function _animateStonePlace(canvas, r, c, color){
-  if(!canvas) return;
-  var rect = canvas.getBoundingClientRect();
-  var m = boardMetrics(rect.width);
-  var x = rect.left + m.pad + c * m.cell;
-  var y = rect.top + m.pad + r * m.cell;
-  // 创建弹跳动画元素
-  var anim = document.createElement("div");
-  anim.className = "pz-stone-anim";
-  anim.style.left = (x - 12) + "px";
-  anim.style.top = (y - 12) + "px";
-  anim.style.width = "24px";
-  anim.style.height = "24px";
-  anim.style.background = color === BLACK ? "#1a1a1a" : "#f5f1e6";
-  anim.style.border = color === BLACK ? "2px solid " + UIC.gold : "2px solid #b98950";
-  document.body.appendChild(anim);
-  setTimeout(function(){ anim.remove(); }, 400);
-}
 
-function _animateWinFlash(canvas){
-  if(!canvas) return;
-  var flash = document.createElement("div");
-  flash.className = "pz-win-flash";
-  flash.style.left = canvas.getBoundingClientRect().left + "px";
-  flash.style.top = canvas.getBoundingClientRect().top + "px";
-  flash.style.width = canvas.getBoundingClientRect().width + "px";
-  flash.style.height = canvas.getBoundingClientRect().height + "px";
-  document.body.appendChild(flash);
-  setTimeout(function(){ flash.remove(); }, 600);
-}
 
 function onPuzzleClick(ev){
   if(Puzzle.solved) return;
@@ -579,19 +528,6 @@ function dotsOf(n){
 }
 
 /* P0-1：显示正确答案（答错后） */
-function showSolution(){
-  var p = curPuzzle();
-  if(!p || !p.solPts || p.solPts.length === 0) return;
-  var pr = $("pzResult");
-  if(!pr) return;
-  var sol = p.solPts[0];
-  pr.innerHTML = '<span>💡 参考答案：第 ' + (sol[0]+1) + ' 行第 ' + (sol[1]+1) + ' 列</span> ' +
-    '<button class="btn pz-btn-small" id="pzShowSolBtn">显示</button> ' +
-    '<button class="btn pz-btn-small" id="pzHideSolBtn">隐藏</button>';
-  var sb = $("pzShowSolBtn"), hb = $("pzHideSolBtn");
-  if(sb) sb.addEventListener("click", function(){ Puzzle._showSolution = true; drawPuzzle(); });
-  if(hb) hb.addEventListener("click", function(){ Puzzle._showSolution = false; drawPuzzle(); renderPuzzle(); });
-}
 
 /* 追踪答题（连对 + 统计 + SRS 间隔复习） */
 function trackPuzzle(correct, id){
