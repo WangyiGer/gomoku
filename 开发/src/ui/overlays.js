@@ -46,6 +46,7 @@ const OVERLAYS_HTML = `
     <p class="daily-result" id="dailyResult"></p>
     <div class="compliance-foot">
       <button class="btn primary" id="dailySubmit">确定落子</button>
+      <button class="btn" id="dailyReview" title="先完成到期错题的间隔重复复习">先复习到期错题</button>
       <button class="btn" id="dailyClose">关闭</button>
     </div>
   </div>

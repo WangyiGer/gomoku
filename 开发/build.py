@@ -45,6 +45,7 @@ MAIN_PARTS = [
     "ui/ui_core.js",         # 界面渲染核心 + 胜率曲线图
     "features/battle.js",    # AI 对战实验室
     "features/progress.js",  # 战绩统计 + 成就 + 每日挑战
+    "features/srs.js",       # SRS 间隔重复调度（残局/开局/每日共用；须在 puzzle/opening 之前）
     "features/backup.js",    # 成长数据备份导出/导入（换机/清缓存不丢战绩）
     "features/puzzle_data.js", # 残局题库（107 题九等难度，含真题与生成题，须在 puzzle.js 前）
     "features/puzzle.js",    # 残局杀题（判定走 rules.shapesThroughPoint + 题库 solPts，不加新搜索）

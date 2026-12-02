@@ -389,7 +389,10 @@
         <div class="board-head">
           <span class="turn-dot b" id="pzDot"></span>
           <span class="turn-label" id="pzTitle">残局 · 杀题</span>
-          <span class="board-status"><span id="pzStep"></span></span>
+          <span class="board-status">
+            <span id="pzStep"></span>
+            <span class="pz-queue-tip" id="pzQueueTip" hidden><span id="pzQueueText"></span><button class="link" id="pzQueueExit" type="button">退出复习</button></span>
+          </span>
         </div>
         <div class="pz-progress-bar">
           <div class="pz-progress-fill" id="pzProgressFill"></div>
@@ -443,6 +446,9 @@
               <span class="pz-btn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span> 只看错题
             </button>
           </div>
+          <div class="pz-btn-group">
+            <button class="btn pz-btn" id="pzReviewBtn" title="按间隔重复复习到期错题与弱项题">今日复习 (0)</button>
+          </div>
 
           <div class="pz-btn-group pz-btn-nav">
             <button class="btn pz-btn" id="pzPrev" title="上一题">
@@ -464,6 +470,7 @@
       <div class="report-top">
         <p class="report-sub" id="reportSub">基于本地对局记录的自动分析报告</p>
         <button class="btn" id="rankRuleBtn" type="button">段位怎么判定？</button>
+        <button class="btn" id="rpReviewBtn" type="button">今日复习 (0)</button>
         <button class="btn" id="dailyOpen" type="button">每日挑战</button>
       </div>
       <div id="reportEmpty" class="report-empty" hidden>

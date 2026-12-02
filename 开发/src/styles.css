@@ -1221,3 +1221,15 @@ header::after{
   background:rgba(10,13,24,.55);color:var(--text);padding:9px 10px;font-size:13px;margin:4px 0 6px;}
 .lab-code:focus,.lab-input:focus{outline:none;border-color:var(--gold);}
 .lab-input option{background:var(--panel);color:var(--text);}
+
+/* ===== SRS 复习队列（功能 2）===== */
+.pz-queue-tip{display:inline-flex;align-items:center;gap:8px;margin-left:10px;padding:2px 8px;
+  border-radius:999px;border:1px solid rgba(217,171,87,.45);background:rgba(217,171,87,.1);
+  font-size:11px;color:var(--gold);}
+.pz-queue-tip .link{background:none;border:none;color:var(--sub);font-size:11px;cursor:pointer;
+  padding:0;text-decoration:underline;text-underline-offset:2px;}
+.pz-queue-tip .link:hover{color:var(--gold);}
+#pzReviewBtn{border-color:rgba(217,171,87,.45);}
+.rp-weak-review{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);font-size:12px;color:var(--sub);}
+.rp-weak-review .btn{white-space:nowrap;}

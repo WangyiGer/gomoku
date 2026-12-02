@@ -15,6 +15,7 @@ var GROWTH_KEYS = [
   "gomoku_puzzle_wrong",     // 残局错题本
   "gomoku_puzzle_stats",     // 残局连续答题统计
   "gomoku_custom_puzzles",   // 研究室保存的自定义残局题
+  "gomoku_srs",              // SRS 间隔复习记录（残局 / 开局 / 每日共用）
   "gomoku_board_theme",      // 棋盘主题偏好
   "gomoku_guide_seen"        // 新手引导是否已看
 ];
@@ -102,6 +103,21 @@ function _gbMergeObj(oldObj, impObj){
   return out;
 }
 
+/* SRS 记录合并：逐题比较 last（最近复习时间），较新的一份胜出；只补本机缺的题。
+   不能整对象浅合并——那样换了机器会把已推进的 stage 覆盖回旧值。 */
+function _gbMergeSrs(oldObj, impObj){
+  var out = {};
+  var k;
+  for(k in impObj){ if(Object.prototype.hasOwnProperty.call(impObj, k)) out[k] = impObj[k]; }
+  for(k in oldObj){
+    if(!Object.prototype.hasOwnProperty.call(oldObj, k)) continue;
+    var a = out[k], b = oldObj[k];
+    var la = (a && Number(a.last)) || 0, lb = (b && Number(b.last)) || 0;
+    out[k] = (lb >= la) ? b : a;
+  }
+  return out;
+}
+
 /* 按白名单把备份 data 合并进 localStorage，返回新增数量汇报 */
 function _gbApplyBackup(data){
   var report = { games: 0, wrong: 0 };
@@ -122,6 +138,9 @@ function _gbApplyBackup(data){
       var mergedWrong = _gbMergeArray(oldWrong, impVal, _gbWrongKey);
       report.wrong = Math.max(0, mergedWrong.length - oldWrong.length);
       _gbWrite(k, JSON.stringify(mergedWrong));
+    } else if(k === "gomoku_srs" && impVal && typeof impVal === "object" && !Array.isArray(impVal)){
+      var baseSrs = (oldVal && typeof oldVal === "object" && !Array.isArray(oldVal)) ? oldVal : {};
+      _gbWrite(k, JSON.stringify(_gbMergeSrs(baseSrs, impVal)));
     } else if(impVal && typeof impVal === "object" && !Array.isArray(impVal)){
       var base = (oldVal && typeof oldVal === "object" && !Array.isArray(oldVal)) ? oldVal : {};
       _gbWrite(k, JSON.stringify(_gbMergeObj(base, impVal)));

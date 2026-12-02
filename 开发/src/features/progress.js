@@ -443,6 +443,11 @@ function submitDaily(){
   res.className = ok ? "dr good" : "dr wrong";
   res.textContent = ok ? "正确！" + p.answerHint + " 明日再来。" : "不对哦。" + p.answerHint;
   if(typeof GA !== "undefined" && GA && GA.track) GA.track("daily_puzzle", { ok: ok });
+  /* 每日题同样进 SRS（kind=daily），到期后并入「今日复习」队列 */
+  if(typeof srsReview === "function"){
+    try{ srsReview("daily:" + _dailyIdx(), !!ok, { kind: "daily", tags: ["daily"], label: "每日挑战 · " + p.title }); }catch(e){}
+  }
+  if(typeof pzRenderReviewBadges === "function") pzRenderReviewBadges();
 }
 
 function _dailyCanvasInit(){
@@ -463,6 +468,7 @@ function _dailyCanvasInit(){
 
 /* ============ 棋力报告：基于本地对局数据的自动分析 ============ */
 function renderReport(){
+  if(typeof pzRenderReviewBadges === "function") pzRenderReviewBadges();
   var games = _loadLocalGames();
   var emptyEl = $("reportEmpty"), bodyEl = $("reportBody");
   if(!emptyEl || !bodyEl) return;
@@ -577,6 +583,30 @@ function _renderWeakness(dims){
       '</div>';
   }).join("");
   listEl.innerHTML = html;
+  /* 弱项 → 训练入口：把五维低于阈值的维度映射到题库/开局标签（口径见 srs.js SRS_DIM_TAGS） */
+  var weak = [];
+  for(var i = 0; i < dims.length; i++){
+    var m = dims[i];
+    if(m.low || !(m.score < 60)) continue;
+    weak.push(m);
+  }
+  if(weak.length){
+    var dimNames = { opening:"开局", midgame:"中盘", endgame:"残局", defense:"防守", attack:"进攻" };
+    var tips = weak.map(function(w){ return dimNames[w.key] || w.label; }).join(" / ");
+    var due = (typeof srsDueCount === "function") ? srsDueCount() : 0;
+    var box = document.createElement("div");
+    box.className = "rp-weak-review";
+    box.innerHTML = '<span>弱项：' + tips + ' · 到期错题 ' + due + ' 题</span>' +
+      '<button class="btn" id="rpReviewFromWeak" type="button">按弱项开始复习</button>';
+    listEl.appendChild(box);
+    var b = document.getElementById("rpReviewFromWeak");
+    if(b && !b._bound){
+      b._bound = true;
+      b.addEventListener("click", function(){
+        if(typeof pzOpenAdaptiveReview === "function") pzOpenAdaptiveReview();
+      });
+    }
+  }
 }
 
 /* 绘制雷达图 */
@@ -825,6 +855,23 @@ function bindProgressUI(){
     dOv.addEventListener("click", function(e){ if(e.target === dOv) dOv.classList.remove("on"); });
     document.addEventListener("keydown", function(ev){
       if(ev.key === "Escape" && dOv.classList.contains("on")) dOv.classList.remove("on");
+    });
+  }
+  /* 每日挑战弹窗里的「先复习到期错题」入口 */
+  var dRev = $("dailyReview");
+  if(dRev && !dRev._bound){
+    dRev._bound = true;
+    dRev.addEventListener("click", function(){
+      var ov = $("dailyOverlay"); if(ov) ov.classList.remove("on");
+      if(typeof pzOpenAdaptiveReview === "function") pzOpenAdaptiveReview();
+    });
+  }
+  /* 报告页「今日复习」入口（与残局页共用同一队列） */
+  var rRev = $("rpReviewBtn");
+  if(rRev && !rRev._bound){
+    rRev._bound = true;
+    rRev.addEventListener("click", function(){
+      if(typeof pzOpenAdaptiveReview === "function") pzOpenAdaptiveReview();
     });
   }
 }

@@ -60,6 +60,7 @@ var Puzzle = {
   _totalLevels: 0,     // 总关卡数
   _wrongOnly: false,    // 只看错题模式
   _showSolution: false,  // 显示答案
+  _queue: null,         // SRS 复习队列：{ ids:[String], label:"到期错题 / 弱项推荐" }
 };
 
 /* 闯关进度持久化到 localStorage */
@@ -88,6 +89,7 @@ function _pzIsLevelComplete(level){
 /* P0-1e：错题重练模式切换 */
 function toggleWrongOnly(){
   Puzzle._wrongOnly = !Puzzle._wrongOnly;
+  Puzzle._queue = null;            // 切「只看错题」视为退出复习队列
   var btn = $("pzWrongOnlyBtn");
   if(btn){
     btn.classList.toggle("on", Puzzle._wrongOnly);
@@ -147,16 +149,73 @@ function _renderTimer(){
   }
 }
 
-/* 获取当前可见题列表（根据 tier 筛选） */
+/* 获取当前可见题列表（根据 tier 筛选；SRS 复习队列优先） */
 function visiblePuzzles(){
   var all = PUZZLE_ALL.slice();
   // 合并研究室保存的自定义残局题（运行时拼接，不改变内置题库数量口径）
   if(typeof _loadCustomPuzzles === "function") all = all.concat(_loadCustomPuzzles());
 
+  /* 复习队列模式：按队列顺序出题，忽略难度筛选（队列本身就是乱序精选） */
+  if(Puzzle._queue && Puzzle._queue.ids.length){
+    var byId = {};
+    for(var i = 0; i < all.length; i++) byId[String(all[i].id)] = all[i];
+    var q = [];
+    for(var j = 0; j < Puzzle._queue.ids.length; j++){
+      var hit = byId[String(Puzzle._queue.ids[j])];
+      if(hit) q.push(hit);
+    }
+    if(q.length) return q;
+    Puzzle._queue = null;          // 队列里的题都不存在了（题库变动），静默退出
+  }
   if(Puzzle.tier > 0){
     all = all.filter(function(p){ return p.diff === Puzzle.tier; });
   }
   return all;
+}
+
+/* ===== SRS 复习队列（功能 2） ===== */
+function pzQueueActive(){ return !!(Puzzle._queue && Puzzle._queue.ids.length); }
+
+/* 进入复习队列：ids 为题目 id 数组，source 用于提示文案（due / weak / new） */
+function pzStartReviewQueue(ids, label){
+  if(!ids || !ids.length){ toast("暂无到期错题"); return false; }
+  Puzzle._queue = { ids: ids.map(function(x){ return String(x); }), label: label || "今日复习" };
+  Puzzle.tier = 0;
+  Puzzle._wrongOnly = false;
+  var wb = $("pzWrongOnlyBtn");
+  if(wb){ wb.classList.remove("on"); wb.textContent = "只看错题"; }
+  Puzzle.index = 0;
+  if(typeof showView === "function" && typeof ViewRouter !== "undefined" && ViewRouter.current !== "puzzle") showView("puzzle");
+  renderPuzzle();
+  return true;
+}
+function pzExitReviewQueue(){
+  Puzzle._queue = null;
+  Puzzle.index = 0;
+  renderPuzzle();
+}
+
+/* 打开自适应复习：到期错题 → 弱项推荐 → 新题（srs.js 负责排序口径） */
+function pzOpenAdaptiveReview(){
+  if(typeof srsAdaptiveQueue !== "function"){ toast("复习模块未加载"); return; }
+  var dims = null;
+  if(typeof ProgressCompute === "function"){
+    try{ dims = ProgressCompute().dims; }catch(e){ dims = null; }
+  }
+  var q = srsAdaptiveQueue(SRS_QUEUE_DEFAULT, dims);
+  if(!q.items.length){ toast("题库为空，无法生成复习队列"); return; }
+  var label = "今日复习 · 到期 " + q.due + " / 弱项 " + q.weak + " / 新题 " + q.fresh;
+  pzStartReviewQueue(q.items.map(function(x){ return x.id; }), label);
+  toast(label);
+}
+
+/* 刷新「今日复习」按钮上的到期数量（残局页 + 报告页共用） */
+function pzRenderReviewBadges(){
+  var due = (typeof srsDueCount === "function") ? srsDueCount() : 0;
+  var a = $("pzReviewBtn"), b = $("rpReviewBtn");
+  if(a) a.textContent = "今日复习 (" + due + ")";
+  if(b) b.textContent = "今日复习 (" + due + ")";
+  return due;
 }
 function curPuzzle(){
   var list = visiblePuzzles();
@@ -201,6 +260,14 @@ function renderPuzzle(){
   var cat = $("pzCat");  if(cat) cat.textContent = p.cat || "—";
   var de = $("pzDesc");  if(de){ de.textContent = p.desc; de.className = "board-foot" + (p.kill===1 ? " vcf" : (p.kill===2 ? " vct" : "")); }
   var s = $("pzStep");   if(s) s.textContent = "第 " + Puzzle._currentLevel + " / " + Puzzle._totalLevels + " 关";
+  /* 复习队列提示条（只在队列模式显示） */
+  var qt = $("pzQueueTip"), qtx = $("pzQueueText");
+  if(qt){
+    qt.hidden = !pzQueueActive();
+    if(pzQueueActive() && qtx){
+      qtx.textContent = Puzzle._queue.label + " · " + (Puzzle.index + 1) + "/" + list.length;
+    }
+  }
   var dot = $("pzDot");  if(dot) dot.className = "turn-dot " + (p.turn===BLACK?"b":"w");
   
   // 进度条
@@ -229,6 +296,7 @@ function renderPuzzle(){
   drawPuzzle();
   PuzzleStartTimer();
   renderPuzzleStats();
+  pzRenderReviewBadges();
 }
 /* 难度筛选条：全部 + 九等 */
 function buildTierBar(){
@@ -245,6 +313,7 @@ function buildTierBar(){
     chips[k].addEventListener("click", function(){
       Puzzle.tier = parseInt(this.getAttribute("data-tier"),10);
       Puzzle.index = 0;
+      Puzzle._queue = null;          // 按难度筛选 = 退出复习队列
       var all = bar.querySelectorAll(".tier-chip");
       for(var j=0;j<all.length;j++) all[j].classList.toggle("sel", parseInt(all[j].getAttribute("data-tier"),10)===Puzzle.tier);
       renderPuzzle();
@@ -524,7 +593,7 @@ function showSolution(){
   if(hb) hb.addEventListener("click", function(){ Puzzle._showSolution = false; drawPuzzle(); renderPuzzle(); });
 }
 
-/* 追踪答题（连对 + 统计） */
+/* 追踪答题（连对 + 统计 + SRS 间隔复习） */
 function trackPuzzle(correct, id){
   Puzzle._total++;
   if(correct){
@@ -540,8 +609,25 @@ function trackPuzzle(correct, id){
     var wrong = _pzLoadWrong();
     if(wrong.indexOf(id) < 0){ wrong.push(id); _pzSaveWrong(wrong); }
   }
+  /* SRS：同一份记录驱动到期复习与弱项加权（题目元信息用于打标签） */
+  if(typeof srsReview === "function"){
+    var p = null;
+    try{
+      var all = srsAllPuzzles ? srsAllPuzzles() : [];
+      for(var i = 0; i < all.length; i++){ if(String(all[i].id) === String(id)){ p = all[i]; break; } }
+    }catch(e){ p = null; }
+    try{
+      srsReview(id, !!correct, {
+        kind: "puzzle",
+        tier: p ? (p.diff | 0) : 0,
+        tags: (typeof srsPuzzleTags === "function") ? srsPuzzleTags(p) : ["puzzle"],
+        label: p ? p.title : "",
+      });
+    }catch(e){}
+  }
   _pzSaveStats({ streak:Puzzle._streak, total:Puzzle._total, correct:Puzzle._correct });
   renderPuzzleStats();
+  pzRenderReviewBadges();
 }
 
 function renderPuzzleStats(){
@@ -558,6 +644,9 @@ function bindPuzzleUI(){
   var r = $("pzRetry");    if(r && !r._pzBound){ r._pzBound = true; r.addEventListener("click", renderPuzzle); }
   var pv = $("pzPrev");    if(pv && !pv._pzBound){ pv._pzBound = true; pv.addEventListener("click", function(){ if(Puzzle.index > 0){ Puzzle.index--; renderPuzzle(); } }); }
   var nx = $("pzNext");    if(nx && !nx._pzBound){ nx._pzBound = true; nx.addEventListener("click", function(){ if(Puzzle.index < visiblePuzzles().length - 1){ Puzzle.index++; renderPuzzle(); } }); }
+  /* SRS 复习入口 + 队列退出（按钮在 template.html，绑定幂等） */
+  var rb = $("pzReviewBtn"); if(rb && !rb._pzBound){ rb._pzBound = true; rb.addEventListener("click", pzOpenAdaptiveReview); }
+  var qe = $("pzQueueExit"); if(qe && !qe._pzBound){ qe._pzBound = true; qe.addEventListener("click", pzExitReviewQueue); }
 
 
 
@@ -566,6 +655,7 @@ function bindPuzzleUI(){
   var st = _pzLoadStats();
   Puzzle._streak = st.streak || 0; Puzzle._total = st.total || 0; Puzzle._correct = st.correct || 0;
   renderPuzzleStats();
+  pzRenderReviewBadges();
 }
 
 /* 向后兼容别名：旧测试/文档检查/e2e 仍引用 PUZZLE_SET 表示"当前全部残局题"。 */

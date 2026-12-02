@@ -2,6 +2,38 @@
 
 > 按时间倒序记录功能、算法、架构的每次变更与踩坑。架构现状见 [ARCHITECTURE.md](ARCHITECTURE.md)，开发流程见 [DEVELO
 
+## 2026-12-02 · 功能 2（P0b）：SRS 间隔复习 + 真实弱点闭环 + 自适应每日队列
+
+> 目标（设计文档 §4.2）：错题按遗忘曲线到期复习，每日训练按弱项与正确率出题，弱点画像接通训练。本轮把「弱点 → 标签 → 选题 → 记录 → 再到期」这条闭环真正接上；弱点雷达本身在 11/11 已改为确定性指标（`_skillDimensions` 不含随机数），本轮核实并补齐映射与入口。
+
+### 一、新增 `src/features/srs.js`（纯逻辑，主线程）
+- 存储 `localStorage["gomoku_srs"]`：`{ [itemId]: {kind,tier,tags,label,stage,ease,interval,due,last,right,wrong} }`，与设计文档 §3.2 一致。
+- 调度（SM-2 简化）`srsReview(id, correct, meta)`：答对 `stage+1`，间隔 **1 → 3 → 7 天**、之后 `interval*ease`（封顶 180 天），ease 小幅上调（上限 2.8）；答错 / 超时 / 看答案 `stage=0`、`interval=1`、ease 下调（下限 1.3）。`due = now + interval 天`。
+- 到期队列 `srsDueList/srsDueCount`（due 升序）；`srsMastered(id)`（stage ≥ 3）。
+- **旧错题迁移** `srsMigrateLegacy()`：读 `gomoku_puzzle_wrong`（旧值是 id 数组，也兼容 `{id}` 对象与脏数据），归一化为 `stage=0 / due=now / wrong=1`；幂等，已有记录不覆盖，**旧键保留**给「只看错题」继续用。
+- **弱项 → 标签** `SRS_DIM_TAGS`（确定性映射，口径写在注释里，便于复核）：开局→`opening`；中盘→`vct/mid`；残局→`vcf/vct/hard`；防守→`vcf/make`（本机题库全部是「必须抢先连杀」的杀题，防守弱等价于防守反击训练）；进攻→`make/vct`。
+- **自适应队列** `srsAdaptiveQueue(limit, dims)`：到期错题 → 弱项标签补题 → 未做过的新题（难度升序），去重且受 limit 约束，返回各来源计数。
+
+### 二、接入点（3 处 UI 入口 + 1 处记录点）
+- 残局页新增「今日复习 (N)」按钮（`#pzReviewBtn`）与队列提示条（`#pzQueueTip` + `#pzQueueExit`）；`visiblePuzzles()` 在队列模式下按队列顺序出题，切难度 / 切「只看错题」自动退出队列。
+- 报告页顶部新增「今日复习 (N)」（`#rpReviewBtn`）；弱项区在存在 <60 分维度时追加一行「弱项：… / 到期 M 题 + 按弱项开始复习」（`#rpReviewFromWeak`）。
+- 每日挑战弹窗新增「先复习到期错题」（`#dailyReview`）；`submitDaily` 的判定结果同时写入 SRS（`kind=daily`），到期后并入同一队列。
+- `trackPuzzle(correct,id)` 在维护旧错题本的同时写 SRS（`kind=puzzle` + 杀型/难度标签），残局与开局共用同一记录表。
+- `features/backup.js`：`GROWTH_KEYS` 新增 `gomoku_srs`，并新增 **逐题合并** `_gbMergeSrs`（按 `last` 取较新的一份）——整对象浅合并会把换机导入的旧 stage 覆盖掉已推进的进度。
+
+### 三、验证（证据可复跑）
+- `python build.py`：`index.html` 597815 字节、构建戳 `45b21e7369aaca2e`；`index.min.html` 已同步压缩（361210 字节，戳一致）。
+- `node scripts/check_syntax.js`：33 个模块逐文件 + 主线程 31 模块 / Worker 3 模块整段编译通过。
+- `node scripts/check_docs.js`：模板 6 视图 6/6、档位 4/4、端口 8766、引擎 7、数量口径（课程 14 / 残局 107 / 每日 12 / 成就 13）、顶层函数 319 个无重名 —— 通过。
+- `node tests/run_all.js`：文档门禁 PASS、前端单测 **201/202**（唯一失败为既有的 `report_review` P0-3 `computeBestMoves` 期望 7,6 实际 5，本轮未触碰该路径）、一致性 1230 PASS、Python 代理 PASS、自对弈冒烟 2 局 PASS。
+- 新增单测 `tests/unit/srs.test.js`（6 项：间隔推进 / 答错回退 / 到期排序 / 旧数据迁移幂等 / 自适应队列不重复 / 损坏存储容错）与 `tests/unit/backup.test.js`（3 项：白名单含 `gomoku_srs` 且不含 `gomoku_draft` / 逐题按 last 合并 / 只写白名单键），均已注册进 `run_all.js`。
+- 新增无头验收 `node scripts/verify_srs.js`：**27/27 PASS**（旧错题刷新后自动迁移、徽标计数、点「今日复习」进队列、答对/答错 due 变化、刷新后保留、报告页计数、造 6 局漏防样本后防守维判 15 分并出现弱项入口、弱项入口可进队列、全程零 JS 异常）。截图：`_shots/p0b/report_review_entry.png`、`_shots/p0b/report_weak_review.png`、`_shots/p0b/puzzle_review_queue.png`（`_shots/` 已 gitignore，仅作本地证据）。
+
+### 四、已知边界
+- 「防守弱」映射到 `vcf/make` 是口径近似（题库无纯挡防题），已在 `SRS_DIM_TAGS` 注释里写明；后续若补挡防题，改这一处映射即可。
+- 每日挑战仍是「当天一题」仪式位，队列只在点击「今日复习 / 先复习到期错题」时接管出题；没有把每日弹窗改成强制串行队列（避免打断用户「打开就能答」的既有习惯）。
+- SRS 的 `due` 用本机时间戳，不做时区归一；跨时区换机会把到期时间按绝对时间平移，属可接受。
+
 ## 2026-12-02 · fusion-2.3 复测与确定性测量设施（结论：棋力提升未被证实）
 
 > 起因：fusion-2.4 的防守改动在同一开局批次上得到 13:7 → 8:12，回退后同一命令复跑又得到 8:12 / 8:4 / 6:6 —— **400ms 时间型 A/B 本身不可复现**。为了让「小改动」也能被可靠判定，本轮先补测量设施，再回测 2.3。
