@@ -171,6 +171,8 @@ function renderWinProb(pBlack, opts){
     Game._probTrace.push(target);
   }
   _setWinProbTarget(target, provisional);
+  /* 推演局：精算结果一落地就刷新「原线 vs 分支」对比（不依赖下一次落子） */
+  if(!provisional && Game._whatif && typeof whatifRefresh === "function") whatifRefresh();
 }
 function flattenBoard(board){
   const f = new Int8Array(SIZE * SIZE);

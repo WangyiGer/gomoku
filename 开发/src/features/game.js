@@ -361,11 +361,20 @@ function placeStone(r, c, color){
   }
   // 落子后防抖暂存（续盘用；终局 / 推演局在 resume.js 内自行判断并清草稿）
   if(typeof resumeSchedule === "function") resumeSchedule();
+  // 推演局落子后同步刷新「原线 vs 分支」对比曲线
+  if(Game._whatif && typeof whatifRefresh === "function") whatifRefresh();
 
 }
 
 function endGame(winner, sub){
   stopGameTimer();                                      // 任何终局都停止限时计时器，避免 interval 泄漏
+  /* 推演局（What-if 分支）：不计战绩、不进擂台/埋点/远程裁决、不弹终局复盘，只刷界面 */
+  if(Game._whatif){
+    Game.thinking = false;
+    if(typeof renderGameUI === "function") renderGameUI();
+    if(typeof renderGameCanvas === "function") renderGameCanvas();
+    return;
+  }
   if(typeof resumeClear === "function") resumeClear();  // 终局即清草稿：刷新后不再提示续盘
   saveGameRecord(winner);                               // 终局自动存档（localStorage）
   if(typeof GA !== "undefined" && GA.endSession) GA.endSession();   // 结算本局对弈时长（防沉迷）
@@ -405,6 +414,7 @@ function endGame(winner, sub){
 /* ---- 对局记录：自动存档到 localStorage，可导出 JSON 供复盘/后期棋力优化分析 ---- */
 function saveGameRecord(winner){
   try{
+    if(Game._whatif) return;                             // 推演局不落战绩（双保险，endGame 已早退）
     // 双重门控：用户须同意合规协议（agreed）且开启采集（collect）才写库。
     // 只查 collect() 会在用户点「暂不同意」后仍继续存档，绕过 consent。
     if(typeof GA !== "undefined" && GA && !(GA.collect() && GA.agreed())) return;

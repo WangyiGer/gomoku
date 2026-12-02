@@ -1239,3 +1239,15 @@ header::after{
   background:rgba(18,20,29,.72);backdrop-filter:blur(3px);}
 .resume-overlay.on{display:flex;}
 .resume-overlay .btn-row{display:flex;gap:10px;justify-content:center;}
+
+/* ===== 复盘 What-if 推演条（功能 3）===== */
+.whatif-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:8px 12px;
+  border:1px solid rgba(217,171,87,.45);border-radius:12px;background:rgba(217,171,87,.08);
+  font-size:12px;color:var(--text);}
+.whatif-bar[hidden]{display:none;}
+.whatif-tag{flex:none;padding:2px 8px;border-radius:6px;background:var(--gold);color:#201b10;
+  font-weight:700;font-size:11px;}
+#whatifText{flex:1;min-width:120px;color:var(--gold);}
+#whatifCmpCanvas{flex:none;width:420px;max-width:100%;height:92px;border-radius:8px;background:rgba(6,8,16,.4);}
+#whatifCmp{flex:none;color:var(--sub);white-space:nowrap;}
+.whatif-bar .btn{flex:none;padding:4px 12px;font-size:12px;}

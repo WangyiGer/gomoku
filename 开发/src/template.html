@@ -43,6 +43,15 @@
 <main>
   <!-- ===================== 视图：对局 ===================== -->
   <section id="view-game" class="view active">
+    <!-- 复盘 What-if 推演条（分叉后显示；曲线为原线/分支同图对比） -->
+    <div class="whatif-bar" id="whatifBar" hidden>
+      <span class="whatif-tag">推演</span>
+      <span id="whatifText">推演模式 · 源自第 N 手</span>
+      <canvas id="whatifCmpCanvas" width="420" height="92" aria-label="原线与推演分支胜率对比"></canvas>
+      <span id="whatifCmp">—</span>
+      <button class="btn" id="whatifBack" type="button">返回复盘</button>
+      <button class="btn danger" id="whatifExit" type="button">退出推演</button>
+    </div>
     <div class="game-layout">
       <div class="board-card" id="boardCard">
         <div class="board-head">
@@ -601,6 +610,7 @@
         <span id="reviewSnapText">正在查看第 N 手棋盘快照</span>
         <button class="snap-step" id="reviewSnapNext" title="下一手" aria-label="下一手">›</button>
         <button class="snap-restore" id="reviewSnapRestore">恢复完整棋谱</button>
+        <button class="snap-restore" id="reviewWhatif" title="以这一手之前的局面分叉推演">在这里换我下</button>
       </div>
       <div id="reviewList" class="review-list"></div>
     </div>

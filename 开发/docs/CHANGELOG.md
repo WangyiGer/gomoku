@@ -2,6 +2,33 @@
 
 > 按时间倒序记录功能、算法、架构的每次变更与踩坑。架构现状见 [ARCHITECTURE.md](ARCHITECTURE.md)，开发流程见 [DEVELO
 
+## 2026-12-02 · 功能 3（P1c）：复盘 What-if 分支推演
+
+> 目标（设计文档 §4.3）：终局复盘能「在第 N 手换我下」，分支不写战绩、不进 SRS，且原线与分支胜率同图可对比。
+
+### 一、新增 `src/features/whatif.js`
+- 状态机 `WhatIf = {active, origin, basePly, originProbs, branchProbs}`；`origin` 是原局的**深拷贝快照**（history / win.line / probTrace / 模式 / 引擎 / 复盘类型），分支回写绝不污染它。
+- `whatifStart(ply)`：1-based 手数分叉。基底 = 原局前 `ply-1` 手，轮到「第 ply 手的颜色」落子；`loadPosition({history, turn, playerColor, mode:"ai", difficulty, engName, forbid, whatif:{baseTs, basePly}})` → `closeReview()` → `showView("game")` → 显示推演条。
+- `whatifRefresh()`：同步 `Game._probTrace` 到 `branchProbs` 并重绘对比图；`whatifDrawCmp()` 在 `#whatifCmpCanvas` 上手绘两条线（原线灰 `#9aa6c4`、分支金 `UIC.gold`，50% 虚线基准），`#whatifCmp` 文案「原线第 N 手 X% · 分支 Y%」。
+- `whatifBack()`：用快照回填终局棋谱 / 胜负 / probTrace / 复盘类型，重新 `openReview()`；回填完成后**释放 origin**（否则下一盘再分叉会拿旧局当基底——这是实现时发现并修掉的问题）。
+- `whatifExit()`：清 `Game._whatif`、`resetGame()`、收起推演条。
+
+### 二、接入与防护
+- `ui_core.js`：仅在 `updateSnapbar()` 既有的 `bar._bound` 单次绑定里追加 `#reviewWhatif`（文案「在这里换我下」），点击取 `Review._snapN || Game.history.length` 调 `whatifStart(n)`。
+- `game.js`：`endGame()` 顶部新增推演局早退分支（不存档 / 不擂台 / 不埋点 / 不弹终局复盘，只刷界面）；`saveGameRecord()` 再补一道 `if(Game._whatif) return;` 双保险；`placeStone()` 末尾推演局调 `whatifRefresh()`。
+- `play_ui.js`：`renderWinProb()` 写入精算真值后，若在推演局则调 `whatifRefresh()`——**曲线随 Worker 结果实时更新**（原来只在落子瞬间刷新，导致图上分支线永远滞后一手，无头验收把这个问题暴露出来）。
+- `template.html`：`#view-game` 顶部新增 `#whatifBar`（`#whatifText/#whatifCmpCanvas/#whatifCmp/#whatifBack/#whatifExit`）；`#reviewSnapbar` 增 `#reviewWhatif`。`styles.css` 增 `.whatif-bar` 等样式。
+
+### 三、验证
+- `python build.py --no-minify`：`index.html` 618200 字节；check_syntax `全部 35 个模块语法通过`；check_docs 顶层函数 Python 47 + src/ JS 346，无重名。
+- `node tests/run_all.js`：前端单测 **223/224**（唯一失败仍是既有 `report_review` P0-3）、一致性 1230、Python 代理、自对弈冒烟全 PASS。
+- 新增 `tests/unit/whatif.test.js`（7 例：手数/手别推导、origin 隔离、branchProbs 对齐含悔棋收缩、推演条显隐、返回复盘回填、无快照时退化为退出），已注册进 `run_all.js`。
+- 新增无头验收 `node scripts/verify_whatif.js`：**22/22 PASS**（9 手黑胜终局 → 第 6 手分叉 → 基底 5 手 / 轮白 / `_whatif` 置位 / 复盘遮罩收起 → 画布实际绘制 705 px → 分支落子后文案出现「分支 57%」→ 推演终局 `saveGameRecord` 0 次、`gomoku_games` 未写、不弹复盘 → 返回后 9 手完整且重新打开复盘、origin 已释放 → 可再次从另一手分叉 → 退出后清空）。截图 `_shots/p1c/whatif_branch.png`、`_shots/p1c/whatif_back_review.png`。
+
+### 四、已知边界
+- 双人局分叉后分支固定为人机（`loadPosition mode:"ai"`），返回复盘时按 origin 还原原 `mode`。
+- 分支的胜率依赖 Worker 精算，冷启动首手可能慢 1~3 秒，期间图上只画已有点位（不阻塞落子）。
+
 ## 2026-12-02 · 功能 4（P1d）：中途续盘 / 自动暂存
 
 > 目标（设计文档 §4.4）：未终局就刷新 / 关页，下次打开能接着下；终局或主动放弃后不得再提示。

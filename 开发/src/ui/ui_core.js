@@ -325,11 +325,17 @@ function renderReviewBoard(){
 function updateSnapbar(){
   const bar = $("reviewSnapbar");
   if(!bar) return;
-  if(!bar._bound){                       // 前后步按钮（复盘分支回放）单次绑定
+  if(!bar._bound){                       // 前后步按钮 + What-if 分叉入口，单次绑定
     bar._bound = true;
     const prev = $("reviewSnapPrev"), next = $("reviewSnapNext");
     if(prev) prev.addEventListener("click", function(){ reviewStep(-1); });
     if(next) next.addEventListener("click", function(){ reviewStep(1); });
+    /* 在这里换我下：以当前快照手数为分叉手数进入推演（whatif 模块在 features/whatif.js） */
+    const wf = $("reviewWhatif");
+    if(wf) wf.addEventListener("click", function(){
+      const n = Review._snapN || Game.history.length;
+      if(typeof whatifStart === "function") whatifStart(n);
+    });
   }
   if(Review._snapN){
     bar.hidden = false;
