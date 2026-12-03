@@ -137,6 +137,12 @@
             <button class="seg-item" data-diff="dsp">大师<span class="mini">云端引擎</span></button>
             <button class="seg-item" data-diff="ultra">终极<span class="mini">不限时</span></button>
           </div>
+          <div class="row-label" id="adaptiveLabel">自适应对手 <span class="mini">按等级分匹配</span></div>
+          <div class="seg" id="adaptiveSeg">
+            <button class="seg-item active" data-adaptive="0" aria-pressed="true">关<span class="mini">手动选档</span></button>
+            <button class="seg-item" data-adaptive="1" aria-pressed="false">开<span class="mini">Elo 匹配</span></button>
+          </div>
+          <div class="adaptive-hint" id="adaptiveHint">关闭时按你手动选择的档位开局。</div>
         </div>
 
         <div class="card">
@@ -395,6 +401,10 @@
           <div class="bt-progress" id="btProgress">第 0 / 0 局</div>
         </div>
         <div class="card">
+          <div class="card-title">引擎等级分 · 离线拟合</div>
+          <div class="bt-elo" id="btElo">—</div>
+        </div>
+        <div class="card">
           <div class="card-title">战报 · SQLite 存档</div>
           <div class="bt-stats" id="btStats"></div>
           <div class="bt-games" id="btGames">—</div>
@@ -500,6 +510,11 @@
         <div class="rp-card">
           <h3>总览</h3>
           <div class="rp-overview" id="rpOverview"></div>
+        </div>
+        <!-- 等级分（P2f）：Elo + 不确定度 + 执色拆分 -->
+        <div class="rp-card" id="rpEloCard">
+          <h3>等级分（Elo） <span class="rp-hint">（逐局更新；样本不足 5 局为见习）</span></h3>
+          <div class="rp-elo" id="rpElo"></div>
         </div>
         <!-- 分难度胜率 -->
         <div class="rp-card">

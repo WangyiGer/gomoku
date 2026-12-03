@@ -1,0 +1,30 @@
+{
+  "updated": "2026-12-03T10:16:47+0800",
+  "method": "Bradley-Terry logistic fit on engine_match results",
+  "anchor": "fusion",
+  "anchor_elo": 2000,
+  "config": {
+    "games_per_side": 5,
+    "budget_ms": 120,
+    "forbid": 0,
+    "max_moves": 81,
+    "open_plies": 4
+  },
+  "engines": {
+    "fusion": {
+      "elo": 2000,
+      "n": 10,
+      "wins": 9,
+      "illegal": 0,
+      "rd": 106
+    },
+    "fusion_v1": {
+      "elo": 839,
+      "n": 10,
+      "wins": 0,
+      "illegal": 0,
+      "rd": 106
+    }
+  },
+  "failures": []
+}

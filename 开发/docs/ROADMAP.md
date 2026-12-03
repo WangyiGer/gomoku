@@ -253,6 +253,8 @@ cd tests/e2e && node e2e.js           :: 全量按钮级端到端回归（需先
 
 | 日期 | 事项 | 状态 |
 |---|---|---|
+| 2026-12-03 | **P0 复盘准确性修复**：`computeBestMoves` 候选枚举改为「落子前基线 + 包含实际落点」，修复实际手被 `if(board[r][c])` 排除导致 Δ 恒为正；`report_review` P0-3 由 11/12 → **12/12** | 完成 |
+| 2026-12-03 | **P2f 等级分与自适应对手**：新增 `src/features/elo.js`（玩家 Elo/RD/执色战绩/见习、按期望胜率最接近 50% 选档并带滞回与胜率带）；对局页新增自适应开关，报告页新增 Elo 卡；代理新增只读 `GET /elo`；新增 `scripts/elo_rate.py`（Bradley-Terry）+ `engine_match.match()` 结构化统计；AI 对战页新增引擎等级分卡；`tests/unit/elo.test.js` 6 例。**验证**：build 643510 字节、check_syntax 38 模块、check_docs PASS、单测 236/236、一致性/Python/自对弈全 PASS；无头冒烟（1440×1000）无 JS 异常，Elo 卡/引擎榜/自适应选档均按预期渲染 | 完成 |
 | 2026-10-03 | 本路线图落盘（`docs/ROADMAP.md`），并接入 INIT / README / ARCHITECTURE / DEVELOPMENT / AGENTS 的文档指针 | 完成 |
 | 2026-10-03 | P0-1 残局杀题：新视图 + 10 题题集 + 棋型判定（`features/puzzle.js`） | 完成（判定语义见 [DESIGN_PUZZLE.md](DESIGN_PUZZLE.md)） |
 | 2026-10-03 | Q2 每日挑战判定由「坐标相等」改为「语义判定」（make/block） | 完成 |

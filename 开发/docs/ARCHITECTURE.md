@@ -13,7 +13,7 @@
 | 代理 | Python 3 标准库（`http.server` + `subprocess` + `sqlite3`） | `gomoku_llm_server.py`，端口 8766，无第三方依赖 |
 | 存储 | SQLite（`gomoku_games.db`） | 对局落子、胜率轨迹、AI 身份、禁手、思考时间 |
 | 离线引擎 | Gomocup/Piskvork 协议子进程 | Rapfi / Rapfi2025 / 弈心2018 / FIGRID |
-| 大模型 | 商汤 SenseNova（deepseek-v4-pro） | 经本地代理转发，API Key 只存本地、不暴露给浏览器 |
+| 大模型 | 玩家自配（兼容 OpenAI 接口，`llm_config.local.json` 优先） | 经本地代理转发，API Key 只存本地、不暴露给浏览器 |
 
 **设计原则**：前端零依赖、单文件交付；重计算全部移出主线程（Worker / 代理子进程）；
 AI 走子来源明确（本地算法 / 大模型 / 离线引擎 / 终极引擎四档），代理只做转发与封装，不实现搜索算法。

@@ -487,6 +487,23 @@ function renderReport(){
     '<div><b>' + Math.round(s.winRate * 100) + '%</b><span>胜率</span></div>' +
     '<div><b>' + s.streak + '</b><span>连胜</span></div>';
 
+  /* 等级分（P2f）：Elo / 不确定度 / 执色战绩 / 见习提示 */
+  if(typeof eloPlayerSummary === "function" && $("rpElo")){
+    var es = eloPlayerSummary(_loadLocalGames());
+    var bN = es.byColor["1"].n, bW = es.byColor["1"].w;
+    var wN = es.byColor["2"].n, wW = es.byColor["2"].w;
+    var conf = es.provisional
+      ? "见习中：已完成 " + es.n + " / " + PROVISIONAL_GAMES + " 局，评级仅供参照。"
+      : (es.rd > 120 ? "样本仍偏少，误差约 ±" + es.rd + " 分。" : "评级已趋于稳定（±" + es.rd + " 分）。");
+    $("rpElo").innerHTML =
+      '<div><b>' + es.elo + '</b><span>Elo 等级分</span></div>' +
+      '<div><b>±' + es.rd + '</b><span>不确定度 RD</span></div>' +
+      '<div><b>' + (bN ? Math.round(bW / bN * 100) + "%" : "—") + '</b><span>执黑 ' + bW + "/" + bN + '</span></div>' +
+      '<div><b>' + (wN ? Math.round(wW / wN * 100) + "%" : "—") + '</b><span>执白 ' + wW + "/" + wN + '</span></div>' +
+      '<div class="rp-elo-bar"><div style="width:' + Math.max(4, Math.min(100, (es.elo - 600) / 20)) + '%"></div></div>' +
+      '<div class="rp-elo-note">' + conf + ' 自适应对手按此分数匹配，默认只在入门 / 进阶 / 终极间选择。</div>';
+  }
+
   /* 分难度胜率（覆盖对局页全部可能档位，缺数据自动跳过） */
   var diffOrder = ["easy","hard","dsp","eng","ultra"];
   var diffLabels = { easy:"入门", hard:"进阶", dsp:"大师", eng:"地狱", ultra:"终极" };

@@ -1825,6 +1825,21 @@ class Handler(BaseHTTPRequestHandler):
             payload["ok"] = True
             self._send(payload)
             return
+        if path == "/elo":
+            # P2f：只读离线评级产物，不在请求期写入任何状态
+            elo_path = os.path.join(BASE_DIR, "data", "elo.json")
+            if not os.path.isfile(elo_path):
+                self._send({"ok": True, "data": None,
+                            "hint": "运行 python scripts/elo_rate.py 生成 data/elo.json"})
+                return
+            try:
+                with open(elo_path, encoding="utf-8") as f:
+                    data = json.load(f)
+            except Exception as e:
+                self._send({"ok": False, "err": "elo.json 读取失败：%s" % e})
+                return
+            self._send({"ok": True, "data": data})
+            return
         if path != "/health":
             self._send({"ok": False, "err": "not found"}, 404)
             return

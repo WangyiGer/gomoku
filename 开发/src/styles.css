@@ -1143,3 +1143,21 @@ header::after{
 /* ===== 开局定式训练卡片（功能 5）：容器留白，内部样式由 opening.js 注入 ===== */
 .opening-train{margin-bottom:14px;}
 .opening-train:empty{display:none;}
+
+/* ===== P2f 等级分与自适应对手 ===== */
+.adaptive-hint{font-size:11px;line-height:1.6;color:var(--sub);margin-top:8px;padding:7px 9px;
+  background:rgba(212,175,55,.07);border:1px solid rgba(212,175,55,.18);border-radius:6px;}
+.rp-elo{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.rp-elo>div{text-align:center;}
+.rp-elo b{display:block;font-size:22px;color:var(--gold);font-weight:800;}
+.rp-elo span{font-size:11px;color:var(--sub);}
+.rp-elo .rp-elo-note{grid-column:1/-1;text-align:left;font-size:12px;line-height:1.6;color:var(--sub);margin-top:2px;}
+.rp-elo-bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--border);overflow:hidden;}
+.rp-elo-bar>div{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--gold),#ffe6a3);}
+.bt-elo{display:flex;flex-direction:column;gap:4px;max-height:170px;overflow-y:auto;font-size:12px;color:var(--sub);margin-top:6px;}
+.bt-elo .row{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 8px;background:rgba(255,255,255,.04);border-radius:6px;}
+.bt-elo .row b{color:var(--text);font-weight:600;}
+.bt-elo-empty{font-size:12px;line-height:1.7;color:var(--dim);}
+.bt-elo-empty code{color:var(--gold);font-size:11px;}
+.bt-elo-foot{font-size:11px;color:var(--dim);margin-top:6px;}
+@media (max-width:600px){.rp-elo{grid-template-columns:repeat(2,1fr);}}

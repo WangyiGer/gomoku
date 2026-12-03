@@ -11,7 +11,7 @@ const path = require("path");
 const { pathToFileURL } = require("url");
 const { launch, navigate, sleep } = require("./cdp");
 
-const DATE = "20261003";
+const DATE = "20261203";
 /* 项目根：本文件位于 <ROOT>/tests/e2e/，动态推导、不再硬编码；
    统一正斜杠以便与既有 ROOT + "/..." 字符串拼接兼容 */
 const ROOT = path.join(__dirname, "..", "..").replace(/\\/g, "/");
@@ -323,7 +323,8 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       })()`);
       assert(s.buttons >= 40, "按钮数过少: " + s.buttons);
       eq(s.withId, s.uniqueIds, "按钮 id 有重复");
-      eq(s.canvases.length, 11, "canvas 应为 11 个，实际 " + js(s.canvases));
+      // 14 = 对局/学习/研究/对战/残局/复盘 + 胜率曲线/趋势/周期趋势/雷达 + What-if 对比 + 每日挑战
+      eq(s.canvases.length, 14, "canvas 应为 14 个，实际 " + js(s.canvases));
       eq(s.engItems, 7, "引擎子选项应为 7（5 个 Gomocup 引擎 + 自研 fusion + 多引擎会诊 vote），实际 " + s.engItems);
       META.artifacts.ui = s;
       META.artifacts.buttonIds = await ev(`Array.from(document.querySelectorAll('button')).map(b => b.id).filter(Boolean).join(',')`);

@@ -243,9 +243,16 @@ function computeBestMoves(history, me){
   for(var i = 0; i < history.length; i++){
     var h = history[i];
     if(!h || !inBoard(h.r, h.c)) continue;
+    if(h.color !== me){
+      board[h.r][h.c] = h.color;
+      continue;
+    }
+    /* 先摆上实际落子算「实际胜率」，再撤回后枚举候选：
+       候选必须包含实际落点本身，否则实际手被占掉后会被排除，
+       「最佳点」永远变成「除这手以外的最好手」，Δ 恒为正、评估失真。 */
     board[h.r][h.c] = h.color;
-    if(h.color !== me) continue;
     var actualProb = winProbRaw(board, me);
+    board[h.r][h.c] = EMPTY;
     /* 候选：距任意已有子切比雪夫 2 格内的空点（与 worker killerMove 同口径） */
     var cand = {};
     for(var r = 0; r < SIZE; r++){
@@ -261,22 +268,32 @@ function computeBestMoves(history, me){
         if(near) cand[r + "," + c] = [r, c];
       }
     }
+    /* 实际落点可能靠近白子而远离黑子，仍要纳入候选，保证「实际 vs 最佳」同口径 */
+    cand[h.r + "," + h.c] = [h.r, h.c];
     /* 用原始评估分 evaluateFor 排序选最佳点（winProbRaw 的 sigmoid 在必胜局面会饱和到 ~1.0，
-       无法区分多个好点）；展示用的胜率仍走 winProbRaw（与全局胜率模型一致）。 */
-    var best = null, bestScore = -Infinity, bestProb = actualProb;
+       无法区分多个好点）；展示用的胜率仍走 winProbRaw（与全局胜率模型一致）。
+       评估分相同时用胜率二次比较：活四（011110）与跳冲四（10111）可能同为「四」档，
+       但活四已不可防，必须优先，不能因为扫描顺序先遇到跳冲四就选错。 */
+    var best = null, bestScore = -Infinity, bestProb = -Infinity;
     for(var key in cand){
       var pos = cand[key];
+      if(board[pos[0]][pos[1]]) continue;
       board[pos[0]][pos[1]] = me;
       var s = evaluateFor(board, me);
-      if(s > bestScore){ bestScore = s; best = pos; bestProb = winProbRaw(board, me); }
+      var p = winProbRaw(board, me);
       board[pos[0]][pos[1]] = EMPTY;
+      if(s > bestScore + 1e-9 || (Math.abs(s - bestScore) <= 1e-9 && p > bestProb + 1e-9)){
+        bestScore = s; best = pos; bestProb = p;
+      }
     }
+    if(bestProb === -Infinity) bestProb = actualProb;
     result[i] = {
       best: best ? { r: best[0], c: best[1] } : null,
       bestProb: best ? bestProb : actualProb,
       actualProb: actualProb,
       delta: actualProb - (best ? bestProb : actualProb)
     };
+    board[h.r][h.c] = h.color;   /* 恢复实际落子，供下一手继续重建 */
   }
   return result;
 }

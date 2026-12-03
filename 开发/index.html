@@ -1154,6 +1154,24 @@ header::after{
 .opening-train{margin-bottom:14px;}
 .opening-train:empty{display:none;}
 
+/* ===== P2f 等级分与自适应对手 ===== */
+.adaptive-hint{font-size:11px;line-height:1.6;color:var(--sub);margin-top:8px;padding:7px 9px;
+  background:rgba(212,175,55,.07);border:1px solid rgba(212,175,55,.18);border-radius:6px;}
+.rp-elo{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.rp-elo>div{text-align:center;}
+.rp-elo b{display:block;font-size:22px;color:var(--gold);font-weight:800;}
+.rp-elo span{font-size:11px;color:var(--sub);}
+.rp-elo .rp-elo-note{grid-column:1/-1;text-align:left;font-size:12px;line-height:1.6;color:var(--sub);margin-top:2px;}
+.rp-elo-bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--border);overflow:hidden;}
+.rp-elo-bar>div{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--gold),#ffe6a3);}
+.bt-elo{display:flex;flex-direction:column;gap:4px;max-height:170px;overflow-y:auto;font-size:12px;color:var(--sub);margin-top:6px;}
+.bt-elo .row{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 8px;background:rgba(255,255,255,.04);border-radius:6px;}
+.bt-elo .row b{color:var(--text);font-weight:600;}
+.bt-elo-empty{font-size:12px;line-height:1.7;color:var(--dim);}
+.bt-elo-empty code{color:var(--gold);font-size:11px;}
+.bt-elo-foot{font-size:11px;color:var(--dim);margin-top:6px;}
+@media (max-width:600px){.rp-elo{grid-template-columns:repeat(2,1fr);}}
+
 </style>
 </head>
 <body>
@@ -1284,6 +1302,12 @@ header::after{
             <button class="seg-item" data-diff="dsp">大师<span class="mini">云端引擎</span></button>
             <button class="seg-item" data-diff="ultra">终极<span class="mini">不限时</span></button>
           </div>
+          <div class="row-label" id="adaptiveLabel">自适应对手 <span class="mini">按等级分匹配</span></div>
+          <div class="seg" id="adaptiveSeg">
+            <button class="seg-item active" data-adaptive="0" aria-pressed="true">关<span class="mini">手动选档</span></button>
+            <button class="seg-item" data-adaptive="1" aria-pressed="false">开<span class="mini">Elo 匹配</span></button>
+          </div>
+          <div class="adaptive-hint" id="adaptiveHint">关闭时按你手动选择的档位开局。</div>
         </div>
 
         <div class="card">
@@ -1542,6 +1566,10 @@ header::after{
           <div class="bt-progress" id="btProgress">第 0 / 0 局</div>
         </div>
         <div class="card">
+          <div class="card-title">引擎等级分 · 离线拟合</div>
+          <div class="bt-elo" id="btElo">—</div>
+        </div>
+        <div class="card">
           <div class="card-title">战报 · SQLite 存档</div>
           <div class="bt-stats" id="btStats"></div>
           <div class="bt-games" id="btGames">—</div>
@@ -1647,6 +1675,11 @@ header::after{
         <div class="rp-card">
           <h3>总览</h3>
           <div class="rp-overview" id="rpOverview"></div>
+        </div>
+        <!-- 等级分（P2f）：Elo + 不确定度 + 执色拆分 -->
+        <div class="rp-card" id="rpEloCard">
+          <h3>等级分（Elo） <span class="rp-hint">（逐局更新；样本不足 5 局为见习）</span></h3>
+          <div class="rp-elo" id="rpElo"></div>
         </div>
         <!-- 分难度胜率 -->
         <div class="rp-card">
@@ -6858,6 +6891,8 @@ function bindBoardTheme(){
 function bindGameUI(){
   $("gameCanvas").addEventListener("click", onBoardClick);
   bindBoardTheme();
+  // 自适应对手开关（P2f）：幂等绑定 + 同步提示
+  if(typeof bindEloUI === "function") bindEloUI();
 
   // 高级设置折叠卡（默认收起，点开显风格/盲棋/引擎）
   var _advT = $("advToggle"), _advC = $("advCard");
@@ -6979,6 +7014,8 @@ function bindGameUI(){
   $("diffSeg").addEventListener("click", ev => {
     const b = ev.target.closest(".seg-item"); if(!b) return;
     if(Game.started && !Game.over && !confirm("切换 AI 难度将在新对局生效，当前对局将作废。确认？")) return;
+    // 手动点档位即视为放弃自适应，避免「开关显示开、实际按手动档」的歧义
+    if(typeof eloDisableAdaptive === "function") eloDisableAdaptive();
     updateDiffSeg(b.dataset.diff);
     toast("AI 难度已切换为「" + DIFF_CFG[Game.difficulty].label + "」，将在新对局生效");
     resetGame();
@@ -7003,6 +7040,9 @@ function bindGameUI(){
 
   $("btnStartGame").addEventListener("click", () => {
     if(Game.started) return;
+    // 自适应对手：开局前按玩家 Elo 选档（关闭时返回 null，不改动手动档位）
+    const adapt = (typeof eloApplyAdaptive === "function") ? eloApplyAdaptive() : null;
+    if(adapt && typeof toast === "function") toast(adapt.reason);
     Game.started = true;
     $("btnStartGame").textContent = "对局中";
     $("btnStartGame").disabled = true;
@@ -7772,9 +7812,16 @@ function computeBestMoves(history, me){
   for(var i = 0; i < history.length; i++){
     var h = history[i];
     if(!h || !inBoard(h.r, h.c)) continue;
+    if(h.color !== me){
+      board[h.r][h.c] = h.color;
+      continue;
+    }
+    /* 先摆上实际落子算「实际胜率」，再撤回后枚举候选：
+       候选必须包含实际落点本身，否则实际手被占掉后会被排除，
+       「最佳点」永远变成「除这手以外的最好手」，Δ 恒为正、评估失真。 */
     board[h.r][h.c] = h.color;
-    if(h.color !== me) continue;
     var actualProb = winProbRaw(board, me);
+    board[h.r][h.c] = EMPTY;
     /* 候选：距任意已有子切比雪夫 2 格内的空点（与 worker killerMove 同口径） */
     var cand = {};
     for(var r = 0; r < SIZE; r++){
@@ -7790,22 +7837,32 @@ function computeBestMoves(history, me){
         if(near) cand[r + "," + c] = [r, c];
       }
     }
+    /* 实际落点可能靠近白子而远离黑子，仍要纳入候选，保证「实际 vs 最佳」同口径 */
+    cand[h.r + "," + h.c] = [h.r, h.c];
     /* 用原始评估分 evaluateFor 排序选最佳点（winProbRaw 的 sigmoid 在必胜局面会饱和到 ~1.0，
-       无法区分多个好点）；展示用的胜率仍走 winProbRaw（与全局胜率模型一致）。 */
-    var best = null, bestScore = -Infinity, bestProb = actualProb;
+       无法区分多个好点）；展示用的胜率仍走 winProbRaw（与全局胜率模型一致）。
+       评估分相同时用胜率二次比较：活四（011110）与跳冲四（10111）可能同为「四」档，
+       但活四已不可防，必须优先，不能因为扫描顺序先遇到跳冲四就选错。 */
+    var best = null, bestScore = -Infinity, bestProb = -Infinity;
     for(var key in cand){
       var pos = cand[key];
+      if(board[pos[0]][pos[1]]) continue;
       board[pos[0]][pos[1]] = me;
       var s = evaluateFor(board, me);
-      if(s > bestScore){ bestScore = s; best = pos; bestProb = winProbRaw(board, me); }
+      var p = winProbRaw(board, me);
       board[pos[0]][pos[1]] = EMPTY;
+      if(s > bestScore + 1e-9 || (Math.abs(s - bestScore) <= 1e-9 && p > bestProb + 1e-9)){
+        bestScore = s; best = pos; bestProb = p;
+      }
     }
+    if(bestProb === -Infinity) bestProb = actualProb;
     result[i] = {
       best: best ? { r: best[0], c: best[1] } : null,
       bestProb: best ? bestProb : actualProb,
       actualProb: actualProb,
       delta: actualProb - (best ? bestProb : actualProb)
     };
+    board[h.r][h.c] = h.color;   /* 恢复实际落子，供下一手继续重建 */
   }
   return result;
 }
@@ -9246,6 +9303,23 @@ function renderReport(){
     '<div><b>' + Math.round(s.winRate * 100) + '%</b><span>胜率</span></div>' +
     '<div><b>' + s.streak + '</b><span>连胜</span></div>';
 
+  /* 等级分（P2f）：Elo / 不确定度 / 执色战绩 / 见习提示 */
+  if(typeof eloPlayerSummary === "function" && $("rpElo")){
+    var es = eloPlayerSummary(_loadLocalGames());
+    var bN = es.byColor["1"].n, bW = es.byColor["1"].w;
+    var wN = es.byColor["2"].n, wW = es.byColor["2"].w;
+    var conf = es.provisional
+      ? "见习中：已完成 " + es.n + " / " + PROVISIONAL_GAMES + " 局，评级仅供参照。"
+      : (es.rd > 120 ? "样本仍偏少，误差约 ±" + es.rd + " 分。" : "评级已趋于稳定（±" + es.rd + " 分）。");
+    $("rpElo").innerHTML =
+      '<div><b>' + es.elo + '</b><span>Elo 等级分</span></div>' +
+      '<div><b>±' + es.rd + '</b><span>不确定度 RD</span></div>' +
+      '<div><b>' + (bN ? Math.round(bW / bN * 100) + "%" : "—") + '</b><span>执黑 ' + bW + "/" + bN + '</span></div>' +
+      '<div><b>' + (wN ? Math.round(wW / wN * 100) + "%" : "—") + '</b><span>执白 ' + wW + "/" + wN + '</span></div>' +
+      '<div class="rp-elo-bar"><div style="width:' + Math.max(4, Math.min(100, (es.elo - 600) / 20)) + '%"></div></div>' +
+      '<div class="rp-elo-note">' + conf + ' 自适应对手按此分数匹配，默认只在入门 / 进阶 / 终极间选择。</div>';
+  }
+
   /* 分难度胜率（覆盖对局页全部可能档位，缺数据自动跳过） */
   var diffOrder = ["easy","hard","dsp","eng","ultra"];
   var diffLabels = { easy:"入门", hard:"进阶", dsp:"大师", eng:"地狱", ultra:"终极" };
@@ -9641,6 +9715,236 @@ if (typeof module !== "undefined" && module.exports) {
                      computeSkill: computeSkill, RANK_STEPS: RANK_STEPS, DAILY_PUZZLES: DAILY_PUZZLES };
 } else if (typeof window !== "undefined") {
   window.ACHIEVEMENTS = ACHIEVEMENTS;
+}
+
+/* ================================================================
+   P2f · 等级分（Elo）与自适应对手
+   ------------------------------------------------------------
+   1) 玩家 Elo：复用 progress.js 的 computeSkill（逐局 Elo 更新 + 走子质量微调），
+      这里只补充不确定度（RD）、执黑/执白战绩与「是否已定级」；
+   2) 自适应对手：按玩家 Elo 选择预期胜率最接近 50% 的档位，
+      带滞回区间，避免赢一局就跳档、输一局就降档；
+   3) 引擎评级榜：读取代理 GET /elo（data/elo.json），只展示离线脚本产出的结果。
+   ------------------------------------------------------------
+   设计约束：
+   · 默认不把 dsp（大模型）纳入自动调度——网络/费用/非确定性会污染评级；
+   · 自适应只是「开局前选档」，不改变四档本身的搜索参数；
+   · 玩家仍可随时手动点档位，手动选择会关闭自适应（选项显式可见）。
+   ================================================================ */
+var ELO_ADAPTIVE_KEY = "gomoku_adaptive";
+var ELO_RD_SCALE = 350;        // RD 近似：350 / sqrt(n+1)
+var ELO_RD_MIN = 35;
+var ADAPT_MARGIN = 120;        // 当前档与最近档差距在 120 Elo 内才考虑保持
+var ADAPT_KEEP_LO = 0.32;      // 但当前档预期胜率必须落在 32%–68%，否则说明明显不匹配
+var ADAPT_KEEP_HI = 0.68;
+var ADAPT_CANDIDATES = [
+  { diff: "easy",  elo: 800 },
+  { diff: "hard",  elo: 1400 },
+  { diff: "ultra", elo: 2600 }
+];
+
+/* 玩家等级分摘要：elo 为纯 Elo 更新值，rating 为含走子质量微调的展示分 */
+function eloPlayerSummary(games){
+  games = Array.isArray(games) ? games : [];
+  var skill = computeSkill(games);
+  var byColor = { "1": { n: 0, w: 0 }, "2": { n: 0, w: 0 } };
+  for(var i = 0; i < games.length; i++){
+    var g = games[i] || {};
+    var pc = g.playerColor === 2 ? 2 : 1;
+    var b = byColor[String(pc)];
+    b.n++;
+    if(g.result === "win") b.w++;
+  }
+  var rd = Math.round(Math.max(ELO_RD_MIN, ELO_RD_SCALE / Math.sqrt(games.length + 1)));
+  return {
+    elo: skill.elo,
+    rating: skill.rating,
+    rd: rd,
+    n: games.length,
+    provisional: games.length < PROVISIONAL_GAMES,
+    byColor: byColor,
+    rank: skill.rank
+  };
+}
+
+/* 自适应选档：returns { difficulty, expected, playerElo, rd, provisional, reason } */
+function adaptivePick(games, opts){
+  opts = opts || {};
+  var list = ADAPT_CANDIDATES.slice();
+  if(opts.allowDsp) list.push({ diff: "dsp", elo: 2000 });
+  var s = eloPlayerSummary(games);
+  var pc = opts.playerColor === 2 ? 2 : 1;
+  var edge = opts.forbid ? FIRST_HAND_EDGE_FORBID : FIRST_HAND_EDGE_FREE;
+  /* 对手等效 Elo 与 progress._oppElo 同口径：玩家执黑时对手等效降 edge */
+  function oppEff(c){ return c.elo + (pc === 1 ? -edge : edge); }
+  function expected(c){ return 1 / (1 + Math.pow(10, (oppEff(c) - s.elo) / 400)); }
+  var targetBase = s.elo + (pc === 1 ? edge : -edge);
+  var best = null;
+  for(var i = 0; i < list.length; i++){
+    var d = Math.abs(list[i].elo - targetBase);
+    if(!best || d < best.d) best = { c: list[i], d: d };
+  }
+  /* 滞回：当前档离目标不超过「最近档 + 120 Elo」，且对当前档的预期胜率仍在
+     32%–68% 内，才保持；否则即使差距不大也要换成更匹配的档位。 */
+  if(opts.current){
+    for(var j = 0; j < list.length; j++){
+      if(list[j].diff !== opts.current) continue;
+      var curD = Math.abs(list[j].elo - targetBase);
+      var curE = expected(list[j]);
+      if(curD <= best.d + ADAPT_MARGIN && curE >= ADAPT_KEEP_LO && curE <= ADAPT_KEEP_HI){
+        best = { c: list[j], d: curD };
+      }
+      break;
+    }
+  }
+  var exp = expected(best.c);
+  var label = (typeof DIFF_CFG !== "undefined" && DIFF_CFG[best.c.diff]) ? DIFF_CFG[best.c.diff].label : best.c.diff;
+  var reason;
+  var gapNote = (exp < 0.35 || exp > 0.65) ? "；档位跨度较大，已选最接近五五开的一档" : "";
+  if(s.provisional){
+    reason = "对局样本不足，先按「" + label + "」匹配；再下几局后评级会更准。";
+  }else{
+    reason = "你的 Elo 约 " + s.elo + "，选择「" + label + "」预计胜率 " +
+             Math.round(exp * 100) + "%（目标约 50%" + gapNote + "）。";
+  }
+  return { difficulty: best.c.diff, expected: exp, playerElo: s.elo, rd: s.rd,
+           provisional: s.provisional, reason: reason, allowDsp: !!opts.allowDsp };
+}
+
+function eloAdaptiveOn(){
+  try{ return localStorage.getItem(ELO_ADAPTIVE_KEY) === "1"; }
+  catch(e){ return false; }
+}
+
+function eloSetAdaptive(on){
+  try{ localStorage.setItem(ELO_ADAPTIVE_KEY, on ? "1" : "0"); }catch(e){}
+  eloSyncAdaptiveUI();
+}
+
+/* 同步开关高亮与提示文案（设置/对局页共用） */
+function eloSyncAdaptiveUI(){
+  var box = (typeof $ === "function") ? $("adaptiveSeg") : null;
+  var on = eloAdaptiveOn();
+  if(box){
+    var items = box.querySelectorAll(".seg-item");
+    for(var i = 0; i < items.length; i++){
+      var isOn = items[i].dataset.adaptive === "1";
+      items[i].classList.toggle("active", isOn === on);
+      items[i].setAttribute("aria-pressed", isOn === on ? "true" : "false");
+    }
+  }
+  var hint = (typeof $ === "function") ? $("adaptiveHint") : null;
+  if(!hint) return;
+  if(!on){
+    hint.textContent = "关闭时按你手动选择的档位开局。";
+    return;
+  }
+  var games = (typeof _loadLocalGames === "function") ? _loadLocalGames() : [];
+  var pick = adaptivePick(games, {
+    playerColor: (typeof Game !== "undefined" && Game.playerColor === 2) ? 2 : 1,
+    forbid: (typeof Game !== "undefined" && Game.forbid),
+    current: (typeof Game !== "undefined") ? Game.difficulty : "easy"
+  });
+  hint.textContent = pick.reason;
+}
+
+/* 开局前应用：开启时改写 Game.difficulty，返回选择说明；关闭返回 null */
+function eloApplyAdaptive(){
+  if(!eloAdaptiveOn()) return null;
+  /* 双人模式不需要匹配 AI 难度，避免把「你的 Elo」提示带进 PVP */
+  if(typeof Game !== "undefined" && Game.mode && Game.mode !== "ai") return null;
+  var games = (typeof _loadLocalGames === "function") ? _loadLocalGames() : [];
+  var pick = adaptivePick(games, {
+    playerColor: (typeof Game !== "undefined" && Game.playerColor === 2) ? 2 : 1,
+    forbid: (typeof Game !== "undefined" && Game.forbid),
+    current: (typeof Game !== "undefined") ? Game.difficulty : "easy"
+  });
+  if(typeof Game !== "undefined") Game.difficulty = pick.difficulty;
+  if(typeof updateDiffSeg === "function") updateDiffSeg(pick.difficulty);
+  if(typeof eloSyncAdaptiveUI === "function") eloSyncAdaptiveUI();
+  return pick;
+}
+
+/* 手动点档位时关闭自适应，避免「显示自动、实际按手动」的歧义 */
+function eloDisableAdaptive(){
+  if(!eloAdaptiveOn()) return false;
+  try{ localStorage.setItem(ELO_ADAPTIVE_KEY, "0"); }catch(e){}
+  eloSyncAdaptiveUI();
+  if(typeof toast === "function") toast("已切换为手动选择 AI 难度");
+  return true;
+}
+
+/* 引擎评级榜：GET /elo（只读，代理未启动/无数据都给可读提示） */
+function renderEloBoard(){
+  var box = (typeof $ === "function") ? $("btElo") : null;
+  if(!box) return;
+  if(typeof fetch !== "function" || typeof LLM_PROXY === "undefined"){
+    box.textContent = "当前环境不支持读取评级";
+    return;
+  }
+  box.textContent = "正在读取评级…";
+  fetch(LLM_PROXY + "/elo", { method: "GET" })
+    .then(function(r){ return r.json(); })
+    .then(function(res){
+      if(!res || !res.ok) throw new Error((res && res.err) || "读取失败");
+      var data = res.data;
+      if(!data || !data.engines){
+        box.innerHTML = '<div class="bt-elo-empty">暂无评级数据。运行 ' +
+          '<code>python scripts/elo_rate.py</code> 生成 data/elo.json 后刷新。</div>';
+        return;
+      }
+      var rows = [];
+      for(var k in data.engines){
+        if(!Object.prototype.hasOwnProperty.call(data.engines, k)) continue;
+        var e = data.engines[k] || {};
+        rows.push({ name: k, elo: Math.round(e.elo || 0), n: e.n || 0, rd: Math.round(e.rd || 0) });
+      }
+      rows.sort(function(a, b){ return b.elo - a.elo; });
+      var labelMap = { "fusion_v1": "融合 v1" };
+      var html = rows.map(function(r){
+        var label = (typeof AI_OPTIONS !== "undefined" && AI_OPTIONS[r.name]) ? AI_OPTIONS[r.name] : (labelMap[r.name] || r.name);
+        return '<div class="row"><span>' + label + '</span><span><b>' + r.elo +
+          '</b> Elo · ' + r.n + ' 局 · ±' + r.rd + '</span></div>';
+      }).join("");
+      var stamp = data.updated ? new Date(data.updated).toLocaleString() + " · " : "";
+      box.innerHTML = html + '<div class="bt-elo-foot">' + stamp + '样本越少误差越大</div>';
+    })
+    .catch(function(e){
+      box.textContent = "读取评级失败：" + (e && e.message ? e.message : e);
+    });
+}
+
+/* 绑定自适应开关（幂等；入口按钮只在有 #adaptiveSeg 的对局页存在） */
+function bindEloUI(){
+  var box = (typeof $ === "function") ? $("adaptiveSeg") : null;
+  if(box && !box._bound){
+    box._bound = true;
+    box.addEventListener("click", function(ev){
+      var b = ev.target.closest(".seg-item");
+      if(!b) return;
+      var turnOn = b.dataset.adaptive === "1";
+      if(turnOn === eloAdaptiveOn()){ eloSyncAdaptiveUI(); return; }
+      if(typeof Game !== "undefined" && Game.started && !Game.over &&
+         !confirm("切换自适应对手将在新对局生效，当前对局将作废。确认？")) return;
+      eloSetAdaptive(turnOn);
+      if(typeof Game !== "undefined" && Game.started && !Game.over && typeof resetGame === "function") resetGame();
+      if(turnOn && typeof toast === "function"){
+        var hint = (typeof $ === "function") ? $("adaptiveHint") : null;
+        if(hint) toast(hint.textContent);
+      }
+    });
+  }
+  eloSyncAdaptiveUI();
+}
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = {
+    ELO_ADAPTIVE_KEY: ELO_ADAPTIVE_KEY,
+    eloPlayerSummary: eloPlayerSummary,
+    adaptivePick: adaptivePick,
+    eloAdaptiveOn: eloAdaptiveOn,
+    eloSetAdaptive: eloSetAdaptive
+  };
 }
 
 /* ================================================================
@@ -23657,7 +23961,7 @@ const GA = (function(){
 const VIEWS = [
   { id: "game",   label: "对局",       mount: function(){ renderGameCanvas(); if(typeof resumeOffer === "function") resumeOffer(); } },
   { id: "learn",  label: "学习",       mount: function(){ renderLessonList(); renderLesson(); } },
-  { id: "battle", label: "AI 对战",    mount: function(){ renderBattle(); } },
+  { id: "battle", label: "AI 对战",    mount: function(){ renderBattle(); if(typeof renderEloBoard === "function") renderEloBoard(); } },
   { id: "puzzle", label: "残局",       mount: function(){ renderPuzzle(); }, unmount: function(){ if(typeof PuzzleStopTimer === "function") PuzzleStopTimer(); } },
   { id: "lab",    label: "研究",       mount: function(){ renderLab(); } },
   { id: "report", label: "棋力报告",   mount: function(){ renderReport(); } },

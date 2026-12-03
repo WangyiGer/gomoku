@@ -154,6 +154,16 @@ def percentile(xs, p):
 
 
 def match(a, b, games, budget, forbid, max_moves, url, open_plies=4):
+    """跑一轮 a/b 对弈，返回结构化统计（P2f 的 elo_rate.py 复用）。
+
+    返回 dict：
+      result  {a: 胜, b: 胜, "draw": 和}
+      games   总对局数（= 2 × games）
+      plies   每局手数
+      illegal {引擎: 非法/兜底次数}
+      timings {引擎: {p50, p95, max, n}}
+      winrate {引擎: 胜率}
+    """
     providers = {n: make_provider(n if n in HTTP_ENGINES else n, budget, forbid, url)
                  for n in (a, b)}
     # 顺序：A 执黑 games 局，再 A 执白 games 局
@@ -166,7 +176,8 @@ def match(a, b, games, budget, forbid, max_moves, url, open_plies=4):
         winner, n, ill, tm = play(bk, wt, providers, budget, forbid, max_moves,
                                   1000 + idx * 37, open_plies)
         side = "黑" if bk == a else "白"
-        result[winner] = result.get(winner, 0) + 1 if winner in result else 1
+        if winner in result:
+            result[winner] += 1
         for k in ill:
             illegal[k] += ill[k]
         for k in tm:
@@ -185,7 +196,18 @@ def match(a, b, games, budget, forbid, max_moves, url, open_plies=4):
               % (n, illegal[n], percentile(timings[n], 0.5),
                  percentile(timings[n], 0.95), max(timings[n] or [0])))
     print("  平均手数 %.1f" % (sum(plies) / float(len(plies))))
-    return result
+    return {
+        "a": a, "b": b, "games": total,
+        "result": result,
+        "winrate": {a: result.get(a, 0) / float(total),
+                    b: result.get(b, 0) / float(total)},
+        "illegal": illegal,
+        "plies": plies,
+        "timings": {n: {"p50": percentile(timings[n], 0.5),
+                        "p95": percentile(timings[n], 0.95),
+                        "max": max(timings[n] or [0]),
+                        "n": len(timings[n])} for n in (a, b)},
+    }
 
 
 def main():

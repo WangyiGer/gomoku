@@ -265,6 +265,8 @@ function bindBoardTheme(){
 function bindGameUI(){
   $("gameCanvas").addEventListener("click", onBoardClick);
   bindBoardTheme();
+  // 自适应对手开关（P2f）：幂等绑定 + 同步提示
+  if(typeof bindEloUI === "function") bindEloUI();
 
   // 高级设置折叠卡（默认收起，点开显风格/盲棋/引擎）
   var _advT = $("advToggle"), _advC = $("advCard");
@@ -386,6 +388,8 @@ function bindGameUI(){
   $("diffSeg").addEventListener("click", ev => {
     const b = ev.target.closest(".seg-item"); if(!b) return;
     if(Game.started && !Game.over && !confirm("切换 AI 难度将在新对局生效，当前对局将作废。确认？")) return;
+    // 手动点档位即视为放弃自适应，避免「开关显示开、实际按手动档」的歧义
+    if(typeof eloDisableAdaptive === "function") eloDisableAdaptive();
     updateDiffSeg(b.dataset.diff);
     toast("AI 难度已切换为「" + DIFF_CFG[Game.difficulty].label + "」，将在新对局生效");
     resetGame();
@@ -410,6 +414,9 @@ function bindGameUI(){
 
   $("btnStartGame").addEventListener("click", () => {
     if(Game.started) return;
+    // 自适应对手：开局前按玩家 Elo 选档（关闭时返回 null，不改动手动档位）
+    const adapt = (typeof eloApplyAdaptive === "function") ? eloApplyAdaptive() : null;
+    if(adapt && typeof toast === "function") toast(adapt.reason);
     Game.started = true;
     $("btnStartGame").textContent = "对局中";
     $("btnStartGame").disabled = true;
