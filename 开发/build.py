@@ -44,8 +44,11 @@ MAIN_PARTS = [
     "features/review.js",    # 复盘点评
     "features/learn.js",     # 学习界面
     "ui/ui_core.js",         # 界面渲染核心 + 胜率曲线图
+    "features/battle_openings.js", # AI 对战开局采样池（81 个中心首手，固定洗牌供 A/B 配对）
     "features/battle.js",    # AI 对战实验室
+    "features/training.js",  # P2g 训练实验室：样本概览 / JSONL·CSV 导出 / 本地采集
     "features/progress.js",  # 战绩统计 + 成就 + 每日挑战
+    "features/game_library.js", # 我的棋谱库：列表 / 逐手回放 / 收藏 / 载入复盘
     "features/elo.js",       # P2f 等级分（Elo/RD）+ 自适应对手选档（依赖 progress.computeSkill）
     "features/srs.js",       # SRS 间隔重复调度（残局/开局/每日共用；须在 puzzle/opening 之前）
     "features/backup.js",    # 成长数据备份导出/导入（换机/清缓存不丢战绩）

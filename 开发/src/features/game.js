@@ -376,6 +376,8 @@ function endGame(winner, sub){
     return;
   }
   if(typeof resumeClear === "function") resumeClear();  // 终局即清草稿：刷新后不再提示续盘
+  // 认输/主动结束等路径不一定经过终局胜率渲染；存档前补齐轨迹，保证 winProbs 与 history 对齐。
+  if(typeof _padWinProbTrace === "function") _padWinProbTrace(winner);
   saveGameRecord(winner);                               // 终局自动存档（localStorage）
   if(typeof GA !== "undefined" && GA.endSession) GA.endSession();   // 结算本局对弈时长（防沉迷）
   if(typeof GA !== "undefined" && GA.track) GA.track("game_end", {      // 运营埋点

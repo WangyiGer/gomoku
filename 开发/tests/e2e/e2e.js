@@ -1,9 +1,9 @@
 /* ============================================================
    e2e.js — 五子棋全量功能测试（零依赖 CDP + 代理 HTTP）
-   用法：node e2e.js
-   产出：docs/e2e_results_20261003.json  逐项原始结果（随测随存）
-        docs/TEST_REPORT_FULL_20261003.md 汇总报告
-        _shots/e2e_20261003/*.png         分组截屏
+   用法：node e2e.js（默认按运行当天命名产物；可用 E2E_DATE=YYYYMMDD 固定）
+   产出：docs/e2e_results_<DATE>.json  逐项原始结果（随测随存）
+        docs/TEST_REPORT_FULL_<DATE>.md 汇总报告
+        _shots/e2e_<DATE>/*.png         分组截屏
    ============================================================ */
 const fs = require("fs");
 const http = require("http");
@@ -11,7 +11,9 @@ const path = require("path");
 const { pathToFileURL } = require("url");
 const { launch, navigate, sleep } = require("./cdp");
 
-const DATE = "20261203";
+const _now = new Date();
+const _localDate = _now.getFullYear() + String(_now.getMonth() + 1).padStart(2, "0") + String(_now.getDate()).padStart(2, "0");
+const DATE = process.env.E2E_DATE || _localDate;
 /* 项目根：本文件位于 <ROOT>/tests/e2e/，动态推导、不再硬编码；
    统一正斜杠以便与既有 ROOT + "/..." 字符串拼接兼容 */
 const ROOT = path.join(__dirname, "..", "..").replace(/\\/g, "/");
@@ -324,7 +326,7 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       assert(s.buttons >= 40, "按钮数过少: " + s.buttons);
       eq(s.withId, s.uniqueIds, "按钮 id 有重复");
       // 14 = 对局/学习/研究/对战/残局/复盘 + 胜率曲线/趋势/周期趋势/雷达 + What-if 对比 + 每日挑战
-      eq(s.canvases.length, 14, "canvas 应为 14 个，实际 " + js(s.canvases));
+      eq(s.canvases.length, 15, "canvas 应为 15 个，实际 " + js(s.canvases));
       eq(s.engItems, 7, "引擎子选项应为 7（5 个 Gomocup 引擎 + 自研 fusion + 多引擎会诊 vote），实际 " + s.engItems);
       META.artifacts.ui = s;
       META.artifacts.buttonIds = await ev(`Array.from(document.querySelectorAll('button')).map(b => b.id).filter(Boolean).join(',')`);
@@ -1472,16 +1474,18 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       assert(s.wrongs >= 1 && !s.solved, "错误落点应被拒: " + js(s));
       return { bad, ...s };
     });
-    await test("杀题：正确落点判定通过", async () => {
+    await test("杀题：正确首手被接受并进入 AI 应手", async () => {
       await ev(`Puzzle.index = 0; renderPuzzle();`);
       await sleep(150);
       const ks = await ev("killingPoints()");
       assert(ks.length >= 1, "无可杀点");
       await clickBoard(ks[0].r, ks[0].c, "puzzleCanvas");
       await sleep(250);
-      const s = await ev(`({ solved: Puzzle.solved, cls: document.getElementById('pzResult').className,
+      const s = await ev(`({ solved: Puzzle.solved, aiThinking: Puzzle._aiThinking,
+        stone: Puzzle.board[${ks[0].r}][${ks[0].c}], cls: document.getElementById('pzResult').className,
         text: document.getElementById('pzResult').textContent.trim().slice(0, 60) })`);
-      assert(s.solved && /good/.test(s.cls), "正确落点未通过: " + js(s));
+      // 真题是 3 手以上的 VCF/VCT：首手正确只代表进入正解线，成五才过关。
+      assert(s.stone === 1 && (s.solved || s.aiThinking), "正确首手未被接受: " + js(s));
       return { move: ks[0], ...s };
     });
     await test("杀题：重试复位", async () => {
@@ -1509,19 +1513,20 @@ async function engineProbe(engine, n, timeoutMs, ultra){
     await test("杀题：已解题点击不再响应", async () => {
       await ev(`Puzzle.index = 0; renderPuzzle();`);
       await sleep(150);
-      const ks = await ev("killingPoints()");
-      await clickBoard(ks[0].r, ks[0].c, "puzzleCanvas");
-      await sleep(200);
-      const solved = await ev("Puzzle.solved");
-      assert(solved, "未解题");
+      // 真题需要走完整条强制杀线，单次点击不会 solved；这里直接置解题态，
+      // 专门验证 onPuzzleClick 的 solved 守卫（防止通关后误落子/误记错题）。
+      await ev(`Puzzle.solved = true; drawPuzzleSolved(-1, -1);`);
       const wrongsBefore = await ev("Puzzle.wrongs.length");
       const empty = await ev(`(() => { for(let r=0;r<15;r++) for(let c=0;c<15;c++) if(!Puzzle.board[r][c]) return {r:r,c:c}; return null; })()`);
-      if(empty){
-        await clickBoard(empty.r, empty.c, "puzzleCanvas");
-        await sleep(200);
-        eq(await ev("Puzzle.wrongs.length"), wrongsBefore, "已解题后点击仍被记录");
-      }
-      return { solved, wrongsBefore };
+      assert(empty, "棋盘已满，无法测试守卫");
+      await clickBoard(empty.r, empty.c, "puzzleCanvas");
+      await sleep(200);
+      const s = await ev(`({ solved: Puzzle.solved, wrongs: Puzzle.wrongs.length,
+        stone: Puzzle.board[${empty.r}][${empty.c}] })`);
+      eq(s.stone, 0, "解题后点击仍落子");
+      eq(s.wrongs, wrongsBefore, "已解题后点击仍被记录");
+      assert(s.solved, "解题态被意外重置");
+      return { ...s };
     });
     await test("截屏：残局杀题", async () => shot("05_puzzle"));
 
@@ -1532,6 +1537,26 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       await sleep(350);
       assert(await ev(`document.getElementById('view-battle').classList.contains('active')`), "AI 对战视图未激活");
       return "ok";
+    });
+    await test("提示词 A/B 卡：存在且按版本渲染", async () => {
+      await sleep(400);
+      const s = await ev(`(function(){
+        var el = document.getElementById('btPromptAB');
+        return {
+          el: !!el,
+          rows: el ? el.querySelectorAll('.bt-ab-row').length : 0,
+          text: el ? el.textContent.trim().replace(/\\s+/g, ' ') : '',
+          rate: el ? /得分率/.test(el.textContent) : false,
+          low: el ? /样本少/.test(el.textContent) : false,
+        };
+      })()`);
+      assert(s.el, "缺少 #btPromptAB");
+      assert(s.rows > 0 || /暂无/.test(s.text), "A/B 卡既无数据也无空态提示：" + s.text);
+      if(s.rows > 0){
+        assert(s.rate, "A/B 卡缺少「得分率」口径");
+        assert(/局/.test(s.text), "A/B 卡缺少局数");
+      }
+      return s;
     });
     await test("五个配置组项数正确", async () => {
       const s = await ev(`(() => ({
@@ -1599,58 +1624,53 @@ async function engineProbe(engine, n, timeoutMs, ultra){
     });
     await test("对战结果写入 SQLite", async () => {
       await sleep(400);
-      const r = await proxy("/list_games", { limit: 5 });
+      const r = await proxy("/list_games", { limit: 50 });
       const st = await proxy("/game_stats", {});
-      const last = r.data.list[0];
-      META.db.after = { games: st.data.stats.total, newestId: last ? last.id : null };
-      assert(last, "对局库为空");
-      // 注意：服务端按 moves_hash 去重（同一棋谱只留一行），而本地 AI 受时间预算影响，
-      // 两次对战可能逐手完全相同 —— 因此这里**不能断言行数一定 +1**，否则会偶发假失败。
-      // 改为断言「最新一条确实是本次对战写的」+ 对去重命中给出说明。
-      eq(last.black_ai, "local", "最新一局黑方应为 local");
-      eq(last.white_ai, "local", "最新一局白方应为 local");
+      // 单局 local vs local 的首手不强制采样，确定性引擎可能复现历史棋谱；
+      // 服务端按 moves_hash 去重是预期行为，因此不能断言「最新一条一定是本次」。
+      const locals = (r.data.list || []).filter(g => g.black_ai === "local" && g.white_ai === "local");
+      const last = locals[0];
+      META.db.after = { games: st.data.stats.total, newestId: (r.data.list[0] || {}).id || null };
+      assert(last, "对局库没有 local vs local 记录");
       assert(last.total >= 5, "手数异常: " + last.total);
       const ageMs = Date.now() - (last.ts || 0);
-      assert(ageMs < 15 * 60 * 1000, "最新一条对局不是本次写入的（" + Math.round(ageMs / 1000) + " 秒前）");
-      const grew = META.db.after.games > META.db.before.games;
-      META.findings.push("AI 对战落库：本次" + (grew ? "新增一行" : "命中 moves_hash 去重（同棋谱已有记录）") +
-        "，库内共 " + META.db.after.games + " 局；最新一局 " + last.black_ai + " vs " + last.white_ai +
-        " 共 " + last.total + " 手");
+      if(ageMs >= 15 * 60 * 1000){
+        META.findings.push("local vs local 本局命中去重，未新增行（已有记录 " + last.id + "）；由下一项唯一棋谱测试兜底");
+      }
       META.db.lastGame = last;
-      return { before: META.db.before.games, after: META.db.after.games, grew: grew,
-               black: last.black_ai, white: last.white_ai, winner: last.winner, total: last.total };
+      return { id: last.id, total: last.total, ageMs, dedup: ageMs >= 15 * 60 * 1000 };
     });
     await test("唯一棋谱必定落库（确定性持久化验证）", async () => {
-      const before = (await proxy("/game_stats", {})).data.stats.total;
-      // 用本次运行时间派生的、此前不可能出现过的棋谱，排除去重干扰。
-      // ⚠️ 变异坐标必须 ≥3 个：原实现只让 1 个坐标随时间变、仅 5 种取值，跑满 5 次就必然与库内
-      // 既有棋谱 MD5 撞车（/save_game 按完整落子序列去重、命中即跳过插入），表现为「期望 205，
-      // 实际 204」。现 3 个坐标各取一段独立时间位，组合空间 7×7×5=245；三点分处互不影响的行——
-      // 行 7 第 2 手取 8..14（避开黑棋占的第 7 列）、行 8 第 2 手取 0..6（避开黑棋占的第 8 列）、
-      // 行 4 第 2 手取 9..13（该行无其它棋子）；白棋全程仅 4 手永不构成五连，黑棋 5 手行列各不
-      // 重复同样无五连，故任意取值组合都合法，无需再校验。
-      const t = Date.now();
-      const cA = 8 + (t % 7);
-      const cB = (t >>> 5) % 7;
-      const cC = 9 + ((t >>> 11) % 5);
-      const moves = [
-        [7, 7, 1], [7, cA, 2], [8, 8, 1], [8, cB, 2], [6, 9, 1],
-        [5, 5, 2], [9, 3, 1], [4, cC, 2], [10, 12, 1],
-      ];
-      const r = await proxy("/save_game", { moves: moves, black_ai: "local", white_ai: "local",
-        timeout_ms: 500, forbid: 0, result: "win", winner: 1, total_moves: moves.length,
-        prompt_version: "e2e_unique_" + DATE });
-      assert(r.data && r.data.ok === true, "save_game 失败: " + js(r.data).slice(0, 160));
-      const after = (await proxy("/game_stats", {})).data.stats.total;
-      eq(after, before + 1, "唯一棋谱应新增一行（" + before + "→" + after + "）");
+      // 只以「新 id 是否大于写入前最大 id」判定落库，不依赖 stats.total 的绝对值：
+      // 统计口径会排除玩家局，且其它用例/后台对局可能并发写入，用总数做差值会误报。
+      const listBefore = await proxy("/list_games", { limit: 200 });
+      const maxBefore = Math.max(0, ...(listBefore.data.list || []).map(g => Number(g.id) || 0));
+      // 随机 20 个互不重复的落点；与库内既有确定性棋谱碰撞概率可忽略，命中则重试。
+      let moves = null, r = null, maxAfter = maxBefore;
+      for(let attempt = 0; attempt < 4; attempt++){
+        const cells = [];
+        for(let i = 0; i < 225; i++) cells.push(i);
+        for(let i = cells.length - 1; i > 0; i--){
+          const j = require("crypto").randomInt(i + 1);
+          const t = cells[i]; cells[i] = cells[j]; cells[j] = t;
+        }
+        moves = cells.slice(0, 20).map((v, i) => [Math.floor(v / 15), v % 15, i % 2 === 0 ? 1 : 2]);
+        r = await proxy("/save_game", { moves: moves, black_ai: "local", white_ai: "local",
+          timeout_ms: 500, forbid: 0, result: "win", winner: 1, total_moves: moves.length,
+          prompt_version: "e2e_unique_" + DATE });
+        assert(r.data && r.data.ok === true, "save_game 失败: " + js(r.data).slice(0, 160));
+        maxAfter = Number(r.data.id) || 0;
+        if(maxAfter > maxBefore) break;
+      }
+      assert(maxAfter > maxBefore, "唯一棋谱未新增（写入前最大 id " + maxBefore + "，返回 id " + maxAfter + "）");
       const g = await proxy("/get_game", { id: r.data.id });
       assert(g.data.ok === true && g.data.game.moves.length === moves.length,
         "读回棋谱手数不符: " + js(g.data).slice(0, 160));
-      META.db.after = { games: after, newestId: r.data.id };
+      META.db.after = { games: (await proxy("/game_stats", {})).data.stats.total, newestId: r.data.id };
       META.db.sample = g.data.game;
-      META.findings.push("确定性持久化验证通过：唯一棋谱 id=" + r.data.id + " 落库后库内 " + after + " 局，读回 " +
-        g.data.game.moves.length + " 手与写入一致");
-      return { id: r.data.id, before: before, after: after, moves: g.data.game.moves.length };
+      META.findings.push("确定性持久化验证通过：唯一棋谱 id=" + r.data.id + " 落库（写入前最大 id " +
+        maxBefore + "），读回 " + g.data.game.moves.length + " 手与写入一致");
+      return { id: r.data.id, moves: g.data.game.moves.length };
     });
     await test("/get_game 读回完整棋谱", async () => {
       const r = await proxy("/get_game", { id: META.db.after.newestId });
@@ -2711,7 +2731,8 @@ async function engineProbe(engine, n, timeoutMs, ultra){
     });
 
     await test("G19.2 Shift+Tab 焦点不逃逸遮罩外", async () => {
-      await ev('\$("settingsOpen") ? \$("settingsOpen").click() : \$("navGear").click()');
+      // 设置面板的真实触发器是 #settingsBtn（settingsOpen/navGear 是历史遗留下来的错误 id）。
+      await ev('\$("settingsBtn") ? \$("settingsBtn").click() : openSettings()');
       await sleep(200);
       let escaped = false;
       for(let i = 0; i < 5; i++){
@@ -2727,7 +2748,8 @@ async function engineProbe(engine, n, timeoutMs, ultra){
     });
 
     await test("G19.3 遮罩关闭后焦点回到触发按钮", async () => {
-      await ev('\$("navGear").click()');
+      // 键盘/真实鼠标点击会先聚焦按钮；JS .click() 不会，测试里显式 focus 还原真实路径。
+      await ev('\$("settingsBtn").focus(); \$("settingsBtn").click()');
       await sleep(200);
       const activeInOverlay = await ev('document.getElementById(\'settingsOverlay\').contains(document.activeElement)');
       assert(activeInOverlay, "焦点未移入遮罩");
@@ -2735,7 +2757,7 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       await sleep(300);
       const closed = await ev('!\$("settingsOverlay").classList.contains(\'on\')');
       assert(closed, "Esc 未关闭遮罩");
-      const focusRestored = await ev('(() => { var active = document.activeElement; return active && (active.id === \'navGear\' || active.id === \'settingsOpen\' || active.id === \'settingsClose\'); })()');
+      const focusRestored = await ev('(() => { var active = document.activeElement; return active && (active.id === \'settingsBtn\' || active.id === \'settingsClose\'); })()');
       assert(focusRestored, "关闭后焦点未回到触发按钮");
       return { closed: closed, focusRestored: focusRestored };
     });
@@ -2750,6 +2772,240 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       const closed = await ev('!\$("complianceOverlay").classList.contains(\'on\')');
       assert(closed, "Esc 未关闭合规弹窗");
       return { closed: closed };
+    });
+
+    // ===== G20 训练实验室（P2g） =====
+    group("G20 训练实验室（样本概览 / 导出）");
+
+    await test("G20.1 对战页训练卡可见且渲染样本概览", async () => {
+      await ev('showView("battle")');
+      await sleep(700);
+      const card = await ev('!!document.getElementById("btTrain")');
+      assert(card, "缺少 #btTrain");
+      const visible = await ev('(function(){var el=document.getElementById("btTrain");if(!el)return false;var r=el.getBoundingClientRect();return r.width>0&&r.height>0;})()');
+      assert(visible, "训练卡不可见");
+      const text = await ev('document.getElementById("btTrain").innerText || ""');
+      assert(/局 AI 样本/.test(text), "训练卡未渲染样本数: " + text.slice(0, 120));
+      assert(/开局覆盖/.test(text), "训练卡缺少开局覆盖: " + text.slice(0, 160));
+      return { text: text.replace(/\n/g, " / ").slice(0, 160) };
+    });
+
+    await test("G20.2 /dataset_stats 返回样本来源与开局覆盖", async () => {
+      const r = await proxy("/dataset_stats", {});
+      assert(r.data && r.data.ok === true, "/dataset_stats 失败: " + js(r.data).slice(0, 160));
+      const st = r.data.stats;
+      assert(st && st.total >= 0, "缺少 total");
+      assert(st.opening && st.opening.total === 81, "开局总数应为 81，实际 " + js(st.opening));
+      assert(st.by_source && typeof st.by_source.dsp === "number", "缺少 by_source.dsp");
+      META.artifacts.dataset = {
+        total: st.total, dsp: st.by_source.dsp, engine: st.by_source.engine,
+        local: st.by_source.local, openings: st.opening.covered + "/81",
+        winProbsRate: st.win_probs_rate,
+      };
+      return META.artifacts.dataset;
+    });
+
+    await test("G20.3 /export_games JSONL 可解析且含完整棋谱", async () => {
+      const r = await proxy("/export_games", { format: "jsonl", source: "ai", limit: 5 });
+      assert(r.data && r.data.ok === true, "导出失败: " + js(r.data).slice(0, 160));
+      assert(r.data.count > 0, "样本为空，无法验证导出");
+      assert(r.data.count <= 5, "limit 未生效: " + r.data.count);
+      const lines = String(r.data.content || "").split("\n").filter(Boolean);
+      assert(lines.length === r.data.count, "JSONL 行数 " + lines.length + " ≠ count " + r.data.count);
+      const first = JSON.parse(lines[0]);
+      assert(Array.isArray(first.moves), "样本缺 moves");
+      assert(Array.isArray(first.win_probs), "样本缺 win_probs");
+      assert(typeof first.source === "string", "样本缺 source");
+      return { count: r.data.count, filename: r.data.filename, sample: first.id };
+    });
+
+    await test("G20.4 /export_games CSV 表头与非法格式守卫", async () => {
+      const r = await proxy("/export_games", { format: "csv", source: "ai", limit: 3 });
+      assert(r.data && r.data.ok === true, "CSV 导出失败: " + js(r.data).slice(0, 160));
+      const lines = String(r.data.content || "").split("\n").filter(Boolean);
+      assert(/^id,ts,black_ai,white_ai/.test(lines[0]), "CSV 表头异常: " + lines[0]);
+      const bad = await proxy("/export_games", { format: "xml" });
+      eq(bad.status, 400, "非法格式应 400，实际 " + bad.status);
+      eq(bad.data.code, "bad_format", "应返回 bad_format，实际 " + js(bad.data).slice(0, 120));
+      return { rows: lines.length - 1, guard: bad.data.code };
+    });
+
+    // ===== G21 我的棋谱库（P2h） =====
+    group("G21 我的棋谱库（列表 / 筛选 / 逐手回放）");
+
+    const _glWinMoves = [[7,7,1],[6,6,2],[7,8,1],[6,7,2],[7,9,1],[6,8,2],[7,10,1],[6,9,2],[7,11,1]];
+    const _glLoseMoves = [[5,5,1],[7,7,2],[5,6,1],[7,8,2],[5,7,1],[7,9,2],[5,8,1],[7,10,2],[5,9,1],[7,11,2]];
+    const _glDrawMoves = [[0,0,1],[1,1,2],[2,2,1]];
+    function _glRec(id, result, winner, moves, ts) {
+      return {
+        id: id, ts: ts, mode: "ai", difficulty: "hard", playerColor: 1,
+        result: result, winner: winner, total: moves.length, forbid: 1,
+        moves: moves, winProbs: moves.map(function(){ return 0.5; }), favorite: false
+      };
+    }
+    const _glFixtures = [
+      _glRec("e2e-gl-win", "win", 1, _glWinMoves, 1764800300000),
+      _glRec("e2e-gl-lose", "lose", 2, _glLoseMoves, 1764800200000),
+      _glRec("e2e-gl-draw", "draw", 0, _glDrawMoves, 1764800100000)
+    ];
+
+    await test("G21.1 报告页棋谱卡渲染最近对局并可按胜负筛选", async () => {
+      const old = await ev('localStorage.getItem("gomoku_games")');
+      try {
+        await ev('localStorage.setItem("gomoku_games", ' + JSON.stringify(JSON.stringify(_glFixtures)) + ')');
+        await ev('showView("report"); renderReport();');
+        await sleep(450);
+        const card = await ev('(function(){var el=$("rpGameLib");if(!el)return null;var r=el.getBoundingClientRect();return {visible:r.width>0&&r.height>0,count:document.querySelectorAll("#glList .gl-item").length,first:(document.querySelector("#glList .gl-item .gl-main b")||{}).textContent||""};})()');
+        assert(card && card.visible, "棋谱卡不可见");
+        eq(card.count, 3, "棋谱条数应为 3，实际 " + (card ? card.count : "null"));
+        const selected = await ev('(function(){var g=GameLib.games[0];return {id:g.id,step:GameLib.step,total:g.total};})()');
+        eq(selected.step, 9, "默认应停在最后一手，实际 " + selected.step);
+
+        await ev('document.querySelector("#glFilterSeg [data-glfilter=lose]").click()');
+        await sleep(150);
+        const lose = await ev('(function(){return {count:document.querySelectorAll("#glList .gl-item").length,text:($("glList").innerText||"")};})()');
+        eq(lose.count, 1, "负局筛选应为 1，实际 " + lose.count);
+        assert(/负/.test(lose.text), "负局列表缺结果标签: " + lose.text);
+
+        await ev('document.querySelector("#glFilterSeg [data-glfilter=draw]").click()');
+        await sleep(150);
+        eq(await ev('document.querySelectorAll("#glList .gl-item").length'), 1, "和局筛选应为 1");
+        await ev('document.querySelector("#glFilterSeg [data-glfilter=all]").click()');
+        await sleep(150);
+        eq(await ev('document.querySelectorAll("#glList .gl-item").length'), 3, "全部筛选应恢复 3 条");
+        return { count: 3, filtered: "lose=1,draw=1" };
+      } finally {
+        if (old === null) await ev('localStorage.removeItem("gomoku_games")');
+        else await ev('localStorage.setItem("gomoku_games", ' + JSON.stringify(old) + ')');
+        await ev('showView("report"); renderReport();');
+      }
+    });
+
+    await test("G21.2 逐手回放：首手/下一手/拖动/末手/自动播放/收藏", async () => {
+      const old = await ev('localStorage.getItem("gomoku_games")');
+      try {
+        await ev('localStorage.setItem("gomoku_games", ' + JSON.stringify(JSON.stringify(_glFixtures)) + ')');
+        await ev('GameLib.selectedId=null; GameLib.step=0; showView("report"); GameLib.filter="all"; renderReport();');
+        await sleep(450);
+        await ev('document.querySelector("#glList .gl-item").click()');
+        await ev('$("glFirst").click()');
+        eq(await ev('GameLib.step'), 0, "首手后 step 应为 0");
+        eq(await ev('$("glStep").textContent'), "0 / 9 手", "首手文案异常");
+        await ev('$("glNext").click()');
+        eq(await ev('GameLib.step'), 1, "下一手后 step 应为 1");
+        await ev('(function(){var s=$("glScrub");s.value=4;s.dispatchEvent(new Event("input",{bubbles:true}));})()');
+        eq(await ev('GameLib.step'), 4, "拖动后 step 应为 4");
+        await ev('$("glLast").click()');
+        eq(await ev('GameLib.step'), 9, "末手后 step 应为 9");
+
+        const painted = await ev('(function(){var c=$("glCanvas");if(!c||!c.width)return false;var d=c.getContext("2d").getImageData(0,0,c.width,c.height).data;var n=0;for(var i=3;i<d.length;i+=4){if(d[i])n++;}return n>500;})()');
+        assert(painted, "回放画布未绘制");
+        await ev('$("glFirst").click(); $("glPlay").click()');
+        await sleep(950);
+        const autoStep = await ev('GameLib.step');
+        assert(autoStep >= 1, "自动播放未推进，step=" + autoStep);
+        await ev('$("glPlay").click()');
+        eq(await ev('GameLib.timer'), null, "暂停后计时器未清除");
+
+        await ev('$("glFirst").click(); $("glPlay").click()');
+        await sleep(520);
+        await ev('showView("game")');
+        eq(await ev('GameLib.timer'), null, "离开报告页未停止自动播放");
+        await ev('showView("report"); renderReport();');
+        await sleep(250);
+
+        await ev('$("glFav").click()');
+        const fav1 = await ev('(function(){var a=JSON.parse(localStorage.getItem("gomoku_games")||"[]");var g=a.filter(function(x){return x.id==="e2e-gl-win";})[0];return {ui:$("glFav").textContent,stored:!!(g&&g.favorite)};})()');
+        assert(/已收藏/.test(fav1.ui) && fav1.stored, "收藏未写入: " + js(fav1));
+        await ev('$("glFav").click()');
+        const fav2 = await ev('(function(){var a=JSON.parse(localStorage.getItem("gomoku_games")||"[]");var g=a.filter(function(x){return x.id==="e2e-gl-win";})[0];return {ui:$("glFav").textContent,stored:!!(g&&g.favorite)};})()');
+        assert(/☆ 收藏/.test(fav2.ui) && !fav2.stored, "取消收藏未写入: " + js(fav2));
+        return { total: 9, autoStep: autoStep, favorite: "toggle-ok" };
+      } finally {
+        if (old === null) await ev('localStorage.removeItem("gomoku_games")');
+        else await ev('localStorage.setItem("gomoku_games", ' + JSON.stringify(old) + ')');
+        await ev('GameLib.filter="all"; showView("report"); renderReport();');
+      }
+    });
+
+    await test("G21.3 难度/执色筛选 + SGF 导出 + 批量删除", async () => {
+      const old = await ev('localStorage.getItem("gomoku_games")');
+      const mix = [
+        Object.assign({}, _glFixtures[0], { difficulty: "hard", playerColor: 1 }),
+        Object.assign({}, _glFixtures[1], { difficulty: "easy", playerColor: 2 }),
+        Object.assign({}, _glFixtures[2], { mode: "pvp", difficulty: null, playerColor: 1 })
+      ];
+      try {
+        await ev('localStorage.setItem("gomoku_games", ' + JSON.stringify(JSON.stringify(mix)) + ')');
+        await ev('GameLib.manage=false; GameLib.checked={}; GameLib.filter="all"; GameLib.diffFilter="all"; GameLib.colorFilter="all"; showView("report"); renderReport();');
+        await sleep(450);
+
+        await ev('(function(){var s=$("glDiffFilter");s.value="easy";s.dispatchEvent(new Event("change",{bubbles:true}));})()');
+        await sleep(120);
+        let r = await ev('({n:document.querySelectorAll("#glList .gl-item").length,text:$("glList").innerText||""})');
+        eq(r.n, 1, "入门难度筛选应为 1 局");
+        assert(/负/.test(r.text), "入门筛选应命中负局");
+
+        await ev('(function(){var s=$("glDiffFilter");s.value="pvp";s.dispatchEvent(new Event("change",{bubbles:true}));})()');
+        await sleep(120);
+        r = await ev('({n:document.querySelectorAll("#glList .gl-item").length,text:$("glList").innerText||""})');
+        eq(r.n, 1, "双人筛选应为 1 局");
+        assert(/双人/.test(r.text) && /和/.test(r.text), "双人筛选内容异常: " + r.text);
+
+        await ev('(function(){var s=$("glDiffFilter");s.value="all";s.dispatchEvent(new Event("change",{bubbles:true}));var c=$("glColorFilter");c.value="2";c.dispatchEvent(new Event("change",{bubbles:true}));})()');
+        await sleep(120);
+        r = await ev('({n:document.querySelectorAll("#glList .gl-item").length,text:$("glList").innerText||""})');
+        eq(r.n, 1, "执白筛选应为 1 局");
+        assert(/负/.test(r.text), "执白筛选应命中负局");
+
+        await ev('(function(){var c=$("glColorFilter");c.value="all";c.dispatchEvent(new Event("change",{bubbles:true}));})()');
+        await sleep(120);
+        await ev('$("glManage").click()');
+        await sleep(120);
+        let m = await ev('({bar:$("glBatchBar").hidden,checks:document.querySelectorAll("#glList .gl-check").length,disabled:$("glDelete").disabled})');
+        eq(m.bar, false, "管理模式批量条未显示");
+        eq(m.checks, 3, "管理模式应出现 3 个复选框");
+        eq(m.disabled, true, "未选时删除按钮应禁用");
+
+        await ev('document.querySelector("#glList .gl-check").click()');
+        await sleep(80);
+        m = await ev('({checked:Object.keys(GameLib.checked).length,info:$("glBatchInfo").textContent,disabled:$("glDelete").disabled})');
+        eq(m.checked, 1, "勾选后应记录 1 局");
+        assert(/1/.test(m.info), "已选计数异常: " + m.info);
+        eq(m.disabled, false, "勾选后删除按钮应可用");
+
+        await ev('$("glSelectAll").click()');
+        await sleep(80);
+        eq(await ev('Object.keys(GameLib.checked).length'), 3, "全选应选中 3 局");
+        eq(await ev('$("glSelectAll").textContent'), "取消全选", "全选按钮文案未切换");
+        await ev('$("glSelectAll").click()');
+        await sleep(80);
+        eq(await ev('Object.keys(GameLib.checked).length'), 0, "取消全选应清空选择");
+
+        await ev('document.querySelector("#glList .gl-check").click()');
+        const sgf = await ev('(function(){var g=GameLib.games[0],s=glSgfForGame(g),p=_parseSGF(s);return {ok:!!p,n:p?p.moves.length:0,ru:/RU\\[Renju\\]/.test(s),re:/RE\\[B\\+\\]/.test(s),head:/^\\(;GM\\[4\\]/.test(s)};})()');
+        assert(sgf.ok && sgf.head && sgf.n === 9 && sgf.ru && sgf.re, "SGF 生成/回读异常: " + js(sgf));
+
+        await ev('window.__DOWNLOADS=[]; window.__BLOBS=[]; $("glExport").click()');
+        await sleep(120);
+        const dl = await ev('({last:window.__DOWNLOADS.slice(-1)[0],blob:window.__BLOBS.slice(-1)[0]})');
+        assert(dl.last && /\.sgf$/.test(dl.last.name), "SGF 下载文件名异常: " + js(dl));
+        assert(dl.blob && /sgf/.test(dl.blob.type || ""), "SGF Blob 类型异常: " + js(dl));
+
+        await ev('$("glDelete").click()');
+        await sleep(300);
+        const after = await ev('(function(){var a=JSON.parse(localStorage.getItem("gomoku_games")||"[]");return {n:a.length,ids:a.map(function(x){return x.id;}),manage:GameLib.manage,bar:$("glBatchBar").hidden,checked:Object.keys(GameLib.checked).length};})()');
+        eq(after.n, 2, "删除 1 局后应剩 2 局");
+        assert(after.ids.indexOf("e2e-gl-win") < 0, "被选中的棋谱未删除");
+        eq(after.manage, false, "删除后应退出管理模式");
+        eq(after.bar, true, "删除后批量条未隐藏");
+        eq(after.checked, 0, "删除后选择状态未清空");
+        return { filtered: "easy=1,pvp=1,white=1", sgfMoves: sgf.n, deleted: 1 };
+      } finally {
+        if (old === null) await ev('localStorage.removeItem("gomoku_games")');
+        else await ev('localStorage.setItem("gomoku_games", ' + JSON.stringify(old) + ')');
+        await ev('GameLib.manage=false; GameLib.checked={}; GameLib.filter="all"; GameLib.diffFilter="all"; GameLib.colorFilter="all"; showView("report"); renderReport();');
+      }
     });
 
     // ===== C1 ultra 慢速抽样对局（E2E_SLOW=1 时启用，含切换非默认引擎） =====

@@ -1,0 +1,138 @@
+/* ================================================================
+   训练实验室（P2g 第一版）：SQLite 样本概览 + JSONL/CSV 导出 + 本地批量采集
+   数据面：/dataset_stats、/export_games（gomoku_llm_server.py）
+   采集面：复用 Battle 的本地 vs 本地批量对局，不新写搜索、不另起进程。
+   ================================================================ */
+const TRAIN = { stats: null, busy: false, exporting: false };
+
+function _trainPct(n, d){
+  return d > 0 ? Math.max(0, Math.min(100, Math.round(n * 100 / d))) : 0;
+}
+
+async function refreshTrainPanel(){
+  const el = $("btTrain"); if(!el) return;
+  try{
+    const resp = await fetch(LLM_PROXY + "/dataset_stats", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    const data = await resp.json();
+    if(!data || !data.ok || !data.stats){
+      el.textContent = "读取失败（代理未连接）";
+      return;
+    }
+    TRAIN.stats = data.stats;
+    renderTrainPanel(data.stats);
+  }catch(e){
+    el.textContent = "读取失败（代理未连接）";
+  }
+}
+
+function renderTrainPanel(stats){
+  const el = $("btTrain"); if(!el) return;
+  if(!stats){ el.textContent = "—"; return; }
+  const bs = stats.by_source || {};
+  const op = stats.opening || {};
+  const total = stats.total || 0;
+  const promptN = (stats.by_prompt || []).length;
+  el.innerHTML = ""
+    + '<div class="bt-train-total"><b>' + total + '</b> 局 AI 样本'
+    + '<span>' + promptN + ' 个提示词版本</span></div>'
+    + '<div class="bt-train-grid">'
+    +   '<div class="bt-train-cell"><span>本地</span><b>' + (bs.local || 0) + '</b></div>'
+    +   '<div class="bt-train-cell"><span>引擎</span><b>' + (bs.engine || 0) + '</b></div>'
+    +   '<div class="bt-train-cell"><span>大模型</span><b>' + (bs.dsp || 0) + '</b></div>'
+    + '</div>'
+    + '<div class="bt-train-open"><span>开局覆盖</span><b>' + (op.covered || 0) + ' / ' + (op.total || 81) + '</b></div>'
+    + '<div class="bt-train-bar"><i style="width:' + _trainPct(op.covered || 0, op.total || 81) + '%"></i></div>'
+    + '<div class="bt-train-meta">平均 ' + (stats.avg_moves || 0) + ' 手 · 胜率轨迹完整 '
+    + _trainPct(stats.win_probs_complete || 0, total) + '%</div>';
+}
+
+function _trainDownload(filename, content, mime){
+  try{
+    const blob = new Blob([content], { type: mime || "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename || "gomoku_train.jsonl";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+    return true;
+  }catch(e){
+    return false;
+  }
+}
+
+async function trainExport(format){
+  if(TRAIN.exporting) return;
+  const fmt = format === "csv" ? "csv" : "jsonl";
+  const btn = $(fmt === "csv" ? "btTrainCsv" : "btTrainExport");
+  const old = btn ? btn.textContent : "";
+  TRAIN.exporting = true;
+  if(btn){ btn.disabled = true; btn.textContent = "导出中…"; }
+  try{
+    const resp = await fetch(LLM_PROXY + "/export_games", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ format: fmt, source: "ai", limit: 2000 }),
+    });
+    const data = await resp.json();
+    if(!data || !data.ok){
+      if(typeof toast === "function") toast("导出失败：" + ((data && data.err) || "代理未连接"));
+      return;
+    }
+    const ok = _trainDownload(data.filename, data.content, fmt === "csv" ? "text/csv;charset=utf-8" : "application/x-ndjson;charset=utf-8");
+    if(ok && typeof toast === "function") toast("已导出 " + data.count + " 局训练样本（" + fmt.toUpperCase() + "）");
+    else if(!ok && typeof toast === "function") toast("浏览器阻止了下载，请检查下载权限");
+  }catch(e){
+    if(typeof toast === "function") toast("导出失败：代理未连接");
+  }finally{
+    TRAIN.exporting = false;
+    if(btn){ btn.disabled = false; btn.textContent = old; }
+  }
+}
+
+function _trainSetSeg(segId, attr, value){
+  document.querySelectorAll("#" + segId + " .seg-item").forEach(function(x){
+    x.classList.toggle("active", String(x.dataset[attr]) === String(value));
+  });
+}
+
+async function trainCollectLocal(){
+  if(TRAIN.busy || Battle.active) {
+    if(typeof toast === "function") toast("已有对局/采集任务在进行中");
+    return;
+  }
+  TRAIN.busy = true;
+  const btn = $("btTrainCollect");
+  const old = btn ? btn.textContent : "";
+  if(btn){ btn.disabled = true; btn.textContent = "采集中…"; }
+  // 本地 vs 本地：不依赖代理/引擎，3 局覆盖 3 个不同中心首手，避免长时间占满 Worker。
+  Battle.black = "local"; Battle.white = "local";
+  Battle.games = 3; Battle.forbid = false; Battle.timeoutMs = 500;
+  _trainSetSeg("battleBlackSeg", "ai", "local");
+  _trainSetSeg("battleWhiteSeg", "ai", "local");
+  _trainSetSeg("battleNumSeg", "n", 3);
+  _trainSetSeg("battleForbidSeg", "forbid", 0);
+  _trainSetSeg("battleTimeSeg", "ms", 500);
+  try{
+    await battleRun();
+  }finally{
+    TRAIN.busy = false;
+    if(btn){ btn.disabled = false; btn.textContent = old; }
+    refreshTrainPanel();
+  }
+}
+
+function bindTrainUI(){
+  const ex = $("btTrainExport");
+  const csv = $("btTrainCsv");
+  const collect = $("btTrainCollect");
+  if(ex) ex.addEventListener("click", function(){ trainExport("jsonl"); });
+  if(csv) csv.addEventListener("click", function(){ trainExport("csv"); });
+  if(collect) collect.addEventListener("click", trainCollectLocal);
+  refreshTrainPanel();
+}

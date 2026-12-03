@@ -19,7 +19,7 @@ if errorlevel 1 (
   goto :fail
 )
 
-echo [0/6] 校验 PyInstaller（硬性：不允许跳过 exe 重打）
+echo [0/7] 校验 PyInstaller（硬性：不允许跳过 exe 重打）
 %PY% -c "import PyInstaller" >nul 2>&1
 if errorlevel 1 (
   echo       PyInstaller 未安装，正在 pip install ...
@@ -33,42 +33,48 @@ if errorlevel 1 (
 )
 echo.
 
-echo [1/6] 前端语法门禁
+echo [1/7] 前端语法门禁
 node scripts\check_syntax.js
 if errorlevel 1 goto :fail
 echo.
 
-echo [2/6] 构建单文件 index.html + index.min.html
+echo [2/7] 构建单文件 index.html + index.min.html
 %PY% build.py
 if errorlevel 1 goto :fail
 echo.
 
-echo [3/6] 全量测试门禁（单测 + 一致性 + 代理 + 自对弈 + 文档）
+echo [3/7] 全量测试门禁（单测 + 一致性 + 代理 + 自对弈 + 文档）
 node tests\run_all.js
 if errorlevel 1 goto :fail
 node scripts\check_docs.js
 if errorlevel 1 goto :fail
 echo.
 
-echo [4/6] 完整打包：重打 gomoku_server.exe -^> 同步分发包 -^> 从空 Key 模板生成配置
+echo [4/7] 完整打包：重打 gomoku_server.exe -^> 同步分发包 -^> 从空 Key 模板生成配置
 %PY% scripts\make_dist.py
 if errorlevel 1 goto :fail
 echo.
 
-echo [5/6] 分发包一致性核验（含 index.html / exe / 构建戳 / G2 空 Key）
+echo [5/7] 分发包一致性核验（含 index.html / exe / 构建戳 / G2 空 Key）
 %PY% scripts\make_dist.py --check
+if errorlevel 1 goto :fail
+node scripts\check_dist.js
 if errorlevel 1 goto :fail
 echo.
 
-echo [6/6] 记录新 exe 指纹，供人工确认不是旧版
+echo [6/7] 正式版隔离冒烟（启动器门禁 + 临时目录启动 exe + 引擎真实落子）
+%PY% scripts\verify_release.py
+if errorlevel 1 goto :fail
+echo.
+
+echo [7/7] 记录新 exe 指纹，供人工确认不是旧版
 for %%F in ("dist\gomoku_server.exe") do echo       dist\gomoku_server.exe  %%~zF 字节  %%~tF
 for %%F in ("..\正式版\gomoku_server.exe") do echo       ..\正式版\gomoku_server.exe  %%~zF 字节  %%~tF
 echo.
 
-echo [完成] 全部通过，可以对外分发。
-echo         页面级回归（需 Chrome）请另跑：
-echo           node scripts\verify_drop_anim.js "file:///.../index.html"
-echo           node scripts\verify_winprob_stability.js "file:///.../index.html"
+echo [完成] 打包门禁全部通过，可以对外分发。
+echo         需要含页面级 E2E 的最终发版：release_full.bat
+echo         （release.bat 只做构建/打包/启动器/引擎冒烟，E2E 由 wrapper 另跑）
 exit /b 0
 
 :fail

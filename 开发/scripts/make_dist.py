@@ -41,7 +41,9 @@ BUILT_HTML = os.path.join(REPO, "index.html")
 MIN_HTML = os.path.join(REPO, "index.min.html")   # 部署版（terser 压缩产物，带构建戳）
 BUILT_EXE = os.path.join(REPO, "dist", "gomoku_server.exe")
 ICO_SRC = os.path.join(REPO, "gomoku.ico")
+PROMPTS_SRC = os.path.join(REPO, "llm_prompts.json")
 ENTRY = "gomoku_llm_server.py"
+ENGINE_DIRS = ["engine_rapfi", "engine_rapfi25", "engine_figrid", "engine_yixin"]
 # P1：分发包配置的唯一来源——入库的空 Key 模板，绝不复制本机 local 配置。
 EXAMPLE_CONFIG = os.path.join(REPO, "llm_config.example.json")
 
@@ -54,15 +56,27 @@ EXAMPLE_CONFIG = os.path.join(REPO, "llm_config.example.json")
 # =============================================================================
 VBS_LAUNCHER = r'''Option Explicit
 ' 五子棋启动器：后台静默启动本地服务（无黑窗）+ Edge 独立应用窗口（无地址栏/标签页）
-Dim ws, fso, baseDir, batPath, edgePath, appUrl, edgeCmd
+Dim ws, fso, baseDir, batPath, indexFile, edgePath, appUrl, edgeCmd, rc
 Set ws = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
 baseDir = fso.GetParentFolderName(WScript.ScriptFullName)
 batPath = baseDir & "\五子棋.bat"
+indexFile = fso.BuildPath(baseDir, "index.html")
 ws.CurrentDirectory = baseDir
 
-' 0 = 隐藏窗口；False = 不等待。bat 只负责确保本地服务在跑（含失败弹窗）。
-ws.Run """" & batPath & """", 0, False
+If Not fso.FileExists(batPath) Then
+  MsgBox "缺少 五子棋.bat，请把正式版压缩包完整解压后再试。", 48, "五子棋"
+  WScript.Quit 1
+End If
+If Not fso.FileExists(indexFile) Then
+  MsgBox "缺少 index.html，请把正式版压缩包完整解压后再试。", 48, "五子棋"
+  WScript.Quit 1
+End If
+
+' 0 = 隐藏窗口；True = 等待 bat 完成健康检查。
+' 不能在服务未就绪时先开 Edge，否则首屏会误报「代理离线」。
+rc = ws.Run("""" & batPath & """", 0, True)
+If rc <> 0 Then WScript.Quit rc
 
 edgePath = ""
 If fso.FileExists("C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe") Then
@@ -72,7 +86,7 @@ ElseIf fso.FileExists("C:\Program Files\Microsoft\Edge\Application\msedge.exe") 
 End If
 
 ' 中文目录必须按 UTF-8 编码后再拼 file:///，否则 Edge 收到 GBK 字节会 404/白屏。
-appUrl = "file:///" & UrlEncodePath(Replace(fso.BuildPath(baseDir, "index.html"), "\", "/"))
+appUrl = "file:///" & UrlEncodePath(Replace(indexFile, "\", "/"))
 
 If edgePath <> "" Then
   edgeCmd = """" & edgePath & """ --app=""" & appUrl & """ --window-size=1320,900 --no-first-run --no-default-browser-check --disable-features=Translate"
@@ -170,18 +184,20 @@ README_TXT = r'''五子棋（本地绿色版）使用说明
 然后用系统自带的 Edge 以“独立应用窗口”打开棋盘。关闭五子棋窗口后，
 后台服务和本地引擎会在几分钟内自动退出、释放内存。
 首次启动若被杀毒软件拦截 gomoku_server.exe 或引擎 exe，请选择“允许/加入信任区”。
+若 Windows 弹出“Windows 已保护你的电脑”或“未知发布者”，点“更多信息”→“仍要运行”；
+这是因为本程序未购买商业代码签名证书，属正常提示。请只从可信来源获取本压缩包。
 本程序需要 Windows 自带的 Edge 浏览器（Win10/11 一般都有）。
 
 【模式与档位】
 - 人机对战 / 双人对战 / AI 对战 / 残局 / 学习 / 研究 / 报告。
 - 入门、进阶：浏览器内置本地算法，完全离线。
-- 大师：云端大模型，需要在 llm_config.json 填 api_key（联网）；
-  也可直接在页面「设置 → 大模型（DSP）」填写 Base URL / 模型名 / Key，保存即生效。
-- 离线引擎档 / 终极：调用本地 Rapfi / Yixin 等引擎（engine_*/ 目录），完全离线、棋力最强。
+- 大师：优先调用玩家自配的 OpenAI 兼容服务；在页面「设置 → 大模型（DSP）」填 Base URL（到 …/v1）/ 模型名 / Key 后保存即生效。
+  未配置或调用失败时自动兜底本地算法，不会卡死对局。
+- 终极：调用本地 Rapfi / Yixin 等离线引擎（engine_*/ 目录），不限时长、棋力最强。
 - 可自由切换“有禁手 / 无禁手”；开局后模式与对阵双方锁定，重开即可更换。
 
 【关于 API Key（大师档）】
-- 不需要大师档可忽略，其余档位离线可玩。
+- 不需要大师档可忽略；不配置 Key 时大师档自动兜底本地算法，其余档位离线可玩。
 - 自用：把你的 api_key 填进本目录 llm_config.json 的 "api_key" 字段；
   或打开页面 → 设置 → 大模型（DSP），填自己的 Base URL（填到 …/v1）/ 模型名 / API Key 后保存。
 - 想换其他 OpenAI 兼容服务：Base URL 填到 .../v1，模型名填对方文档里的模型标识。
@@ -229,6 +245,27 @@ def zip_entries(path):
         return sorted(i.filename.replace("\\", "/") for i in z.infolist() if not i.is_dir())
 
 
+def ensure_dist_layout():
+    """从零建立正式版目录骨架：引擎、提示词先补齐，后续再同步产物。
+
+    历史脚本假设「正式版/」已经存在，清理目录后 make_dist 会直接报错，发布链
+    因此断掉。这里把「目录存在 + 四个引擎齐全 + 提示词存在」变成可重建步骤；
+    引擎目录每次覆盖复制，避免发布包里的 exe/权重落后于源码。
+    """
+    os.makedirs(DIST_DIR, exist_ok=True)
+    for name in ENGINE_DIRS:
+        src = os.path.join(REPO, name)
+        dst = os.path.join(DIST_DIR, name)
+        if not os.path.isdir(src):
+            raise SystemExit("缺少引擎目录：" + src)
+        shutil.copytree(src, dst, dirs_exist_ok=True)
+        print("      -> %s/" % name)
+    if not os.path.exists(PROMPTS_SRC):
+        raise SystemExit("缺少提示词文件：" + PROMPTS_SRC)
+    shutil.copy2(PROMPTS_SRC, os.path.join(DIST_DIR, "llm_prompts.json"))
+    print("      -> llm_prompts.json")
+
+
 def status():
     """返回 (ok, [问题描述])。只读，不修改。"""
     problems = []
@@ -246,6 +283,17 @@ def status():
         problems.append("分发目录缺少 gomoku_server.exe")
     elif os.path.exists(BUILT_EXE) and sha256(os.path.join(DIST_DIR, "gomoku_server.exe")) != sha256(BUILT_EXE):
         problems.append("分发包 gomoku_server.exe 与 gomoku/dist 下最新构建不一致——代理修复没进包（可用 --skip-exe 表示只同步前端）")
+    # 引擎/提示词是免环境离线档的必需资产，不能只检查几个启动文件。
+    for name in ENGINE_DIRS:
+        edir = os.path.join(DIST_DIR, name)
+        if not os.path.isdir(edir):
+            problems.append("分发目录缺少引擎：%s" % name)
+            continue
+        exes = [f for f in os.listdir(edir) if f.lower().endswith(".exe")]
+        if not exes:
+            problems.append("引擎目录缺少 exe：%s" % name)
+    if not os.path.exists(os.path.join(DIST_DIR, "llm_prompts.json")):
+        problems.append("分发目录缺少 llm_prompts.json")
     # 独立窗口启动资产（make_dist.py 内 emit_assets 生成）
     for must in ["gomoku.ico", "启动五子棋.vbs", "安装到桌面.vbs", "五子棋.bat", "使用说明.txt"]:
         if not os.path.exists(os.path.join(DIST_DIR, must)):
@@ -423,15 +471,15 @@ def emit_assets():
 
 
 def sync(skip_exe):
-    if not os.path.isdir(DIST_DIR):
-        raise SystemExit("分发目录不存在：" + DIST_DIR)
+    if not os.path.exists(BUILT_HTML):
+        raise SystemExit("构建产物不存在，请先 python build.py：" + BUILT_HTML)
+    print("[0/4] 确保正式版目录骨架（引擎 / 提示词）...")
+    ensure_dist_layout()
     if skip_exe:
         print("[1/4] 跳过 PyInstaller（--skip-exe）")
     else:
         build_exe()
 
-    if not os.path.exists(BUILT_HTML):
-        raise SystemExit("构建产物不存在，请先 python build.py：" + BUILT_HTML)
     print("[2/4] 同步 index.html ...")
     shutil.copy2(BUILT_HTML, os.path.join(DIST_DIR, "index.html"))
     print("      -> %d 字节" % os.path.getsize(BUILT_HTML))

@@ -44,12 +44,15 @@ run("前端单测（构建产物结构/离线自检 + 规则/禁手/棋型/胜�
   "tests/unit/daily.test.js",
   "tests/unit/editor.test.js",
   "tests/unit/report_review.test.js",
+  "tests/unit/game_library.test.js",
   "tests/unit/srs.test.js",
   "tests/unit/backup.test.js",
   "tests/unit/resume.test.js",
   "tests/unit/whatif.test.js",
   "tests/unit/opening.test.js",
   "tests/unit/elo.test.js",
+  "tests/unit/battle_openings.test.js",
+  "tests/unit/winprob_trace.test.js",
 ]);
 run("Worker/主线程一致性", "node", ["tests/test_consistency.js"]);
 run("Python 代理逻辑", py, ["tests/test_llm_server.py"]);

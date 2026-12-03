@@ -18,6 +18,7 @@ renderLesson();
 bindResize($("gameCanvas"), $("gameBoardWrap"), renderGameCanvas);
 bindResize($("learnCanvas"), $("learnBoardWrap"), renderLessonBoard);
 bindBattleUI();
+if(typeof bindTrainUI === "function") bindTrainUI();
 bindResize($("battleCanvas"), $("battleBoardWrap"), renderBattle);
 bindPuzzleUI();
 bindResize($("puzzleCanvas"), $("puzzleBoardWrap"), renderPuzzle);

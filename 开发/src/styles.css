@@ -84,6 +84,83 @@
 .rp-openings{display:flex;flex-wrap:wrap;gap:8px;}
 .rp-op-item{padding:4px 10px;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:6px;font-size:12px;color:var(--sub);}
 .rp-op-item b{color:var(--text);}
+/* 我的棋谱库：左列表 + 右回放台；窄屏自动上下堆叠 */
+.gl-wrap{display:grid;grid-template-columns:minmax(210px,300px) minmax(0,1fr);gap:16px;align-items:start;}
+.gl-side{min-width:0;}
+.gl-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;}
+.gl-count{font-size:11px;color:var(--sub);white-space:nowrap;}
+.gl-tool-actions{display:flex;align-items:center;gap:6px;}
+.gl-mini{
+  height:24px;padding:0 8px;border-radius:6px;border:1px solid var(--line);
+  background:rgba(255,255,255,.04);color:var(--text);font-size:11px;cursor:pointer;
+  transition:var(--tfn-btn);white-space:nowrap;
+}
+.gl-mini:hover{background:rgba(232,197,132,.14);border-color:rgba(232,197,132,.35);}
+.gl-mini:disabled{opacity:.4;cursor:not-allowed;}
+.gl-danger{color:var(--red);border-color:rgba(230,90,100,.35);}
+.gl-danger:hover{background:rgba(230,90,100,.12);border-color:rgba(230,90,100,.55);}
+.gl-filter{margin-bottom:6px;}
+.gl-filter .seg-item{padding:6px 2px;font-size:12px;}
+.gl-subfilters{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;}
+.gl-select{
+  min-width:0;width:100%;height:28px;padding:0 7px;border-radius:7px;
+  border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);
+  font-size:11px;outline:none;color-scheme:dark;cursor:pointer;
+}
+.gl-select:focus{border-color:var(--gold-line);}
+.gl-batchbar{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:11px;color:var(--sub);}
+.gl-batchbar[hidden]{display:none;}
+.gl-batchbar #glBatchInfo{margin-right:auto;white-space:nowrap;}
+.gl-list{display:flex;flex-direction:column;gap:6px;max-height:392px;overflow:auto;padding-right:4px;scrollbar-width:thin;}
+.gl-item{
+  display:flex;align-items:center;gap:8px;width:100%;text-align:left;
+  padding:8px 9px;border-radius:9px;border:1px solid var(--line);
+  background:rgba(255,255,255,.03);color:var(--text);cursor:pointer;
+  box-sizing:border-box;transition:var(--tfn-btn);
+}
+.gl-item:hover{background:rgba(232,197,132,.10);border-color:rgba(232,197,132,.30);}
+.gl-item.active{background:var(--gold-soft);border-color:var(--gold-line);box-shadow:inset 0 1px 0 rgba(255,255,255,.10);}
+.gl-item.checked{border-color:rgba(232,197,132,.55);background:rgba(232,197,132,.10);}
+.gl-check{flex:0 0 auto;width:15px;height:15px;margin:0;accent-color:var(--gold);cursor:pointer;}
+.gl-pick{
+  flex:1;min-width:0;display:flex;align-items:center;gap:9px;
+  padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;
+}
+.gl-res{
+  flex:0 0 auto;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:800;border:1px solid var(--line);color:var(--sub);background:rgba(255,255,255,.04);
+}
+.gl-res.win{color:var(--green);border-color:rgba(80,200,140,.45);background:rgba(80,200,140,.12);}
+.gl-res.lose{color:var(--red);border-color:rgba(230,90,100,.45);background:rgba(230,90,100,.12);}
+.gl-res.draw{color:var(--gold);border-color:rgba(232,197,132,.45);background:rgba(232,197,132,.12);}
+.gl-main{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px;}
+.gl-main b{font-size:12px;font-weight:600;color:var(--text);}
+.gl-main em{font-style:normal;font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.gl-star{color:var(--gold);font-size:13px;flex:0 0 auto;}
+.gl-empty{padding:18px 10px;text-align:center;color:var(--sub);font-size:12px;border:1px dashed var(--line);border-radius:9px;}
+.gl-stage{min-width:0;display:flex;flex-direction:column;gap:8px;}
+.gl-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.gl-head b{font-size:14px;color:var(--text);}
+.gl-head span{font-size:11px;color:var(--sub);}
+.gl-board-wrap{width:min(100%,420px);margin:0 auto;aspect-ratio:1/1;}
+.gl-board-wrap canvas{display:block;width:100%;height:100%;border-radius:10px;}
+.gl-scrub{width:100%;max-width:420px;margin:0 auto;accent-color:var(--gold);height:18px;cursor:pointer;}
+.gl-controls{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;}
+.gl-btn{
+  min-width:34px;height:30px;padding:0 9px;border-radius:7px;
+  border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);
+  font-size:13px;cursor:pointer;transition:var(--tfn-btn);
+}
+.gl-btn:hover{background:rgba(232,197,132,.14);border-color:rgba(232,197,132,.35);}
+.gl-play{min-width:76px;color:var(--gold);}
+.gl-step{font-size:11px;color:var(--sub);min-width:72px;text-align:center;}
+.gl-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;}
+.gl-fav{min-width:96px;}
+@media (max-width:760px){
+  .gl-wrap{grid-template-columns:1fr;}
+  .gl-list{max-height:190px;}
+  .gl-board-wrap{max-width:360px;}
+}
 .rp-mistakes{display:flex;flex-direction:column;gap:8px;}
 .rp-curve{display:block;width:100%;height:auto;border-radius:6px;background:rgba(0,0,0,.18);image-rendering:auto;}
 #rpTrend{width:100%;max-width:640px;height:120px;display:block;}
@@ -1160,6 +1237,36 @@ header::after{
 .bt-elo-empty{font-size:12px;line-height:1.7;color:var(--dim);}
 .bt-elo-empty code{color:var(--gold);font-size:11px;}
 .bt-elo-foot{font-size:11px;color:var(--dim);margin-top:6px;}
+/* 提示词 A/B：按版本展示 dsp 视角得分率；样本少时明确降权提示 */
+.bt-ab{display:flex;flex-direction:column;gap:8px;max-height:230px;overflow-y:auto;font-size:12px;color:var(--sub);margin-top:6px;}
+.bt-ab-empty{font-size:12px;line-height:1.7;color:var(--dim);}
+.bt-ab-empty code{color:var(--gold);font-size:11px;}
+.bt-ab-row{padding:7px 9px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;}
+.bt-ab-top{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.bt-ab-ver{color:var(--text);font-weight:700;font-size:12.5px;word-break:break-all;}
+.bt-ab-n{color:var(--dim);font-size:11px;white-space:nowrap;}
+.bt-ab-bar{height:5px;border-radius:3px;background:rgba(255,255,255,.08);margin:6px 0 5px;overflow:hidden;}
+.bt-ab-bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#9d7a2f,var(--gold));}
+.bt-ab-meta{font-size:11px;color:var(--dim);line-height:1.5;}
+.bt-ab-meta b{color:var(--gold);font-size:13px;}
+.bt-ab-foot{font-size:10.5px;color:var(--dim);line-height:1.5;margin-top:2px;}
+/* P2g 训练实验室：样本概览 + 导出/采集 */
+.bt-train{display:flex;flex-direction:column;gap:8px;margin-top:6px;font-size:12px;color:var(--sub);}
+.bt-train-total{display:flex;justify-content:space-between;align-items:baseline;gap:8px;color:var(--dim);font-size:11px;}
+.bt-train-total b{font-size:20px;color:var(--gold);line-height:1;}
+.bt-train-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}
+.bt-train-cell{display:flex;flex-direction:column;gap:2px;padding:6px 8px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;}
+.bt-train-cell span{font-size:10.5px;color:var(--dim);}
+.bt-train-cell b{font-size:15px;color:var(--text);}
+.bt-train-open{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--dim);}
+.bt-train-open b{color:var(--text);font-size:12.5px;}
+.bt-train-bar{height:5px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;}
+.bt-train-bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#6f8f5a,var(--gold));}
+.bt-train-meta{font-size:10.5px;color:var(--dim);line-height:1.5;}
+.bt-train-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px;}
+.bt-train-actions .btn{padding:7px 6px;font-size:11.5px;}
+.bt-train-actions .btn.primary{grid-column:1 / -1;}
+.bt-train-foot{font-size:10px;color:var(--dim);line-height:1.5;margin-top:7px;}
 @media (max-width:600px){.rp-elo{grid-template-columns:repeat(2,1fr);}}
 
 /* ===== P2 复盘教学：更好的下法 / 复盘练习 ===== */
@@ -1183,3 +1290,34 @@ header::after{
 .rp-drill-row b{display:block;color:var(--text);font-weight:600;}
 .rp-drill-row span{font-size:11px;color:var(--sub);}
 .rp-drill-row .btn{padding:3px 12px;font-size:12px;}
+
+/* ===== 上线补丁：小屏顶栏与页面宽度 =====
+   原顶栏在 390px 视口下由「logo + 6 个 tab + 齿轮」撑到 ~610px，
+   整页横向滚动，移动端无法正常使用。这里让导航在顶栏内部横向滚动，
+   页面本身不再被撑宽；桌面端样式不受影响。 */
+@media (max-width:760px){
+  html,body{max-width:100%;overflow-x:hidden;}
+  header{padding:10px 12px;gap:8px;min-width:0;}
+  .logo{gap:8px;flex:0 1 auto;min-width:0;}
+  .logo-mark{width:30px;height:30px;}
+  .logo h1{font-size:16px;letter-spacing:1px;overflow:hidden;text-overflow:ellipsis;}
+  .logo .sub{display:none;}
+  .nav{
+    flex:1 1 auto;min-width:0;margin-left:0;gap:2px;padding:3px;
+    justify-content:flex-start;overflow-x:auto;overflow-y:hidden;
+    scrollbar-width:none;-ms-overflow-style:none;
+  }
+  .nav::-webkit-scrollbar{display:none;}
+  .tab{flex:0 0 auto;padding:7px 6px;font-size:12px;min-height:34px;}
+  .nav-gear{width:36px;height:36px;min-height:36px;flex:0 0 auto;}
+  main{padding:16px 10px 40px;}
+}
+@media (max-width:420px){
+  .logo h1{max-width:64px;}
+}
+@media (max-width:520px){
+  /* 390px 宽度放不下「图标 + 五子棋 + 6 个 tab + 齿轮」；
+     品牌字隐藏，标题仍在 <title>，顶栏改为图标 + 可横向滑动的导航。 */
+  .logo h1{display:none;}
+  .logo{gap:0;}
+}

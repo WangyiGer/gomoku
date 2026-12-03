@@ -11,44 +11,45 @@
 
 ```
 E:\ai开发五子棋\
-├── INIT.md                 # 项目入口（30 秒全貌 + 文档指针）
-├── 五子棋.bat              # 一键启动（检测代理→静默拉起→开 index.html）
-├── llm_config.json         # 大模型配置（Key/模型/端口）
-├── llm_prompts.json        # 提示词（含 version，A/B 调优）
-└── gomoku\
-    ├── index.html          # 唯一交付物（单文件，file:// 双击即用）——构建产物，禁止手改
-    ├── build.py            # 构建：src/ 分层模块合并 → index.html（改完源码必须跑）
-    ├── gomoku_llm_server.py# Python 代理（http.server + SQLite，端口 8766，无第三方依赖）
-    ├── gomoku_games.db     # SQLite 对局库
-    ├── run_tests.bat       # 一键测试
-    ├── src/                # 源码（唯一修改入口），分 core/ai/features/ui/app 五层
-    │   ├── template.html   # 页面骨架 + CSS/WORKER/MAIN 三占位符（@@CSS@@/@@WORKER@@/@@MAIN@@）
-    │   ├── styles.css      # 样式
-    │   ├── core/ ai/ features/ ui/ app/   # 分层模块，build.py 的 MAIN_PARTS 即加载顺序
-    │   └── ai/worker.js    # Worker：本地 AI（威胁/评估/minimax/αβ/VCF·VCT/胜率）
-    ├── tests/              # 单测 + 一致性 + 代理逻辑 + e2e/（全量按钮级端到端测试）
-    ├── scripts/ docs/ assets/ logs/       # 工具 / 文档 / 素材 / 日志
-    ├── engine_*/           # 离线引擎（rapfi / rapfi25 / yixin / figrid）
-    └── _backup/            # 历史基准，禁止改删
+├── 开发\                    # Git 工作区：源码、测试、构建与发版脚本
+│   ├── index.html           # 单文件交付物（构建产物，禁止手改）
+│   ├── index.min.html       # 独立压缩产物（不跑压缩脚本不会更新）
+│   ├── build.py             # src/ 分层模块合并 → index.html
+│   ├── gomoku_llm_server.py # Python 代理（http.server + SQLite，端口 8766）
+│   ├── gomoku_games.db      # SQLite 对局库
+│   ├── 五子棋.bat           # 只拉起/健康检查本地代理，不打开界面
+│   ├── 启动五子棋.vbs       # 等健康检查后打开 Edge 独立应用窗口
+│   ├── release.bat          # 快速发版（构建/打包/启动器/引擎冒烟）
+│   ├── release_full.bat     # 最终发版（release.bat + 236 E2E + 移动端门禁）
+│   ├── src\                 # 源码（唯一修改入口），分 core/ai/features/ui/app 五层
+│   ├── tests\               # 单测 + 一致性 + 代理逻辑 + e2e/
+│   ├── scripts\             # 构建、发版、门禁入口；索引 scripts/README.md，历史工具 archive/
+│   ├── docs\                # 正式文档；planning/ 规划，design/ 界面预览
+│   ├── engine_*\            # 离线引擎（rapfi / rapfi25 / yixin / figrid）
+│   ├── dist\                # PyInstaller 产物（gomoku_server.exe）
+│   └── backups\             # 历史备份，禁止改删
+├── 正式版\                  # 由 scripts/make_dist.py 生成，禁止手改
+└── 正式版.zip               # 对外绿色分发包
 ```
 
 ## 铁律（违反会导致改动不生效或产物损坏）
 
 1. **改代码只改 `src/`，然后 `python build.py`**。`index.html` 是构建产物，手改会在下次 build 时被覆盖。
-2. **不要修改/删除 `_backup/` 下任何文件**（回归基准）。不要用「复制一份改」的方式开发——直接改 src 对应模块。
+2. **不要修改/删除 `backups/` 下任何文件**（历史备份）。不要用「复制一份改」的方式开发——直接改 src 对应模块；不要手改 `正式版/`、`正式版.zip`、`dist/`。
 3. **build.py 与模板占位符严格对应**：`template.html` 只保留占位符注释，任何源码内容不得残留在模板里（历史事故：Worker 代码残留在模板导致产物重复两份）。
 4. **Windows/PowerShell 注意**：复杂 Python 逻辑写成 .py 文件再运行（`python -c` 的引号/`$` 会被 PS 转义坑）；stdout 偶被吞时用 `*>` 重定向到文件再读。
 5. **验证姿势**：
    - 改 AI（Worker）→ `node scripts/check_syntax.js` + `run_tests.bat` + 自对弈回归（验证模式见 docs/CHANGELOG.md）；
    - 改页面 → 跑 html skill 的 `shot.py` 自检（consoleErrors 优先）；
-   - **改完页面建议再跑一遍全量按钮级回归**：起代理后 `cd tests/e2e && node e2e.js`
-     （零依赖 CDP，20 组 235 条用例，产出 `docs/TEST_REPORT_FULL_<日期>.md` + 逐项 JSON + 截屏；用法与坑见 `tests/e2e/README.md`）；
+   - **改完页面建议再跑一遍全量按钮级回归**：`python scripts\run_e2e.py`
+     （自动起代理/清理进程树，零依赖 CDP，23 组 236 条用例 + 390/360/768 移动端门禁，产出 `docs/TEST_REPORT_FULL_<日期>.md` + 逐项 JSON + 截屏；用法与坑见 `tests/e2e/README.md`）；
+   - 发版：`release_full.bat`（构建/打包/17 项自检/zip 解压冒烟/236 E2E/移动端门禁）；只重建包用 `release.bat`；
    - 改完必须确认 build 产物里确实包含改动（`grep` 特征串）。**注意 `index.min.html` 是独立产物**，
      不跑压缩脚本就不会更新——历史上它曾落后一天并整体缺失一个功能模块（见 `docs/TEST_REPORT_FULL_20261003.md` 缺陷 P1）。
 
 ## 关键架构知识（修改前先读）
 
-- **AI 四档（`core/rules.js` 的 `DIFF_CFG`）**：`easy` 入门 = Worker 浅搜；`hard` 进阶 = Worker 深搜 4 层；`dsp` 大师 = 大模型（商汤 deepseek-v4-pro 经本地代理 8766，无 Key 时自动兜底本地算法）；`ultra` 终极 = 外部引擎不限时长（Rapfi 2025 + 引擎选择）。
+- **AI 四档（`core/rules.js` 的 `DIFF_CFG`）**：`easy` 入门 = Worker 浅搜；`hard` 进阶 = Worker 深搜 4 层；`dsp` 大师 = 大模型（玩家自配 OpenAI 兼容接口，经本地代理 8766，无 Key 时自动兜底本地算法）；`ultra` 终极 = 外部引擎不限时长（Rapfi 2025 + 引擎选择）。
   四档在 `#diffSeg` 上**全部可点**；`scripts/check_docs.js` 会断言「`#diffSeg` 暴露的档位 == `DIFF_CFG` 的档位」，少一个就构建门禁失败。
 - **AI 对战实验室**：机机对弈 + SQLite 落库（`gomoku_games.db`，字段含 black_ai/white_ai/forbid/prompt_version/total/moves），战报在页面实时刷新。
 - **本地代理**：`gomoku_llm_server.py`（http.server + sqlite3 标准库），前端 fetch `http://127.0.0.1:8766`。改代理必须重启进程才生效（pythonw 常驻）。

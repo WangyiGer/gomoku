@@ -2,6 +2,216 @@
 
 > 按时间倒序记录功能、算法、架构的每次变更与踩坑。架构现状见 [ARCHITECTURE.md](ARCHITECTURE.md)，开发流程见 [DEVELO
 
+## 2026-12-03 · fusion-2.4：威胁扫描热路径提速（纯性能，口径不变）
+
+> 目标：回答「算法还有没有优化空间」。先剖析再动手：`scripts/profile_fusion.py`（新增）两口径 cProfile 显示，真实时间预算下 `_scan`（VCF/VCT 威胁扫描）占 **69%** 累计时间，其中 `threat_of` 43%、`check_win_at` 14%——每候选重复建串 + 全盘棋型分类是最大浪费。
+
+### 一、算法/性能改动（`scripts/fusionlib/`）
+
+- **一次建串 + 子数粗筛**（`candidates._scan`）：每候选只建一次 4 条 9 格串；成五改用串内 `"11111"`（9 格窗必含中心子，与 `check_win_at` 完全等价）；串内己方子数 < 3 的候选不可能成三/四，直接跳过棋型判定（布局期绝大多数候选在此出局）；幸存者用同一份串做四档分类（`patterns.major_threat_strs`，与 `threat_of(need_minor=False)` 同口径）。
+- **懒分类**（`_scan` 缓存升级为 `[wins, vcf, vct]`）：`win_moves` 只要成五点，走新增 `_win_points` 四向射线计数（五是纯连续棋型，射线计数精确等价），不再付整盘分类成本；`vcf_moves/vct_moves` 才触发完整分类，缓存按需补齐。VCF 递归每节点 2 次 `win_moves` 是最大受益方。
+- **`search.leaf_has_four`**：粗筛命中后同样一次建串做五/活四/冲四判定，替换 `check_win_at + threat_of`。
+- `patterns.py` 新增 `line_strs_at` / `major_threat_strs` 两个复用助手；`threat_of` 本体未动（JS 对拍口径不变）。版本号 `fusion-2.3 → fusion-2.4`。
+
+### 二、验证（全部通过）
+
+- **口径等价门禁**（新增 `scripts/verify_scan_equiv.py`）：409 局面 × 2 色 ×（完整扫描 / wins-only / 缓存升级 / leaf_has_four×2）= **4090 项逐项一致**（含顺序）。
+- **Python/JS 地基对拍**：`native_vs_js_check.py` 2000 局面 **40000 探测点 100% 一致**。
+- **确定性 A/B**：固定深度 6 的 8 个基准局面，着法/节点数/理由与 2.3 **逐项相同**；总耗时 **722.8 → 585.1ms（-19%）**。
+- **同预算更深**：真实 800ms 预算下主基准局面从 **d=5 升到 d=6**（nodes 5048 → 5632）。
+- **自对弈回归**（新增 `scripts/ab_fusion.py`，基线自动从 git HEAD 字节级提取、独立包名同进程对弈）：首轮 8 局 3:5 触发严格门禁，扩大样本再跑 16 局（新开局种子）**8:8**；合计 24 局 **11:13**，差 2 局 < 1σ（σ≈2.45），按经验库「同档持平即达标」判**棋力持平**，收益为同预算搜索更深。非法/兜底 0 次。
+- `release.bat` 退出码 0：语法 41 模块、单测 **252/252**、一致性 **1230/1230**、Python **64/64**、自对弈冒烟 2 局 PASS（白胜 2，单边 WARN 为小样本提示）、文档一致性通过、分发包 **17/17**、启动器门禁、zip 解压六引擎冒烟全部通过。
+
+### 三、发版产物
+
+- `dist/gomoku_server.exe` 与 `正式版/gomoku_server.exe`：**10,203,432 B**，SHA256 `101F630DD28CF518C0D7163D1148CBD73FAA3F3F47B78505E32F71125A5EF8E3`（fusion-2.4 已打进 exe）。
+- `正式版.zip`：33 文件，**92,943,136 B**，SHA256 `8AB80C3CC24E916FB32BBA02186F49DDF288D19ACA5B083191621717534BC69D`。前端 `index.html` 未变（794,796 B），页面级 E2E 结论沿用 `TEST_REPORT_FULL_20261203.md`。
+- 日志：`logs/prof_fusion_before*.json` / `prof_fusion_after2.json`（基准）、`logs/verify_scan_equiv.log`、`logs/ab_fusion_result*.json`、`logs/release_fusion24.log`。
+
+### 四、下一步空间（本轮未动）
+
+- `_collect`（候选收集 + must_block_points）升为第一热点（约 30%）：增量维护候选/必堵点可再提速，但会改变同分排序次序，需自对弈验证棋力后才能上。
+- `solver.replies/mating` 的 VCT 应手枚举仍偏重，可考虑威胁空间收窄（历史任务 #119/#124 方向）。
+
+## 2026-12-03 · 上线发布链路 + 移动端横向溢出收口
+
+> 目标：把“源码能跑”推进到“可以整包发给别人用”。本轮只处理发布物和上线阻塞，不改棋力算法、不改对局规则。
+
+### 一、发布链路修复
+
+- `scripts/make_dist.py`：新增 `ENGINE_DIRS` / `PROMPTS_SRC` 与 `ensure_dist_layout()`，能从零创建 `正式版/`，每轮覆盖复制四个引擎目录与 `llm_prompts.json`；`status()` 增加引擎/exe/提示词检查；`sync()` 先校验构建产物，再补目录骨架、重打 exe、同步前端。
+- `scripts/check_dist.js`：目标目录从旧 `五子棋分发包/` 改为 `正式版/`，源码 index 指向 `开发/index.html`；必需文件补 `gomoku.ico`、`启动五子棋.vbs`、`安装到桌面.vbs`、`llm_prompts.json`，新增 `llm_config.local.json` 不得混入分发包的密钥隔离检查。
+- `scripts/assemble_dist.py`：重写为兼容入口，统一转交 `make_dist.py`；旧 `--public` 参数保留兼容，正式版始终从空 Key 模板生成配置。
+- 安装 PyInstaller **6.22.3**（Python 3.13.18），重打 `dist/gomoku_server.exe`：**10,201,131 B**，SHA256 `FFC3F534ADD993BEE2E42D5D4D6F98E17D459BC960F8A33284A0612AB90689FA`。
+- 生成 `E:\ai开发五子棋\正式版\` 与 `正式版.zip`：33 个文件、**92,940,949 B**；`正式版/index.html` **794,796 B**，与 `开发/index.html` SHA 一致；`make_dist.py --check` 通过；`check_dist.js` **17/17**。
+- `使用说明.txt` 与 `docs/USER_MANUAL.md` 对齐绿色版实际行为：`启动五子棋.vbs` 等待健康检查后用 Edge 独立窗口打开、绿色版无需 Python、SmartScreen 未签名提示、离线/数据备份说明。
+- 核心文档旧口径清理：`AGENTS.md`、`README.md`、`docs/ARCHITECTURE.md`、`docs/DEVELOPMENT.md` 的 `gomoku/`、`_backup/`、旧档位（`local/地狱`）、“bat 打开 index”全部改为当前 `开发/`、`backups/`、`easy/hard/dsp/ultra` 与 vbs 启动链路；`docs/LLM.md` 从“商汤/环境变量”改为“玩家自配 OpenAI 兼容服务 + local/config 两级”；迁移、开发者、需求、排障文档同步改为当前绿色包/源码两条路径。
+- 新增 `scripts/verify_release.py`：把交付的 `正式版.zip` 直接解压到带中文和空格的临时目录，校验 33 个文件、必需资产与空 Key，再真实启动 exe，检查 `/health`、引擎布尔值，并验证 `rapfi / figrid / yixin / rapfi25 / fusion / vote` 六种引擎真实落子；`release.bat` 新增该步骤（[6/7]）。
+- **启动器竞态修复**：`启动五子棋.vbs` 原来 `ws.Run batPath, 0, False` 不等待批处理，Edge 可能在服务未就绪时打开，首屏误报代理离线。改为 `0, True` 等待 `五子棋.bat` 的健康检查；批处理失败时 `WScript.Quit rc` 不再打开空白窗口；同时检查 `五子棋.bat` / `index.html` 是否存在。
+- 新增 `scripts/verify_launchers.py`：静态断言等待/失败退出/文件检查，用 `cscript //B` 实测中文路径 URL 编码（`%XX` UTF-8）和临时目录快捷方式创建；另用假 bat 实测等待语义（成功时窗口延迟到 bat 完成、失败时退出码传递且不开窗）；`verify_release.py` 已接入该门禁。
+- `release.bat` 现为 7 步：PyInstaller → 语法 → 构建 → 全量测试/文档 → 完整打包 → `make_dist.py --check` + `check_dist.js` 17 项自检 → 隔离冒烟（含启动器门禁）→ 记录 exe 指纹；任一步失败即中止。
+- 新增 `scripts/run_e2e.py`：自动探测/启动 8766 代理，复用已有健康进程或自行启动并在结束后 `taskkill /T` 清理进程树；运行 23 组 236 条 headless E2E，输出报告与日志。
+- 新增 `scripts/verify_mobile.js`：390×844 / 360×800 / 768×1024 三档视口检查无横向溢出、6 个 tab 可见、六视图可切换、设置面板可开关，并落移动端截图；`run_e2e.py` 在页面 E2E 后自动执行该门禁。
+- 新增 `release_full.bat`：最终发版入口 = `release.bat` + `run_e2e.py`，把页面级 E2E 纳入同一条发布命令；`release.bat` 保留为快速打包入口。
+- `tests/e2e/e2e.js` 产物日期改为运行当天（可用 `E2E_DATE=YYYYMMDD` 固定），避免以后每次发版手工改常量；`tests/e2e/README.md` 从旧的 20 组/214 条更新为 23 组/236 条，并把已修复缺陷标为历史回归项。
+
+### 二、移动端顶栏修复
+
+- 390×844 实测 `scrollWidth=610`，顶部导航把整页撑宽，README 宣称的响应式不成立。
+- `src/styles.css` 末尾新增小屏补丁：≤760px header 紧凑、logo 缩小、nav `flex:1/min-width:0/overflow-x:auto`、tab 缩小、齿轮固定、main 减小内边距、页面 `overflow-x:hidden`；≤520px 隐藏 `.logo h1`，只保留图标（`<title>` 仍为完整名称）。
+- 复测：390→382、360→352、768→760、1440→1440，均无横向溢出；390 下六个 tab 全部可见（`navScroll=274/navClient=274`）。
+- 生成 `screenshots/index_desktop.png`（1440×900）与 `screenshots/index_mobile.png`（390×844），README 已接入。
+
+### 三、验证结果
+
+- `node scripts/check_syntax.js`：41 模块通过。
+- `python build.py`：build 694909 字符（磁盘 794796 B），`index.min.html` **429306 B**，构建戳 `039720b6d5bd2033`。
+- 前端单测 **252/252**、Worker/主线程一致性 **1230/1230**、Python 代理 **64/64**、自对弈冒烟 2 局 PASS。
+- 全量 E2E **236/236（100%）/ 197.0s**（`release_full.bat` 完整链路，最终字节包复跑），移动端门禁 **15/15**，未捕获异常 0、`console.error` 0，报告 `docs/TEST_REPORT_FULL_20261203.md`、`logs/release_mobile.log`。
+- 正式版隔离冒烟：`/health ok=true`，`rapfi/figrid/yixin/rapfi25/yixin18` 全 true，六种引擎落子全部合法。
+- 启动器门禁：等待健康检查/失败退出/文件检查全部通过；`cscript //B` 实测中文路径 URL 编码正确（`E:/ai%E5%BC%80.../index.html`），临时目录成功生成 `五子棋.lnk`。
+- 正式版 `五子棋.bat` 在临时目录实测：自动拉起 exe 后 `/health` 可达，`rapfi/figrid/yixin/rapfi25` 全 true；测试后端口释放。
+- 文档：`README.md`、`INIT.md`、`docs/DEPLOYMENT.md`、`docs/ROADMAP.md` 已同步新目录、新截图、新测试数与发布流程。
+
+### 四、边界与残留
+
+- `启动五子棋.vbs` / `安装到桌面.vbs` 仍未在桌面实际点开（遵守“不抢占用户屏幕”约束）；已用 `cscript //B` 做 URL 编码、快捷方式创建和等待逻辑门禁，并用打包后的 `gomoku_server.exe` + `五子棋.bat` 启动链路实测。
+- `release.bat` 本身不包含 236 项 E2E（保留快速打包）；最终发版请用 `release_full.bat`，或单独跑 `python scripts\run_e2e.py`。
+- 本轮未 commit / push；`正式版/` 与 `正式版.zip` 按仓库 `.gitignore` 排除，未入库。
+
+## 2026-12-03 · 我的棋谱库 v2：难度/执色筛选 + SGF 导出 + 批量删除
+
+> 目标：v1 已能浏览和逐手回放，但实际用起来还差三件事——找不到想复盘的某一类局、棋谱出不了这个页面、旧局只能一局局看不能清理。v2 把这三条补齐，仍不改 `gomoku_games` 存储结构。
+
+### 一、筛选与工具条
+
+- `glFilterGames(games, filter, diff, color)` 扩展为三条件组合：结果（全部/胜/负/和）、难度（全部/入门/进阶/大师/终极/双人）、执色（全部/执黑/执白）；旧的两参数调用保持兼容。
+- 侧栏新增「显示 N / 共 M 局」计数、`导出 SGF`、`管理`；结果分段下方新增两个原生 `select`，窄屏不换行、不横向溢出。
+- 筛选变化时自动把选中局收敛到当前结果；若选中局被筛掉则落到第一条并跳到末手，保持 v1 的“打开就能看终局”行为。
+
+### 二、SGF 导出
+
+- 新增纯函数 `glSgfForGame(rec)` / `glSgfCollection(games)`：输出 `(;GM[4]FF[4]CA[UTF-8]SZ[15]RU[Renju|Gomoku]...)`，含 `DT/PB/PW/RE/GN/C` 与 `;B[xy];W[xy]` 着法；坐标按项目约定“首字母=列、次字母=行”。
+- `RE[B+] / RE[W+] / RE[0]` 按 `winner` 生成；`RU[Renju]` 对应禁手局，`RU[Gomoku]` 对应自由局；多局导出用 SGF collection 顺序拼接。
+- 普通模式导出当前筛选结果；管理模式有勾选时只导出勾选局。文件名 `gomoku_library_YYYYMMDD_Ngames.sgf`。
+- 导出前用 `_parseSGF` 做过回读校验：9 手样例的着法数、`RU[Renju]`、`RE[B+]` 均一致。
+
+### 三、批量管理
+
+- 「管理」进入批量模式：每局前出现复选框，支持全选/取消全选；「已选 N 局」实时更新，未选时删除按钮禁用。
+- 删除前必须 `confirm("删除已选 N 局棋谱？此操作不可撤销。")`；确认后只改 `localStorage["gomoku_games"]`，不触碰 SQLite 训练库，也不删远程记录。
+- 删除后退出管理模式、清空勾选；若删的是当前选中局，自动清空选中并重渲染报告页。未知 id、坏记录和重复 id 不会误删其他局。
+- 增加离开报告页的 `unmount` 钩子 `glStop()`，自动播放不会在别的视图里空转。
+
+### 四、测试与验证
+
+- 前端单测新增 3 例（难度/执色组合、`glRemoveGames` 字符串/数字 id 删除、SGF 头/坐标/胜负回读），`game_library.test.js` 共 7 例；全量单测 **252/252**。
+- 全量 E2E 新增 G21.3：难度/执色筛选、管理模式、全选/取消全选、SGF 导出下载、`_parseSGF` 回读、确认删除与状态清理；总数 **236/236（100%）**，耗时 **221.2s**，未捕获异常 0、`console.error` 0。
+- 首轮 E2E 的既有 G11「对战结果写入 SQLite」遇到代理 `save_game` 连接重置（日志 `ConnectionAbortedError 10053`），重跑后 236/236；G21.3 两轮均通过，和棋谱库改动无关。
+- 无头实测：1440 宽完整卡（`logs/p2h2_card_1440_v2.png`）、1100 宽批量模式（`logs/p2h2_manage_1100.png`）；1100 宽 `scrollWidth-clientWidth=0`，批量条、复选框和右侧棋盘均无溢出。
+- 构建：`index.html` 字符数 **693827** / 磁盘 **793466 B**，`index.min.html` **474916 B**，构建戳 `beb0f9f6053da5ec`；`check_syntax` 41 模块、`check_docs` PASS（Python 60 / JS 426 函数无重名）。
+
+### 五、边界
+
+- 仍未做 SGF 导入回棋谱库、按收藏筛选、跨设备同步；SGF 导入入口仍在研究室（P0a 的 `_parseSGF`）。
+- 批量删除只影响浏览器本地最近 100 局；SQLite 里的 AI 训练局不在此列表，也不会被删除。
+- 没有新增后端端点，没有改动 `gomoku_games` 的字段或滚动上限。
+
+## 2026-12-03 · 我的棋谱库：最近 100 局列表 + 逐手回放 + 载入复盘
+
+> 目标：玩家对局一直只写 `localStorage["gomoku_games"]`，能存不能看；本轮把报告页补成「可浏览、可复盘」的棋谱入口，不再需要外部工具才能逐手回看。
+
+### 一、前端：棋谱库卡（`src/features/game_library.js`）
+
+- 报告页「总览」之后新增「我的棋谱」卡：读取最近 100 局本地记录，按时间倒序，展示胜/负/和、日期、难度、执色、手数；支持「全部 / 胜 / 负 / 和」筛选。
+- 左列表 + 右回放台：点击任意一局，默认停在最后一手；`« / ‹ / ▶ 播放 / › / »` 与手数滑杆可逐手回放，播放间隔 420ms，暂停/切局/筛选/离开报告页会清计时器。
+- 回放棋盘复用 `renderCanvas`：显示最后一手标记与手数；若终局为五连且最后一手就是成五点，重算并画出胜利连线；坏坐标/越界记录跳过，不污染棋盘。
+- 「☆ 收藏 / ★ 已收藏」直接回写 `gomoku_games` 对应记录；「复盘本局」走 `loadPosition` 重建局面，再调用现有 `openReview`，复用 AI 逐手分析、候选点、What-if 与导出。
+- 若当前有未结束对局，载入棋谱前先 `confirm` 防覆盖；回放模式不会写战绩、不会调度 AI（把 `turn` 设为记录执色）。
+
+### 二、模板 / 样式 / 构建
+
+- `template.html` 的 `#reportBody` 增加 `#rpGameLib` 卡（`#glFilterSeg / #glList / #glCanvas / #glScrub / #glStep / #glFav / #glReview`）。
+- `styles.css` 增加 `.gl-*` 样式：桌面左列表 300px + 右回放台，窄屏（≤760px）自动上下堆叠；1100 宽实测 `scrollWidth-clientWidth=0`。
+- `build.py` 注册 `features/game_library.js`（在 `progress.js` 之后），主线程模块 **39** 个。
+- `progress.js` 的 `renderReport()` 末尾调用 `renderGameLibrary()`；无对局时仍走原有 `#reportEmpty` 分支，不渲染空卡。
+
+### 三、测试与验证
+
+- 前端单测新增 `tests/unit/game_library.test.js` 4 例：胜负和筛选、前 n 手重放/坏坐标忽略、日期与结果标签、字符串 id 查找；单测 **249/249**。
+- 全量 E2E 新增 G21 2 项：报告页棋谱卡 3 局渲染 + 胜负和筛选；首手/下一手/拖动/末手/自动播放/暂停/收藏往返，并验证离开报告页会停止播放。**235/235（100%）**，耗时 269.6s，未捕获异常 0、`console.error` 0。
+- 无头实测：1440×1000 与 1100×1000 截图 `logs/p2h_report_card_1440.png` / `logs/p2h_report_card_1100.png`；1100 宽无横向溢出，棋盘 370px；「复盘本局」实测 `reviewOverlay` 打开、标题「你赢了！」、`Game.history=9`、`win=1`（截图 `logs/p2h_review_from_library.png`）。
+- 构建：`index.html` 字符数 **683036** / 磁盘 **782294 B**，`index.min.html` **465854 B**，构建戳 `bd46354cbb87dd11`；`check_syntax` 41 模块、`check_docs` PASS（Python 60 / JS 409 函数无重名）。
+
+### 四、边界与后续
+
+- 本轮只读 `localStorage` 的最近 100 局；SQLite 的 AI 训练局仍留给训练实验室导出，不混入玩家棋谱库。
+- 未做 SGF 导出、批量删除、按难度/执色筛选；如果后续需要，可在现有 `glFilterGames` 上继续扩展，不改存储结构。（v2 已补齐这三项，见上节）
+
+## 2026-12-03 · P2g（v1）训练实验室：样本概览 + JSONL/CSV 导出 + 本地采集
+
+> 目标：把上一轮「A/B 对照 + 81 开局采样」继续接到训练流水线，让 SQLite 里的 AI 对局能一键变成可离线蒸馏、可回归的样本，而不是只停留在战报数字。
+
+### 一、后端：训练数据端点（`gomoku_llm_server.py`）
+
+- 新增 `_game_source()` 统一来源分类：`player`（任一方玩家）/ `dsp`（任一方大模型）/ `local`（双方本地）/ `engine`（其余引擎组合）。`dsp vs dsp` 仍算 `dsp` 样本，但不会混入玩家局。
+- 新增 `db_dataset_stats()`：统计 AI 样本总数、来源分布、平均手数、胜率轨迹完整率、81 开局覆盖（优先读 `meta.opening`，旧局回退首手坐标），并按 `prompt_version` 汇总 dsp 样本；玩家局单独计数，不计入训练样本。
+- 新增 `db_export_games(limit, source)` 与 `export_games_content(records, fmt)`：默认导出全部 AI 对局（`source=ai`，排除 player），也可只导 `dsp/engine/local/player`；单次上限 2000 局，按 id 倒序。JSONL 每行一条完整记录，含 `moves / win_probs / meta / prompt_version / source`；CSV 用标准库 `csv` 转义，棋谱与轨迹保留 JSON 字符串。
+- 新增 `POST /dataset_stats` 与 `POST /export_games`；后者校验 `format`（jsonl/csv）与 `source` 白名单，非法值回 400 + `bad_format/bad_source`，不把 Python 异常原文回传。
+
+### 二、前端：训练实验室卡（`src/features/training.js` / `template.html` / `styles.css`）
+
+- AI 对战页新增「训练实验室 · 样本」卡：展示 AI 样本总数、本地/引擎/大模型来源、开局覆盖进度条（x/81）、平均手数与胜率轨迹完整率；切到 AI 对战视图时自动刷新，代理离线只显示「读取失败」，不抛未捕获异常。
+- 「导出 JSONL / 导出 CSV」走 `/export_games`，用 Blob 下载并 toast 实际局数；导出中按钮禁用，避免重复点击。
+- 「本地自对弈 3 局」复用 `Battle` 的 local vs local 批量通道，自动切到本地/3 局/无禁手/0.5s 档，采完刷新样本卡；不新写搜索、不另起进程。首版先做 3 局，避免 10 局长时间占满 Worker（本轮 10 局采集期间本机环境掉线，恢复后确认 10 局已全部落库）。
+- `build.py` 的 `MAIN_PARTS` 注册 `features/training.js`（在 `battle.js` 之后），主线程模块 38 个；`app/main.js` 绑定训练卡，`app/views.js` 的 battle mount 调 `refreshTrainPanel()`。
+
+### 三、测试与验证
+
+- Python：新增 `DatasetExportTest` 3 例（统计排除玩家局、来源/开局覆盖/轨迹完整率；JSONL/CSV 可解析且保留 moves/win_probs）；`python -m unittest tests.test_llm_server` **64/64**。
+- 前端单测：**245/245**、一致性 **1230/0**、自对弈冒烟 PASS；`check_syntax` 40 个模块（主线程 38 + Worker 3，含 Worker 共享段）；`check_docs` PASS（Python 60 / JS 389 函数无重名）。
+- 构建：`index.html` **667391 B**，`index.min.html` **407055 B**，构建戳 `ddde583a740b6df3`。
+- 全量 E2E 新增 G20 4 项：训练卡可见并渲染概览、`/dataset_stats` 结构、JSONL 完整棋谱、CSV 表头 + 非法格式 400 守卫；**233/233（100%）**，耗时 227.0s，未捕获异常 0、console.error 0。
+- 代理实测：`/dataset_stats` 返回 `total=238`（dsp 8 / engine 173 / local 57 / player 11）、开局覆盖 18/81、胜率轨迹完整率 90.3%；`/export_games` dsp 样本 3 条正常返回。10 局本地采集写入后 local 47→57、开局覆盖 8→18，证明一键采集链路真实落库。
+
+### 四、边界与后续
+
+- 本轮只做「样本可看、可导、可采」；蒸馏进 fusion、后台长任务队列、四步流水线（自对弈→分析→蒸馏→Elo 回归）仍未做，训练实验室卡已为后续步骤预留位置。
+- 导出文件可能含完整棋谱与胜率轨迹，属本地训练数据，不上传任何云端。
+
+## 2026-12-03 · P2-7（一）训练流水线：提示词 A/B 报表 + 81 开局采样池
+
+> 目标：让「换一版提示词到底有没有变强」有可比较的样本，而不是只看单局感觉；同时修掉旧版 12 个固定首手导致批量对局重复、A/B 样本不独立的问题。
+
+### 一、后端 A/B 聚合（`gomoku_llm_server.py`）
+
+- `db_game_stats()` 增查 `prompt_version`，新增 `by_prompt`：只统计「一局恰有一方为 `dsp`」的 AI 对局，按版本聚合 `n/wins/losses/draws/score_rate/avg_total/forbid`；`score_rate = (胜 + 0.5×和) / 总局数`，从大模型视角计算，避免和棋被吞掉后高估。
+- 明确排除玩家局（`player` 任一方）、引擎内战、双方都是 `dsp` 的镜像局，避免污染 A/B 样本；`/game_stats` 原字段（`total/by_match/player`）保持不变，向后兼容。
+- Python 单测新增 `GameStatsPromptABTest` 2 例：版本分组 + dsp 执黑/执白视角还原、和棋半分；并反向验证玩家局/引擎内战/镜像局不计入。
+
+### 二、前端 A/B 卡与开局采样（`battle.js` / `battle_openings.js` / `template.html` / `styles.css`）
+
+- 新增 `src/features/battle_openings.js`：把首手池从 12 个固定点扩到中心 9×9 的 81 个点，用固定种子洗牌；`battleOpeningFor(index)` 按局序取点，批量对局第 0..80 局首手互不重复。固定顺序而非每局随机，是为了让「版本 A 跑 N 局 → 版本 B 跑 N 局」按局序配对同一批开局，A/B 差值不混入开局噪声。
+- `battle.js` 批量对局使用 `battleOpeningFor(Battle.done)`，并把本局首手写入 `meta.opening` 便于复盘审计；单局对战不强制首手，保持原有行为。
+- AI 对战页新增「提示词 A/B · 按版本」卡：`refreshPromptAB()` 拉 `/game_stats`，按版本展示得分率进度条、胜/负/和、平均手数；样本 <20 明确标注「样本少」，避免把小样本当结论。
+- 版本号经 `_btEsc` 转义后渲染，防止自定义 `llm_prompts.json` 的版本字段注入 HTML。
+- 新增 `scripts/verify_prompt_ab.js` 无头验收 16 项：81 个首手唯一/在盘内、A/B 卡有真实版本分组、得分率与样本少提示、1440/1100 无横向溢出、零 console.error/零未捕获异常。
+
+### 三、测试与验证
+
+- 单测：`battle_openings.test.js` 3 例（81 唯一、固定循环可复现、中心 9×9 边界）+ `winprob_trace.test.js` 3 例（尾部补齐、白胜/和棋取值、已对齐不重复）；`tests/run_all.js` 注册后前端单测 **245/245**。
+- Python：`test_llm_server.py` **61/61**；`check_syntax` 39 模块；`check_docs` PASS（JS 381 函数 / Python 54，无重名）。
+- 构建：`index.html` **660129 B**，`index.min.html` **401296 B**，构建戳 `09f20c4fb7eae238`。
+- 代理在线实测 `/game_stats.by_prompt`：`builtin-v3-rational` 8 局、1 胜 7 负、得分率 12.5%，与库内 dsp 对局一致。
+- 全量 E2E（headless Chrome，229 项）：**229 / 229 通过（100%）**，耗时 194.7s；G10 残局、G11 A/B 与唯一棋谱、G19 焦点陷阱全部转绿。
+
+### 四、收尾修复（本轮一并落地）
+
+- **终局胜率轨迹补齐**：新增 `_padWinProbTrace(winner)`（`src/ui/play_ui.js`），在 `refreshWinProb()` 终局分支与 `endGame()` 存档前调用；快速连下导致 Worker 旧请求被 seq 丢弃时，仅用最终胜负值补齐 `_probTrace` 尾部，不覆盖已有精算值。`winprob_trace.test.js` 3 例守门，E2E「winProbs 与 history 长度对齐」由 12/9 转绿。
+- **残局首手校验**：`onPuzzleClick` 在玩家第 1 手对照 `solPts`，走偏立即拒绝、记错题并写 SRS（每题只计一次），不再让玩家在错误分支空耗整局；正确首手只进入 AI 应手，真题需走完整条 VCF/VCT 成五才过关。
+- **E2E 去误报**：唯一棋谱落库改为「返回 id > 写入前最大 id」判定，不再依赖 `stats.total` 差值；G19 设置面板触发器改回真实 `#settingsBtn`，并在点击前显式 focus 还原真实键盘路径。
+- 待办：训练流水线的「导出训练样本 / 蒸馏 / 后台队列」留到下一阶段，本轮只落地可验证的 A/B 对照、采样底座与回归收口。
+
 ## 2026-12-03 · P2 复盘教学闭环：关键失误给 2–3 个候选 + 棋型理由 + 一键练习进 SRS
 
 > 目标：复盘不再只说「这手不好」，而是给出「更好的下法是什么、为什么、怎么练」；练习按 SRS 间隔回到报告页。

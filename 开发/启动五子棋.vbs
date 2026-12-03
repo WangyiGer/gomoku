@@ -1,15 +1,27 @@
 Option Explicit
-Dim ws, fso, baseDir, batPath, edgePath, appUrl, edgeCmd
+' Îå×ÓÆåÆô¶¯Æ÷£ººóÌ¨¾²Ä¬Æô¶¯±¾µØ·şÎñ£¨ÎŞºÚ´°£©+ Edge ¶ÀÁ¢Ó¦ÓÃ´°¿Ú£¨ÎŞµØÖ·À¸/±êÇ©Ò³£©
+Dim ws, fso, baseDir, batPath, indexFile, edgePath, appUrl, edgeCmd, rc
 Set ws = CreateObject("WScript.Shell")
 Set fso = CreateObject("Scripting.FileSystemObject")
 baseDir = fso.GetParentFolderName(WScript.ScriptFullName)
-batPath = baseDir & "\ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½.bat"
+batPath = baseDir & "\Îå×ÓÆå.bat"
+indexFile = fso.BuildPath(baseDir, "index.html")
 ws.CurrentDirectory = baseDir
 
-' 1) ï¿½ï¿½Ä¬ï¿½ï¿½ï¿½ğ±¾µï¿½ AI ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½pythonw ï¿½Ş´ï¿½ï¿½Ú£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Å±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ë£ï¿½ï¿½ï¿½ï¿½Ø¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
-ws.Run """" & batPath & """", 0, False
+If Not fso.FileExists(batPath) Then
+  MsgBox "È±ÉÙ Îå×ÓÆå.bat£¬Çë°ÑÕıÊ½°æÑ¹Ëõ°üÍêÕû½âÑ¹ºóÔÙÊÔ¡£", 48, "Îå×ÓÆå"
+  WScript.Quit 1
+End If
+If Not fso.FileExists(indexFile) Then
+  MsgBox "È±ÉÙ index.html£¬Çë°ÑÕıÊ½°æÑ¹Ëõ°üÍêÕû½âÑ¹ºóÔÙÊÔ¡£", 48, "Îå×ÓÆå"
+  WScript.Quit 1
+End If
 
-' 2) ï¿½ï¿½Î» Edgeï¿½ï¿½Win10/11 ï¿½Ô´ï¿½ï¿½ï¿½
+' 0 = Òş²Ø´°¿Ú£»True = µÈ´ı bat Íê³É½¡¿µ¼ì²é¡£
+' ²»ÄÜÔÚ·şÎñÎ´¾ÍĞ÷Ê±ÏÈ¿ª Edge£¬·ñÔòÊ×ÆÁ»áÎó±¨¡¸´úÀíÀëÏß¡¹¡£
+rc = ws.Run("""" & batPath & """", 0, True)
+If rc <> 0 Then WScript.Quit rc
+
 edgePath = ""
 If fso.FileExists("C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe") Then
   edgePath = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
@@ -17,8 +29,8 @@ ElseIf fso.FileExists("C:\Program Files\Microsoft\Edge\Application\msedge.exe") 
   edgePath = "C:\Program Files\Microsoft\Edge\Application\msedge.exe"
 End If
 
-' 3) Æ´ file URLï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Â·ï¿½ï¿½ï¿½ï¿½ UTF-8 ï¿½Ù·ÖºÅ±ï¿½ï¿½ë£¨ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä¿Â¼ï¿½ï¿½ï¿½ï¿½ï¿½â²»Í¬ï¿½ï¿½ï¿½ï¿½Ò³ï¿½ï¿½ï¿½ë£©
-appUrl = "file:///" & UrlEncodePath(Replace(fso.BuildPath(baseDir, "index.html"), "\", "/"))
+' ÖĞÎÄÄ¿Â¼±ØĞë°´ UTF-8 ±àÂëºóÔÙÆ´ file:///£¬·ñÔò Edge ÊÕµ½ GBK ×Ö½Ú»á 404/°×ÆÁ¡£
+appUrl = "file:///" & UrlEncodePath(Replace(indexFile, "\", "/"))
 
 If edgePath <> "" Then
   edgeCmd = """" & edgePath & """ --app=""" & appUrl & """ --window-size=1320,900 --no-first-run --no-default-browser-check --disable-features=Translate"
@@ -27,7 +39,7 @@ Else
   ws.Run "rundll32 url.dll,FileProtocolHandler """ & appUrl & """", 1, False
 End If
 
-' Â·ï¿½ï¿½ URL ï¿½ï¿½ï¿½ë£ºï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä¸ï¿½ï¿½ï¿½Ö¡ï¿½Ã°ï¿½Å¡ï¿½Ğ±ï¿½Ü¡ï¿½-._ï¿½ï¿½ï¿½ï¿½ï¿½à°´ UTF-8 ×ª %XX
+' ½«Â·¾¶´®°´ UTF-8 Öğ×Ö½Ú×ö %XX ±àÂë£¨Óë .NET Uri.EscapeUriString Ò»ÖÂ£©¡£
 Function UrlEncodePath(s)
   Dim stm, bytes, i, b, res
   Set stm = CreateObject("ADODB.Stream")

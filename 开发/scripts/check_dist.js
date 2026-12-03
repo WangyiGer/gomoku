@@ -2,14 +2,14 @@
    scripts/check_dist.js — 分发包一键自检
    校验分发目录文件完整性、引擎齐全、index 与源码产物是否同步。
    用法：node scripts/check_dist.js [分发包路径]
-         默认路径：gomoku/../五子棋分发包（即 五子棋分发包/）
+         默认路径：项目根/正式版（make_dist.py 生成）
    退出码：0 全部通过 / 1 有失败项
    ================================================================ */
 const fs = require("fs");
 const path = require("path");
 
 const ROOT = path.resolve(__dirname, "..", "..");           // E:\ai开发五子棋
-const DIST = process.argv[2] ? path.resolve(process.argv[2]) : path.join(ROOT, "五子棋分发包");
+const DIST = process.argv[2] ? path.resolve(process.argv[2]) : path.join(ROOT, "正式版");
 
 const ENGINES = ["engine_figrid", "engine_rapfi", "engine_rapfi25", "engine_yixin"];
 const REQUIRED_FILES = [
@@ -17,6 +17,9 @@ const REQUIRED_FILES = [
   ["gomoku_server.exe",    "代理服务 exe"],
   ["llm_config.json",      "大模型配置"],
   ["llm_prompts.json",     "提示词"],
+  ["gomoku.ico",           "应用图标"],
+  ["启动五子棋.vbs",       "独立窗口启动器"],
+  ["安装到桌面.vbs",       "桌面快捷方式安装器"],
   ["五子棋.bat",            "一键启动脚本"],
   ["使用说明.txt",           "使用文档"],
 ];
@@ -70,13 +73,21 @@ try {
 // 4. index.html 与源码产物同步性（sha 对比）
 console.log("\n--- 产物同步性 ---");
 const distIdx = path.join(DIST, "index.html");
-const srcIdx = path.join(ROOT, "gomoku", "index.html");
+const srcIdx = path.join(ROOT, "开发", "index.html");
 if (fs.existsSync(distIdx) && fs.existsSync(srcIdx)) {
   const da = require("crypto").createHash("sha256").update(fs.readFileSync(distIdx)).digest("hex");
   const sa = require("crypto").createHash("sha256").update(fs.readFileSync(srcIdx)).digest("hex");
   if (da === sa) ok("index.html", "与源码产物 sha 一致（已同步）");
   else bad("index.html", "与源码产物不一致（sha 不同，需重新分发）");
 } else { bad("index.html 对比", "缺一侧文件"); }
+
+// 5. 本机真实配置不得混入分发包（G2 门槛）
+console.log("\n--- 密钥隔离 ---");
+if (fs.existsSync(path.join(DIST, "llm_config.local.json"))) {
+  bad("llm_config.local.json", "分发包内出现本机真实配置，必须移除");
+} else {
+  ok("llm_config.local.json", "未混入分发目录");
+}
 
 // 5. gomoku_server.exe 与源码代理是否同源（可选提示）
 const distExe = path.join(DIST, "gomoku_server.exe");

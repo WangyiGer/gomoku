@@ -405,6 +405,20 @@
           <div class="bt-elo" id="btElo">—</div>
         </div>
         <div class="card">
+          <div class="card-title">提示词 A/B · 按版本</div>
+          <div class="bt-ab" id="btPromptAB">—</div>
+        </div>
+        <div class="card">
+          <div class="card-title">训练实验室 · 样本</div>
+          <div class="bt-train" id="btTrain">—</div>
+          <div class="btn-row bt-train-actions">
+            <button class="btn" id="btTrainExport" type="button">导出 JSONL</button>
+            <button class="btn" id="btTrainCsv" type="button">导出 CSV</button>
+            <button class="btn primary" id="btTrainCollect" type="button">本地自对弈 3 局</button>
+          </div>
+          <div class="bt-train-foot">样本来自 SQLite AI 对局（含 moves / 胜率轨迹 / 开局），可直接用于离线蒸馏与回归。</div>
+        </div>
+        <div class="card">
           <div class="card-title">战报 · SQLite 存档</div>
           <div class="bt-stats" id="btStats"></div>
           <div class="bt-games" id="btGames">—</div>
@@ -510,6 +524,70 @@
         <div class="rp-card">
           <h3>总览</h3>
           <div class="rp-overview" id="rpOverview"></div>
+        </div>
+        <!-- 我的棋谱库：最近 100 局本地记录 + 逐手回放 -->
+        <div class="rp-card" id="rpGameLib">
+          <h3>我的棋谱 <span class="rp-hint">（最近 100 局，点击逐手回放）</span></h3>
+          <div class="gl-wrap">
+            <div class="gl-side">
+              <div class="gl-tools">
+                <span class="gl-count" id="glCount">显示 0 / 共 0 局</span>
+                <span class="gl-tool-actions">
+                  <button type="button" class="gl-mini" id="glExport" title="导出当前筛选或已选棋谱为 SGF">导出 SGF</button>
+                  <button type="button" class="gl-mini" id="glManage" title="批量选择与删除">管理</button>
+                </span>
+              </div>
+              <div class="seg gl-filter" id="glFilterSeg">
+                <button type="button" class="seg-item active" data-glfilter="all">全部</button>
+                <button type="button" class="seg-item" data-glfilter="win">胜</button>
+                <button type="button" class="seg-item" data-glfilter="lose">负</button>
+                <button type="button" class="seg-item" data-glfilter="draw">和</button>
+              </div>
+              <div class="gl-subfilters">
+                <select class="gl-select" id="glDiffFilter" aria-label="按难度筛选">
+                  <option value="all">全部难度</option>
+                  <option value="easy">入门</option>
+                  <option value="hard">进阶</option>
+                  <option value="dsp">大师</option>
+                  <option value="ultra">终极</option>
+                  <option value="pvp">双人</option>
+                </select>
+                <select class="gl-select" id="glColorFilter" aria-label="按执色筛选">
+                  <option value="all">全部执色</option>
+                  <option value="1">执黑</option>
+                  <option value="2">执白</option>
+                </select>
+              </div>
+              <div class="gl-batchbar" id="glBatchBar" hidden>
+                <span id="glBatchInfo">已选 0 局</span>
+                <button type="button" class="gl-mini" id="glSelectAll">全选</button>
+                <button type="button" class="gl-mini gl-danger" id="glDelete" disabled>删除</button>
+              </div>
+              <div class="gl-list" id="glList"></div>
+            </div>
+            <div class="gl-stage">
+              <div class="gl-head">
+                <b id="glTitle">选择一局棋谱</b>
+                <span id="glMeta">暂无记录</span>
+              </div>
+              <div class="gl-board-wrap" id="glBoardWrap">
+                <canvas id="glCanvas" width="420" height="420" role="img" aria-label="棋谱逐手回放棋盘"></canvas>
+              </div>
+              <input type="range" id="glScrub" class="gl-scrub" min="0" max="0" value="0" step="1" aria-label="回放手数">
+              <div class="gl-controls">
+                <button type="button" class="gl-btn" id="glFirst" title="第一手" aria-label="第一手">«</button>
+                <button type="button" class="gl-btn" id="glPrev" title="上一手" aria-label="上一手">‹</button>
+                <button type="button" class="gl-btn gl-play" id="glPlay" title="自动播放">▶ 播放</button>
+                <button type="button" class="gl-btn" id="glNext" title="下一手" aria-label="下一手">›</button>
+                <button type="button" class="gl-btn" id="glLast" title="最后一手" aria-label="最后一手">»</button>
+                <span class="gl-step" id="glStep">0 / 0 手</span>
+              </div>
+              <div class="gl-actions">
+                <button type="button" class="btn gl-fav" id="glFav">☆ 收藏</button>
+                <button type="button" class="btn primary" id="glReview">复盘本局</button>
+              </div>
+            </div>
+          </div>
         </div>
         <!-- 等级分（P2f）：Elo + 不确定度 + 执色拆分 -->
         <div class="rp-card" id="rpEloCard">

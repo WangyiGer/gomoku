@@ -1,6 +1,6 @@
 # 五子棋文档索引
 
-> 最后更新：2026-10-10
+> 最后更新：2026-12-03
 
 ---
 
@@ -36,7 +36,7 @@
 
 | 文档 | 说明 |
 |------|------|
-| [TEST_REPORT_FULL_20261003.md](TEST_REPORT_FULL_20261003.md) | 完整测试报告 |
+| [TEST_REPORT_FULL_20261203.md](TEST_REPORT_FULL_20261203.md) | 最新完整测试报告（236/236） |
 | [SELFPLAY_REGRESSION.md](SELFPLAY_REGRESSION.md) | 自对弈回归 |
 | [GRADIENT_TEST.md](GRADIENT_TEST.md) | 梯度测试 |
 

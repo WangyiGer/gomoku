@@ -22,7 +22,7 @@ from .solver import find_kill
 from .search import Searcher
 from . import openings
 
-ENGINE_VERSION = "fusion-2.3"
+ENGINE_VERSION = "fusion-2.4"
 
 # 跨手置换表：整盘棋共用一张（旧版每手新建 Searcher，TT 每手清零）。
 # 代理是多线程的，但 TT 以局面 Zobrist 为键、值只依赖该局面，天然可共享；

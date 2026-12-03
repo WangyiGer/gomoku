@@ -21,7 +21,8 @@ import threading
 
 from .board import (SIZE, EMPTY, BLACK, WHITE, DIRS4, NEIGH2, NEIGH2F, RAY4F,
                     in_board, check_win_at, compute_hash)
-from .patterns import threat_of, is_forbidden
+from .patterns import (threat_of, is_forbidden, line_strs_at, major_threat_strs,
+                       has_four_pat)
 
 WR_MIN_HEUR = 3.0
 
@@ -132,44 +133,103 @@ def _collect(board, me, flat=None, stones=None):
     return scored
 
 
-def _scan(board, color):
-    """一次扫描同时产出：成五点 / VCF 候选 / VCT 候选，并按局面缓存。"""
+def _win_points(board, color):
+    """只找一步成五点：四向连续子计数（>=5 即成五），不建串、不做棋型判定。
+
+    五是纯连续棋型（不存在跳五），射线计数与 check_win_at / 串内 "11111"
+    完全等价。VCF 递归里 win_moves(对方)/win_moves(我方) 每个节点各调一次，
+    旧版为此付出整盘棋型分类的代价；现在只付每候选约 8~16 次扁平表取值。
+    遍历顺序 = _collect 顺序，输出与完整扫描的 wins 逐项一致。
+    """
+    flat = [v for row in board for v in row]
+    rays = RAY4F
+    wins = []
+    for (r, c, _hh) in _collect(board, color, flat=flat):
+        si = r * SIZE + c
+        for pos_ray, neg_ray in rays[si]:
+            cnt = 1
+            for j in pos_ray:
+                if flat[j] != color:
+                    break
+                cnt += 1
+            if cnt >= 5:
+                wins.append((r, c))
+                break
+            for j in neg_ray:
+                if flat[j] != color:
+                    break
+                cnt += 1
+            if cnt >= 5:
+                wins.append((r, c))
+                break
+    return wins
+
+
+def _scan(board, color, full=True):
+    """按需扫描：wins（射线快判）/ VCF / VCT 候选，按 (局面, 颜色) 缓存。
+
+    fusion-2.4 热路径改造（剖析显示本函数占真实对局 69% 累计时间）：
+    1. **懒分类**：win_moves 只要成五点，用 _win_points 射线快判，不做棋型
+       分类；vcf_moves / vct_moves 才触发完整分类。缓存条目 [wins, vcf, vct]，
+       vcf/vct 为 None 表示尚未分类，后续按需补齐。VCF 递归每节点 2 次
+       win_moves 不再付整盘分类成本。
+    2. **一次建串**：完整分类里每候选只建一次 4 条 9 格串（旧版 check_win_at
+       射线 + threat_of 内部重复建串）；成五用串内 "11111"（9 格窗必含中心子，
+       与 check_win_at 等价）；串内己方子数 < 3 的候选不可能成三/四，直接跳过
+       棋型判定——布局期绝大多数候选在此出局。
+    候选遍历顺序、分类与排序逻辑不变，输出与旧版逐项一致
+    （scripts/verify_scan_equiv.py 守门）。
+    """
     h = compute_hash(board)
     key = (h, color)
     got = _SCAN_CACHE.get(key)
-    if got is not None:
+    if got is not None and (got[1] is not None or not full):
         return got
 
-    wins = []
-    vcf = []
-    vct = []
-    for (r, c, _hh) in _collect(board, color):
-        board[r][c] = color
-        win = check_win_at(board, r, c)
-        th = None if win else threat_of(board, r, c, color, need_minor=False)
-        board[r][c] = EMPTY
-        if win:
-            wins.append((r, c))
-            vcf.append((r, c, 1e9))
-            vct.append((r, c, 1e9))
-            continue
-        fo = th["fourOpen"]
-        fr = th["fourRush"]
-        tl = th["threeLive"]
-        if fo >= 1:
-            vcf.append((r, c, 1e8 + fo * 1e7))
-            vct.append((r, c, 1e8))
-        elif fr >= 1:
-            vcf.append((r, c, 1e7 + fr * 1e6))
-            vct.append((r, c, 1e7 + tl * 1e6))
-        elif tl >= 1:
-            vct.append((r, c, 1e6))
+    if not full:
+        res = [_win_points(board, color), None, None]
+    else:
+        wins = []
+        vcf = []
+        vct = []
+        for (r, c, _hh) in _collect(board, color):
+            board[r][c] = color
+            strs = line_strs_at(board, r, c, color)
+            board[r][c] = EMPTY
+            five = False
+            hot = False
+            for s in strs:
+                n = s.count("1")
+                if n >= 5 and "11111" in s:
+                    five = True
+                    break
+                if n >= 3:
+                    hot = True
+            if five:
+                wins.append((r, c))
+                vcf.append((r, c, 1e9))
+                vct.append((r, c, 1e9))
+                continue
+            if not hot:
+                continue
+            th = major_threat_strs(strs)
+            fo = th["fourOpen"]
+            fr = th["fourRush"]
+            tl = th["threeLive"]
+            if fo >= 1:
+                vcf.append((r, c, 1e8 + fo * 1e7))
+                vct.append((r, c, 1e8))
+            elif fr >= 1:
+                vcf.append((r, c, 1e7 + fr * 1e6))
+                vct.append((r, c, 1e7 + tl * 1e6))
+            elif tl >= 1:
+                vct.append((r, c, 1e6))
 
-    vcf.sort(key=lambda x: x[2], reverse=True)
-    vct.sort(key=lambda x: x[2], reverse=True)
-    res = (wins,
-           [(r, c) for (r, c, _s) in vcf],
-           [(r, c) for (r, c, _s) in vct])
+        vcf.sort(key=lambda x: x[2], reverse=True)
+        vct.sort(key=lambda x: x[2], reverse=True)
+        res = [wins,
+               [(r, c) for (r, c, _s) in vcf],
+               [(r, c) for (r, c, _s) in vct]]
     if len(_SCAN_CACHE) > _SCAN_LIMIT:
         _SCAN_CACHE.clear()
     _SCAN_CACHE[key] = res
@@ -197,7 +257,7 @@ def candidate_moves(board, limit, me, forbid=0, flat=None, stones=None):
 
 def win_moves(board, color):
     """color 一步成五的全部空点（去重，成五点在 renju 下对黑也合法，不过滤禁手）。"""
-    return list(_scan(board, color)[0])
+    return list(_scan(board, color, full=False)[0])
 
 
 def vcf_moves(board, color):

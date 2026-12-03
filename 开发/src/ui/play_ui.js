@@ -64,6 +64,10 @@ function refreshWinProb(){
   if(Game.mode === "pvp" && !Game.started){ bar.hidden = true; return; }  // 双人未开局不显示
   bar.hidden = false;
   if(Game.over){                   // 终局：五连/和棋直接给确定值，不走计算
+    /* 快速自动对局（E2E/连点）中，后几手的 Worker 结果可能被下一手 seq 丢弃，
+       导致存档轨迹短于 history。终局补到 history 长度，保证「每手一条」的存档契约；
+       缺失尾部用最终结果填充，不伪造中间估值。 */
+    _padWinProbTrace(Game.win && Game.win.color ? Game.win.color : 0);
     if(Game.win && Game.win.color === BLACK) renderWinProb(1);
     else if(Game.win && Game.win.color === WHITE) renderWinProb(0);
     else renderWinProb(0.5);
@@ -109,6 +113,15 @@ let _wpApplied = null;  // 上一次「已采纳」的目标（死区累积判�
 let _wpRaf = 0;
 let _wpLast = 0;
 const WP_TAU = 320;     // 缓动时间常数（毫秒）：越小越跟手、越大越平滑
+
+/* 存档轨迹对齐：仅在终局发现尾部缺失时补齐（快速连下导致旧请求被 seq 丢弃）。
+   只补尾部，不覆盖已有的真实精算值；缺失值取最终胜负（黑视角）。 */
+function _padWinProbTrace(winner){
+  if(!Game.history.length) return;
+  Game._probTrace = Game._probTrace || [];
+  const final = winner === BLACK ? 1 : (winner === WHITE ? 0 : 0.5);
+  while(Game._probTrace.length < Game.history.length) Game._probTrace.push(final);
+}
 function _applyWinProbShown(){
   const p = Math.max(0, Math.min(1, _wpShown));
   const pct = Math.round(p * 100);

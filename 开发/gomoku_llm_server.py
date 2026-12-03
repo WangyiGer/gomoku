@@ -46,6 +46,8 @@ import subprocess
 import sys
 import threading
 import time
+import csv
+import io
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -251,6 +253,9 @@ def db_init():
         cols = [r[1] for r in conn.execute("PRAGMA table_info(games)").fetchall()]
         if "forbid" not in cols:
             conn.execute("ALTER TABLE games ADD COLUMN forbid INTEGER DEFAULT 0")
+        # 旧库升级：prompt_version（A/B 聚合按此分组）
+        if "prompt_version" not in cols:
+            conn.execute("ALTER TABLE games ADD COLUMN prompt_version TEXT")
         # 旧库升级：moves_hash（去重键）与 deleted（软删除/污染标记）
         if "moves_hash" not in cols:
             conn.execute("ALTER TABLE games ADD COLUMN moves_hash TEXT")
@@ -380,13 +385,184 @@ def db_get_game(gid):
         conn.close()
 
 
+def _game_source(black_ai, white_ai):
+    """训练样本来源分类：player / dsp / local / engine。
+    只要一方是 dsp 就归 dsp（便于提示词 A/B 与蒸馏采样）；双方 local 才是 local。"""
+    if black_ai == "player" or white_ai == "player":
+        return "player"
+    if black_ai == "dsp" or white_ai == "dsp":
+        return "dsp"
+    if black_ai == "local" and white_ai == "local":
+        return "local"
+    return "engine"
+
+
+def _json_list(raw):
+    try:
+        v = json.loads(raw) if raw else []
+        return v if isinstance(v, list) else []
+    except Exception:
+        return []
+
+
+def _game_opening(meta_raw, moves_raw):
+    """样本开局：优先 meta.opening（批量对局写入），否则取首手坐标。"""
+    try:
+        meta = json.loads(meta_raw) if meta_raw else {}
+        op = meta.get("opening") if isinstance(meta, dict) else None
+        if isinstance(op, (list, tuple)) and len(op) >= 2:
+            return [int(op[0]), int(op[1])]
+    except Exception:
+        pass
+    mv = _json_list(moves_raw)
+    if mv and isinstance(mv[0], (list, tuple)) and len(mv[0]) >= 2:
+        return [int(mv[0][0]), int(mv[0][1])]
+    return None
+
+
+def db_dataset_stats():
+    """训练实验室数据概览：样本来源、开局覆盖、胜率轨迹完整度、提示词版本。
+    只统计未删除对局；AI 样本排除 player 局，玩家局单独计数。"""
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        rows = conn.execute(
+            "SELECT black_ai, white_ai, winner, total, forbid, prompt_version, meta, moves, win_probs"
+            " FROM games WHERE deleted=0 ORDER BY id DESC"
+        ).fetchall()
+        by_source = {"dsp": 0, "engine": 0, "local": 0, "player": 0}
+        total = 0
+        sum_moves = 0
+        probs_complete = 0
+        openings = {}
+        by_prompt = {}
+        for black_ai, white_ai, winner, total_m, forbid, prompt_ver, meta_raw, moves_raw, probs_raw in rows:
+            src = _game_source(black_ai or "", white_ai or "")
+            by_source[src] = by_source.get(src, 0) + 1
+            if src == "player":
+                continue
+            total += 1
+            total_m = int(total_m or 0)
+            sum_moves += total_m
+            probs = _json_list(probs_raw)
+            if len(probs) >= max(0, total_m - 1):
+                probs_complete += 1
+            op = _game_opening(meta_raw, moves_raw)
+            if op:
+                key = "%d,%d" % (op[0], op[1])
+                item = openings.setdefault(key, {
+                    "r": op[0], "c": op[1], "n": 0, "black": 0, "white": 0, "draw": 0,
+                })
+                item["n"] += 1
+                if winner == 1:
+                    item["black"] += 1
+                elif winner == 2:
+                    item["white"] += 1
+                else:
+                    item["draw"] += 1
+            if src == "dsp":
+                pv = str(prompt_ver or "未标注")
+                p = by_prompt.setdefault(pv, {"version": pv, "n": 0, "wins": 0, "losses": 0, "draws": 0})
+                p["n"] += 1
+                dsp_color = 1 if black_ai == "dsp" else 2
+                if winner == dsp_color:
+                    p["wins"] += 1
+                elif winner == 0:
+                    p["draws"] += 1
+                else:
+                    p["losses"] += 1
+        opening_list = sorted(openings.values(), key=lambda x: (-x["n"], x["r"], x["c"]))
+        prompt_list = []
+        for p in by_prompt.values():
+            n = p["n"]
+            prompt_list.append({
+                "version": p["version"], "n": n,
+                "wins": p["wins"], "losses": p["losses"], "draws": p["draws"],
+                "score_rate": round((p["wins"] + p["draws"] * 0.5) / n, 3) if n else 0,
+            })
+        prompt_list.sort(key=lambda x: (-x["n"], x["version"]))
+        return {
+            "total": total,
+            "by_source": by_source,
+            "avg_moves": round(sum_moves / total, 1) if total else 0,
+            "win_probs_complete": probs_complete,
+            "win_probs_rate": round(probs_complete / total, 3) if total else 0,
+            "opening": {
+                "covered": len(openings),
+                "total": 81,
+                "top": opening_list[:12],
+            },
+            "by_prompt": prompt_list,
+        }
+    finally:
+        conn.close()
+
+
+def db_export_games(limit=500, source="ai"):
+    """导出完整训练样本（含 moves / win_probs / meta）。
+    source: ai=全部 AI 对局（不含 player）| dsp | engine | local | player。"""
+    try:
+        limit = int(limit)
+    except Exception:
+        limit = 500
+    limit = max(1, min(limit, 2000))
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        rows = conn.execute(
+            "SELECT id, ts, black_ai, white_ai, timeout_ms, prompt_version, result, winner,"
+            " total, forbid, moves, win_probs, meta"
+            " FROM games WHERE deleted=0 ORDER BY id DESC LIMIT 4000"
+        ).fetchall()
+        out = []
+        for r in rows:
+            src = _game_source(r[2] or "", r[3] or "")
+            if source == "ai" and src == "player":
+                continue
+            if source != "ai" and src != source:
+                continue
+            out.append({
+                "id": r[0], "ts": r[1], "black_ai": r[2], "white_ai": r[3],
+                "timeout_ms": r[4], "prompt_version": r[5],
+                "result": r[6], "winner": r[7], "total": r[8], "forbid": r[9],
+                "moves": _json_list(r[10]), "win_probs": _json_list(r[11]),
+                "meta": json.loads(r[12]) if r[12] else {},
+                "source": src,
+            })
+            if len(out) >= limit:
+                break
+        return out
+    finally:
+        conn.close()
+
+
+def export_games_content(records, fmt="jsonl"):
+    """把样本记录序列化为 JSONL / CSV 文本。moves 与 win_probs 在 CSV 中保留 JSON。"""
+    if fmt == "jsonl":
+        return "\n".join(json.dumps(r, ensure_ascii=False) for r in records)
+    buf = io.StringIO()
+    fields = ["id", "ts", "black_ai", "white_ai", "timeout_ms", "prompt_version",
+              "result", "winner", "total", "forbid", "source", "moves", "win_probs", "meta"]
+    w = csv.writer(buf)
+    w.writerow(fields)
+    for r in records:
+        w.writerow([
+            r.get("id"), r.get("ts"), r.get("black_ai"), r.get("white_ai"),
+            r.get("timeout_ms"), r.get("prompt_version"), r.get("result"),
+            r.get("winner"), r.get("total"), r.get("forbid"), r.get("source"),
+            json.dumps(r.get("moves") or [], ensure_ascii=False),
+            json.dumps(r.get("win_probs") or [], ensure_ascii=False),
+            json.dumps(r.get("meta") or {}, ensure_ascii=False),
+        ])
+    return buf.getvalue()
+
+
 def db_game_stats():
-    """对局库汇总统计：总数、胜负分布、各 AI 组合胜率、平均手数、禁手分布。
+    """对局库汇总统计：总数、胜负分布、各 AI 组合胜率、平均手数、禁手分布，
+    以及按 prompt_version 分组的大模型 A/B 对照（仅统计一局恰有一方为 dsp 的 AI 对局）。
     只统计未删除数据；返回结构供 /game_stats 直接下发。"""
     conn = sqlite3.connect(DB_PATH)
     try:
         rows = conn.execute(
-            "SELECT black_ai, white_ai, result, winner, total, forbid, ts, meta"
+            "SELECT black_ai, white_ai, result, winner, total, forbid, ts, meta, prompt_version"
             " FROM games WHERE deleted=0"
         ).fetchall()
         total = 0
@@ -394,11 +570,12 @@ def db_game_stats():
         sum_total = 0
         forbid_total = 0
         by_match = {}
+        by_prompt = {}
         # 玩家人机对局（任一方为 "player"）独立汇总，不进引擎对战榜，
         # 避免污染 AI 组合胜率与后续离线 Elo 评级。
         p_total = p_wins = p_draws = p_losses = p_forbid = 0
         p_by_diff = {}
-        for black_ai, white_ai, result, winner, total_m, forbid, ts, meta in rows:
+        for black_ai, white_ai, result, winner, total_m, forbid, ts, meta, prompt_ver in rows:
             if black_ai == "player" or white_ai == "player":
                 p_total += 1
                 if forbid:
@@ -428,6 +605,25 @@ def db_game_stats():
                 white_wins += 1
             else:
                 draws += 1
+            # A/B：只收「一局恰有一方是大模型」的 AI 对局；双方都是 dsp 是镜像局，
+            # 没有 A/B 区分意义；player 局已在上方跳过，避免污染样本。
+            if (black_ai == "dsp") != (white_ai == "dsp"):
+                pv = str(prompt_ver or "未标注")
+                p = by_prompt.setdefault(pv, {
+                    "n": 0, "wins": 0, "losses": 0, "draws": 0,
+                    "sum_total": 0, "forbid": 0,
+                })
+                p["n"] += 1
+                p["sum_total"] += (total_m or 0)
+                if forbid:
+                    p["forbid"] += 1
+                dsp_color = 1 if black_ai == "dsp" else 2
+                if winner == dsp_color:
+                    p["wins"] += 1
+                elif winner == 0:
+                    p["draws"] += 1
+                else:
+                    p["losses"] += 1
             key = (black_ai or "?") + " vs " + (white_ai or "?")
             m = by_match.setdefault(key, {"n": 0, "black": 0, "white": 0, "draw": 0, "sum_total": 0})
             m["n"] += 1
@@ -448,6 +644,20 @@ def db_game_stats():
                 "avg_total": round(m["sum_total"] / m["n"], 1) if m["n"] else 0,
             })
         match_list.sort(key=lambda x: -x["n"])
+        prompt_list = []
+        for version, p in by_prompt.items():
+            n = p["n"]
+            # 棋类 A/B 用「得分率」：胜 1、和 0.5、负 0，避免和棋被吞掉后高估。
+            score_rate = round((p["wins"] + p["draws"] * 0.5) / n, 3) if n else 0
+            prompt_list.append({
+                "version": version, "n": n,
+                "wins": p["wins"], "losses": p["losses"], "draws": p["draws"],
+                "win_rate": round(p["wins"] / n, 3) if n else 0,
+                "score_rate": score_rate,
+                "avg_total": round(p["sum_total"] / n, 1) if n else 0,
+                "forbid": p["forbid"],
+            })
+        prompt_list.sort(key=lambda x: (-x["n"], x["version"]))
         return {
             # AI vs AI（引擎对战榜）
             "total": total,
@@ -455,6 +665,8 @@ def db_game_stats():
             "avg_total": round(sum_total / total, 1) if total else 0,
             "forbid_total": forbid_total,
             "by_match": match_list,
+            # 大模型提示词版本 A/B（按 dsp 视角的得分率；样本 < 20 由前端标注「样本少」）
+            "by_prompt": prompt_list,
             # 玩家人机对局（独立汇总；胜负按玩家执子颜色还原，按难度分组）
             "player": {
                 "total": p_total, "wins": p_wins, "losses": p_losses, "draws": p_draws,
@@ -1907,6 +2119,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.handle_verify_game(req)
             elif path == "/game_stats":
                 self.handle_game_stats(req)
+            elif path == "/dataset_stats":
+                self.handle_dataset_stats(req)
+            elif path == "/export_games":
+                self.handle_export_games(req)
             elif path == "/config":
                 self.handle_config(req)
             elif path == "/config_test":
@@ -2264,6 +2480,37 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             log("统计失败: %s" % e)
             self._send({"ok": False, "err": "stats failed: %s" % e})
+
+    def handle_dataset_stats(self, req):
+        try:
+            self._send({"ok": True, "stats": db_dataset_stats()})
+        except Exception as e:
+            log("训练样本统计失败: %s" % e)
+            self._send({"ok": False, "err": "dataset stats failed: %s" % e})
+
+    def handle_export_games(self, req):
+        try:
+            fmt = str(req.get("format") or "jsonl").lower()
+            if fmt not in ("jsonl", "csv"):
+                raise InputError("format 只支持 jsonl / csv", "bad_format")
+            source = str(req.get("source") or "ai").lower()
+            if source not in ("ai", "dsp", "engine", "local", "player"):
+                raise InputError("source 只支持 ai / dsp / engine / local / player", "bad_source")
+            records = db_export_games(req.get("limit") or 500, source)
+            content = export_games_content(records, fmt)
+            self._send({
+                "ok": True,
+                "count": len(records),
+                "format": fmt,
+                "source": source,
+                "filename": "gomoku_train_%s.%s" % (time.strftime("%Y%m%d_%H%M%S"), fmt),
+                "content": content,
+            })
+        except InputError as e:
+            self._send({"ok": False, "err": e.message, "code": e.code}, 400)
+        except Exception as e:
+            log("训练样本导出失败: %s" % e)
+            self._send({"ok": False, "err": "export failed: %s" % e})
 
     # ---- 页面生命周期：页面打开 +1 / 关闭 -1（全关后守护线程清引擎并退出） ----
     def handle_hello(self, req):

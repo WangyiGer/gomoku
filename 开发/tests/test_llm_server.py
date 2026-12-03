@@ -3,8 +3,12 @@
 
 import json
 import os
+import sqlite3
 import sys
+import tempfile
 import unittest
+import csv
+import io
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -536,6 +540,155 @@ class LlmErrorClassificationTest(unittest.TestCase):
         with self.assertRaises(server.ConfigError) as ctx:
             server.llm_chat([{"role": "user", "content": "hi"}])
         self.assertIn("设置", ctx.exception.message)
+
+
+class GameStatsPromptABTest(unittest.TestCase):
+    """P2-7：按 prompt_version 聚合 dsp 视角 A/B；排除玩家局、镜像 dsp 局和非 dsp 局。"""
+
+    def setUp(self):
+        fd, self.db_path = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        self._old_db = server.DB_PATH
+        server.DB_PATH = self.db_path
+        server.db_init()
+        self.addCleanup(self._restore)
+
+    def _restore(self):
+        server.DB_PATH = self._old_db
+        try:
+            os.unlink(self.db_path)
+        except OSError:
+            pass
+
+    def _add(self, black_ai, white_ai, winner, prompt_version, total=20, forbid=0):
+        conn = sqlite3.connect(self.db_path)
+        try:
+            conn.execute(
+                "INSERT INTO games(ts, black_ai, white_ai, timeout_ms, prompt_version,"
+                " result, winner, total, forbid, moves, win_probs, meta, moves_hash, deleted, user_id)"
+                " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,0,'local')",
+                (1, black_ai, white_ai, 2000, prompt_version,
+                 "win" if winner else "draw", winner, total, forbid,
+                 "[]", "[]", "{}", None),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+    def test_groups_by_prompt_and_uses_dsp_perspective(self):
+        # v1：dsp 执黑胜、执白负；v2：dsp 执白胜。
+        self._add("dsp", "eng", 1, "v1", total=31, forbid=1)
+        self._add("eng", "dsp", 1, "v1", total=29)
+        self._add("eng", "dsp", 2, "v2", total=40)
+        # 不应计入 A/B 的样本：引擎内战、玩家局、双方都是 dsp 的镜像局。
+        self._add("eng", "local", 1, "v1")
+        self._add("player", "dsp", 2, "v3")
+        self._add("dsp", "dsp", 1, "v3")
+
+        stats = server.db_game_stats()
+        self.assertEqual(stats["total"], 5)   # 玩家局不计入 AI 对战总数
+        rows = stats["by_prompt"]
+        self.assertEqual([r["version"] for r in rows], ["v1", "v2"])
+
+        v1 = rows[0]
+        self.assertEqual((v1["n"], v1["wins"], v1["losses"], v1["draws"]), (2, 1, 1, 0))
+        self.assertEqual(v1["score_rate"], 0.5)
+        self.assertEqual(v1["avg_total"], 30.0)
+        self.assertEqual(v1["forbid"], 1)
+
+        v2 = rows[1]
+        self.assertEqual((v2["n"], v2["wins"], v2["losses"], v2["draws"]), (1, 1, 0, 0))
+        self.assertEqual(v2["score_rate"], 1.0)
+        self.assertEqual(v2["avg_total"], 40.0)
+
+    def test_draw_counts_half_point(self):
+        self._add("dsp", "eng", 0, "v-draw", total=50)
+        row = server.db_game_stats()["by_prompt"][0]
+        self.assertEqual((row["wins"], row["losses"], row["draws"]), (0, 0, 1))
+        self.assertEqual(row["score_rate"], 0.5)
+        self.assertEqual(row["win_rate"], 0.0)
+
+
+class DatasetExportTest(unittest.TestCase):
+    """P2g：训练实验室的数据概览与 JSONL/CSV 导出。"""
+
+    def setUp(self):
+        fd, self.db_path = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        self._old_db = server.DB_PATH
+        server.DB_PATH = self.db_path
+        server.db_init()
+        self.addCleanup(self._restore)
+
+    def _restore(self):
+        server.DB_PATH = self._old_db
+        try:
+            os.unlink(self.db_path)
+        except OSError:
+            pass
+
+    def _add(self, black_ai, white_ai, winner, total, moves, probs, meta=None, prompt="v1"):
+        conn = sqlite3.connect(self.db_path)
+        try:
+            conn.execute(
+                "INSERT INTO games(ts, black_ai, white_ai, timeout_ms, prompt_version,"
+                " result, winner, total, forbid, moves, win_probs, meta, moves_hash, deleted, user_id)"
+                " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,0,'local')",
+                (1, black_ai, white_ai, 2000, prompt,
+                 "win" if winner else "draw", winner, total, 0,
+                 json.dumps(moves), json.dumps(probs), json.dumps(meta or {}), None),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+    def _seed(self):
+        self._add("dsp", "eng", 1, 3, [[7, 7, 1], [7, 8, 2], [8, 8, 1]],
+                  [0.5, 0.6], {"opening": [7, 7]})
+        self._add("local", "local", 2, 2, [[3, 3, 1], [3, 4, 2]], [0.4])
+        self._add("eng", "eng", 0, 4, [[7, 7, 1], [8, 8, 2], [9, 9, 1], [7, 8, 2]],
+                  [0.5, 0.5, 0.5], {"opening": [7, 7]})
+        # 玩家局：不计入 AI 样本，但 source=player 的导出应能单独拿到。
+        self._add("player", "dsp", 2, 2, [[5, 5, 1], [5, 6, 2]], [0.3])
+
+    def test_dataset_stats_excludes_player_and_covers_openings(self):
+        self._seed()
+        stats = server.db_dataset_stats()
+        self.assertEqual(stats["total"], 3)
+        self.assertEqual(stats["by_source"], {"dsp": 1, "engine": 1, "local": 1, "player": 1})
+        self.assertEqual(stats["avg_moves"], 3.0)
+        self.assertEqual(stats["win_probs_complete"], 3)
+        self.assertEqual(stats["opening"]["covered"], 2)
+        self.assertEqual(stats["opening"]["total"], 81)
+        self.assertEqual(stats["by_prompt"][0]["version"], "v1")
+        self.assertEqual(stats["by_prompt"][0]["score_rate"], 1.0)
+
+    def test_export_ai_samples_keeps_moves_and_trace(self):
+        self._seed()
+        rows = server.db_export_games(limit=10, source="ai")
+        self.assertEqual(len(rows), 3)
+        dsp = [r for r in rows if r["source"] == "dsp"][0]
+        self.assertEqual(dsp["moves"][0], [7, 7, 1])
+        self.assertEqual(dsp["win_probs"], [0.5, 0.6])
+        self.assertEqual(dsp["prompt_version"], "v1")
+        self.assertNotIn("player", [r["source"] for r in rows])
+
+        self.assertEqual(len(server.db_export_games(limit=10, source="dsp")), 1)
+        self.assertEqual(len(server.db_export_games(limit=10, source="player")), 1)
+
+    def test_export_jsonl_and_csv_are_parseable(self):
+        self._seed()
+        rows = server.db_export_games(limit=10, source="ai")
+        jsonl = server.export_games_content(rows, "jsonl")
+        lines = [ln for ln in jsonl.splitlines() if ln.strip()]
+        self.assertEqual(len(lines), 3)
+        self.assertIn("dsp", [json.loads(ln)["source"] for ln in lines])
+
+        csv_text = server.export_games_content(rows, "csv")
+        parsed = list(csv.reader(io.StringIO(csv_text)))
+        self.assertEqual(parsed[0][0], "id")
+        self.assertEqual(len(parsed), 4)
+        self.assertEqual(json.loads(parsed[1][11])[0], [7, 7, 1])
 
 
 if __name__ == "__main__":

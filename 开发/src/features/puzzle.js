@@ -60,6 +60,8 @@ var Puzzle = {
   _totalLevels: 0,     // 总关卡数
   _showSolution: false,  // 显示答案
   _queue: null,         // SRS 复习队列：{ ids:[String], label:"到期错题 / 弱项推荐" }
+  _playerMoves: 0,      // 玩家已落子数（AI 手数不计）
+  _wrongTracked: false, // 本题是否已计入一次错题（避免连续乱点刷统计）
 };
 
 /* 闯关进度持久化到 localStorage */
@@ -227,6 +229,8 @@ function renderPuzzle(){
   Puzzle._game = null;
   Puzzle._aiThinking = false;
   Puzzle._moveCount = 0;
+  Puzzle._playerMoves = 0;
+  Puzzle._wrongTracked = false;
   if(Puzzle._aiTimeoutId){ clearTimeout(Puzzle._aiTimeoutId); Puzzle._aiTimeoutId = null; }
   
   // 闯关进度（按当前筛选可见总数，含研究室自定义题）
@@ -347,7 +351,27 @@ function onPuzzleClick(ev){
   if(Puzzle.board[r][c]) return;
 
   var p = curPuzzle();
+  // 首手校验：真题的 solPts 是官方正解首手。首手走偏时立即拒绝并记入错题，
+  // 不再让玩家在错误分支里和 AI 空耗一整局；后续手由玩家自行完成强制杀。
+  if(Puzzle._playerMoves === 0 && p.solPts && p.solPts.length){
+    var firstOk = p.solPts.some(function(s){ return s[0] === r && s[1] === c; });
+    if(!firstOk){
+      Puzzle.wrongs.push({ r:r, c:c });
+      var wp = $("pzResult");
+      if(wp){
+        wp.textContent = "❌ 首手不在正解线上，已记入错题，换一点再试";
+        wp.className = "pz-prompt wrong";
+      }
+      if(!Puzzle._wrongTracked){
+        Puzzle._wrongTracked = true;
+        trackPuzzle(false, p.id);
+      }
+      drawPuzzle();
+      return;
+    }
+  }
   Puzzle.board[r][c] = Puzzle.turn;
+  Puzzle._playerMoves++;
   Puzzle._moveCount = (Puzzle._moveCount || 0) + 1;
 
   // 更新手数显示

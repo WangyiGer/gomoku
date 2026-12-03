@@ -3,6 +3,7 @@
 - 盘点日期：2026-12-02
 - 盘点范围：`开发\src\`（core/ai/features/ui/app/api 五层）、`开发\tests\`、`开发\scripts\`、`开发\src\template.html`、`开发\gomoku_llm_server.py`、根目录脚本/配置/文档引用。
 - **本次盘点未修改/删除/移动任何源文件，未 commit/push，未操作桌面或截图。**
+- **2026-12-03 结构整理注**：`规划文档/` 已迁至 `docs/planning/`，`collect_human_games.py` 与 `tune_output.txt` / `tune_v2.txt` 已迁至 `scripts/archive/`；下表路径保留盘点时原貌，仅作历史对照。
 - 检索口径：除特别说明外，符号检索命令在 `开发\` 目录下执行，搜索范围 `src tests scripts src/template.html`；`index.html` / `index.min.html` 是构建产物，不计入引用统计。
 - 静态检索的已知边界：
   - 顶层声明以行首 `function / const / let / var` 为准；逗号并列声明的第二个变量未逐一展开（均为文件内部 worker 状态变量）。

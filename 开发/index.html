@@ -94,6 +94,83 @@
 .rp-openings{display:flex;flex-wrap:wrap;gap:8px;}
 .rp-op-item{padding:4px 10px;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:6px;font-size:12px;color:var(--sub);}
 .rp-op-item b{color:var(--text);}
+/* 我的棋谱库：左列表 + 右回放台；窄屏自动上下堆叠 */
+.gl-wrap{display:grid;grid-template-columns:minmax(210px,300px) minmax(0,1fr);gap:16px;align-items:start;}
+.gl-side{min-width:0;}
+.gl-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;}
+.gl-count{font-size:11px;color:var(--sub);white-space:nowrap;}
+.gl-tool-actions{display:flex;align-items:center;gap:6px;}
+.gl-mini{
+  height:24px;padding:0 8px;border-radius:6px;border:1px solid var(--line);
+  background:rgba(255,255,255,.04);color:var(--text);font-size:11px;cursor:pointer;
+  transition:var(--tfn-btn);white-space:nowrap;
+}
+.gl-mini:hover{background:rgba(232,197,132,.14);border-color:rgba(232,197,132,.35);}
+.gl-mini:disabled{opacity:.4;cursor:not-allowed;}
+.gl-danger{color:var(--red);border-color:rgba(230,90,100,.35);}
+.gl-danger:hover{background:rgba(230,90,100,.12);border-color:rgba(230,90,100,.55);}
+.gl-filter{margin-bottom:6px;}
+.gl-filter .seg-item{padding:6px 2px;font-size:12px;}
+.gl-subfilters{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;}
+.gl-select{
+  min-width:0;width:100%;height:28px;padding:0 7px;border-radius:7px;
+  border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);
+  font-size:11px;outline:none;color-scheme:dark;cursor:pointer;
+}
+.gl-select:focus{border-color:var(--gold-line);}
+.gl-batchbar{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:11px;color:var(--sub);}
+.gl-batchbar[hidden]{display:none;}
+.gl-batchbar #glBatchInfo{margin-right:auto;white-space:nowrap;}
+.gl-list{display:flex;flex-direction:column;gap:6px;max-height:392px;overflow:auto;padding-right:4px;scrollbar-width:thin;}
+.gl-item{
+  display:flex;align-items:center;gap:8px;width:100%;text-align:left;
+  padding:8px 9px;border-radius:9px;border:1px solid var(--line);
+  background:rgba(255,255,255,.03);color:var(--text);cursor:pointer;
+  box-sizing:border-box;transition:var(--tfn-btn);
+}
+.gl-item:hover{background:rgba(232,197,132,.10);border-color:rgba(232,197,132,.30);}
+.gl-item.active{background:var(--gold-soft);border-color:var(--gold-line);box-shadow:inset 0 1px 0 rgba(255,255,255,.10);}
+.gl-item.checked{border-color:rgba(232,197,132,.55);background:rgba(232,197,132,.10);}
+.gl-check{flex:0 0 auto;width:15px;height:15px;margin:0;accent-color:var(--gold);cursor:pointer;}
+.gl-pick{
+  flex:1;min-width:0;display:flex;align-items:center;gap:9px;
+  padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;
+}
+.gl-res{
+  flex:0 0 auto;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:800;border:1px solid var(--line);color:var(--sub);background:rgba(255,255,255,.04);
+}
+.gl-res.win{color:var(--green);border-color:rgba(80,200,140,.45);background:rgba(80,200,140,.12);}
+.gl-res.lose{color:var(--red);border-color:rgba(230,90,100,.45);background:rgba(230,90,100,.12);}
+.gl-res.draw{color:var(--gold);border-color:rgba(232,197,132,.45);background:rgba(232,197,132,.12);}
+.gl-main{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px;}
+.gl-main b{font-size:12px;font-weight:600;color:var(--text);}
+.gl-main em{font-style:normal;font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.gl-star{color:var(--gold);font-size:13px;flex:0 0 auto;}
+.gl-empty{padding:18px 10px;text-align:center;color:var(--sub);font-size:12px;border:1px dashed var(--line);border-radius:9px;}
+.gl-stage{min-width:0;display:flex;flex-direction:column;gap:8px;}
+.gl-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.gl-head b{font-size:14px;color:var(--text);}
+.gl-head span{font-size:11px;color:var(--sub);}
+.gl-board-wrap{width:min(100%,420px);margin:0 auto;aspect-ratio:1/1;}
+.gl-board-wrap canvas{display:block;width:100%;height:100%;border-radius:10px;}
+.gl-scrub{width:100%;max-width:420px;margin:0 auto;accent-color:var(--gold);height:18px;cursor:pointer;}
+.gl-controls{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;}
+.gl-btn{
+  min-width:34px;height:30px;padding:0 9px;border-radius:7px;
+  border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);
+  font-size:13px;cursor:pointer;transition:var(--tfn-btn);
+}
+.gl-btn:hover{background:rgba(232,197,132,.14);border-color:rgba(232,197,132,.35);}
+.gl-play{min-width:76px;color:var(--gold);}
+.gl-step{font-size:11px;color:var(--sub);min-width:72px;text-align:center;}
+.gl-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;}
+.gl-fav{min-width:96px;}
+@media (max-width:760px){
+  .gl-wrap{grid-template-columns:1fr;}
+  .gl-list{max-height:190px;}
+  .gl-board-wrap{max-width:360px;}
+}
 .rp-mistakes{display:flex;flex-direction:column;gap:8px;}
 .rp-curve{display:block;width:100%;height:auto;border-radius:6px;background:rgba(0,0,0,.18);image-rendering:auto;}
 #rpTrend{width:100%;max-width:640px;height:120px;display:block;}
@@ -1170,6 +1247,36 @@ header::after{
 .bt-elo-empty{font-size:12px;line-height:1.7;color:var(--dim);}
 .bt-elo-empty code{color:var(--gold);font-size:11px;}
 .bt-elo-foot{font-size:11px;color:var(--dim);margin-top:6px;}
+/* 提示词 A/B：按版本展示 dsp 视角得分率；样本少时明确降权提示 */
+.bt-ab{display:flex;flex-direction:column;gap:8px;max-height:230px;overflow-y:auto;font-size:12px;color:var(--sub);margin-top:6px;}
+.bt-ab-empty{font-size:12px;line-height:1.7;color:var(--dim);}
+.bt-ab-empty code{color:var(--gold);font-size:11px;}
+.bt-ab-row{padding:7px 9px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;}
+.bt-ab-top{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.bt-ab-ver{color:var(--text);font-weight:700;font-size:12.5px;word-break:break-all;}
+.bt-ab-n{color:var(--dim);font-size:11px;white-space:nowrap;}
+.bt-ab-bar{height:5px;border-radius:3px;background:rgba(255,255,255,.08);margin:6px 0 5px;overflow:hidden;}
+.bt-ab-bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#9d7a2f,var(--gold));}
+.bt-ab-meta{font-size:11px;color:var(--dim);line-height:1.5;}
+.bt-ab-meta b{color:var(--gold);font-size:13px;}
+.bt-ab-foot{font-size:10.5px;color:var(--dim);line-height:1.5;margin-top:2px;}
+/* P2g 训练实验室：样本概览 + 导出/采集 */
+.bt-train{display:flex;flex-direction:column;gap:8px;margin-top:6px;font-size:12px;color:var(--sub);}
+.bt-train-total{display:flex;justify-content:space-between;align-items:baseline;gap:8px;color:var(--dim);font-size:11px;}
+.bt-train-total b{font-size:20px;color:var(--gold);line-height:1;}
+.bt-train-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}
+.bt-train-cell{display:flex;flex-direction:column;gap:2px;padding:6px 8px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;}
+.bt-train-cell span{font-size:10.5px;color:var(--dim);}
+.bt-train-cell b{font-size:15px;color:var(--text);}
+.bt-train-open{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--dim);}
+.bt-train-open b{color:var(--text);font-size:12.5px;}
+.bt-train-bar{height:5px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;}
+.bt-train-bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#6f8f5a,var(--gold));}
+.bt-train-meta{font-size:10.5px;color:var(--dim);line-height:1.5;}
+.bt-train-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px;}
+.bt-train-actions .btn{padding:7px 6px;font-size:11.5px;}
+.bt-train-actions .btn.primary{grid-column:1 / -1;}
+.bt-train-foot{font-size:10px;color:var(--dim);line-height:1.5;margin-top:7px;}
 @media (max-width:600px){.rp-elo{grid-template-columns:repeat(2,1fr);}}
 
 /* ===== P2 复盘教学：更好的下法 / 复盘练习 ===== */
@@ -1193,6 +1300,37 @@ header::after{
 .rp-drill-row b{display:block;color:var(--text);font-weight:600;}
 .rp-drill-row span{font-size:11px;color:var(--sub);}
 .rp-drill-row .btn{padding:3px 12px;font-size:12px;}
+
+/* ===== 上线补丁：小屏顶栏与页面宽度 =====
+   原顶栏在 390px 视口下由「logo + 6 个 tab + 齿轮」撑到 ~610px，
+   整页横向滚动，移动端无法正常使用。这里让导航在顶栏内部横向滚动，
+   页面本身不再被撑宽；桌面端样式不受影响。 */
+@media (max-width:760px){
+  html,body{max-width:100%;overflow-x:hidden;}
+  header{padding:10px 12px;gap:8px;min-width:0;}
+  .logo{gap:8px;flex:0 1 auto;min-width:0;}
+  .logo-mark{width:30px;height:30px;}
+  .logo h1{font-size:16px;letter-spacing:1px;overflow:hidden;text-overflow:ellipsis;}
+  .logo .sub{display:none;}
+  .nav{
+    flex:1 1 auto;min-width:0;margin-left:0;gap:2px;padding:3px;
+    justify-content:flex-start;overflow-x:auto;overflow-y:hidden;
+    scrollbar-width:none;-ms-overflow-style:none;
+  }
+  .nav::-webkit-scrollbar{display:none;}
+  .tab{flex:0 0 auto;padding:7px 6px;font-size:12px;min-height:34px;}
+  .nav-gear{width:36px;height:36px;min-height:36px;flex:0 0 auto;}
+  main{padding:16px 10px 40px;}
+}
+@media (max-width:420px){
+  .logo h1{max-width:64px;}
+}
+@media (max-width:520px){
+  /* 390px 宽度放不下「图标 + 五子棋 + 6 个 tab + 齿轮」；
+     品牌字隐藏，标题仍在 <title>，顶栏改为图标 + 可横向滑动的导航。 */
+  .logo h1{display:none;}
+  .logo{gap:0;}
+}
 
 </style>
 </head>
@@ -1592,6 +1730,20 @@ header::after{
           <div class="bt-elo" id="btElo">—</div>
         </div>
         <div class="card">
+          <div class="card-title">提示词 A/B · 按版本</div>
+          <div class="bt-ab" id="btPromptAB">—</div>
+        </div>
+        <div class="card">
+          <div class="card-title">训练实验室 · 样本</div>
+          <div class="bt-train" id="btTrain">—</div>
+          <div class="btn-row bt-train-actions">
+            <button class="btn" id="btTrainExport" type="button">导出 JSONL</button>
+            <button class="btn" id="btTrainCsv" type="button">导出 CSV</button>
+            <button class="btn primary" id="btTrainCollect" type="button">本地自对弈 3 局</button>
+          </div>
+          <div class="bt-train-foot">样本来自 SQLite AI 对局（含 moves / 胜率轨迹 / 开局），可直接用于离线蒸馏与回归。</div>
+        </div>
+        <div class="card">
           <div class="card-title">战报 · SQLite 存档</div>
           <div class="bt-stats" id="btStats"></div>
           <div class="bt-games" id="btGames">—</div>
@@ -1697,6 +1849,70 @@ header::after{
         <div class="rp-card">
           <h3>总览</h3>
           <div class="rp-overview" id="rpOverview"></div>
+        </div>
+        <!-- 我的棋谱库：最近 100 局本地记录 + 逐手回放 -->
+        <div class="rp-card" id="rpGameLib">
+          <h3>我的棋谱 <span class="rp-hint">（最近 100 局，点击逐手回放）</span></h3>
+          <div class="gl-wrap">
+            <div class="gl-side">
+              <div class="gl-tools">
+                <span class="gl-count" id="glCount">显示 0 / 共 0 局</span>
+                <span class="gl-tool-actions">
+                  <button type="button" class="gl-mini" id="glExport" title="导出当前筛选或已选棋谱为 SGF">导出 SGF</button>
+                  <button type="button" class="gl-mini" id="glManage" title="批量选择与删除">管理</button>
+                </span>
+              </div>
+              <div class="seg gl-filter" id="glFilterSeg">
+                <button type="button" class="seg-item active" data-glfilter="all">全部</button>
+                <button type="button" class="seg-item" data-glfilter="win">胜</button>
+                <button type="button" class="seg-item" data-glfilter="lose">负</button>
+                <button type="button" class="seg-item" data-glfilter="draw">和</button>
+              </div>
+              <div class="gl-subfilters">
+                <select class="gl-select" id="glDiffFilter" aria-label="按难度筛选">
+                  <option value="all">全部难度</option>
+                  <option value="easy">入门</option>
+                  <option value="hard">进阶</option>
+                  <option value="dsp">大师</option>
+                  <option value="ultra">终极</option>
+                  <option value="pvp">双人</option>
+                </select>
+                <select class="gl-select" id="glColorFilter" aria-label="按执色筛选">
+                  <option value="all">全部执色</option>
+                  <option value="1">执黑</option>
+                  <option value="2">执白</option>
+                </select>
+              </div>
+              <div class="gl-batchbar" id="glBatchBar" hidden>
+                <span id="glBatchInfo">已选 0 局</span>
+                <button type="button" class="gl-mini" id="glSelectAll">全选</button>
+                <button type="button" class="gl-mini gl-danger" id="glDelete" disabled>删除</button>
+              </div>
+              <div class="gl-list" id="glList"></div>
+            </div>
+            <div class="gl-stage">
+              <div class="gl-head">
+                <b id="glTitle">选择一局棋谱</b>
+                <span id="glMeta">暂无记录</span>
+              </div>
+              <div class="gl-board-wrap" id="glBoardWrap">
+                <canvas id="glCanvas" width="420" height="420" role="img" aria-label="棋谱逐手回放棋盘"></canvas>
+              </div>
+              <input type="range" id="glScrub" class="gl-scrub" min="0" max="0" value="0" step="1" aria-label="回放手数">
+              <div class="gl-controls">
+                <button type="button" class="gl-btn" id="glFirst" title="第一手" aria-label="第一手">«</button>
+                <button type="button" class="gl-btn" id="glPrev" title="上一手" aria-label="上一手">‹</button>
+                <button type="button" class="gl-btn gl-play" id="glPlay" title="自动播放">▶ 播放</button>
+                <button type="button" class="gl-btn" id="glNext" title="下一手" aria-label="下一手">›</button>
+                <button type="button" class="gl-btn" id="glLast" title="最后一手" aria-label="最后一手">»</button>
+                <span class="gl-step" id="glStep">0 / 0 手</span>
+              </div>
+              <div class="gl-actions">
+                <button type="button" class="btn gl-fav" id="glFav">☆ 收藏</button>
+                <button type="button" class="btn primary" id="glReview">复盘本局</button>
+              </div>
+            </div>
+          </div>
         </div>
         <!-- 等级分（P2f）：Elo + 不确定度 + 执色拆分 -->
         <div class="rp-card" id="rpEloCard">
@@ -6013,6 +6229,8 @@ function endGame(winner, sub){
     return;
   }
   if(typeof resumeClear === "function") resumeClear();  // 终局即清草稿：刷新后不再提示续盘
+  // 认输/主动结束等路径不一定经过终局胜率渲染；存档前补齐轨迹，保证 winProbs 与 history 对齐。
+  if(typeof _padWinProbTrace === "function") _padWinProbTrace(winner);
   saveGameRecord(winner);                               // 终局自动存档（localStorage）
   if(typeof GA !== "undefined" && GA.endSession) GA.endSession();   // 结算本局对弈时长（防沉迷）
   if(typeof GA !== "undefined" && GA.track) GA.track("game_end", {      // 运营埋点
@@ -6718,6 +6936,10 @@ function refreshWinProb(){
   if(Game.mode === "pvp" && !Game.started){ bar.hidden = true; return; }  // 双人未开局不显示
   bar.hidden = false;
   if(Game.over){                   // 终局：五连/和棋直接给确定值，不走计算
+    /* 快速自动对局（E2E/连点）中，后几手的 Worker 结果可能被下一手 seq 丢弃，
+       导致存档轨迹短于 history。终局补到 history 长度，保证「每手一条」的存档契约；
+       缺失尾部用最终结果填充，不伪造中间估值。 */
+    _padWinProbTrace(Game.win && Game.win.color ? Game.win.color : 0);
     if(Game.win && Game.win.color === BLACK) renderWinProb(1);
     else if(Game.win && Game.win.color === WHITE) renderWinProb(0);
     else renderWinProb(0.5);
@@ -6763,6 +6985,15 @@ let _wpApplied = null;  // 上一次「已采纳」的目标（死区累积判�
 let _wpRaf = 0;
 let _wpLast = 0;
 const WP_TAU = 320;     // 缓动时间常数（毫秒）：越小越跟手、越大越平滑
+
+/* 存档轨迹对齐：仅在终局发现尾部缺失时补齐（快速连下导致旧请求被 seq 丢弃）。
+   只补尾部，不覆盖已有的真实精算值；缺失值取最终胜负（黑视角）。 */
+function _padWinProbTrace(winner){
+  if(!Game.history.length) return;
+  Game._probTrace = Game._probTrace || [];
+  const final = winner === BLACK ? 1 : (winner === WHITE ? 0 : 0.5);
+  while(Game._probTrace.length < Game.history.length) Game._probTrace.push(final);
+}
 function _applyWinProbShown(){
   const p = Math.max(0, Math.min(1, _wpShown));
   const pct = Math.round(p * 100);
@@ -8625,6 +8856,35 @@ function renderSeg(el, options, state){
 
 /* End Ripple Effects */
 /* ================================================================
+   AI 对战开局采样池
+   - 旧版只有 12 个固定首手，100 局会反复回到同一批局面，A/B 样本不独立。
+   - 这里扩到棋盘中心 9×9 的 81 个首手，并用固定种子洗牌：
+     同一批次的第 0..80 局依次使用不同首手；A/B 两轮按局序配对时开局完全一致。
+   - 固定顺序而不是每局随机，是为了让「版本 A 100 局 → 版本 B 100 局」可复现、
+     可配对；否则两个版本会拿到不同开局，胜率差里混入开局噪声。
+   ================================================================ */
+const BATTLE_OPENINGS = (function(){
+  const pts = [];
+  for(let r = 3; r <= 11; r++){
+    for(let c = 3; c <= 11; c++) pts.push([r, c]);
+  }
+  let seed = 20261203;
+  for(let i = pts.length - 1; i > 0; i--){
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const j = seed % (i + 1);
+    const t = pts[i]; pts[i] = pts[j]; pts[j] = t;
+  }
+  return pts;
+})();
+
+/* 第 index 局的首手（循环使用；负数也能安全取模） */
+function battleOpeningFor(index){
+  if(!BATTLE_OPENINGS.length) return [7, 7];
+  const n = BATTLE_OPENINGS.length;
+  return BATTLE_OPENINGS[((index % n) + n) % n];
+}
+
+/* ================================================================
    十一、AI 对战实验室：大模型 vs 弈心 自动对弈 + SQLite 存档
    （独立于 Game 状态，不干扰玩家对局；对局数据存 gomoku_games.db）
    ================================================================ */
@@ -8689,12 +8949,13 @@ function battleWinnerAI(){
 }
 
 /* 单局：双方轮流走直到终局 */
-/* 开局变体：黑第一手轮换主流开局点——打破 local/引擎的确定性（否则批量对局逐手重复，
-   100 局实际只有 1-7 个唯一对局，数据库被重复记录灌爆、战绩统计失真） */
-const BATTLE_OPENINGS = [[7,7],[7,8],[8,7],[6,6],[6,8],[8,6],[8,8],[7,6],[6,7],[9,9],[5,5],[9,7]];
+/* 开局变体：首手从 battle_openings.js 的 81 个中心点按局序取，打破 local/引擎的
+   确定性（否则批量对局逐手重复，100 局实际只有 1-7 个唯一对局，数据库被重复记录
+   灌爆、战绩统计失真）。固定洗牌顺序同时服务于提示词 A/B 的按局配对。 */
 async function battleRunOne(){
   Battle.moves = []; Battle.winProbs = [];
   Battle.board = newBoard(); Battle.lastMove = null; Battle.win = null;
+  Battle.opening = Battle.games > 1 ? battleOpeningFor(Battle.done) : null;
   renderBattle();
   const maxMoves = SIZE * SIZE;
   for(let step = 0; step < maxMoves; step++){
@@ -8707,10 +8968,9 @@ async function battleRunOne(){
       + (ai === "yixin18" ? "（该引擎每手约 2-4 秒，请耐心等待）" : (ai === "dsp" ? "（大模型思考约 5-30 秒）" : ""));
     let mv = null;
     try{ mv = await battleMoveAI(Battle.moves); }catch(e){ mv = null; }
-    /* 开局变体：黑第一手用预置点轮换（第 g 局），保证每局对局不同 */
-    if(step === 0 && Battle.games > 1){
-      const op = BATTLE_OPENINGS[Battle.done % BATTLE_OPENINGS.length];
-      mv = { r: op[0], c: op[1] };
+    /* 开局采样：黑第一手用本局配对点，保证批量对局的首手不同 */
+    if(step === 0 && Battle.opening){
+      mv = { r: Battle.opening[0], c: Battle.opening[1] };
     }
     if(Battle.stop) return "stopped";
     if(!mv || !inBoard(mv.r, mv.c) || Battle.board[mv.r][mv.c]){
@@ -8718,9 +8978,8 @@ async function battleRunOne(){
       $("btStatus").textContent = whoName + " 返回异常，重试一次…";
       await battleSleep(400);
       try{ mv = await battleMoveAI(Battle.moves); }catch(e){ mv = null; }
-      if(step === 0 && Battle.games > 1){
-        const op = BATTLE_OPENINGS[Battle.done % BATTLE_OPENINGS.length];
-        mv = mv || { r: op[0], c: op[1] };
+      if(step === 0 && Battle.opening){
+        mv = mv || { r: Battle.opening[0], c: Battle.opening[1] };
       }
       if(Battle.stop) return "stopped";
       if(!mv || !inBoard(mv.r, mv.c) || Battle.board[mv.r][mv.c]){
@@ -8767,6 +9026,7 @@ async function battleSaveGame(){
         forbid: Battle.forbid ? 1 : 0,
         result: result,
         winner: Battle.win && Battle.win.color ? Battle.win.color : 0,
+        meta: Battle.opening ? { opening: Battle.opening.slice() } : {},
       }),
     });
     const data = await resp.json();
@@ -8839,6 +9099,7 @@ function battleStop(){
 async function refreshBattleGames(){
   const box = $("btGames"); if(!box) return;
   const bb = Battle.black, bw = Battle.white;   // 当前黑白 AI 组合
+  refreshPromptAB();                            // A/B 是全局报表，不随当前组合过滤
   try{
     const resp = await fetch(LLM_PROXY + "/list_games", {
       method: "POST",
@@ -8867,6 +9128,54 @@ async function refreshBattleGames(){
     renderBattleRank(data.list);
   }catch(e){ box.textContent = "读取失败（代理未连接）"; }
 }
+/* 大模型提示词 A/B：按 prompt_version 聚合「dsp vs 非 dsp」的对局。
+   分数口径为 dsp 视角得分率（胜 1 / 和 0.5 / 负 0），样本 <20 明确标注「样本少」。 */
+async function refreshPromptAB(){
+  const el = $("btPromptAB"); if(!el) return;
+  try{
+    const resp = await fetch(LLM_PROXY + "/game_stats", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    const data = await resp.json();
+    renderPromptAB(data && data.ok ? data.stats : null);
+  }catch(e){
+    el.textContent = "读取失败（代理未连接）";
+  }
+}
+
+function _btEsc(s){
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
+
+function renderPromptAB(stats){
+  const el = $("btPromptAB"); if(!el) return;
+  const list = (stats && stats.by_prompt) || [];
+  if(!list.length){
+    el.innerHTML = '<div class="bt-ab-empty">暂无「大模型 vs 引擎」的 A/B 样本。<br>'
+      + '用大模型对任一引擎批量对战；换一版 <code>llm_prompts.json</code> 再跑一批即可对比。</div>';
+    return;
+  }
+  el.innerHTML = list.slice(0, 6).map(p => {
+    const n = p.n || 0;
+    const rate = Math.max(0, Math.min(100, Math.round((p.score_rate || 0) * 100)));
+    const low = n < 20;
+    return '<div class="bt-ab-row">'
+      + '<div class="bt-ab-top"><span class="bt-ab-ver">' + _btEsc(p.version) + '</span>'
+      + '<span class="bt-ab-n">' + n + ' 局' + (low ? ' · 样本少' : '') + '</span></div>'
+      + '<div class="bt-ab-bar"><i style="width:' + rate + '%"></i></div>'
+      + '<div class="bt-ab-meta"><b>' + rate + '%</b> 得分率 · '
+      + (p.wins || 0) + ' 胜 ' + (p.losses || 0) + ' 负 ' + (p.draws || 0) + ' 和'
+      + ' · 均 ' + (p.avg_total || 0) + ' 手'
+      + (p.forbid ? ' · 禁手局 ' + p.forbid : '') + '</div>'
+      + '</div>';
+  }).join("") + '<div class="bt-ab-foot">得分率 = 胜 1 / 和 0.5 / 负 0；批量对局按局序配对 81 个开局。'
+    + '跨版本对比请保持同一对手/禁手/思考时间，混跑样本只作趋势。</div>';
+}
+
 /* 引擎胜率排行：聚合全部组合的局数/黑胜率，按局数降序 */
 function renderBattleRank(list){
   const rankEl = $("btRank"); if(!rankEl) return;
@@ -8944,6 +9253,145 @@ function bindBattleUI(){
   }));
   refreshBattleGames();
   checkLLMProxy();   // 预热：页面加载即后台探测，点击开始对战时可命中缓存秒回
+}
+
+/* ================================================================
+   训练实验室（P2g 第一版）：SQLite 样本概览 + JSONL/CSV 导出 + 本地批量采集
+   数据面：/dataset_stats、/export_games（gomoku_llm_server.py）
+   采集面：复用 Battle 的本地 vs 本地批量对局，不新写搜索、不另起进程。
+   ================================================================ */
+const TRAIN = { stats: null, busy: false, exporting: false };
+
+function _trainPct(n, d){
+  return d > 0 ? Math.max(0, Math.min(100, Math.round(n * 100 / d))) : 0;
+}
+
+async function refreshTrainPanel(){
+  const el = $("btTrain"); if(!el) return;
+  try{
+    const resp = await fetch(LLM_PROXY + "/dataset_stats", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    const data = await resp.json();
+    if(!data || !data.ok || !data.stats){
+      el.textContent = "读取失败（代理未连接）";
+      return;
+    }
+    TRAIN.stats = data.stats;
+    renderTrainPanel(data.stats);
+  }catch(e){
+    el.textContent = "读取失败（代理未连接）";
+  }
+}
+
+function renderTrainPanel(stats){
+  const el = $("btTrain"); if(!el) return;
+  if(!stats){ el.textContent = "—"; return; }
+  const bs = stats.by_source || {};
+  const op = stats.opening || {};
+  const total = stats.total || 0;
+  const promptN = (stats.by_prompt || []).length;
+  el.innerHTML = ""
+    + '<div class="bt-train-total"><b>' + total + '</b> 局 AI 样本'
+    + '<span>' + promptN + ' 个提示词版本</span></div>'
+    + '<div class="bt-train-grid">'
+    +   '<div class="bt-train-cell"><span>本地</span><b>' + (bs.local || 0) + '</b></div>'
+    +   '<div class="bt-train-cell"><span>引擎</span><b>' + (bs.engine || 0) + '</b></div>'
+    +   '<div class="bt-train-cell"><span>大模型</span><b>' + (bs.dsp || 0) + '</b></div>'
+    + '</div>'
+    + '<div class="bt-train-open"><span>开局覆盖</span><b>' + (op.covered || 0) + ' / ' + (op.total || 81) + '</b></div>'
+    + '<div class="bt-train-bar"><i style="width:' + _trainPct(op.covered || 0, op.total || 81) + '%"></i></div>'
+    + '<div class="bt-train-meta">平均 ' + (stats.avg_moves || 0) + ' 手 · 胜率轨迹完整 '
+    + _trainPct(stats.win_probs_complete || 0, total) + '%</div>';
+}
+
+function _trainDownload(filename, content, mime){
+  try{
+    const blob = new Blob([content], { type: mime || "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename || "gomoku_train.jsonl";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+    return true;
+  }catch(e){
+    return false;
+  }
+}
+
+async function trainExport(format){
+  if(TRAIN.exporting) return;
+  const fmt = format === "csv" ? "csv" : "jsonl";
+  const btn = $(fmt === "csv" ? "btTrainCsv" : "btTrainExport");
+  const old = btn ? btn.textContent : "";
+  TRAIN.exporting = true;
+  if(btn){ btn.disabled = true; btn.textContent = "导出中…"; }
+  try{
+    const resp = await fetch(LLM_PROXY + "/export_games", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ format: fmt, source: "ai", limit: 2000 }),
+    });
+    const data = await resp.json();
+    if(!data || !data.ok){
+      if(typeof toast === "function") toast("导出失败：" + ((data && data.err) || "代理未连接"));
+      return;
+    }
+    const ok = _trainDownload(data.filename, data.content, fmt === "csv" ? "text/csv;charset=utf-8" : "application/x-ndjson;charset=utf-8");
+    if(ok && typeof toast === "function") toast("已导出 " + data.count + " 局训练样本（" + fmt.toUpperCase() + "）");
+    else if(!ok && typeof toast === "function") toast("浏览器阻止了下载，请检查下载权限");
+  }catch(e){
+    if(typeof toast === "function") toast("导出失败：代理未连接");
+  }finally{
+    TRAIN.exporting = false;
+    if(btn){ btn.disabled = false; btn.textContent = old; }
+  }
+}
+
+function _trainSetSeg(segId, attr, value){
+  document.querySelectorAll("#" + segId + " .seg-item").forEach(function(x){
+    x.classList.toggle("active", String(x.dataset[attr]) === String(value));
+  });
+}
+
+async function trainCollectLocal(){
+  if(TRAIN.busy || Battle.active) {
+    if(typeof toast === "function") toast("已有对局/采集任务在进行中");
+    return;
+  }
+  TRAIN.busy = true;
+  const btn = $("btTrainCollect");
+  const old = btn ? btn.textContent : "";
+  if(btn){ btn.disabled = true; btn.textContent = "采集中…"; }
+  // 本地 vs 本地：不依赖代理/引擎，3 局覆盖 3 个不同中心首手，避免长时间占满 Worker。
+  Battle.black = "local"; Battle.white = "local";
+  Battle.games = 3; Battle.forbid = false; Battle.timeoutMs = 500;
+  _trainSetSeg("battleBlackSeg", "ai", "local");
+  _trainSetSeg("battleWhiteSeg", "ai", "local");
+  _trainSetSeg("battleNumSeg", "n", 3);
+  _trainSetSeg("battleForbidSeg", "forbid", 0);
+  _trainSetSeg("battleTimeSeg", "ms", 500);
+  try{
+    await battleRun();
+  }finally{
+    TRAIN.busy = false;
+    if(btn){ btn.disabled = false; btn.textContent = old; }
+    refreshTrainPanel();
+  }
+}
+
+function bindTrainUI(){
+  const ex = $("btTrainExport");
+  const csv = $("btTrainCsv");
+  const collect = $("btTrainCollect");
+  if(ex) ex.addEventListener("click", function(){ trainExport("jsonl"); });
+  if(csv) csv.addEventListener("click", function(){ trainExport("csv"); });
+  if(collect) collect.addEventListener("click", trainCollectLocal);
+  refreshTrainPanel();
 }
 
 /* ================================================================
@@ -9550,6 +9998,9 @@ function renderReport(){
   }
   drawReportTrend($("rpPeriodTrend"), aggregateTrendByPeriod(games, ReportPeriod));
 
+  /* 我的棋谱库：最近 100 局列表 + 逐手回放（数据源同 _loadLocalGames） */
+  if(typeof renderGameLibrary === "function") renderGameLibrary();
+
   /* 五维画像：由真实对局的走子质量聚合（确定性，不使用随机分） */
   _renderWeakness(s.dims);
 }
@@ -9875,6 +10326,523 @@ if (typeof module !== "undefined" && module.exports) {
                      computeSkill: computeSkill, RANK_STEPS: RANK_STEPS, DAILY_PUZZLES: DAILY_PUZZLES };
 } else if (typeof window !== "undefined") {
   window.ACHIEVEMENTS = ACHIEVEMENTS;
+}
+
+/* ================================================================
+   game_library.js — 我的棋谱库 + 逐手回放（报告页）
+   数据源：localStorage["gomoku_games"]，最多 100 局（saveGameRecord 写入）
+   能力：胜负/难度/执色筛选、逐手/拖动回放、收藏、SGF 导出、
+         批量删除、载入对局页复盘
+   ================================================================ */
+var GameLib = {
+  games: [],
+  selectedId: null,
+  step: 0,
+  filter: "all",
+  diffFilter: "all",
+  colorFilter: "all",
+  manage: false,
+  checked: {},
+  timer: null,
+  bound: false,
+  resizeBound: false
+};
+
+function glEsc(s){
+  return String(s === null || s === undefined ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function glDate(ts){
+  var d = new Date(ts);
+  if(isNaN(d.getTime())) return "—";
+  function p(n){ return (n < 10 ? "0" : "") + n; }
+  return p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+
+function glResultLabel(r){
+  return r === "win" ? "胜" : (r === "lose" ? "负" : (r === "draw" ? "和" : "—"));
+}
+
+function glDiffLabel(rec){
+  if(!rec || !rec.mode || rec.mode === "pvp") return "双人";
+  var d = rec.difficulty;
+  if(typeof DIFF_CFG !== "undefined" && d && DIFF_CFG[d]) return DIFF_CFG[d].label;
+  return d ? String(d) : "人机";
+}
+
+function glFilterGames(games, filter, diff, color){
+  if(!Array.isArray(games)) return [];
+  diff = diff || "all";
+  color = color || "all";
+  return games.filter(function(g){
+    if(!g) return false;
+    if((filter === "win" || filter === "lose" || filter === "draw") && g.result !== filter) return false;
+    if(diff !== "all"){
+      if(diff === "pvp"){
+        if(g.mode !== "pvp") return false;
+      }else if(g.mode === "pvp" || g.difficulty !== diff) return false;
+    }
+    if(color !== "all" && String(g.playerColor) !== String(color)) return false;
+    return true;
+  });
+}
+
+function glColorLabel(rec){
+  if(!rec) return "—";
+  return rec.playerColor === 2 ? "执白" : "执黑";
+}
+
+function glRemoveGames(games, ids){
+  if(!Array.isArray(games)) return [];
+  var drop = {};
+  (ids || []).forEach(function(id){ drop[String(id)] = true; });
+  return games.filter(function(g){ return g && !drop[String(g.id)]; });
+}
+
+function glSgfEsc(s){
+  return String(s === null || s === undefined ? "" : s)
+    .replace(/\\/g, "\\\\").replace(/\]/g, "\\]");
+}
+
+function glSgfForGame(rec){
+  if(!rec || !Array.isArray(rec.moves) || !rec.moves.length) return "";
+  var winner = Number(rec.winner) || 0;
+  var re = winner === 1 ? "B+" : (winner === 2 ? "W+" : (rec.result === "draw" ? "0" : "?"));
+  var d = new Date(Number(rec.ts));
+  function p(n){ return (n < 10 ? "0" : "") + n; }
+  var dt = isNaN(d.getTime()) ? "" :
+    d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  var pvp = rec.mode === "pvp";
+  var pb = pvp ? "黑方" : (rec.playerColor === 2 ? "AI" : "玩家");
+  var pw = pvp ? "白方" : (rec.playerColor === 2 ? "玩家" : "AI");
+  var moves = rec.moves.map(function(m){
+    if(!m || !inBoard(m[0], m[1])) return "";
+    return ";" + (m[2] === WHITE ? "W" : "B") + "[" +
+      String.fromCharCode(97 + m[1]) + String.fromCharCode(97 + m[0]) + "]";
+  }).join("");
+  return "(;GM[4]FF[4]CA[UTF-8]AP[Gomoku:2.0]SZ[15]" +
+    "RU[" + (rec.forbid ? "Renju" : "Gomoku") + "]" +
+    (dt ? "DT[" + dt + "]" : "") +
+    "PB[" + glSgfEsc(pb) + "]PW[" + glSgfEsc(pw) + "]" +
+    "RE[" + re + "]GN[" + glSgfEsc(glDate(rec.ts) + " " + glResultLabel(rec.result)) + "]" +
+    "C[" + glSgfEsc(glDiffLabel(rec) + " · " + glColorLabel(rec) + " · " +
+      (Number(rec.total) || rec.moves.length) + " 手 · " + (rec.forbid ? "禁手" : "自由")) + "]" +
+    moves + ")";
+}
+
+function glSgfCollection(games){
+  if(!Array.isArray(games)) return "";
+  return games.map(glSgfForGame).filter(Boolean).join("\n");
+}
+
+function glVisibleGames(){
+  return glFilterGames(GameLib.games, GameLib.filter, GameLib.diffFilter, GameLib.colorFilter);
+}
+
+function glFindGame(id){
+  if(id === null || id === undefined) return null;
+  for(var i = 0; i < GameLib.games.length; i++){
+    if(String(GameLib.games[i].id) === String(id)) return GameLib.games[i];
+  }
+  return null;
+}
+
+/* 只重放前 n 手；越界/坏坐标忽略，不污染棋盘 */
+function glBoardAt(moves, n){
+  var b = Array.from({ length:SIZE }, function(){ return new Array(SIZE).fill(EMPTY); });
+  if(!Array.isArray(moves)) return b;
+  var max = Math.max(0, Math.min(Number(n) || 0, moves.length));
+  for(var i = 0; i < max; i++){
+    var m = moves[i];
+    if(!m || !inBoard(m[0], m[1])) continue;
+    b[m[0]][m[1]] = m[2];
+  }
+  return b;
+}
+
+function _glReadRaw(){
+  try{
+    var raw = JSON.parse(localStorage.getItem("gomoku_games") || "[]");
+    return Array.isArray(raw) ? raw : [];
+  }catch(e){ return []; }
+}
+
+function _glLoadGames(){
+  var arr = _glReadRaw().filter(function(g){
+    return g && Array.isArray(g.moves) && g.moves.length;
+  });
+  arr.sort(function(a, b){ return (Number(b.ts) || 0) - (Number(a.ts) || 0); });
+  GameLib.games = arr;
+}
+
+function _glItemHtml(g){
+  var id = String(g.id);
+  var active = id === String(GameLib.selectedId) ? " active" : "";
+  var checked = GameLib.manage && GameLib.checked[id] ? " checked" : "";
+  var total = Number(g.total) || (g.moves ? g.moves.length : 0);
+  var side = g.mode === "pvp" ? "双人" : glColorLabel(g);
+  var box = GameLib.manage ?
+    '<input type="checkbox" class="gl-check" data-glid="' + glEsc(id) + '"' +
+      (GameLib.checked[id] ? " checked" : "") +
+      ' aria-label="选择 ' + glEsc(glDate(g.ts)) + ' 的对局">' : "";
+  return '<div class="gl-item' + active + checked + '" data-glid="' + glEsc(id) + '">' +
+    box +
+    '<button type="button" class="gl-pick" data-glid="' + glEsc(id) + '">' +
+      '<span class="gl-res ' + glEsc(g.result || "") + '">' + glResultLabel(g.result) + '</span>' +
+      '<span class="gl-main"><b>' + glDate(g.ts) + '</b>' +
+      '<em>' + glEsc(glDiffLabel(g)) + ' · ' + side + ' · ' + total + ' 手</em></span>' +
+      (g.favorite ? '<span class="gl-star" aria-label="已收藏">★</span>' : '') +
+    '</button>' +
+  '</div>';
+}
+
+function _glMarkActive(){
+  var items = document.querySelectorAll("#glList .gl-item");
+  for(var i = 0; i < items.length; i++){
+    items[i].classList.toggle("active", String(items[i].dataset.glid) === String(GameLib.selectedId));
+  }
+}
+
+function _glRenderDetail(){
+  var rec = glFindGame(GameLib.selectedId);
+  var title = $("glTitle"), meta = $("glMeta"), stepEl = $("glStep");
+  var scrub = $("glScrub"), fav = $("glFav"), review = $("glReview");
+  if(!rec){
+    if(title) title.textContent = "选择一局棋谱";
+    if(meta) meta.textContent = "暂无记录";
+    if(stepEl) stepEl.textContent = "0 / 0 手";
+    if(scrub){ scrub.max = 0; scrub.value = 0; scrub.disabled = true; }
+    if(fav){ fav.disabled = true; fav.textContent = "☆ 收藏"; }
+    if(review) review.disabled = true;
+    return;
+  }
+  var total = Number(rec.total) || rec.moves.length;
+  GameLib.step = Math.max(0, Math.min(GameLib.step, total));
+  if(title) title.textContent = glResultLabel(rec.result) + " · " + glDate(rec.ts);
+  if(meta){
+    meta.textContent = glDiffLabel(rec) + " · " + (rec.mode === "pvp" ? "双人" : (rec.playerColor === 2 ? "执白" : "执黑")) +
+      " · " + total + " 手" + (rec.forbid ? " · 禁手" : " · 自由");
+  }
+  if(stepEl) stepEl.textContent = GameLib.step + " / " + total + " 手";
+  if(scrub){ scrub.max = total; scrub.value = GameLib.step; scrub.disabled = false; }
+  if(fav){ fav.disabled = false; fav.textContent = rec.favorite ? "★ 已收藏" : "☆ 收藏"; }
+  if(review) review.disabled = false;
+  if(GameLib.resizeBound) _glRenderBoard();
+}
+
+function _glRenderBoard(){
+  var rec = glFindGame(GameLib.selectedId);
+  var cv = $("glCanvas");
+  if(!rec || !cv) return;
+  var moves = rec.moves || [];
+  var n = GameLib.step;
+  var board = glBoardAt(moves, n);
+  var last = n > 0 ? moves[n - 1] : null;
+  var winLine = null;
+  if(n === moves.length && rec.winner && last && inBoard(last[0], last[1])){
+    var w = checkWinAt(board, last[0], last[1]);
+    if(w && w.color === rec.winner) winLine = w.line;
+  }
+  renderCanvas(cv, board, {
+    lastMove: last ? { r:last[0], c:last[1] } : null,
+    lastColor: last ? (last[2] === WHITE ? UIC.cyan : UIC.gold) : null,
+    winLine: winLine,
+    winColor: UIC.red,
+    labels: last ? [{ r:last[0], c:last[1], n:n }] : null
+  });
+}
+
+function glStop(){
+  if(GameLib.timer){ clearInterval(GameLib.timer); GameLib.timer = null; }
+  var btn = $("glPlay");
+  if(btn) btn.textContent = "▶ 播放";
+}
+
+function glSetStep(n){
+  var rec = glFindGame(GameLib.selectedId);
+  if(!rec) return;
+  var total = Number(rec.total) || rec.moves.length;
+  GameLib.step = Math.max(0, Math.min(Number(n) || 0, total));
+  _glRenderDetail();
+}
+
+function glSelect(id){
+  var rec = glFindGame(id);
+  if(!rec) return;
+  glStop();
+  GameLib.selectedId = rec.id;
+  GameLib.step = Number(rec.total) || rec.moves.length;
+  _glMarkActive();
+  _glRenderDetail();
+}
+
+function glPlay(){
+  if(GameLib.timer){ glStop(); return; }
+  var rec = glFindGame(GameLib.selectedId);
+  if(!rec) return;
+  var total = Number(rec.total) || rec.moves.length;
+  if(total <= 0) return;
+  if(GameLib.step >= total) GameLib.step = 0;
+  var btn = $("glPlay");
+  if(btn) btn.textContent = "⏸ 暂停";
+  GameLib.timer = setInterval(function(){
+    if(GameLib.step >= total){ glStop(); return; }
+    GameLib.step++;
+    _glRenderDetail();
+  }, 420);
+}
+
+function glToggleFavorite(){
+  var rec = glFindGame(GameLib.selectedId);
+  if(!rec) return;
+  var arr = [];
+  try{ arr = JSON.parse(localStorage.getItem("gomoku_games") || "[]"); }catch(e){ arr = []; }
+  if(!Array.isArray(arr)) arr = [];
+  for(var i = 0; i < arr.length; i++){
+    if(String(arr[i].id) === String(rec.id)){
+      arr[i].favorite = !arr[i].favorite;
+      rec.favorite = !!arr[i].favorite;
+      break;
+    }
+  }
+  try{ localStorage.setItem("gomoku_games", JSON.stringify(arr)); }catch(e){}
+  _glRenderDetail();
+  var listEl = $("glList");
+  if(listEl) listEl.innerHTML = glVisibleGames().map(_glItemHtml).join("");
+  _glSyncBatchUI();
+}
+
+function _glCheckedIds(){
+  return Object.keys(GameLib.checked).filter(function(k){ return !!GameLib.checked[k]; });
+}
+
+function _glCheckedGames(){
+  var ids = _glCheckedIds();
+  if(!ids.length) return [];
+  return GameLib.games.filter(function(g){ return ids.indexOf(String(g.id)) >= 0; });
+}
+
+function _glPruneChecked(list){
+  var keep = {};
+  (list || []).forEach(function(g){ keep[String(g.id)] = true; });
+  Object.keys(GameLib.checked).forEach(function(k){
+    if(!keep[k]) delete GameLib.checked[k];
+  });
+}
+
+function _glSyncBatchUI(){
+  var visible = glVisibleGames();
+  var checked = _glCheckedIds();
+  var count = $("glCount"), manage = $("glManage"), exportBtn = $("glExport");
+  var bar = $("glBatchBar"), info = $("glBatchInfo"), selectAll = $("glSelectAll"), del = $("glDelete");
+  if(count) count.textContent = "显示 " + visible.length + " / 共 " + GameLib.games.length + " 局";
+  if(manage) manage.textContent = GameLib.manage ? "完成" : "管理";
+  if(exportBtn) exportBtn.textContent = GameLib.manage ?
+    (checked.length ? "导出所选" : "导出筛选") : "导出 SGF";
+  if(bar) bar.hidden = !GameLib.manage;
+  if(info) info.textContent = "已选 " + checked.length + " 局";
+  if(del) del.disabled = checked.length === 0;
+  if(selectAll){
+    var all = visible.length > 0 && visible.every(function(g){ return !!GameLib.checked[String(g.id)]; });
+    selectAll.textContent = all ? "取消全选" : "全选";
+  }
+}
+
+function glToggleManage(){
+  GameLib.manage = !GameLib.manage;
+  if(!GameLib.manage) GameLib.checked = {};
+  renderGameLibrary();
+}
+
+function glToggleCheck(id){
+  var key = String(id);
+  if(GameLib.checked[key]) delete GameLib.checked[key];
+  else GameLib.checked[key] = true;
+  var items = document.querySelectorAll("#glList .gl-item");
+  for(var i = 0; i < items.length; i++){
+    if(String(items[i].dataset.glid) !== key) continue;
+    items[i].classList.toggle("checked", !!GameLib.checked[key]);
+    var box = items[i].querySelector(".gl-check");
+    if(box) box.checked = !!GameLib.checked[key];
+    break;
+  }
+  _glSyncBatchUI();
+}
+
+function glSelectAll(){
+  var list = glVisibleGames();
+  var all = list.length > 0 && list.every(function(g){ return !!GameLib.checked[String(g.id)]; });
+  for(var i = 0; i < list.length; i++){
+    var key = String(list[i].id);
+    if(all) delete GameLib.checked[key];
+    else GameLib.checked[key] = true;
+  }
+  renderGameLibrary();
+}
+
+function _glDownload(filename, content, mime){
+  var blob = new Blob([content], { type: mime || "text/plain;charset=utf-8" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = filename || "gomoku.sgf";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+}
+
+function glExportSgf(){
+  var checked = _glCheckedGames();
+  var list = (GameLib.manage && checked.length) ? checked : glVisibleGames();
+  if(!list.length){ toast("没有可导出的棋谱"); return; }
+  var text = glSgfCollection(list);
+  if(!text){ toast("棋谱内容为空，无法导出"); return; }
+  var d = new Date();
+  function p(n){ return (n < 10 ? "0" : "") + n; }
+  var name = "gomoku_library_" + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) +
+    "_" + list.length + "games.sgf";
+  try{
+    _glDownload(name, text, "application/x-go-sgf;charset=utf-8");
+    toast("已导出 " + list.length + " 局 SGF");
+  }catch(e){ toast("导出失败：" + (e.message || e)); }
+}
+
+function glDeleteChecked(){
+  var ids = _glCheckedIds();
+  if(!ids.length){ toast("请先选择要删除的棋谱"); return; }
+  if(!window.confirm("删除已选 " + ids.length + " 局棋谱？此操作不可撤销。")) return;
+  var raw = _glReadRaw();
+  var next = glRemoveGames(raw, ids);
+  var removed = raw.length - next.length;
+  try{
+    localStorage.setItem("gomoku_games", JSON.stringify(next));
+  }catch(e){ toast("删除失败：" + (e.message || e)); return; }
+  var selected = String(GameLib.selectedId);
+  if(ids.indexOf(selected) >= 0){ GameLib.selectedId = null; GameLib.step = 0; }
+  GameLib.checked = {};
+  GameLib.manage = false;
+  _glLoadGames();
+  if(typeof renderReport === "function") renderReport();
+  else renderGameLibrary();
+  toast("已删除 " + removed + " 局棋谱");
+}
+
+/* 载入对局页并打开复盘；会覆盖当前未结束对局，先确认 */
+function glReviewSelected(){
+  var rec = glFindGame(GameLib.selectedId);
+  if(!rec || !rec.moves || !rec.moves.length) return;
+  if(Game.history && Game.history.length && !Game.over){
+    if(!window.confirm("当前有未结束的对局，载入棋谱会覆盖它。继续？")) return;
+  }
+  glStop();
+  var history = rec.moves.map(function(m){ return { r:m[0], c:m[1], color:m[2] }; });
+  loadPosition({
+    history: history,
+    mode: rec.mode === "pvp" ? "pvp" : "ai",
+    playerColor: rec.playerColor === 2 ? WHITE : BLACK,
+    difficulty: rec.difficulty || "hard",
+    forbid: !!rec.forbid,
+    turn: rec.playerColor === 2 ? WHITE : BLACK
+  });
+  Game._probTrace = Array.isArray(rec.winProbs) ? rec.winProbs.slice() : [];
+  Game.over = true;
+  Game.win = rec.winner ? { color:rec.winner, line:null } : { color:0, line:null };
+  if(typeof renderGameUI === "function") renderGameUI();
+  if(typeof showView === "function") showView("game");
+  openReview(rec.result, "从「我的棋谱」复盘");
+}
+
+function renderGameLibrary(){
+  if(!$("rpGameLib")) return;
+  bindGameLibrary();
+  _glLoadGames();
+  var list = glVisibleGames();
+  _glPruneChecked(list);
+  var listEl = $("glList");
+  if(!listEl) return;
+  if(!list.length){
+    GameLib.selectedId = null;
+    listEl.innerHTML = '<div class="gl-empty">暂无' +
+      (GameLib.filter === "all" && GameLib.diffFilter === "all" && GameLib.colorFilter === "all"
+        ? "棋谱，先去下一局吧" : "符合条件的棋谱") + '</div>';
+    _glRenderDetail();
+    _glSyncBatchUI();
+    return;
+  }
+  var keep = glFindGame(GameLib.selectedId);
+  var inList = keep && list.some(function(g){ return String(g.id) === String(keep.id); });
+  if(!inList){
+    GameLib.selectedId = list[0].id;
+    GameLib.step = Number(list[0].total) || list[0].moves.length;
+  }
+  listEl.innerHTML = list.map(_glItemHtml).join("");
+  _glRenderDetail();
+  _glSyncBatchUI();
+}
+
+function bindGameLibrary(){
+  if(GameLib.bound) return;
+  GameLib.bound = true;
+
+  var seg = $("glFilterSeg");
+  if(seg){
+    seg.addEventListener("click", function(ev){
+      var b = ev.target.closest(".seg-item");
+      if(!b) return;
+      GameLib.filter = b.dataset.glfilter || "all";
+      var all = seg.querySelectorAll(".seg-item");
+      for(var i = 0; i < all.length; i++) all[i].classList.toggle("active", all[i] === b);
+      renderGameLibrary();
+    });
+  }
+
+  function bindSelect(id, key){
+    var el = $(id);
+    if(el) el.addEventListener("change", function(){
+      GameLib[key] = el.value || "all";
+      renderGameLibrary();
+    });
+  }
+  bindSelect("glDiffFilter", "diffFilter");
+  bindSelect("glColorFilter", "colorFilter");
+
+  var listEl = $("glList");
+  if(listEl){
+    listEl.addEventListener("click", function(ev){
+      var item = ev.target.closest(".gl-item");
+      if(!item) return;
+      if(GameLib.manage){ glToggleCheck(item.dataset.glid); return; }
+      if(ev.target.closest(".gl-pick")) glSelect(item.dataset.glid);
+    });
+  }
+
+  function on(id, fn){
+    var el = $(id);
+    if(el) el.addEventListener("click", fn);
+  }
+  on("glManage", glToggleManage);
+  on("glExport", glExportSgf);
+  on("glSelectAll", glSelectAll);
+  on("glDelete", glDeleteChecked);
+  on("glFirst", function(){ glStop(); glSetStep(0); });
+  on("glPrev", function(){ glStop(); glSetStep(GameLib.step - 1); });
+  on("glPlay", glPlay);
+  on("glNext", function(){ glStop(); glSetStep(GameLib.step + 1); });
+  on("glLast", function(){ glStop(); var r = glFindGame(GameLib.selectedId); if(r) glSetStep(Number(r.total) || r.moves.length); });
+  on("glFav", glToggleFavorite);
+  on("glReview", glReviewSelected);
+
+  var scrub = $("glScrub");
+  if(scrub) scrub.addEventListener("input", function(){ glStop(); glSetStep(scrub.value); });
+
+  var wrap = $("glBoardWrap"), cv = $("glCanvas");
+  if(wrap && cv){
+    bindResize(cv, wrap, _glRenderBoard);
+    GameLib.resizeBound = true;
+  }
 }
 
 /* ================================================================
@@ -22339,6 +23307,8 @@ var Puzzle = {
   _totalLevels: 0,     // 总关卡数
   _showSolution: false,  // 显示答案
   _queue: null,         // SRS 复习队列：{ ids:[String], label:"到期错题 / 弱项推荐" }
+  _playerMoves: 0,      // 玩家已落子数（AI 手数不计）
+  _wrongTracked: false, // 本题是否已计入一次错题（避免连续乱点刷统计）
 };
 
 /* 闯关进度持久化到 localStorage */
@@ -22506,6 +23476,8 @@ function renderPuzzle(){
   Puzzle._game = null;
   Puzzle._aiThinking = false;
   Puzzle._moveCount = 0;
+  Puzzle._playerMoves = 0;
+  Puzzle._wrongTracked = false;
   if(Puzzle._aiTimeoutId){ clearTimeout(Puzzle._aiTimeoutId); Puzzle._aiTimeoutId = null; }
   
   // 闯关进度（按当前筛选可见总数，含研究室自定义题）
@@ -22626,7 +23598,27 @@ function onPuzzleClick(ev){
   if(Puzzle.board[r][c]) return;
 
   var p = curPuzzle();
+  // 首手校验：真题的 solPts 是官方正解首手。首手走偏时立即拒绝并记入错题，
+  // 不再让玩家在错误分支里和 AI 空耗一整局；后续手由玩家自行完成强制杀。
+  if(Puzzle._playerMoves === 0 && p.solPts && p.solPts.length){
+    var firstOk = p.solPts.some(function(s){ return s[0] === r && s[1] === c; });
+    if(!firstOk){
+      Puzzle.wrongs.push({ r:r, c:c });
+      var wp = $("pzResult");
+      if(wp){
+        wp.textContent = "❌ 首手不在正解线上，已记入错题，换一点再试";
+        wp.className = "pz-prompt wrong";
+      }
+      if(!Puzzle._wrongTracked){
+        Puzzle._wrongTracked = true;
+        trackPuzzle(false, p.id);
+      }
+      drawPuzzle();
+      return;
+    }
+  }
   Puzzle.board[r][c] = Puzzle.turn;
+  Puzzle._playerMoves++;
   Puzzle._moveCount = (Puzzle._moveCount || 0) + 1;
 
   // 更新手数显示
@@ -24220,10 +25212,10 @@ const GA = (function(){
 const VIEWS = [
   { id: "game",   label: "对局",       mount: function(){ renderGameCanvas(); if(typeof resumeOffer === "function") resumeOffer(); } },
   { id: "learn",  label: "学习",       mount: function(){ renderLessonList(); renderLesson(); } },
-  { id: "battle", label: "AI 对战",    mount: function(){ renderBattle(); if(typeof renderEloBoard === "function") renderEloBoard(); } },
+  { id: "battle", label: "AI 对战",    mount: function(){ renderBattle(); if(typeof renderEloBoard === "function") renderEloBoard(); if(typeof refreshTrainPanel === "function") refreshTrainPanel(); } },
   { id: "puzzle", label: "残局",       mount: function(){ renderPuzzle(); }, unmount: function(){ if(typeof PuzzleStopTimer === "function") PuzzleStopTimer(); } },
   { id: "lab",    label: "研究",       mount: function(){ renderLab(); } },
-  { id: "report", label: "棋力报告",   mount: function(){ renderReport(); } },
+  { id: "report", label: "棋力报告",   mount: function(){ renderReport(); }, unmount: function(){ if(typeof glStop === "function") glStop(); } },
 ];
 
 const ViewRouter = { current: null, bound: false };
@@ -24315,6 +25307,7 @@ renderLesson();
 bindResize($("gameCanvas"), $("gameBoardWrap"), renderGameCanvas);
 bindResize($("learnCanvas"), $("learnBoardWrap"), renderLessonBoard);
 bindBattleUI();
+if(typeof bindTrainUI === "function") bindTrainUI();
 bindResize($("battleCanvas"), $("battleBoardWrap"), renderBattle);
 bindPuzzleUI();
 bindResize($("puzzleCanvas"), $("puzzleBoardWrap"), renderPuzzle);

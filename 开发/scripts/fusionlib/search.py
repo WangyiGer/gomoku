@@ -28,7 +28,7 @@ import time
 
 from .board import (SIZE, BLACK, WHITE, EMPTY, DIRS4, in_board, win_run,
                     check_win_at, compute_hash, zob_at)
-from .patterns import threat_of, is_forbidden
+from .patterns import (threat_of, is_forbidden, line_strs_at, has_four_pat)
 from .evaluate import evaluate_for
 from .evalstate import EvalState
 from .candidates import candidate_moves
@@ -71,11 +71,13 @@ def leaf_has_four(b, color, n=4, flat=None, stones=None):
         if not hot:
             continue
         b[r][c] = color
-        win = check_win_at(b, r, c)
-        th = None if win else threat_of(b, r, c, color, need_minor=False)
+        strs = line_strs_at(b, r, c, color)
         b[r][c] = 0
-        if win or (th and (th["fourOpen"] >= 1 or th["fourRush"] >= 1)):
-            return True
+        # 与旧版 check_win_at + threat_of(fourOpen/fourRush) 完全等价：
+        # 9 格串内任一 5 格窗必含中心子，五/活四/冲四都是 C 层子串判定。
+        for s in strs:
+            if "11111" in s or "011110" in s or has_four_pat(s):
+                return True
     return False
 
 

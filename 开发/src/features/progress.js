@@ -602,6 +602,9 @@ function renderReport(){
   }
   drawReportTrend($("rpPeriodTrend"), aggregateTrendByPeriod(games, ReportPeriod));
 
+  /* 我的棋谱库：最近 100 局列表 + 逐手回放（数据源同 _loadLocalGames） */
+  if(typeof renderGameLibrary === "function") renderGameLibrary();
+
   /* 五维画像：由真实对局的走子质量聚合（确定性，不使用随机分） */
   _renderWeakness(s.dims);
 }

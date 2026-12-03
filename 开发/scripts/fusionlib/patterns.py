@@ -207,6 +207,37 @@ def place_threat(board, r, c, color):
         board[r][c] = EMPTY
 
 
+def line_strs_at(board, r, c, color):
+    """过 (r,c) 四条线的 9 格串（调用前 board[r][c] 须已置 color）。
+
+    供热路径一次建串、多处复用：_scan 旧实现对每个候选先 check_win_at（射线 +
+    in_board）再 threat_of（内部重新建一遍同样的 4 条串），同一份串建了两次。
+    """
+    return tuple(_line_string_cells(board, cells, color)
+                 for cells in LINE4[r * SIZE + c])
+
+
+def major_threat_strs(strs):
+    """用已建好的 4 条线串做四档威胁计数，与 threat_of(need_minor=False) 完全同口径。
+
+    每方向只记最强一类（five > fourOpen > fourRush > threeLive），眠三/活二恒 0。
+    所有被检棋型（长 5/6 格）在 9 格串里必然覆盖中心落子点，因此调用方可先用
+    「串内己方子数 < 3 则不可能成三/四」做廉价粗筛，不会漏判。
+    """
+    five = fo = fr = tl = 0
+    for s in strs:
+        if "11111" in s:
+            five += 1
+        elif "011110" in s:
+            fo += 1
+        elif has_four_pat(s):
+            fr += 1
+        elif has_live_three_pat(s):
+            tl += 1
+    return {"five": five, "fourOpen": fo, "fourRush": fr,
+            "threeLive": tl, "threeSleep": 0, "twoLive": 0}
+
+
 def threat_shape_view(board, r, c, color):
     """残局判定三档视图：{five, four(活四+冲四), openThree(含跳活三)}。"""
     t = threat_of(board, r, c, color)

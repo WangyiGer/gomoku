@@ -22,38 +22,30 @@ AI 走子来源明确（本地算法 / 大模型 / 离线引擎 / 终极引擎�
 
 ```
 E:\ai开发五子棋\
-├── INIT.md                 项目入口（30 秒全貌 + 文档指针）
-├── 五子棋.bat              一键启动（最外层：检查代理→pythonw 静默启动→开 index.html）
-├── llm_config.json         大模型配置（API Key / 模型 / 端口）
-├── llm_prompts.json        大模型提示词（含 version，供 A/B 调优）
-├── gomoku\                 主项目
-│   ├── index.html          前端交付物（构建产物，禁止手改）
-│   ├── build.py            构建：src/ 分层模块 → index.html
-│   ├── gomoku_llm_server.py 本地代理（端口 8766）
-│   ├── gomoku_games.db     SQLite 对局库
-│   ├── run_tests.bat       一键测试（Windows）
-│   ├── AGENTS.md           AI 编码纪律
-│   ├── src\                前端源码（唯一修改入口，分层见 §3）
-│   ├── scripts\            工具脚本与自研引擎
-│   │   ├── fusionlib\        自研纯 Python 引擎 fusion-2.0（board/patterns/evaluate/
-│   │   │                     candidates/solver/search/openings/engine，零第三方依赖）
-│   │   ├── fusion_engine.py    兼容 shim → fusionlib（代理 engine=fusion/vote 调用）
-│   │   ├── fusion_engine_v1.py 旧引擎，仅留作棋力回归对照
-│   │   ├── engine_match.py     棋力对弈台（随机开局前缀，胜率/非法手/P50/P95/max）
-│   │   ├── distill_openings.py 离线开局蒸馏（rapfi25 老师自对弈→对称归一→高胜开局候选）
-│   │   ├── make_dist.py        PyInstaller 打包 + 同步已存在的分发目录/zip
-│   │   └── assemble_dist.py    从零组装扁平绿色分发包（--public 清空 Key）
-│   ├── tests\              测试（unit 单测 + 一致性 + 代理逻辑）
-│   ├── docs\               文档（ARCHITECTURE / DEVELOPMENT / CHANGELOG / LLM / research）
-│   ├── assets\             图片素材
-│   ├── engine_rapfi\       离线引擎① Rapfi 0.41.x
-│   ├── engine_rapfi25\     离线引擎② Rapfi 2025（Gomocup 冠军，最强）
-│   ├── engine_yixin\       离线引擎③ 弈心 2018（真本尊）
-│   ├── engine_figrid\      离线引擎④ FIGRID
-│   ├── logs\ _backup\      日志 / 历史基准备份
-│   └── 五子棋.bat          gomoku 内层启动（与最外层等价）
-├── yixin\                  「弈心六连冠」（Rapfi 0.41.x 内核 + YixinBoard 界面）
-└── _archive\               已归档废弃项
+├── 开发\                        Git 工作区（源码 / 测试 / 构建 / 发版脚本）
+│   ├── index.html               前端交付物（构建产物，禁止手改）
+│   ├── index.min.html           压缩产物（独立生成，不跑压缩脚本不会更新）
+│   ├── build.py                 构建：src/ 分层模块 → index.html
+│   ├── gomoku_llm_server.py     本地代理（端口 8766）
+│   ├── gomoku_games.db          SQLite 对局库
+│   ├── 五子棋.bat               只拉起并健康检查本地代理，不打开界面
+│   ├── 启动五子棋.vbs           等健康检查后打开 Edge 独立应用窗口
+│   ├── release.bat              快速发版（构建 / 打包 / 启动器 / 引擎冒烟）
+│   ├── release_full.bat         最终发版（release.bat + 236 E2E + 移动端门禁）
+│   ├── AGENTS.md                AI 编码纪律
+│   ├── src\                     前端源码（唯一修改入口，分层见 §3）
+│   ├── tests\                   测试（unit + 一致性 + 代理 + e2e）
+│   ├── scripts\                 工具脚本、发版校验、自研引擎 fusionlib
+│   ├── docs\                    文档（ARCHITECTURE / DEVELOPMENT / ROADMAP / CHANGELOG）
+│   ├── engine_rapfi\            离线引擎① Rapfi 0.41.x
+│   ├── engine_rapfi25\          离线引擎② Rapfi 2025（Gomocup 冠军）
+│   ├── engine_yixin\            离线引擎③ 弈心 2018
+│   ├── engine_figrid\           离线引擎④ FIGRID
+│   ├── logs\                    运行日志
+│   ├── dist\                    PyInstaller 产物（gomoku_server.exe）
+│   └── backups\                 历史备份，禁止改删
+├── 正式版\                      由 scripts/make_dist.py 生成，禁止手改
+└── 正式版.zip                   对外绿色分发包
 ```
 
 ## 3. 前端分层模块地图（src/）
@@ -83,12 +75,15 @@ Worker 段 = `core/consts.js` + `core/rules.js` + `ai/worker.js`（`build.py` �
 | 文件 | 职责 |
 |---|---|
 | `game.js` | 对局核心：`Game` 状态机、`resetGame/placeStone/endGame/undo`、存档/导出/导出 SGF、`onBoardClick`、`scheduleAI`（按难度分发 AI）、`doWinFlow` |
-| `battle.js` | AI 对战实验室：`Battle`、`battleMoveAI`（按 AI 身份分发）、批量 1–100 局、自动存档、战报统计；`battleNeedsProxy()` 判定后开局 `waitReady(9000)` 预检，代理离线直接拦下不开局（本地 vs 本地不预检），杜绝非法废局 |
+| `battle_openings.js` | AI 对战开局采样池：中心 9×9 共 81 个首手，固定种子洗牌；`battleOpeningFor(index)` 按局序取点，批量对局可复现且 A/B 同序配对 |
+| `battle.js` | AI 对战实验室：`Battle`、`battleMoveAI`（按 AI 身份分发）、批量 1–100 局、自动存档、战报统计与提示词 A/B 卡（按 `prompt_version` 汇总 dsp 得分率）；`battleNeedsProxy()` 判定后开局 `waitReady(9000)` 预检，代理离线直接拦下不开局（本地 vs 本地不预检），杜绝非法废局 |
+| `training.js` | 训练实验室：`refreshTrainPanel/renderTrainPanel` 读 `/dataset_stats`，`trainExport` 导出 JSONL/CSV，`trainCollectLocal` 复用 `Battle` 跑 3 局 local vs local；按钮态与 toast 均做了重复点击/离线保护 |
 | `review.js` | 复盘点评的教学内容数据（`LESSONS`） |
 | `learn.js` | 学习界面：课程列表、课程棋盘、分步回放、自动演示 |
 | `progress.js` | 棋力报告：`ProgressCompute`、四维综合段位 `computeSkill`（Elo 对战胜负 + 对手强度 + 走子质量）、`renderReport`、五维雷达（确定性，无随机分）、复盘练习卡 `_renderDrills`（到期 drill，独立于统计） |
+| `game_library.js` | 我的棋谱库：`GameLib` 状态（列表/胜负/难度/执色筛选/选中/当前手/播放计时器/管理模式与勾选）；`renderGameLibrary` 读 `localStorage["gomoku_games"]` 最近 100 局（倒序），`glBoardAt` 只重放前 n 手，`glPlay/glSetStep` 驱动逐手回放；`glSgfForGame/glSgfCollection` 生成 SGF；`glDeleteChecked` 确认后批量写回本地记录；收藏回写原记录；`glReviewSelected` 经 `loadPosition` 重建局面后复用 `openReview` |
 | `srs.js` | SRS 间隔复习（`gomoku_srs`）：`srsReview`（1→3→7 天）、`srsDueList`、`srsAdaptiveQueue`、`srsPuzzleDueCount`（今日复习按钮口径）；复盘练习 `srsUpsertDrill/srsDrills`（重放局面 + 推荐点） |
-| `puzzle.js` / `puzzle_data.js` | 残局模式：東海連珠会「詰連珠」真题 100 道、九等难度、官方首手提示/杀点、纯前端 AI 续走 |
+| `puzzle.js` / `puzzle_data.js` | 残局模式：東海連珠会「詰連珠」真题 100+ 道、九等难度、官方首手提示/杀点；首手对照 `solPts` 校验（走偏即拒绝并记错题），正确后纯前端 AI 续走，成五过关 |
 | `editor.js` / `backup.js` | 研究室摆子复盘（禁手规则下黑棋三三 / 四四 / 长连点拦截、仅恰好五连判胜，复用 rules.forbiddenKind）；`labLoadFromReview/startSrsDrill` 重放复盘练习，命中推荐点写 SRS / 成长数据导出导入备份 |
 
 ### ui/ — UI 层
@@ -113,10 +108,10 @@ Worker 段 = `core/consts.js` + `core/rules.js` + `ai/worker.js`（`build.py` �
 ### AI 档位
 | 档位 | 身份代码 | 实现 | 联网 |
 |---|---|---|---|
-| 入门 | `local` | Worker 本地算法（VCF/VCT + αβ + 棋型评估） | 否 |
-| 大师 | `dsp` | 大模型 deepseek-v4-pro，经代理 `/ask` | 是 |
-| 地狱 | `eng`（+引擎名） | 离线 Gomocup 引擎，经代理 `/ask_engine` | 否 |
-| 终极 | `ultra`（固定 rapfi25） | Rapfi 2025 冠军引擎**不限时长**全力深度推演，经代理 `/ask_engine`（ultra 标志放开时限、多线程） | 否 |
+| 入门 | `easy` | Worker 本地浅搜（VCF/VCT + αβ + 棋型评估） | 否 |
+| 进阶 | `hard` | Worker 本地深搜 4 层 | 否 |
+| 大师 | `dsp` | 玩家自配 OpenAI 兼容大模型，经代理 `/ask`；未配置时兜底本地算法 | 配置后是 |
+| 终极 | `ultra` | 外部离线引擎不限时长（Rapfi 2025 等，可切换引擎），经代理 `/ask_engine` | 否 |
 
 ### 对局数据流
 ```
@@ -128,10 +123,9 @@ Worker 段 = `core/consts.js` + `core/rules.js` + `ai/worker.js`（`build.py` �
    │                     └─ scheduleAI
    │
    ├─ scheduleAI 按难度分发：
-   │     local → callAI("move")  → worker.aiMove
-   │     dsp   → aiMoveDeepSeek  → 代理 /ask → 商汤
-   │     eng   → aiMoveEngine    → 代理 /ask_engine → 引擎子进程
-   │     ultra → aiMoveEngine    → 代理 /ask_engine(ultra) → Rapfi2025 长思考（多线程）
+   │     easy/hard → callAI("move")  → worker.aiMove
+   │     dsp       → aiMoveDeepSeek  → 代理 /ask → 玩家配置的大模型服务
+   │     ultra     → aiMoveEngine    → 代理 /ask_engine → 引擎子进程（不限时长）
    │   （失败/超时 → 重试 → fallbackMove 兜底，不卡死）
    │
    ├─ AI placeStone → doWinFlow
@@ -144,15 +138,24 @@ Worker 段 = `core/consts.js` + `core/rules.js` + `ai/worker.js`（`build.py` �
 `openReview` → 逐手重建棋盘：本地 `analyzeGame`（Worker）或大模型 `/review`；
 产出亮点/可优化点评、每手快照（`renderReviewBoard`）、胜率曲线图（`drawReviewChart`）。
 
+### 我的棋谱数据流
+`saveGameRecord` 终局写 `localStorage["gomoku_games"]`（最近 100 局）→
+`renderReport` 末尾调 `renderGameLibrary` → 倒序列表 / 胜负 + 难度 + 执色组合筛选 →
+`glSelect` 默认停末手，`glSetStep/glPlay` 用 `glBoardAt(moves, n)` 只重放前 n 手并 `renderCanvas`；
+「导出 SGF」`glSgfForGame/glSgfCollection` 把筛选结果或勾选局写成 `GM[4]FF[4]SZ[15]` collection；
+「管理」勾选后 `glDeleteChecked` 先 `confirm`，再按 id 写回本地记录（不碰 SQLite）；
+「复盘本局」`loadPosition(history)` 重建 `Game` → `openReview` 复用现有 AI 分析；
+收藏只改原记录的 `favorite`，回放与载入复盘均不写新战绩、不调度 AI。
+
 ### AI 对战数据流
-`battleRun` → 每手 `battleMoveAI` 按黑白 AI 身份分发（同 §scheduleAI 三路）→
-记录胜率轨迹 → 终局 `battleSaveGame` 自动存档 → 刷新战报。批量模式跳过观看节奏以提速。
+`battleRun` → `battleRunOne` 批量时用 `battleOpeningFor(Battle.done)` 固定第 N 个中心首手（写入 `meta.opening`）→ 每手 `battleMoveAI` 按黑白 AI 身份分发（同 §scheduleAI 三路）→
+记录胜率轨迹 → 终局 `battleSaveGame` 自动存档 → 刷新战报与 `/game_stats.by_prompt` A/B 卡。训练实验室再读 `/dataset_stats` 展示样本健康度，按 `/export_games` 导出 JSONL/CSV；「本地自对弈 3 局」直接复用同一条批量通道，不新增搜索实现。批量模式跳过观看节奏以提速。
 
 ### 段位综合评级（progress.js）
 报告页段位不再只按「累计局数 + 胜率」粗映射，而是逐局折算实力分（rating），由四个维度综合：
 1. **对局数**：样本门控——不足 5 局只给「见习」，高段位有局数门槛（大师 ≥25、钻石 ≥15、铂金 ≥8）；
 2. **胜负 / 胜率**：Elo 式更新，K 因子随局数下降（<20 局 K=32，<50 局 K=24，之后 16）；
-3. **对手强度**：各档基准 Elo（入门 800 / 进阶 1400 / 大师 2000 / 地狱 2400 / 终极 2600），并按执子折算先手优势（执黑对手 −35、执白 +35，禁手减半）；
+3. **对手强度**：各档基准 Elo（入门 800 / 进阶 1400 / 大师 2000 / 终极 2600），并按执子折算先手优势（执黑对手 −35、执白 +35，禁手减半）；
 4. **走子质量**：用玩家每手前后的胜率变化衡量（成杀/进攻 Δ>0 加分，漏防/送杀大回撤扣分），作为 rating 的小幅微调（±120）。
 
 段位阈值（rating 从高到低）：大师 ≥2050、钻石 ≥1800、铂金 ≥1550、黄金 ≥1350、白银 ≥1150、青铜 ≥950，其余黑铁。
@@ -165,14 +168,16 @@ Worker 段 = `core/consts.js` + `core/rules.js` + `ai/worker.js`（`build.py` �
 | 接口 | 方法 | 作用 |
 |---|---|---|
 | `/health?fast=1` | GET | 秒回服务/模型/Key 状态，含 `engines`（各引擎 exe 是否就位）与 `engine_warm`（默认引擎是否已完成握手+权重加载）；前端状态灯与 `ProxyHealth` 走此轻量探测 |
-| `/health?probe=1` | GET | 向商汤做真实 API 探测（带缓存），返回 `api_ok` |
+| `/health?probe=1` | GET | 向玩家配置的大模型服务做真实 API 探测（带缓存），返回 `api_ok` |
 | `/hello` | POST | 前端心跳（页面在线计数）；首个页面接入时**后台懒预热默认引擎 rapfi**（只做 START/INFO 握手与 NNUE 权重加载、不走子），消除首手十几秒冷启动 |
-| `/ask` | POST | 大模型走子（构建棋盘+提示词 → 商汤 → 解析落点，带重试）；错误透传后端 `code`（429 额度耗尽=`quota_exhausted`、401=`invalid_key`），命中额度耗尽不退避、不白等 |
+| `/ask` | POST | 大模型走子（构建棋盘+提示词 → 玩家配置的 OpenAI 兼容服务 → 解析落点，带重试）；错误透传后端 `code`（429 额度耗尽=`quota_exhausted`、401=`invalid_key`），命中额度耗尽不退避、不白等 |
 | `/review` | POST | 大模型复盘点评 |
 | `/ask_engine` | POST | Gomocup 引擎走子（协议封装、坐标转换、禁手 `INFO rule`、崩溃/超时重建、单例缓存）；**规则盾 `shield_move` 只兜底「四/五」级必应局面**（己成五→堵五成→己活四→堵活四/冲四→己必杀对攻），对方仅能造活三的布局局面一律让位引擎，不短路强棋力 |
 | `/save_game` `/list_games` `/get_game` | POST | SQLite 存档（去重 moves_hash）/列表（过滤 deleted）/读取 |
 | `/verify_game` | POST | 空棋盘重放整局裁决（服务端二次判定胜负，防前端误判） |
 | `/game_stats` | POST | 对局汇总统计 + 各黑白 AI 组合胜率排行 |
+| `/dataset_stats` | POST | 训练样本概览：AI 样本总数/来源（dsp/engine/local/player）、平均手数、胜率轨迹完整率、81 开局覆盖、按 `prompt_version` 分组 |
+| `/export_games` | POST | 训练样本导出：`{format:"jsonl"\|"csv", source:"ai"\|"dsp"\|"engine"\|"local"\|"player", limit<=2000}` → `{count,content,filename}`；JSONL 每行含 moves/win_probs/meta，CSV 标准转义 |
 
 **资源治理**：页面接入即后台懒预热默认引擎（握手+权重，不走子），首手不再冷启动；页面全部关闭 **5 分钟**（`PAGE_BYE_GRACE=300`）后，代理终止所有引擎子进程并自行退出（心跳 90s 兜底），
 宽限期内重新打开页面秒连；启动时有**单实例检测**（端口已被健康代理占用则自动退出，避免重复进程）；

@@ -4,7 +4,12 @@
 >
 > A single-file web Gomoku (Five-in-a-Row) featuring a built-in local AI engine (iterative-deepening alpha-beta + VCF/VCT threat search), optional LLM play, integration with five top-tier Gomocup engines, plus an AI battle lab, live win-rate, AI review, and interactive lessons.
 
-> 界面为星空主题、响应式布局，适配桌面与移动端浏览器（界面截图待补充：建议放入 `screenshots/index_desktop.jpg` 与 `screenshots/index_mobile.jpg` 后在此恢复预览图）。
+> 界面为星空主题、响应式布局，桌面与移动端均已实测；下图来自正式构建产物的无头截图。
+>
+> <p align="center">
+>   <img src="screenshots/index_desktop.png" alt="桌面端对局界面" width="720">
+>   <img src="screenshots/index_mobile.png" alt="移动端对局界面" width="220">
+> </p>
 
 ---
 
@@ -25,8 +30,14 @@
 
 ## 🚀 快速开始 / Quick Start
 
-### 方式一：双击启动（推荐）
-双击 `五子棋.bat`：自动检测代理 → 静默拉起 Python 代理（端口 8766）→ 打开 `index.html`。
+### 方式零：绿色版（最终用户）
+解压发布包 `正式版.zip`（与 `开发/` 同级），双击 **`启动五子棋.vbs`** 即可，无需安装 Python。
+首次使用可双击 **`安装到桌面.vbs`** 创建带棋盘的桌面图标；之后双击桌面「五子棋」直接进入独立应用窗口。
+关闭窗口后，本地服务与引擎会按宽限期自动退出。
+
+### 方式一：源码版启动
+先双击 `五子棋.bat`：自动检测代理 → 静默拉起本地服务（有 `gomoku_server.exe` 用 exe，否则用 Python，端口 8766）；再双击 `index.html` 打开页面。
+想要无地址栏的独立应用窗口，双击 `启动五子棋.vbs`（Edge `--app`）。
 > 自动探测 Python（`pyw` → `pythonw` → `python` → 常见安装路径），无需手动配置。
 
 ### 方式二：手动
@@ -94,11 +105,15 @@ pythonw gomoku_llm_server.py
 ## 📁 目录结构 / Directory
 
 ```
-gomoku/
+开发/
 ├── index.html            # 唯一交付物（构建产物，禁止手改）
+├── index.min.html        # 独立压缩产物
 ├── build.py              # 构建：src/ 合并 → index.html（含自检）
 ├── gomoku_llm_server.py  # Python 代理（http.server + sqlite3）
-├── 五子棋.bat            # 一键启动（自动探测 Python）
+├── 五子棋.bat            # 只拉起并健康检查本地代理，不打开界面
+├── 启动五子棋.vbs        # 等健康检查后打开 Edge 独立窗口
+├── release.bat           # 快速发版
+├── release_full.bat      # 最终发版（含 E2E + 移动端门禁）
 ├── run_tests.bat         # 一键测试
 ├── package.json          # npm 脚本（build/check/test）
 ├── README.md  LICENSE  .gitignore
@@ -111,10 +126,11 @@ gomoku/
 │   ├── ui/               # board_render play_ui ui_core sound llm_status wait_panel
 │   └── app/main.js
 ├── tests/                # 单测（node:test）+ 一致性 + 代理逻辑 + e2e/（全量按钮级 CDP 回归）
-├── scripts/              # check_syntax.js selfplay_regression.js compare_new_old.js make_dist.py fusion_engine.py
-├── docs/                 # ROADMAP ARCHITECTURE DEVELOPMENT LLM CHANGELOG TEST_REPORT_FULL_*
+├── scripts/              # 构建/发版/门禁入口；索引见 scripts/README.md，历史工具在 scripts/archive/
+├── docs/                 # 正式文档；docs/planning/ 规划，docs/design/ 界面预览
 ├── engine_*/             # 离线引擎（rapfi / rapfi25 / yixin / figrid）
-└── _backup/              # 历史回归基准（只读，禁止改删）
+├── dist/                 # PyInstaller 产物（gomoku_server.exe）
+└── backups/              # 历史备份（只读，禁止改删）
 ```
 
 ## 🧠 AI 实现要点 / AI Internals
@@ -136,18 +152,21 @@ run_tests.bat
 :: 或
 node scripts/check_syntax.js   :: src/ 全模块语法门禁
 python build.py                 :: 构建 + 自检（关键符号同源注入）
-python scripts/make_dist.py --check  :: 绿色分发包是否与构建产物同步（发布前跑）
+python scripts/make_dist.py --check  :: 正式版是否与构建产物同步（发布前跑）
 node tests/run_all.js           :: 构建产物自检 + 前端单测 + Worker/主线程一致性 + 代理逻辑 + 自对弈冒烟
+release.bat                     :: 快速发版：语法 → 构建 → 全量测试 → 文档门禁 → PyInstaller → 正式版校验
+release_full.bat                :: 最终发版：release.bat + 23 组 236 条 headless 页面 E2E + 移动端门禁
 ```
 
 - `tests/unit/build_artifact.test.js`：构建产物结构守门——**无外链（保证 file:// 离线可用）**、占位符已替换、脚本段数量、id 无重复、`$()` 引用的元素存在、Worker Blob 内联启动
 - `tests/unit/core.test.js` `winprob.test.js` `rules.test.js` `ai_decision.test.js` `openings.test.js` `daily.test.js`：node:test 单测
 - `tests/test_consistency.js`：从构建产物提取 Worker/主线程镜像函数，断言行为一致（防漂移回归）
 - `tests/test_llm_server.py`：代理纯逻辑测试
-- `tests/e2e/e2e.js`：**全量按钮级端到端回归**（零依赖 Chrome CDP，20 组 235 用例，逐按钮点击 + 真实鼠标事件落子）。
+- `tests/e2e/e2e.js`：**全量按钮级端到端回归**（零依赖 Chrome CDP，23 组 236 用例，逐按钮点击 + 真实鼠标事件落子）。
   起代理后 `cd tests/e2e && node e2e.js`，产出 `docs/TEST_REPORT_FULL_<日期>.md` + 逐项 JSON + 截屏；用法见 `tests/e2e/README.md`
 - 本机实测报告：
-  - `docs/TEST_REPORT_FULL_20261003.md`（215 项按钮级 E2E，含性能/体积/端点矩阵/缺陷与回归门禁）
+  - `docs/TEST_REPORT_FULL_20261203.md`（236 项按钮级 E2E，含性能/体积/端点矩阵/缺陷与回归门禁）
+  - `docs/TEST_REPORT_FULL_20261003.md`（215 项按钮级 E2E，历史基准）
   - `docs/research/TEST_REPORT_20260918.md`（Playwright 无头 47 项 UI + 25×3 组合矩阵）
 
 ## 🙏 引擎致谢 / Engine Credits
@@ -175,14 +194,13 @@ python build.py                 :: 构建 index.html，并**顺带刷新 index.m
 node tests/run_all.js           :: 单测 + 一致性 + 代理逻辑 + 自对弈冒烟
 
 :: 改过页面/交互时，再跑一遍全量按钮级回归
-pythonw gomoku_llm_server.py    :: 另开一个窗口起代理
-cd tests\e2e && node e2e.js     :: 215 项；产出 docs/TEST_REPORT_FULL_<日期>.md
+python scripts\run_e2e.py         :: 自动起代理 + 23 组 236 条 headless 页面回归 + 移动端门禁，跑完清理进程树
 
 :: 确认产物包含改动
 findstr "你的特征串" index.html
 ```
 
-铁律：**只改 `src/`，`index.html` 是构建产物禁止手改**；`_backup/` 为回归基准禁止改删；`build.py` 占位符 `<!--@@CSS@@/@@WORKER@@/@@MAIN@@-->` 严格对应。详见 `AGENTS.md` / `docs/DEVELOPMENT.md`。
+铁律：**只改 `src/`，`index.html` 是构建产物禁止手改**；`backups/` 为历史备份禁止改删；`build.py` 占位符 `<!--@@CSS@@/@@WORKER@@/@@MAIN@@-->` 严格对应。详见 `AGENTS.md` / `docs/DEVELOPMENT.md`。
 
 > `python build.py` 默认会重新压缩 `index.min.html`（terser 缺失时跳过并告警）；只想出开发版用 `--no-minify`。
 > 压缩产物尾部带 `<!-- min-build src-sha256=XXXX -->` 构建戳，`build.py` 与 `scripts/make_dist.py --check` 都会比对它，

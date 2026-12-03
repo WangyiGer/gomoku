@@ -9,7 +9,7 @@
 |---|---|
 | Python | 用 `py` launcher 调用，或在 `tests/run_all.js` 用 `PYTHON_EXE` 环境变量指定解释器（`pythonw` 用于静默启动代理）。**路径随机器变化**，不要写死 |
 | Node.js | 已安装（`node --check` 语法门禁、`node --test` 单测、`node tests/e2e/e2e.js` 端到端回归） |
-| Git | 已安装，仓库根即项目根（扁平结构），已有提交历史；`.gitignore` 已排除引擎二进制、`*.db`、`index.min.html`、`_shots/`、`_backup/` |
+| Git | 已安装；Git 根为 `E:\ai开发五子棋`，工作区是 `开发/`。`.gitignore` 已排除引擎二进制、`*.db`、`index.min.html`、`_shots/`、`backups/`、`正式版/` |
 | Chrome / Edge | 仅端到端回归需要（零依赖 CDP 驱动 headless 浏览器）；`tests/e2e/cdp.js` 自动探测 Chrome/Edge，profile 用独立临时目录 |
 | 端口 | 代理固定 8766（8765 被工作区沙箱占用） |
 
@@ -23,7 +23,7 @@
 1. 改 src/ 下对应分层模块（core / ai / features / ui / app）
 2. node scripts/check_syntax.js        # 语法门禁（node --check 全模块）
 3. python build.py                     # 拼接 src/ → index.html
-4. 浏览器刷新验证（file:// 双击 index.html 或五子棋.bat）
+4. 浏览器刷新验证（file:// 双击 index.html，或双击 启动五子棋.vbs 走完整启动链路；五子棋.bat 只拉起服务，不打开界面）
 5. 跑测试（见 §3）
 ```
 
@@ -49,17 +49,20 @@ node tests/run_all.js                  # 跨平台一键
 | `tests/unit/winprob.test.js` | 棋型评分、局面评估、胜率映射与终局短路 |
 | `tests/test_consistency.js` | Worker 段与主线程段镜像函数一致性（读 index.html，需先 build） |
 | `tests/test_llm_server.py` | 代理纯逻辑（棋盘构建、落点解析、提示词、健康检查、探测） |
-| `tests/e2e/e2e.js` | **全量按钮级端到端回归**（零依赖 CDP，20 组 235 用例）；见下节 |
+| `tests/e2e/e2e.js` | **全量按钮级端到端回归**（零依赖 CDP，23 组 236 用例）；见下节 |
 
 ### 3.1 全量端到端回归（tests/e2e/）
 
 单元测试管不到「点了按钮到底有没有反应」，这一层用真实浏览器补齐：
 
 ```bash
-pythonw gomoku_llm_server.py    # 先起代理（大模型档/引擎档/存档用例需要）
-cd tests/e2e && node e2e.js     # 逐按钮点击 + 真实鼠标事件落子
+python scripts/run_e2e.py       # 自动起代理 + 23 组 236 条 headless 回归 + 移动端门禁 + 清理进程树
+# 或手动：
+pythonw gomoku_llm_server.py
+cd tests/e2e && node e2e.js
 ```
 
+- 最终发版用 `release_full.bat`：先跑 `release.bat` 打包，再跑 `run_e2e.py` 页面回归与移动端门禁。
 - 产出 `docs/TEST_REPORT_FULL_<日期>.md`（汇总）、`docs/e2e_results_<日期>.json`（逐项原始数据，**每写完一条就落盘**）、`_shots/e2e_<日期>/`（分组截屏）。
 - 改完页面建议跑一遍；**已知缺陷位置都有回归门禁用例**，改回旧写法会立刻变红。
 - 三个必踩的坑（headless 默认视口只有 762×428、切分段会 `resetGame()`、AI 回合是异步的）见 `tests/e2e/README.md`。
@@ -81,8 +84,7 @@ Get-CimInstance Win32_Process -Filter "Name='pythonw.exe'" |
   Where-Object { $_.CommandLine -match 'gomoku_llm_server' } |
   ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
 
-# 3. 静默启动新代理（注意带 LLM_PORT=8766，否则默认 8765 连不上）
-$env:LLM_PORT="8766"
+# 3. 静默启动新代理（端口固定 8766，见 gomoku_llm_server.py::PORT）
 Start-Process -FilePath "pythonw.exe" `
   -ArgumentList 'gomoku_llm_server.py' -WindowStyle Hidden
 
@@ -94,13 +96,12 @@ curl.exe http://127.0.0.1:8766/health
 
 | 文件 | 作用 |
 |---|---|
-| `llm_config.example.json` | **空 Key 模板，入库**；分发包 `llm_config.json` 由 `make_dist.py` 从此文件生成 |
-| `llm_config.local.json` | **本机真实 Key，`.gitignore` 排除**；开发者填这里，大师档即生效，不进包、不入库 |
-| `llm_config.json` | 分发包内由模板生成的空配置；最终用户也可直接把自己的 Key 填进来（兼容使用说明） |
+| `llm_config.example.json` | **空 Key 模板，入库**；仅作打包模板与示例，运行时不读；分发包 `llm_config.json` 由 `make_dist.py` 从此文件生成 |
+| `llm_config.local.json` | **本机真实 Key，`.gitignore` 排除**；设置面板保存到这里，优先级最高，不进包、不入库 |
+| `llm_config.json` | 分发包内由模板生成的空配置；最终用户也可直接把自己的 Key 填进来 |
 | `llm_prompts.json` | 大模型走子/复盘提示词，含 `version`；**改后 bump version** |
-| 环境变量 | `SENSENOVA_API_KEY`（Key）、`LLM_PORT`、`LLM_MODEL`、`LLM_TIMEOUT` |
 
-配置优先级：环境变量 → `llm_config.local.json` → `llm_config.json` → 最外层 `llm_config.json` → `llm_config.example.json` → 内置默认（见 `gomoku_llm_server.py::load_config()`）。
+配置优先级：`llm_config.local.json` → `llm_config.json`；两者都没有时 `base_url/model/api_key` 为空，页面显示「未配置」并由玩家在面板填写。**不再读取环境变量、外层目录或 example 作为运行配置**（见 `gomoku_llm_server.py::load_config()`）。
 **禁止**把真实 Key 写入 `llm_config.example.json`；模板含 Key 时 `make_dist.py` 会直接报错中止。
 
 ## 6. 引擎维护
@@ -117,12 +118,12 @@ curl.exe http://127.0.0.1:8766/health
 |---|---|
 | 双击 bat / 快捷方式打不开 | bat 首行 `chcp 65001`（UTF-8 代码页），文件保存为 UTF-8；看 `logs/proxy.log` |
 | 状态灯“未连接” | curl `/health`；未起代理则双击 bat（优先 exe 否则自动找 Python）；前端引擎调用自动重试 3 次 |
-| “API Key 未配置” | 检查环境变量与最外层 `llm_config.json` |
+| “API Key 未配置” | 检查设置面板或 `llm_config.local.json` / `llm_config.json`（不再读环境变量） |
 | “API 校验失败” | `/health?probe=1` 看具体错误（401/429/5xx） |
 | 引擎通信失败 / 返回非法落点 | 看 `logs/engine.log`（`>>` 发送 / `<<` 接收 / `!! stderr`）；代理已内置重建重试 2 次；核对坐标 0-based、`BOARD x,y,who`、命令顺序 |
 | 禁手模式无法落子 | 确认开局已锁定禁手；Rapfi 系走 `INFO rule 4`，弈心2018/FIGRID 走后端兜底 |
 | 程序关闭后仍占内存 | 代理靠页面心跳，全部页面关闭 5min（`PAGE_BYE_GRACE=300`）后自动终止引擎并退出（90s 兜底）；单实例检测防重复启动 |
-| 端口冲突 | 改 `port` / `LLM_PORT`，同步前端 `LLM_PROXY` 与两个 bat |
+| 端口冲突 | 优先关闭占用 8766 的程序；如确需改端口，必须同步改 `gomoku_llm_server.py::PORT` 与前端 `LLM_PROXY`（默认不建议改） |
 
 ## 8. 工具脚本（scripts/）
 

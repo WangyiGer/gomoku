@@ -63,12 +63,13 @@ function battleWinnerAI(){
 }
 
 /* 单局：双方轮流走直到终局 */
-/* 开局变体：黑第一手轮换主流开局点——打破 local/引擎的确定性（否则批量对局逐手重复，
-   100 局实际只有 1-7 个唯一对局，数据库被重复记录灌爆、战绩统计失真） */
-const BATTLE_OPENINGS = [[7,7],[7,8],[8,7],[6,6],[6,8],[8,6],[8,8],[7,6],[6,7],[9,9],[5,5],[9,7]];
+/* 开局变体：首手从 battle_openings.js 的 81 个中心点按局序取，打破 local/引擎的
+   确定性（否则批量对局逐手重复，100 局实际只有 1-7 个唯一对局，数据库被重复记录
+   灌爆、战绩统计失真）。固定洗牌顺序同时服务于提示词 A/B 的按局配对。 */
 async function battleRunOne(){
   Battle.moves = []; Battle.winProbs = [];
   Battle.board = newBoard(); Battle.lastMove = null; Battle.win = null;
+  Battle.opening = Battle.games > 1 ? battleOpeningFor(Battle.done) : null;
   renderBattle();
   const maxMoves = SIZE * SIZE;
   for(let step = 0; step < maxMoves; step++){
@@ -81,10 +82,9 @@ async function battleRunOne(){
       + (ai === "yixin18" ? "（该引擎每手约 2-4 秒，请耐心等待）" : (ai === "dsp" ? "（大模型思考约 5-30 秒）" : ""));
     let mv = null;
     try{ mv = await battleMoveAI(Battle.moves); }catch(e){ mv = null; }
-    /* 开局变体：黑第一手用预置点轮换（第 g 局），保证每局对局不同 */
-    if(step === 0 && Battle.games > 1){
-      const op = BATTLE_OPENINGS[Battle.done % BATTLE_OPENINGS.length];
-      mv = { r: op[0], c: op[1] };
+    /* 开局采样：黑第一手用本局配对点，保证批量对局的首手不同 */
+    if(step === 0 && Battle.opening){
+      mv = { r: Battle.opening[0], c: Battle.opening[1] };
     }
     if(Battle.stop) return "stopped";
     if(!mv || !inBoard(mv.r, mv.c) || Battle.board[mv.r][mv.c]){
@@ -92,9 +92,8 @@ async function battleRunOne(){
       $("btStatus").textContent = whoName + " 返回异常，重试一次…";
       await battleSleep(400);
       try{ mv = await battleMoveAI(Battle.moves); }catch(e){ mv = null; }
-      if(step === 0 && Battle.games > 1){
-        const op = BATTLE_OPENINGS[Battle.done % BATTLE_OPENINGS.length];
-        mv = mv || { r: op[0], c: op[1] };
+      if(step === 0 && Battle.opening){
+        mv = mv || { r: Battle.opening[0], c: Battle.opening[1] };
       }
       if(Battle.stop) return "stopped";
       if(!mv || !inBoard(mv.r, mv.c) || Battle.board[mv.r][mv.c]){
@@ -141,6 +140,7 @@ async function battleSaveGame(){
         forbid: Battle.forbid ? 1 : 0,
         result: result,
         winner: Battle.win && Battle.win.color ? Battle.win.color : 0,
+        meta: Battle.opening ? { opening: Battle.opening.slice() } : {},
       }),
     });
     const data = await resp.json();
@@ -213,6 +213,7 @@ function battleStop(){
 async function refreshBattleGames(){
   const box = $("btGames"); if(!box) return;
   const bb = Battle.black, bw = Battle.white;   // 当前黑白 AI 组合
+  refreshPromptAB();                            // A/B 是全局报表，不随当前组合过滤
   try{
     const resp = await fetch(LLM_PROXY + "/list_games", {
       method: "POST",
@@ -241,6 +242,54 @@ async function refreshBattleGames(){
     renderBattleRank(data.list);
   }catch(e){ box.textContent = "读取失败（代理未连接）"; }
 }
+/* 大模型提示词 A/B：按 prompt_version 聚合「dsp vs 非 dsp」的对局。
+   分数口径为 dsp 视角得分率（胜 1 / 和 0.5 / 负 0），样本 <20 明确标注「样本少」。 */
+async function refreshPromptAB(){
+  const el = $("btPromptAB"); if(!el) return;
+  try{
+    const resp = await fetch(LLM_PROXY + "/game_stats", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    const data = await resp.json();
+    renderPromptAB(data && data.ok ? data.stats : null);
+  }catch(e){
+    el.textContent = "读取失败（代理未连接）";
+  }
+}
+
+function _btEsc(s){
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
+
+function renderPromptAB(stats){
+  const el = $("btPromptAB"); if(!el) return;
+  const list = (stats && stats.by_prompt) || [];
+  if(!list.length){
+    el.innerHTML = '<div class="bt-ab-empty">暂无「大模型 vs 引擎」的 A/B 样本。<br>'
+      + '用大模型对任一引擎批量对战；换一版 <code>llm_prompts.json</code> 再跑一批即可对比。</div>';
+    return;
+  }
+  el.innerHTML = list.slice(0, 6).map(p => {
+    const n = p.n || 0;
+    const rate = Math.max(0, Math.min(100, Math.round((p.score_rate || 0) * 100)));
+    const low = n < 20;
+    return '<div class="bt-ab-row">'
+      + '<div class="bt-ab-top"><span class="bt-ab-ver">' + _btEsc(p.version) + '</span>'
+      + '<span class="bt-ab-n">' + n + ' 局' + (low ? ' · 样本少' : '') + '</span></div>'
+      + '<div class="bt-ab-bar"><i style="width:' + rate + '%"></i></div>'
+      + '<div class="bt-ab-meta"><b>' + rate + '%</b> 得分率 · '
+      + (p.wins || 0) + ' 胜 ' + (p.losses || 0) + ' 负 ' + (p.draws || 0) + ' 和'
+      + ' · 均 ' + (p.avg_total || 0) + ' 手'
+      + (p.forbid ? ' · 禁手局 ' + p.forbid : '') + '</div>'
+      + '</div>';
+  }).join("") + '<div class="bt-ab-foot">得分率 = 胜 1 / 和 0.5 / 负 0；批量对局按局序配对 81 个开局。'
+    + '跨版本对比请保持同一对手/禁手/思考时间，混跑样本只作趋势。</div>';
+}
+
 /* 引擎胜率排行：聚合全部组合的局数/黑胜率，按局数降序 */
 function renderBattleRank(list){
   const rankEl = $("btRank"); if(!rankEl) return;
