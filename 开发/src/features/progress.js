@@ -313,6 +313,32 @@ function _renderMistakes(el, mis){
   }).join("");
 }
 
+/* P2 复盘练习：列出到期的关键失误卡，点「练」重放局面 */
+function _renderDrills(el){
+  if(!el) return;
+  var list = (typeof srsDrills === "function") ? srsDrills(5) : [];
+  if(!list.length){
+    el.innerHTML = '<p style="color:var(--sub);font-size:13px;line-height:1.7;">' +
+      '暂无到期的复盘练习。打完一局后，在复盘里点「练这一手」就会把关键失误加入这里，' +
+      '按 1 → 3 → 7 天的节奏复习。</p>';
+    return;
+  }
+  el.innerHTML = list.map(function(rec, i){
+    var d = rec.data || {};
+    var label = rec.label || ("第 " + (d.n || 0) + " 手");
+    return '<div class="rp-drill-row">' +
+      '<div><b>' + label + '</b><span>第 ' + ((rec.stage | 0) + 1) + ' 阶复习 · 已练 ' +
+      ((rec.right | 0) + (rec.wrong | 0)) + ' 次</span></div>' +
+      '<button type="button" class="btn rp-drill-go" data-i="' + i + '">练</button></div>';
+  }).join("");
+  el.querySelectorAll(".rp-drill-go").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var rec = list[+btn.dataset.i];
+      if(rec && typeof startSrsDrill === "function") startSrsDrill(rec);
+    });
+  });
+}
+
 /* 统计：局数 / 胜局 / 胜率 / 当前连胜 / 达成成就 / 段位 / 五维 */
 function ProgressCompute(){
   var games = _loadLocalGames();
@@ -472,6 +498,8 @@ function renderReport(){
   var games = _loadLocalGames();
   var emptyEl = $("reportEmpty"), bodyEl = $("reportBody");
   if(!emptyEl || !bodyEl) return;
+  /* 复盘练习卡独立于统计：无对局记录时也展示已入库的练习 */
+  _renderDrills($("rpDrills"));
   if(games.length === 0){
     emptyEl.hidden = false; bodyEl.hidden = true; return;
   }
@@ -610,7 +638,7 @@ function _renderWeakness(dims){
   if(weak.length){
     var dimNames = { opening:"开局", midgame:"中盘", endgame:"残局", defense:"防守", attack:"进攻" };
     var tips = weak.map(function(w){ return dimNames[w.key] || w.label; }).join(" / ");
-    var due = (typeof srsDueCount === "function") ? srsDueCount() : 0;
+    var due = (typeof srsPuzzleDueCount === "function") ? srsPuzzleDueCount() : 0;
     var box = document.createElement("div");
     box.className = "rp-weak-review";
     box.innerHTML = '<span>弱项：' + tips + ' · 到期错题 ' + due + ' 题</span>' +

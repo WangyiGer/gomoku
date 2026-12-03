@@ -149,6 +149,11 @@ test("P0-3 computeBestMoves：玩家实际走最佳点时 Δ≈0 且 best=实际
   assert.equal(last.best.r, 7);
   assert.equal(last.best.c, 6, "最佳点应为 7,6（成活四）");
   assert.ok(Math.abs(last.delta) < 0.02, "实际走最佳点时 Δ 应≈0（实际 " + last.delta + "）");
+  assert.ok(Array.isArray(last.top) && last.top.length >= 2, "应给出至少 2 个候选着法");
+  assert.equal(last.top[0].r, 7);
+  assert.equal(last.top[0].c, 6, "候选第一项应等于 best");
+  assert.ok(last.top[0].reason && last.top[0].reason.length >= 4, "候选应带棋型理由");
+  assert.ok(/四|成五/.test(last.top[0].reason), "活四候选的理由应提到四/成五，实际：" + last.top[0].reason);
 });
 
 test("P0-3 computeBestMoves 反向对照：玩家走劣手时 实际胜率明显低于最佳（Δ<0）", () => {
@@ -164,6 +169,8 @@ test("P0-3 computeBestMoves 反向对照：玩家走劣手时 实际胜率明显
   assert.ok(last, "应返回最后一手的 best");
   assert.ok(last.delta < -0.1, "劣手应使 Δ 明显为负（实际 " + last.delta + "）");
   assert.ok(last.bestProb > last.actualProb + 0.1, "最佳点胜率应显著高于实际");
+  assert.ok(Array.isArray(last.top) && last.top.length >= 2, "劣手也应给出候选着法");
+  assert.ok(last.top.some(t => t.r === 7 && (t.c === 6 || t.c === 10)), "候选中应包含成四的关键点");
 });
 
 /* ---------------- P0-2：报告图表绘制（参数化 canvas） ---------------- */
@@ -192,4 +199,12 @@ test("P0-2 图表函数 反向对照：空数据不抛错且清空画布", () =>
   env.drawReportWinCurve(cv, []);
   env.drawReportTrend(cv, []);
   assert.ok(calls.indexOf("clearRect") >= 0, "空数据应清空画布");
+});
+
+test("P2 _moveReason：堵对方活四识别正确，且不污染棋盘", () => {
+  const b = board();
+  b[7][7] = WHITE; b[7][8] = WHITE; b[7][9] = WHITE;
+  const reason = env._moveReason(b, 7, 6, BLACK);
+  assert.strictEqual(reason, "堵活四");
+  assert.strictEqual(b[7][6], EMPTY, "理由计算后应复原落点");
 });

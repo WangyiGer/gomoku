@@ -165,3 +165,32 @@ test("掌握判定与损坏存储容错", () => {
   assert.strictEqual(r.stage, 4);
   assert.strictEqual(p.srsMastered("y"), true);
 });
+
+test("P2 复盘练习卡：同一局面去重、到期入队、答对后保留题目数据", () => {
+  const env = boot();
+  const p = pick(env, ["srsUpsertDrill", "srsDrills", "srsDrillCount", "srsReview"]);
+  const data = {
+    history: [{ r: 7, c: 7, color: 1 }, { r: 0, c: 1, color: 2 }],
+    turn: 1, n: 3, diff: "hard", forbid: false, answer: { r: 7, c: 8 },
+  };
+  const a = p.srsUpsertDrill(data, "第 3 手", ["复盘", "失误"]);
+  assert.strictEqual(a.kind, "drill");
+  assert.ok(a.data && a.data.answer && a.data.answer.c === 8, "题目数据应完整保存");
+  assert.strictEqual(p.srsDrillCount(), 1);
+  const b = p.srsUpsertDrill(data, "第 3 手", ["复盘"]);
+  assert.strictEqual(b.id, a.id, "同一局面不应重复建卡");
+  assert.strictEqual(p.srsDrills(0).length, 1, "到期队列不应重复");
+  const r = p.srsReview(a.id, true, { kind: "drill", label: "第 3 手" });
+  assert.strictEqual(r.stage, 1);
+  assert.ok(r.data && r.data.answer.r === 7, "答对后仍保留题目数据");
+  assert.strictEqual(p.srsDrills(0).length, 0, "未到期时不应出现在队列里");
+});
+
+test("今日复习计数只算题库：复盘练习不撑大「今日复习 (N)」", () => {
+  const env = boot({ gomoku_srs: { pz1: { id: "pz1", kind: "puzzle", due: Date.now() - 1000, stage: 0, ease: 2.5, interval: 1 } } }, [{ id: "pz1" }]);
+  const p = pick(env, ["srsUpsertDrill", "srsPuzzleDueCount", "srsDueCount", "srsDrillCount"]);
+  p.srsUpsertDrill({ history: [{ r: 7, c: 7, color: 1 }], turn: 1, n: 0, answer: { r: 7, c: 8 } }, "练习");
+  assert.strictEqual(p.srsDrillCount(), 1);
+  assert.strictEqual(p.srsPuzzleDueCount(), 1, "题库到期数应为 1");
+  assert.strictEqual(p.srsDueCount(), 2, "原始到期数仍包含 drill，用于区分口径");
+});

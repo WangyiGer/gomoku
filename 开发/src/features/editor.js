@@ -22,6 +22,9 @@ var Editor = {
   diff: "hard",           // 求最佳 / 续弈所用 AI 难度
   _mode: "ai",            // 续弈模式 ai | pvp
   _side: BLACK,           // 续弈时玩家执子
+  _drillId: null,         // P2 复盘练习：当前 SRS 卡片 id
+  _drillAnswer: null,     // 本题推荐落点 {r,c}
+  _drillLabel: "",
   bound: false
 };
 function labNewBoard(){ Editor.board = newBoard(); }
@@ -143,6 +146,16 @@ function onLabClick(ev){
     Editor.board[r][c] = col;
     Editor.stack.push({ r:r, c:c, color:col, removed:false });
     Editor.turn = oppOf(col);
+    /* P2 复盘练习：落点命中推荐点即算答对，推进 SRS（同一题只记一次） */
+    if(Editor._drillId && Editor._drillAnswer &&
+       r === Editor._drillAnswer.r && c === Editor._drillAnswer.c){
+      var rec = (typeof srsReview === "function")
+        ? srsReview(Editor._drillId, true, { kind:"drill", label:Editor._drillLabel }) : null;
+      toast("答对了！复盘练习已记录" + (rec ? "，下次复习 " + new Date(rec.due).toLocaleDateString() : ""));
+      Editor._drillId = null; Editor._drillAnswer = null;
+    } else if(Editor._drillId){
+      toast("不是本题推荐点；可「悔摆」后重试，或点「求最佳」对照");
+    }
   }
   Editor.last = { r:r, c:c }; Editor.best = null;
   labAutoJudge();
@@ -163,6 +176,7 @@ function labUndo(){
 function labClear(){
   labNewBoard(); Editor.stack = []; Editor.turn = BLACK;
   Editor.last = null; Editor.best = null;
+  Editor._drillId = null; Editor._drillAnswer = null; Editor._drillLabel = "";
   labAutoJudge("已清空");
 }
 
@@ -294,6 +308,40 @@ function labContinue(){
    （研究室只保留个人复盘摆子空间）。为不破坏既有能力，本文件上方仍保留纯局面
    编解码工具 encodePosition / decodePosition；game.js 的 _parseSGF 仍可解析 SGF 文本，
    将来若恢复棋谱互通可直接复用，无需重写。 */
+
+/* ---------- P2 复盘练习：从复盘/报告载入「犯错前」局面 ---------- */
+function labLoadFromReview(history, turn, opts){
+  opts = opts || {};
+  history = Array.isArray(history) ? history : [];
+  Editor.board = newBoard();
+  history.forEach(function(m){ if(inBoard(m.r, m.c)) Editor.board[m.r][m.c] = m.color; });
+  Editor.stack = history.map(function(m){ return { r:m.r, c:m.c, color:m.color, removed:false }; });
+  Editor.turn = turn === WHITE ? WHITE : BLACK;
+  var last = history.length ? history[history.length - 1] : null;
+  Editor.last = last ? { r:last.r, c:last.c } : null;
+  Editor.best = null; Editor.judge = null;
+  Editor._drillId = opts.drillId || null;
+  Editor._drillAnswer = opts.answer ? { r:opts.answer.r, c:opts.answer.c } : null;
+  Editor._drillLabel = opts.drillLabel || "";
+  if(opts.diff) Editor.diff = opts.diff;
+  if(opts.forbid !== undefined) Editor.forbid = !!opts.forbid;
+  if(typeof labSyncSegs === "function") labSyncSegs();
+  if(typeof showView === "function") showView("lab");
+  labAutoJudge();
+  labRefreshInfo(opts.note || "从复盘载入的练习局面");
+}
+
+/* 报告页「复盘练习」入口：按 SRS 记录重放一题 */
+function startSrsDrill(rec){
+  if(!rec || !rec.data) return;
+  var d = rec.data;
+  labLoadFromReview(d.history || [], d.turn, {
+    diff: d.diff, forbid: !!d.forbid,
+    note: "复盘练习 · " + (rec.label || "第 " + (d.n || 0) + " 手") +
+          "：在棋盘上找出更好的点（点「求最佳」可对照）",
+    drillId: rec.id, drillLabel: rec.label || "", answer: d.answer
+  });
+}
 
 /* ---------- 分段控件 ---------- */
 function labSyncSegs(){

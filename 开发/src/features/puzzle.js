@@ -189,7 +189,7 @@ function pzOpenAdaptiveReview(){
 
 /* 刷新「今日复习」按钮上的到期数量（残局页 + 报告页共用） */
 function pzRenderReviewBadges(){
-  var due = (typeof srsDueCount === "function") ? srsDueCount() : 0;
+  var due = (typeof srsPuzzleDueCount === "function") ? srsPuzzleDueCount() : 0;
   var a = $("pzReviewBtn"), b = $("rpReviewBtn");
   if(a) a.textContent = "今日复习 (" + due + ")";
   if(b) b.textContent = "今日复习 (" + due + ")";

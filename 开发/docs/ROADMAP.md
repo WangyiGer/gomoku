@@ -253,6 +253,7 @@ cd tests/e2e && node e2e.js           :: 全量按钮级端到端回归（需先
 
 | 日期 | 事项 | 状态 |
 |---|---|---|
+| 2026-12-03 | **P2 复盘教学闭环**：`computeBestMoves` 增 `top`（前 3 候选 + 棋型理由 + 预计胜率）；复盘项可点候选在棋盘试下（金环），「练这一手」把犯错前局面载入研究室并写 `drill:` SRS 卡；研究室命中推荐点推进 SRS、错点提示；报告页新增「复盘练习」卡（无对局也展示）；`srsPuzzleDueCount` 保持「今日复习 (N)」只数题库。**验证**：build 654648 B、check_syntax 38、check_docs PASS、单测 239/239、一致性 1230/0、Python/自对弈 PASS；全量 E2E 223/228（5 项既有：残局 3 + 焦点 2；G13 复盘 8/8）；无头三档布局、候选/试下/练习/答对/键盘回车均通过 | 完成 |
 | 2026-12-03 | **P0 复盘准确性修复**：`computeBestMoves` 候选枚举改为「落子前基线 + 包含实际落点」，修复实际手被 `if(board[r][c])` 排除导致 Δ 恒为正；`report_review` P0-3 由 11/12 → **12/12** | 完成 |
 | 2026-12-03 | **P2f 等级分与自适应对手**：新增 `src/features/elo.js`（玩家 Elo/RD/执色战绩/见习、按期望胜率最接近 50% 选档并带滞回与胜率带）；对局页新增自适应开关，报告页新增 Elo 卡；代理新增只读 `GET /elo`；新增 `scripts/elo_rate.py`（Bradley-Terry）+ `engine_match.match()` 结构化统计；AI 对战页新增引擎等级分卡；`tests/unit/elo.test.js` 6 例。**验证**：build 643510 字节、check_syntax 38 模块、check_docs PASS、单测 236/236、一致性/Python/自对弈全 PASS；无头冒烟（1440×1000）无 JS 异常，Elo 卡/引擎榜/自适应选档均按预期渲染 | 完成 |
 | 2026-10-03 | 本路线图落盘（`docs/ROADMAP.md`），并接入 INIT / README / ARCHITECTURE / DEVELOPMENT / AGENTS 的文档指针 | 完成 |

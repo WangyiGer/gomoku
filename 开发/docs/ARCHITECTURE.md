@@ -86,9 +86,10 @@ Worker 段 = `core/consts.js` + `core/rules.js` + `ai/worker.js`（`build.py` �
 | `battle.js` | AI 对战实验室：`Battle`、`battleMoveAI`（按 AI 身份分发）、批量 1–100 局、自动存档、战报统计；`battleNeedsProxy()` 判定后开局 `waitReady(9000)` 预检，代理离线直接拦下不开局（本地 vs 本地不预检），杜绝非法废局 |
 | `review.js` | 复盘点评的教学内容数据（`LESSONS`） |
 | `learn.js` | 学习界面：课程列表、课程棋盘、分步回放、自动演示 |
-| `progress.js` | 棋力报告：`ProgressCompute`、四维综合段位 `computeSkill`（Elo 对战胜负 + 对手强度 + 走子质量）、`renderReport`、五维雷达（确定性，无随机分） |
+| `progress.js` | 棋力报告：`ProgressCompute`、四维综合段位 `computeSkill`（Elo 对战胜负 + 对手强度 + 走子质量）、`renderReport`、五维雷达（确定性，无随机分）、复盘练习卡 `_renderDrills`（到期 drill，独立于统计） |
+| `srs.js` | SRS 间隔复习（`gomoku_srs`）：`srsReview`（1→3→7 天）、`srsDueList`、`srsAdaptiveQueue`、`srsPuzzleDueCount`（今日复习按钮口径）；复盘练习 `srsUpsertDrill/srsDrills`（重放局面 + 推荐点） |
 | `puzzle.js` / `puzzle_data.js` | 残局模式：東海連珠会「詰連珠」真题 100 道、九等难度、官方首手提示/杀点、纯前端 AI 续走 |
-| `editor.js` / `backup.js` | 研究室摆子复盘（禁手规则下黑棋三三 / 四四 / 长连点拦截、仅恰好五连判胜，复用 rules.forbiddenKind） / 成长数据导出导入备份 |
+| `editor.js` / `backup.js` | 研究室摆子复盘（禁手规则下黑棋三三 / 四四 / 长连点拦截、仅恰好五连判胜，复用 rules.forbiddenKind）；`labLoadFromReview/startSrsDrill` 重放复盘练习，命中推荐点写 SRS / 成长数据导出导入备份 |
 
 ### ui/ — UI 层
 | 文件 | 职责 |

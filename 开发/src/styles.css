@@ -1161,3 +1161,25 @@ header::after{
 .bt-elo-empty code{color:var(--gold);font-size:11px;}
 .bt-elo-foot{font-size:11px;color:var(--dim);margin-top:6px;}
 @media (max-width:600px){.rp-elo{grid-template-columns:repeat(2,1fr);}}
+
+/* ===== P2 复盘教学：更好的下法 / 复盘练习 ===== */
+.rv-alts{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);}
+.rv-alts-title{font-size:11px;color:var(--dim);margin-bottom:4px;letter-spacing:.5px;}
+.rv-alt{display:flex;align-items:center;gap:8px;width:100%;padding:5px 8px;margin:2px 0;
+  background:rgba(102,153,204,.08);border:1px solid rgba(102,153,204,.22);border-radius:6px;
+  color:var(--text);font-size:12px;cursor:pointer;text-align:left;}
+.rv-alt:hover{border-color:var(--gold);background:rgba(212,175,55,.1);}
+.rv-alt.actual{border-color:rgba(210,100,79,.5);background:rgba(210,100,79,.08);}
+.rv-alt-move{flex:none;font-weight:700;color:var(--gold);}
+.rv-alt-why{flex:1;color:var(--sub);}
+.rv-alt-p{flex:none;color:var(--sub);}
+.rv-alt-tag{flex:none;font-size:10px;color:#d2644f;}
+.rv-drill{margin-top:6px;padding:4px 10px;font-size:12px;border:1px solid rgba(212,175,55,.5);
+  background:rgba(212,175,55,.12);color:var(--gold);border-radius:6px;cursor:pointer;}
+.rv-drill:hover{background:var(--gold);color:#201b10;}
+.rp-drills{display:flex;flex-direction:column;gap:6px;}
+.rp-drill-row{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:7px 10px;background:rgba(255,255,255,.03);border-radius:6px;font-size:13px;}
+.rp-drill-row b{display:block;color:var(--text);font-weight:600;}
+.rp-drill-row span{font-size:11px;color:var(--sub);}
+.rp-drill-row .btn{padding:3px 12px;font-size:12px;}

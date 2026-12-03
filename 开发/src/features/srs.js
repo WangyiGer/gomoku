@@ -53,6 +53,7 @@ function srsBlank(id, meta){
     tier: (meta.tier | 0) || 0,
     tags: (meta.tags && meta.tags.length) ? meta.tags.slice(0, 8) : [],
     label: meta.label || "",
+    data: meta.data || null,
     stage: 0, ease: SRS_DEFAULT_EASE, interval: 1,
     due: srsNow(), last: 0, right: 0, wrong: 0,
   };
@@ -82,6 +83,7 @@ function srsNormalize(raw, id, meta){
     if(meta.kind) rec.kind = String(meta.kind);
     if(meta.tier) rec.tier = meta.tier | 0;
     if(meta.label) rec.label = String(meta.label);
+    if(meta.data) rec.data = meta.data;
     if(meta.tags && meta.tags.length){
       for(k = 0; k < meta.tags.length; k++){
         var t = String(meta.tags[k]);
@@ -139,6 +141,45 @@ function srsReview(id, correct, meta){
   return rec;
 }
 
+/* ---------- P2 复盘练习：把一局里的关键失误变成可重放的 SRS 卡片 ---------- */
+function srsDrillKey(data){
+  var s = String((data && data.n) || 0) + "|" + String((data && data.turn) || 0) + "|";
+  (data && data.history ? data.history : []).forEach(function(m){
+    s += m.r + "," + m.c + "," + m.color + ";";
+  });
+  var h = 2166136261;
+  for(var i = 0; i < s.length; i++){
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36);
+}
+
+/* 新建或复用一张复盘练习卡（同一局面不重复建，保留已有 SRS 进度）。
+   data: { history, turn, n, diff, forbid, answer:{r,c} } */
+function srsUpsertDrill(data, label, tags){
+  if(!data || !Array.isArray(data.history)) return null;
+  var key = "drill:" + srsDrillKey(data);
+  var map = srsLoad();
+  var meta = { kind: "drill", label: label || "复盘练习", tags: tags || ["复盘"], data: data };
+  var rec = srsNormalize(map[key], key, meta);
+  if(!map[key]){
+    rec.due = srsNow();
+    rec.last = 0;
+  }
+  map[key] = rec;
+  srsSave(map);
+  return rec;
+}
+
+/* 到期的复盘练习（按 due 升序） */
+function srsDrills(limit){
+  var due = srsDueList(0).filter(function(r){ return r.kind === "drill" && r.data; });
+  if(limit > 0) return due.slice(0, limit);
+  return due;
+}
+function srsDrillCount(){ return srsDrills(0).length; }
+
 /* 到期队列（due 升序；limit 缺省取全部） */
 function srsDueList(limit){
   var map = srsLoad();
@@ -154,6 +195,16 @@ function srsDueList(limit){
   return out;
 }
 function srsDueCount(){ return srsDueList(0).length; }
+
+/* 题目类到期数（「今日复习」按钮口径）：只统计能进入残局队列的题，
+   避免复盘练习/开局定式等其它 kind 把题数撑大。 */
+function srsPuzzleDueCount(){
+  var all = srsAllPuzzles(), ids = {}, n = 0, i;
+  for(i = 0; i < all.length; i++) ids[String(all[i].id)] = 1;
+  var due = srsDueList(0);
+  for(i = 0; i < due.length; i++){ if(ids[String(due[i].id)]) n++; }
+  return n;
+}
 
 /* 旧错题（id 数组，或 {id} 对象数组）迁移到 SRS；幂等，已在表里的不重复建 */
 function srsMigrateLegacy(){

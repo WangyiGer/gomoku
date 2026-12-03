@@ -2,7 +2,7 @@
    九、对局复盘（终局自动点评：亮点 / 可优化）
    ================================================================ */
 /* LABELS 由 core/consts.js 提供（主线程/Worker 同源，不再重复声明） */
-const Review = { _items: [], _opened: false, _snapN: null };
+const Review = { _items: [], _opened: false, _snapN: null, _try: null };
 
 /* 逐手复盘分析已移至上方 AI Worker（callAI("analyze") 异步调用）。
    主线程通过 openReview → callAI 获取结果后渲染。 */
@@ -236,6 +236,29 @@ let _chart = null;
    选出「若下这里」的最高玩家视角胜率，与实际胜率对比。
    不触碰冻结的 worker.js（仅复用 core/rules 的 winProbRaw）。
    返回 { [plyIndex]: { best:{r,c}, bestProb, actualProb, delta } }，delta = 实际 − 最佳（≤0）。 */
+/* 用棋型给候选着法一句人话理由（board 为落子前局面）。 */
+function _moveReason(board, r, c, me){
+  var opp = me === BLACK ? WHITE : BLACK;
+  /* 先假装对手占此点，判断「这手是不是在堵对方的棋型」 */
+  board[r][c] = opp;
+  var beforeOpp = threatOf(board, r, c, opp);
+  board[r][c] = EMPTY;
+  board[r][c] = me;
+  var t = threatOf(board, r, c, me);
+  var win = checkWinAt(board, r, c);
+  board[r][c] = EMPTY;
+  if(win || t.five) return "直接成五";
+  if(beforeOpp.five) return "堵对方成五";
+  if(t.fourOpen) return "成活四，下一手不可防";
+  if(beforeOpp.fourOpen) return "堵活四";
+  if(t.fourRush && t.threeLive) return "四三杀";
+  if(t.fourRush) return "冲四，逼对手应";
+  if(beforeOpp.fourRush) return "挡冲四";
+  if(t.threeLive) return "成活三，抢先进攻";
+  if(beforeOpp.threeLive) return "堵活三";
+  return "扩展子力";
+}
+
 function computeBestMoves(history, me){
   var result = {};
   if(!Array.isArray(history) || !history.length) return result;
@@ -275,23 +298,37 @@ function computeBestMoves(history, me){
        评估分相同时用胜率二次比较：活四（011110）与跳冲四（10111）可能同为「四」档，
        但活四已不可防，必须优先，不能因为扫描顺序先遇到跳冲四就选错。 */
     var best = null, bestScore = -Infinity, bestProb = -Infinity;
+    var scored = [];
     for(var key in cand){
       var pos = cand[key];
       if(board[pos[0]][pos[1]]) continue;
+      /* 禁手规则下不推荐黑方禁手点（复盘建议必须是合法着法） */
+      if(typeof Game !== "undefined" && Game.forbid && me === BLACK && isForbidden(board, pos[0], pos[1])) continue;
       board[pos[0]][pos[1]] = me;
       var s = evaluateFor(board, me);
       var p = winProbRaw(board, me);
       board[pos[0]][pos[1]] = EMPTY;
+      scored.push({ r: pos[0], c: pos[1], s: s, p: p });
       if(s > bestScore + 1e-9 || (Math.abs(s - bestScore) <= 1e-9 && p > bestProb + 1e-9)){
         bestScore = s; best = pos; bestProb = p;
       }
+    }
+    /* 前 3 个候选 + 棋型理由：复盘的「更好的下法」不再只给一个坐标 */
+    scored.sort(function(x, y){
+      return (Math.abs(y.s - x.s) <= 1e-9) ? (y.p - x.p) : (y.s - x.s);
+    });
+    var top = [];
+    for(var si = 0; si < scored.length && top.length < 3; si++){
+      top.push({ r: scored[si].r, c: scored[si].c, score: scored[si].s, prob: scored[si].p,
+                 reason: _moveReason(board, scored[si].r, scored[si].c, me) });
     }
     if(bestProb === -Infinity) bestProb = actualProb;
     result[i] = {
       best: best ? { r: best[0], c: best[1] } : null,
       bestProb: best ? bestProb : actualProb,
       actualProb: actualProb,
-      delta: actualProb - (best ? bestProb : actualProb)
+      delta: actualProb - (best ? bestProb : actualProb),
+      top: top
     };
     board[h.r][h.c] = h.color;   /* 恢复实际落子，供下一手继续重建 */
   }
@@ -326,6 +363,9 @@ function renderReviewBoard(){
       marks.push({ r:it.bestR, c:it.bestC, type:"ghost", color:"#6699cc" });
     }
   }
+  if(Review._try && Review._snapN === Review._try.n){
+    marks.push({ r:Review._try.r, c:Review._try.c, type:"ring", color:UIC.gold });
+  }
   if(Review._snapN && hist.length){
     const cur = hist[hist.length - 1];
     if(cur) marks.push({ r:cur.r, c:cur.c, type:"box", color:UIC.gold });
@@ -354,6 +394,12 @@ function updateSnapbar(){
       if(typeof whatifStart === "function") whatifStart(n);
     });
   }
+  if(Review._try && Review._snapN === Review._try.n){
+    bar.hidden = false;
+    $("reviewSnapText").textContent = "试下 " + LABELS[Review._try.c] + (15 - Review._try.r) +
+      " · 金色环为试下点，当前棋盘停在第 " + Review._snapN + " 手前";
+    return;
+  }
   if(Review._snapN){
     bar.hidden = false;
     const snapIt = Review._items.find(x => x.n === Review._snapN);
@@ -373,6 +419,7 @@ function openReview(type, sub){
   bindReviewChartHover();   // 胜率图悬停（防重复绑定）
   const me = Game.mode === "ai" ? Game.playerColor : BLACK;
   Review._snapN = null;   // 打开复盘默认显示完整棋谱
+  Review._try = null;
   const titleEl = $("reviewTitle"), subEl = $("reviewSub");
   titleEl.className = type;
   if(Game.mode === "ai"){
@@ -463,6 +510,7 @@ function renderReviewWith(res, type, sub){
       it.bestProb = bm.bestProb;
       it.actualProb = bm.actualProb;
       it.delta = bm.delta;
+      it.top = bm.top || [];
       withBest++;
     }
   }
@@ -515,21 +563,77 @@ function renderReviewWith(res, type, sub){
           '<span class="rv-cmp-delta ' + (bd >= 0 ? "good" : "bad") + '">（Δ ' + (bd >= 0 ? "+" : "") + bd + '%）</span>' +
           '</div>';
       }
+      /* 关键失误：0–3 个更好的下法 + 棋型理由；点候选看快照，点「练这一手」进研究室并写入 SRS */
+      var altHTML = "";
+      if(it.top && it.top.length && it.delta !== undefined && it.delta <= -0.05){
+        altHTML = '<div class="rv-alts"><div class="rv-alts-title">更好的下法</div>';
+        it.top.slice(0, 3).forEach(function(t){
+          var isActual = (t.r === it.r && t.c === it.c);
+          altHTML += '<button type="button" class="rv-alt' + (isActual ? " actual" : "") +
+            '" data-r="' + t.r + '" data-c="' + t.c + '">' +
+            '<span class="rv-alt-move">' + LABELS[t.c] + (15 - t.r) + '</span>' +
+            '<span class="rv-alt-why">' + t.reason + '</span>' +
+            '<span class="rv-alt-p">' + Math.round(t.prob * 100) + '%</span>' +
+            (isActual ? '<span class="rv-alt-tag">你下的</span>' : '') + '</button>';
+        });
+        altHTML += '<button type="button" class="rv-drill">练这一手 →</button></div>';
+      }
       div.innerHTML = '<div class="rv-badge">' + badge + '</div>' +
         '<div><div class="rv-num">第 ' + it.n + ' 手 · ' + LABELS[it.c] + (15-it.r) + bestStr + '</div>' +
-        '<div class="rv-text">' + it.text + '</div>' + cmp + '</div>';
+        '<div class="rv-text">' + it.text + '</div>' + cmp + altHTML + '</div>';
       div.addEventListener("click", () => {
         Review._snapN = (Review._snapN === it.n) ? null : it.n;   // 再点一次恢复全谱
+        Review._try = null;
         renderReviewBoard();
         updateSnapbar();
         document.querySelectorAll("#reviewList .review-item").forEach(x => x.classList.remove("active"));
         if(Review._snapN) div.classList.add("active");
+      });
+      div.querySelectorAll(".rv-alt").forEach(function(btn){
+        btn.addEventListener("click", function(ev){
+          ev.stopPropagation();
+          Review._snapN = it.n;
+          Review._try = { n: it.n, r: +btn.dataset.r, c: +btn.dataset.c };
+          renderReviewBoard();
+          updateSnapbar();
+          document.querySelectorAll("#reviewList .review-item").forEach(x => x.classList.remove("active"));
+          div.classList.add("active");
+        });
+      });
+      var drillBtn = div.querySelector(".rv-drill");
+      if(drillBtn) drillBtn.addEventListener("click", function(ev){
+        ev.stopPropagation();
+        startReviewDrill(it, me);
       });
       list.appendChild(div);
     }
   }
   renderReviewBoard();
   updateSnapbar();
+}
+
+/* 从复盘一键进入针对性练习：摆出「犯错前」的局面，轮到玩家落子；
+   同时把这道失误写入 SRS，之后可在报告页「复盘练习」继续复习。 */
+function startReviewDrill(it, me){
+  var before = Game.history.slice(0, Math.max(0, it.n - 1));
+  var answer = it.best || (it.top && it.top[0] ? { r:it.top[0].r, c:it.top[0].c } : null);
+  var data = {
+    history: before, turn: me, n: it.n, playerColor: me,
+    diff: Game.difficulty, forbid: !!Game.forbid, answer: answer
+  };
+  var label = "第 " + it.n + " 手 · 实际 " + LABELS[it.c] + (15 - it.r) +
+    (answer ? " · 推荐 " + LABELS[answer.c] + (15 - answer.r) : "");
+  var rec = (typeof srsUpsertDrill === "function")
+    ? srsUpsertDrill(data, label, ["复盘", "失误"]) : null;
+  $("reviewOverlay").classList.remove("on");
+  Review._snapN = null; Review._try = null;
+  if(typeof labLoadFromReview === "function"){
+    labLoadFromReview(before, me, {
+      diff: Game.difficulty, forbid: Game.forbid,
+      note: "复盘练习 · " + label + "：在棋盘上找出更好的点（点「求最佳」可对照）",
+      drillId: rec ? rec.id : null, drillLabel: label, answer: answer
+    });
+  }
 }
 
 /* 大模型 AI 教练点评：调本地代理 /review 生成专业点评；失败静默隐藏（保留本地规则点评） */

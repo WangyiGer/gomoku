@@ -2,6 +2,32 @@
 
 > 按时间倒序记录功能、算法、架构的每次变更与踩坑。架构现状见 [ARCHITECTURE.md](ARCHITECTURE.md)，开发流程见 [DEVELO
 
+## 2026-12-03 · P2 复盘教学闭环：关键失误给 2–3 个候选 + 棋型理由 + 一键练习进 SRS
+
+> 目标：复盘不再只说「这手不好」，而是给出「更好的下法是什么、为什么、怎么练」；练习按 SRS 间隔回到报告页。
+
+### 一、候选着法与棋型理由（`src/ui/ui_core.js`）
+
+- 新增 `_moveReason(board,r,c,me)`：先把对手临时放在待评点，判断「这手是否在堵对方成五/活四/冲四/活三」，再落己方判断「直接成五/成活四/四三杀/冲四/活三」，最后复原；返回一句可读理由。
+- `computeBestMoves()` 在原有 `best/bestProb/actualProb/delta` 外新增 `top`：按评估分排序的前 3 个候选，含 `{r,c,score,prob,reason}`。候选仍沿用「距已有子 2 格内 + 实际落点强制纳入」的口径，Δ 不因实际手被排除而失真。
+- 禁手规则下，黑方候选过滤 `isForbidden` 点，避免推荐禁手。
+- 复盘项渲染 `.rv-alts`：候选坐标 + 理由 + 预计胜率；点击候选设置 `Review._try`，棋盘画金色「试下点」环，`reviewSnapText` 提示「试下 G8 · 金色环为试下点」。
+- 每个失误项提供「练这一手」按钮，调用 `startReviewDrill(it, me)` 把「犯错前」的 `history/turn/diff/forbid/answer` 带入研究室。
+
+### 二、练习写入 SRS（`srs.js` / `editor.js` / `progress.js` / `template.html`）
+
+- `srs.js`：卡片结构新增 `data`（重放所需局面与推荐点）；新增 `srsDrillKey()`（history + n + turn 的 FNV 哈希）、`srsUpsertDrill()`（同局面复用、保留已有 stage/ease、首次 `due=now`）、`srsDrills(limit)`、`srsDrillCount()`。
+- `editor.js`：新增 `Editor._drillId/_drillAnswer/_drillLabel`；`labLoadFromReview()` 从复盘重放局面；`startSrsDrill(rec)` 供报告页入口；研究室落子命中推荐点即 `srsReview(id,true)` 并 toast 下次复习日期；点错提示「不是本题推荐点；可悔摆后重试」；「清空」会清掉当前练习上下文。
+- `progress.js`：报告页新增「复盘练习」卡，列出到期 drill（标签、阶数、已练次数、练按钮）；无对局记录时也展示；`srsPuzzleDueCount()` 让「今日复习 (N)」只统计题库题，避免 drill/开局定式把题数撑大。
+- `template.html`：`#rpDrills` 卡放在 `#reportBody` 外，统计为空也能进入练习。
+
+### 三、测试与验证
+
+- 单测：`report_review` 增加 top 长度/首项=best/理由非空/成四断言，并新增 `_moveReason` 堵活四与棋盘复原用例；`srs.test.js` 增加 drill 去重、到期入队、答对保留题目数据、题库计数口径 4 例。
+- 门禁：`build.py` 产出 `index.html` 654648 B；`check_syntax` 38 模块；`check_docs` PASS；`tests/run_all.js` **239/239**、一致性 1230/0、Python/自对弈冒烟 PASS。
+- 无头验收：1440×1000 / 1280×800 / 900×700 三档复盘弹窗均在视口内、候选无横向溢出；1440 下 3 个候选（G8 成活四 100% / K8 成活四 100% / F8 冲四 72%）；点击候选金色环与文案生效；报告页 drill 行 1 条；研究室错点不推进、答对 `stage 1` 且 `due=0`；键盘聚焦候选后回车可触发预览；代理在线时零 JS 异常 / 零 console.error。
+- 全量 E2E（`tests/e2e/e2e.js`，headless Chrome，代理在线）：**228 项 / 223 通过 / 5 失败（97.8%）**，`未捕获异常 0 / console.error 0`；G13 复盘 8/8、G14 战绩 14/14。5 项失败均为既有缺陷（残局 3 项 + G19 焦点陷阱 2 项），本轮未新增失败。
+
 ## 2026-12-02 · P2i（二）：死代码清理——零引用函数/CSS/杂物，证据见 `docs/DEADCODE_AUDIT_P2i.md`
 
 > 原则：**全仓库检索零引用 + 无运行时路径 + 不承担数据兼容**才删；不确定的一律标「保留待定」，不猜删。逐条证据（`rg` 命令与命中数）见 [DEADCODE_AUDIT_P2i.md](DEADCODE_AUDIT_P2i.md)。
