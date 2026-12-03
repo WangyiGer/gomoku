@@ -2333,10 +2333,13 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       return { data: r.data };
     });
     await test("POST /ask_engine 默认引擎", async () => {
+      const w = await proxy("/warm_engine", { engine: "rapfi", timeout: 1500 });
+      eq(w.status, 200, "warm HTTP");
+      eq(w.data && w.data.ok, true, "warm 失败: " + js(w.data).slice(0, 160));
       const r = await proxy("/ask_engine", { moves: [[7, 7]], timeout: 1500 });
       assert(r.data && r.data.ok === true, "默认引擎失败: " + js(r.data).slice(0, 160));
       assert(inRange(r.data.move.r) && inRange(r.data.move.c), "坐标越界");
-      return { engine: r.data.engine || "default", move: r.data.move, ms: r.ms };
+      return { engine: r.data.engine || "default", move: r.data.move, warm: w.data, ms: r.ms };
     });
     await test("POST /ask_engine 非法坐标被拒", async () => {
       const r = await proxy("/ask_engine", { moves: [[30, 30]], timeout: 1500, engine: "rapfi" });

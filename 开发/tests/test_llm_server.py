@@ -691,5 +691,110 @@ class DatasetExportTest(unittest.TestCase):
         self.assertEqual(json.loads(parsed[1][11])[0], [7, 7, 1])
 
 
+class EngineWarmTest(unittest.TestCase):
+    """引擎预热端点：合法引擎排队、进程内引擎跳过、非法参数 400、真实走子逻辑不变。"""
+
+    def setUp(self):
+        self._old_warm = server.warm_engine_async
+        self.calls = []
+        server.warm_engine_async = lambda *a, **kw: self.calls.append((a, kw)) or True
+
+    def tearDown(self):
+        server.warm_engine_async = self._old_warm
+
+    def _handler(self):
+        handler = server.Handler.__new__(server.Handler)
+        sent = {}
+        handler._send = lambda obj, code=200: sent.update(obj=obj, code=code)
+        return handler, sent
+
+    def test_warm_known_engine_queues_async(self):
+        handler, sent = self._handler()
+        handler.handle_warm_engine({"engine": "rapfi25", "timeout": 300000, "forbid": 1})
+        self.assertEqual(sent["code"], 200)
+        self.assertTrue(sent["obj"]["warming"])
+        self.assertEqual(sent["obj"]["engine"], "rapfi25")
+        self.assertEqual(self.calls[0][0], ("rapfi25", 300000, "renju"))
+
+    def test_fusion_skips_process_warmup(self):
+        handler, sent = self._handler()
+        handler.handle_warm_engine({"engine": "fusion"})
+        self.assertEqual(sent["code"], 200)
+        self.assertFalse(sent["obj"]["warming"])
+        self.assertEqual(self.calls, [])
+
+    def test_unknown_engine_returns_400(self):
+        handler, sent = self._handler()
+        handler.handle_warm_engine({"engine": "not-an-engine"})
+        self.assertEqual(sent["code"], 400)
+        self.assertEqual(sent["obj"]["code"], "bad_engine")
+
+    def test_bad_timeout_returns_400(self):
+        handler, sent = self._handler()
+        handler.handle_warm_engine({"engine": "rapfi", "timeout": 999999})
+        self.assertEqual(sent["code"], 400)
+        self.assertEqual(sent["obj"]["code"], "bad_timeout")
+        self.assertEqual(self.calls, [])
+
+
+class DatabaseIndexTest(unittest.TestCase):
+    """SQLite 优化：去重/列表索引必须存在，WAL 生效，且保存/列表行为不变。"""
+
+    def setUp(self):
+        fd, self.db_path = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        self._old_db = server.DB_PATH
+        server.DB_PATH = self.db_path
+        server.db_init()
+        self.addCleanup(self._restore)
+
+    def _restore(self):
+        server.DB_PATH = self._old_db
+        for suffix in ("", "-wal", "-shm"):
+            try:
+                os.unlink(self.db_path + suffix)
+            except OSError:
+                pass
+
+    def test_indexes_exist_and_cover_queries(self):
+        conn = sqlite3.connect(self.db_path)
+        try:
+            names = {r[0] for r in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='index'").fetchall()}
+            self.assertIn("idx_games_moves_hash", names)
+            self.assertIn("idx_games_deleted_id", names)
+            plan_hash = " ".join(r[3] for r in conn.execute(
+                "EXPLAIN QUERY PLAN SELECT id FROM games"
+                " WHERE moves_hash=? AND deleted=0 ORDER BY id LIMIT 1", ("x",)).fetchall())
+            plan_list = " ".join(r[3] for r in conn.execute(
+                "EXPLAIN QUERY PLAN SELECT id FROM games"
+                " WHERE deleted=0 ORDER BY id DESC LIMIT 20").fetchall())
+            self.assertIn("idx_games_moves_hash", plan_hash)
+            self.assertIn("idx_games_deleted_id", plan_list)
+        finally:
+            conn.close()
+
+    def test_wal_and_roundtrip(self):
+        conn = sqlite3.connect(self.db_path)
+        try:
+            self.assertEqual(conn.execute("PRAGMA journal_mode").fetchone()[0], "wal")
+        finally:
+            conn.close()
+        rec = {
+            "black_ai": "local", "white_ai": "local", "timeout_ms": 500,
+            "result": "win", "winner": 1, "total": 2,
+            "moves": [[7, 7, 1], [7, 8, 2]], "win_probs": [0.5],
+        }
+        gid, dup, is_dup = server.db_save_game(rec)
+        self.assertFalse(is_dup)
+        self.assertIsInstance(gid, int)
+        gid2, dup2, is_dup2 = server.db_save_game(rec)
+        self.assertTrue(is_dup2)
+        self.assertEqual(dup2, gid)
+        listed = server.db_list_games(limit=10)
+        self.assertEqual(len(listed), 1)
+        self.assertEqual(listed[0]["id"], gid)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -72,6 +72,15 @@ LOCAL_CONFIG = os.path.join(BASE_DIR, "llm_config.local.json")  # 设置面板�
 EXAMPLE_CONFIG = os.path.join(BASE_DIR, "llm_config.example.json")
 DB_PATH = os.path.join(BASE_DIR, "gomoku_games.db")   # SQLite 对局数据库（AI 对战/对局存档）
 DB_LOCK = threading.Lock()                            # SQLite 写串行化
+
+
+def _db_connect():
+    """统一的 SQLite 连接：等待写锁最多 5s，避免并发请求偶发 database is locked。
+    WAL 由 db_init() 一次性切换；这里只设置连接级参数，不改变已有数据库内容。"""
+    conn = sqlite3.connect(DB_PATH, timeout=5.0)
+    conn.execute("PRAGMA busy_timeout=5000")
+    conn.execute("PRAGMA synchronous=NORMAL")
+    return conn
 HOST = "127.0.0.1"
 # P2h 模型自定义配置：Base URL 可在设置面板填写（存 llm_config.local.json），
 # 归一化后不含 /chat/completions 后缀；真正请求时再拼 chat_url()。
@@ -239,7 +248,7 @@ def _atexit_cleanup():
 def db_init():
     """初始化 SQLite 对局数据库（建表；旧库自动补 forbid 列）。"""
     try:
-        conn = sqlite3.connect(DB_PATH)
+        conn = _db_connect()
         conn.execute("""
             CREATE TABLE IF NOT EXISTS games(
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -267,6 +276,18 @@ def db_init():
         # 旧库升级：user_id（本机存档标识，默认 local；为将来云端账户/多端同步预留）
         if "user_id" not in cols:
             conn.execute("ALTER TABLE games ADD COLUMN user_id TEXT DEFAULT 'local'")
+        # 查询索引：列表按 deleted+id 倒序；保存去重按 moves_hash+deleted。
+        # 旧库只有 324 行时影响不大，但批量自对弈/长期使用会线性变慢。
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_games_moves_hash"
+                     " ON games(moves_hash, deleted)")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_games_deleted_id"
+                     " ON games(deleted, id DESC)")
+        # WAL：读请求不阻塞写入（列表/统计与后台落库并发时更稳），失败不阻断初始化。
+        try:
+            conn.execute("PRAGMA journal_mode=WAL")
+            conn.execute("PRAGMA optimize")
+        except Exception:
+            pass
         conn.commit()
         conn.close()
         return True
@@ -305,7 +326,7 @@ def db_save_game(rec):
     _meta_raw = rec.get("meta")
     _meta_json = _meta_raw if isinstance(_meta_raw, str) else json.dumps(_meta_raw or {}, ensure_ascii=False)
     with DB_LOCK:
-        conn = sqlite3.connect(DB_PATH)
+        conn = _db_connect()
         try:
             if mh:
                 dup = conn.execute(
@@ -343,7 +364,7 @@ def db_save_game(rec):
 
 def db_list_games(limit=20, offset=0):
     """列出对局摘要（不含 moves/win_probs 大字段；过滤已删除/污染标记数据）。"""
-    conn = sqlite3.connect(DB_PATH)
+    conn = _db_connect()
     try:
         rows = conn.execute(
             "SELECT id, ts, black_ai, white_ai, timeout_ms, prompt_version, result, winner, total, forbid"
@@ -363,7 +384,7 @@ def db_list_games(limit=20, offset=0):
 
 def db_get_game(gid):
     """取一局完整记录（含 moves/win_probs）。"""
-    conn = sqlite3.connect(DB_PATH)
+    conn = _db_connect()
     try:
         r = conn.execute(
             "SELECT id, ts, black_ai, white_ai, timeout_ms, prompt_version, result, winner, total, forbid, moves, win_probs, meta"
@@ -426,7 +447,7 @@ def _game_opening(meta_raw, moves_raw):
 def db_dataset_stats():
     """训练实验室数据概览：样本来源、开局覆盖、胜率轨迹完整度、提示词版本。
     只统计未删除对局；AI 样本排除 player 局，玩家局单独计数。"""
-    conn = sqlite3.connect(DB_PATH)
+    conn = _db_connect()
     try:
         rows = conn.execute(
             "SELECT black_ai, white_ai, winner, total, forbid, prompt_version, meta, moves, win_probs"
@@ -508,7 +529,7 @@ def db_export_games(limit=500, source="ai"):
     except Exception:
         limit = 500
     limit = max(1, min(limit, 2000))
-    conn = sqlite3.connect(DB_PATH)
+    conn = _db_connect()
     try:
         rows = conn.execute(
             "SELECT id, ts, black_ai, white_ai, timeout_ms, prompt_version, result, winner,"
@@ -562,7 +583,7 @@ def db_game_stats():
     """对局库汇总统计：总数、胜负分布、各 AI 组合胜率、平均手数、禁手分布，
     以及按 prompt_version 分组的大模型 A/B 对照（仅统计一局恰有一方为 dsp 的 AI 对局）。
     只统计未删除数据；返回结构供 /game_stats 直接下发。"""
-    conn = sqlite3.connect(DB_PATH)
+    conn = _db_connect()
     try:
         rows = conn.execute(
             "SELECT black_ai, white_ai, result, winner, total, forbid, ts, meta, prompt_version"
@@ -1961,6 +1982,43 @@ _warm_started = False          # 每个代理进程只预热一次（进程退�
 _engine_warm = {"done": False, "name": None, "err": ""}
 
 
+def warm_engine_async(engine_name, turn_time_ms=2000, rule="freestyle"):
+    """按当前引擎/时间档后台预热，返回是否已排队。
+
+    前端在切到「终极」或切换具体引擎时调用 /warm_engine：引擎 START/INFO 握手
+    和 NNUE 权重加载会花 1–3s，提前到用户还在设置面板时完成，首手不再冷启动。
+    只启动进程、不产生棋步；fusion/vote 是进程内算法，无需预热。
+    与真实走子共用 _engine_key_lock，避免预热和第一手同时 _start() 同一实例。
+    """
+    engine_name = str(engine_name or "").lower()
+    if engine_name in ("fusion", "vote"):
+        return False
+    if engine_name not in ENGINE_SPECS:
+        raise EngineError("未知引擎: %s（可选 %s）" % (engine_name, "/".join(ENGINE_SPECS)))
+    try:
+        turn_time_ms = int(turn_time_ms or 2000)
+    except Exception:
+        raise EngineError("timeout 必须是整数毫秒")
+    turn_time_ms = max(100, min(turn_time_ms, 300000))
+    rule = "renju" if rule in (1, True, "renju") else "freestyle"
+    key = (engine_name, rule)
+
+    def _job():
+        try:
+            with _engine_key_lock(key):
+                e = get_engine(turn_time_ms, engine_name, rule)
+            if e is not None and e.proc is not None and e.proc.poll() is None:
+                log("引擎 %s 预热完成（timeout=%dms rule=%s），首手无需冷启动"
+                    % (engine_name, turn_time_ms, rule))
+            else:
+                log("引擎 %s 预热未就绪（不影响真实走子，首次走子会重建）" % engine_name)
+        except Exception as ex:
+            log("引擎 %s 预热失败（不影响真实走子）: %s" % (engine_name, ex))
+
+    threading.Thread(target=_job, daemon=True).start()
+    return True
+
+
 def warm_default_engine(engine_name="rapfi", turn_time_ms=2000, rule="freestyle"):
     """首个页面 /hello 接入后，在后台完成默认引擎的 START/INFO 握手并加载 NNUE 权重，
     把第一次引擎走子十几秒的冷启动成本前置到页面打开瞬间。只预热、不走子；
@@ -2110,6 +2168,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.handle_ask(req)
             elif path == "/ask_engine":
                 self.handle_ask_engine(req)
+            elif path == "/warm_engine":
+                self.handle_warm_engine(req)
             elif path == "/review":
                 self.handle_review(req)
             elif path == "/save_game":
@@ -2254,6 +2314,36 @@ class Handler(BaseHTTPRequestHandler):
                 return
             log("第 %d 次返回无效落点: %r" % (attempt, (text or "")[:120]))
         self._send({"ok": False, "err": "invalid move after retries", "raw": (text or "")[:200]})
+
+    # ---- 引擎预热：切档/切引擎时提前完成 START/INFO 握手，首手不再等 1–3s ----
+    def handle_warm_engine(self, req):
+        engine_name = str(req.get("engine") or "rapfi").lower()
+        if engine_name in ("fusion", "vote"):
+            self._send({"ok": True, "warming": False, "engine": engine_name,
+                        "hint": "该引擎为进程内算法，无需预热"})
+            return
+        if engine_name not in ENGINE_SPECS:
+            self._send({"ok": False, "err": "未知引擎: %s（可选 %s）"
+                        % (engine_name, "/".join(ENGINE_SPECS)),
+                        "code": "bad_engine"}, 400)
+            return
+        try:
+            turn_ms = int(req.get("timeout") or 2000)
+        except Exception:
+            self._send({"ok": False, "err": "timeout 必须是整数毫秒", "code": "bad_timeout"}, 400)
+            return
+        if turn_ms < 100 or turn_ms > 300000:
+            self._send({"ok": False, "err": "timeout 应在 100..300000 毫秒",
+                        "code": "bad_timeout"}, 400)
+            return
+        rule = "renju" if req.get("forbid") else "freestyle"
+        try:
+            warm_engine_async(engine_name, turn_ms, rule)
+        except EngineError as e:
+            self._send({"ok": False, "err": str(e), "code": "warm_failed"}, 400)
+            return
+        self._send({"ok": True, "warming": True, "engine": engine_name,
+                    "timeout": turn_ms, "rule": rule})
 
     # ---- 本地引擎：离线强 AI（Gomocup 协议，不经大模型/不联网） ----
     def handle_ask_engine(self, req):

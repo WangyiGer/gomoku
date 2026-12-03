@@ -117,6 +117,9 @@ function updateDiffSeg(diff){
     const st0 = $("llmStatus");
     if(st0) st0.hidden = true;
   }
+  if(diff === "ultra" && typeof warmEngine === "function"){
+    warmEngine(Game._engName || "rapfi25", ULTRA_TIMEOUT_MS);
+  }
   if(Game.mode === "ai"){
     $("gameHint").textContent = diffHintText(diff);
   }
@@ -130,6 +133,7 @@ function switchEngine(name){
   });
   if(Game.difficulty === "ultra" && Game.mode === "ai"){
     $("gameHint").textContent = "终极引擎已切换：" + (ENGINE_LABELS[name] || name) + "，无需联网，经代理自动启动。";
+    if(typeof warmEngine === "function") warmEngine(name, ULTRA_TIMEOUT_MS);
   }
   toast("离线引擎已切换为「" + (ENGINE_LABELS[name] || name) + "」");
 }

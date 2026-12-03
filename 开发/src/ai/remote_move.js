@@ -80,6 +80,23 @@ const ENGINE_TIMEOUT_MS = 5000;   // 引擎每手思考时间（毫秒，含冷�
    评估收敛；Rapfi NNUE 通常在数十秒内深度收敛并提前返回，不会真等满。
    此值是「实际上限」，防止异常情况下无限挂死；玩家可用等待面板「放弃等待」随时脱身。 */
 const ULTRA_TIMEOUT_MS = 300000;  // 5 分钟（毫秒）
+/* 引擎预热：切到终极档/切换离线引擎时调用。后端只做 START/INFO 握手并加载 NNUE，
+   不产生棋步；失败静默，真实走子仍会按原逻辑冷启动重试。 */
+function warmEngine(name, timeoutMs){
+  if(!name || name === "fusion" || name === "vote") return;
+  try{
+    fetch(LLM_PROXY + "/warm_engine", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        engine: name,
+        timeout: timeoutMs || (Game.difficulty === "ultra" ? ULTRA_TIMEOUT_MS : ENGINE_TIMEOUT_MS),
+        forbid: Game.forbid ? 1 : 0
+      }),
+      keepalive: true
+    }).catch(function(){});
+  }catch(e){}
+}
 /* 引擎标签：键必须与代理认的引擎名完全一致（ENGINE_SPECS 的键 + 代理特判的 fusion）。
    历史上这里写的是 fus，而代理认 fusion，导致该键一旦被选到就会报「未知引擎」——
    改名前务必同步 scripts/check_docs.js 的引擎一致性门禁。 */

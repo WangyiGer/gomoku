@@ -2,6 +2,47 @@
 
 > 按时间倒序记录功能、算法、架构的每次变更与踩坑。架构现状见 [ARCHITECTURE.md](ARCHITECTURE.md)，开发流程见 [DEVELO
 
+## 2026-12-03 · 后端查询/引擎预热优化（SQLite 索引 + WAL + /warm_engine）
+
+> 目标：继续压掉用户可感知的等待点。先用无头浏览器与临时库测量，再改可验证的两处：SQLite 查询计划、离线引擎冷启动。
+
+### 一、SQLite：索引 + WAL + 并发等待
+
+- **连接统一**：新增 `_db_connect()`（`timeout=5.0`、`PRAGMA busy_timeout=5000`、`PRAGMA synchronous=NORMAL`），全文 7 处 `sqlite3.connect(DB_PATH)` 全部替换，保存/列表/详情/统计/导出使用同一套等待策略。
+- **索引**：`db_init()` 新增 `idx_games_moves_hash(moves_hash, deleted)` 与 `idx_games_deleted_id(deleted, id DESC)`，均 `IF NOT EXISTS`，旧库启动时自动补。
+- **WAL**：启动切 `journal_mode=WAL`，并执行 `PRAGMA optimize`；失败只记录、不阻断启动。
+- **实测查询计划**（真实库副本 324 局）：去重由 `SCAN games` → `SEARCH games USING COVERING INDEX idx_games_moves_hash`；列表由 `SCAN games` → `SEARCH games USING COVERING INDEX idx_games_deleted_id`。20,000 行合成库上去重查询 0.012ms → 0.005ms（约 2.4×）；列表查询仍在 1.3ms 量级，收益主要在库变大后避免全表扫描。
+
+### 二、离线引擎：按引擎/时间档后台预热
+
+- 新增 `warm_engine_async(engine_name, turn_time_ms, rule)`：后台调用 `get_engine()` 完成 START/INFO 握手与权重加载，只启动、不走子；`fusion`/`vote` 进程内算法直接跳过；未知引擎抛 `EngineError`。
+- 预热与真实走子共用 `_engine_key_lock((engine, rule))`，避免预热线程和第一手同时 `_start()` 同一实例；超时限制 100..300000ms，规则归一化为 `renju`/`freestyle`。
+- 新增 `POST /warm_engine` 与 `Handler.handle_warm_engine()`：合法请求立即返回 `{ok:true,warming:true,...}`，非法引擎/超时返回 400 + `bad_engine`/`bad_timeout`。
+- 前端 `src/ai/remote_move.js` 新增 `warmEngine(name, timeoutMs)`（`keepalive:true`，失败静默）；`src/ui/llm_status.js` 在切到「终极」档和切换具体引擎时后台触发，预热与 `ask_engine` 的 ultra 300000ms 档使用同一缓存键。
+- **实测**：`/warm_engine`（rapfi25/300000）61ms 返回，日志出现「引擎 rapfi25 预热完成…首手无需冷启动」；随后 `/ask_engine` 走子正常。预热只消除进程启动段，首手总耗时仍由搜索预算决定，不改变棋力。
+
+### 三、测试与门禁
+
+- 新增 `tests/unit/warm_engine.test.js` 4 例：请求体/超时档、fusion/vote 跳过、网络失败静默。
+- `tests/test_llm_server.py` 新增 6 例：索引存在与查询计划命中、WAL 生效、保存/去重/列表回环、预热端点合法/跳过/非法引擎/非法超时。
+- `tests/e2e/e2e.js` 的「POST /ask_engine 默认引擎」先调用 `/warm_engine`，把预热端点纳入 236 条全量回归。
+- **结果**：`python build.py` index 795,675 B / min 476,653 B / 戳 `0fbef82449521c9d`；`node tests/run_all.js` 文档门禁 PASS、前端 **256/256**、一致性 **1230/1230**、Python **70/70**、自对弈 2 局 PASS；全量 E2E **236/236（100%）/ 268.4s**，移动端门禁 15/15。
+
+### 四、发版产物
+
+- `release.bat` 退出码 0：17/17 分发包检查、启动器门禁、zip 隔离启动与六引擎落子全部通过。
+- `dist/gomoku_server.exe` 与 `正式版/gomoku_server.exe`：**10,205,836 B**，SHA256 `0068DC14D0C9573725F98BF0A371F8356FBF96BE1BF3F0DBAA907D8310DB115F`。
+- `正式版.zip`：33 文件，**92,945,952 B**，SHA256 `2D438ADE36BAB19344CAC1253949B5EA6DF0C605971053F661A482815A03BF74`。
+- 分发包 exe 实测：`/health` 正常；`/warm_engine`（rapfi25/300000）返回 `warming:true`，`fusion` 返回 `warming:false`；测试后进程树已清理。
+- `index.html` **795,675 B**、`index.min.html` **476,653 B**，构建戳 `0fbef82449521c9d`。
+
+### 五、未做/边界
+
+- 棋盘静态层缓存经无头基线测量平均 `renderCanvas` 0.462ms，收益过小，本轮不做。
+- `src/api/api.js` 仍是无调用方的契约层，且 `askEngine` 有两个重复 `onConnect` 键（后者覆盖前者）；不在本轮链路内，未改。
+- 预热不改变首手搜索时长；若后续要压首手等待，应改搜索预算/引擎时间管理，而不是继续叠加预热。
+
+
 ## 2026-12-03 · 文档与署名口径统一（README / LICENSE / 后端注释）
 
 > 目标：把项目对外口径收敛为「WangyiGer 从零实现」，同时保留第三方 Gomocup 引擎的合法归属。
