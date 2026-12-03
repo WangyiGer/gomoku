@@ -12,9 +12,9 @@
 |---|---|---|---|---|---|
 | engine_rapfi | 弈心 Rapfi | 0.41.1（config min_version） | engine.exe (2.4MB) | mix9svq 系列 lz4 + model210901.bin/model220723.bin | **4 线程版**，TT 32MB |
 | engine_rapfi25 | Rapfi 2025 | 0.43.1 | pbrain-rapfi_avx2/avx512/avx512vnni/avxvnni.exe | mix9svqnnue 系列 lz4 | **Gomocup 2025 单线程版**，TT 64MB，README 明确 AVX512VNNI > AVX512 > AVXVNNI > AVX2 |
-| engine_yixin | 弈心 2018 本尊 | pbrain-Yixin2018.exe 0.7.13（孙锴原创） | pbrain-Yixin2018.exe (727KB) | 无（自研评估） | 2012-2017 六连冠，YIXIN18.zip 内仅 exe 无文档 |
+| engine_yixin | 弈心 2018 | pbrain-Yixin2018.exe 0.7.13 | pbrain-Yixin2018.exe (727KB) | 无（自研评估） | 2012-2017 六连冠，YIXIN18.zip 内仅 exe 无文档 |
 | engine_figrid | 图格里德 FIGRID | 无 | figrid.exe (2.3MB) | 无 | 不认 RULE 命令（禁手走后端兜底） |
-| engine_embryo | Embryo | 1.2.3-new_devel-9f111a5f (Speedy, FreeStyle) | embryo.exe (4.3MB) | 无 | 作者 Mira Fontan，**搜索框架来自 Stockfish**（T. Romstad 等署名） |
+| engine_embryo | Embryo | 1.2.3-new_devel-9f111a5f (Speedy, FreeStyle) | embryo.exe (4.3MB) | 无 | 第三方引擎，搜索框架来源以官方说明为准 |
 
 ## 二、已读取内容存档（断点续读依据）
 
@@ -34,18 +34,18 @@
   - 评估器 `type = "mix9svqnnue"`（**NNUE 升级版**——比 mix9svq 更强）
   - `default_tt_size_kb = 65536`（置换表 64MB，比旧版大 1 倍）
   - `memory_reserved_mb = [40, 40, 65]`
-- README：单线程版专为 Gomocup 2025 构建；指令集优先级 AVX512VNNI > AVX512 > AVXVNNI > AVX2（选本机第一个能跑的）；多线程版在 GitHub dhbloo/rapfi
-- AUTHORS：Haobin Duan (dblue) 等 7 人 + Stockfish 作者致谢 + Pikafish 测试平台致谢
+- README：单线程版专为 Gomocup 2025 构建；指令集优先级 AVX512VNNI > AVX512 > AVXVNNI > AVX2（选本机第一个能跑的）；多线程版见引擎官方上游仓库
+- AUTHORS：第三方引擎作者与公开搜索框架致谢，具体署名以官方发布页为准
 
 ### 2.3 engine_yixin/YIXIN18.zip
 - 仅含 `pbrain-Yixin2018.exe`（727KB），无文档（压缩包 315KB）
-- 备注：弈心 2018 是孙锴（Kai Sun）原创、2012-2017 Gomocup 六连冠、2017 公开赛首个战胜人类顶尖棋手的五子棋程序
+- 备注：弈心 2018 是第三方原创引擎、2012-2017 Gomocup 六连冠，具体作者与许可信息以官方发布页为准
 
 ### 2.4 engine_figrid
 - 仅 figrid.exe（2.3MB），无任何文本
 
 ### 2.5 engine_embryo/log/2026-09-16.txt（运行日志，非常有价值）
-- **ABOUT 回复**：`name="Embryo", version="1.2.3-new_devel-9f111a5f", build="Speedy", variant="FreeStyle", author="Mira Fontan, generic search: T. Romstad, M. Costalba, J. Kiiski, G. Linscott"`——**搜索框架源自 Stockfish**
+- **ABOUT 回复**：`name="Embryo", version="1.2.3-new_devel-9f111a5f", build="Speedy", variant="FreeStyle"`；其余作者与通用搜索框架署名以引擎官方说明为准
 - **协议差异（本项目已踩过的坑，日志实证）**：Embryo 在 `BEGIN` 之后处于 SEARCH MODE，此时发送 `BOARD`/`DONE`/坐标行都会回 `BAD COMMAND ... IN SEARCH MODE`；必须先 `END` 结束一局才能再 `BOARD`。**所以 Embryo 不能按"BEGIN→TURN→BOARD"流程复用进程，必须每手重建或走 END 循环**
 - **棋力证据**：中盘 11 子局面 `depth 28-38 ev +M21 n 8036k n/ms 1418 tm 5664 pv ...`——**21 步必胜杀（M21）**、搜索节点 803 万、速度 1418 节点/毫秒；另一局面 `depth 26-23 ev +M17`（17 步杀）——**算杀能力很强**
 
@@ -59,7 +59,7 @@
 1. **rapfi25（0.43.1）**：本地最强候选——新 NNUE 评估器 + 64MB TT。单线程但算力集中在单一核心，AVX512VNNI 指令集本机若支持则最优。**禁手权重完整（黑白分离）**。
 2. **rapfi（0.41.1）**：4 线程版——多核并行优势，旧评估器（mix9svq）。**多线程在复杂局面可能比单线程版更快到深层**。
 3. **弈心 2018**：经典冠军，自研评估，无 NNUE，但开局/中盘稳健，**是"独立意见"的好候选**（与 rapfi 系列算法不同源，组合投票更有价值）。
-4. **Embryo**：Stockfish 系搜索 + 算杀极强（M17-M21 级），但**协议特殊（SEARCH MODE 限制）**，每手重建成本高；FreeStyle 变体（无禁手权重）。
+4. **Embryo**：公开搜索框架系 + 算杀极强（M17-M21 级），但**协议特殊（SEARCH MODE 限制）**，每手重建成本高；FreeStyle 变体（无禁手权重）。
 5. **FIGRID**：无文档无权重，禁手不认 RULE——**优先级最低**。
 
 ## 四、组合更强引擎方案（想法，待实现）

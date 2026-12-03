@@ -2,7 +2,7 @@
 """
 gomoku_llm_server.py — 五子棋大模型本地代理（OpenAI 兼容接口，玩家自配服务）
 ============================================================
-Author: WangyiGe
+Author: WangyiGer
 Project: 五子棋 AI（从零实现）
 
 作用：给 gomoku/index.html 的「大模型」难度档与 AI 复盘点评提供本地转发服务，

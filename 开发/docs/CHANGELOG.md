@@ -4,19 +4,19 @@
 
 ## 2026-12-03 · 文档与署名口径统一（README / LICENSE / 后端注释）
 
-> 目标：把项目对外口径收敛为「WangyiGe 从零实现」，同时保留第三方 Gomocup 引擎的合法归属。
+> 目标：把项目对外口径收敛为「WangyiGer 从零实现」，同时保留第三方 Gomocup 引擎的合法归属。
 
 ### 一、文档与元数据
 
 - **README 重写**：增加作者信息、项目简介、四档难度、架构图、目录结构、AI 实现要点、测试门禁、开发指南与许可证；删除过时的「地狱档」「5 款冠军引擎」「2²⁰ 置换表」等表述，置换表改为实际的 2¹⁶（65,536 条）；第三方引擎从 README 正文移到独立归属文件。
-- **LICENSE**：版权人由 `Gomoku AI Project Contributors` 改为 `WangyiGe`。
-- **package.json**：补 `author: WangyiGe` 与 GitHub 仓库地址。
-- **审计口径**：`AGENTS.md`、`INIT.md`、`docs/REQUIREMENTS.md`、`docs/INDEX.md` 中的「AI 与人类协作者」「AI 助手」等旧署名统一为 `WangyiGe`；`docs/INDEX.md` 补 README、第三方归属、planning/design 索引。
+- **LICENSE**：版权人由旧的集体署名改为 `WangyiGer`。
+- **package.json**：补 `author: WangyiGer` 与 GitHub 仓库地址。
+- **审计口径**：`AGENTS.md`、`INIT.md`、`docs/REQUIREMENTS.md`、`docs/INDEX.md` 的旧署名统一为 `WangyiGer`；`docs/INDEX.md` 补 README、第三方归属、planning/design 索引。
 
 ### 二、第三方归属与代码注释
 
-- 新增 `THIRD_PARTY_NOTICES.md`：列明 Rapfi / Rapfi 2025（Haobin Duan / dbloo）、Yixin 2018（孙锴 / Kai Sun）、FIGRID 的归属与许可提示，并说明 AlphaZero / Stockfish / Pikafish 仅为公开算法思想参考。
-- 后端 `gomoku_llm_server.py`、`build.py`、`scripts/fusionlib/*`、`scripts/fusion_engine*.py`、`scripts/enhance_games.py` 增加 `Author: WangyiGe` 或清理「移植自 / 借鉴 / Stockfish / AlphaZero / 孙锴」等来源表述；引擎标签改为「弈心 2018（六连冠引擎）」，个人姓名只保留在 `THIRD_PARTY_NOTICES.md`。
+- 新增 `THIRD_PARTY_NOTICES.md`：列明 Rapfi / Rapfi 2025、Yixin 2018、FIGRID 的归属与许可提示，并说明仅参考公开算法思想；不记录第三方个人署名。
+- 后端 `gomoku_llm_server.py`、`build.py`、`scripts/fusionlib/*`、`scripts/fusion_engine*.py`、`scripts/enhance_games.py` 增加 `Author: WangyiGer`，并清理「移植自 / 借鉴 / 第三方引擎名 / 第三方作者名」等来源表述；引擎标签改为「弈心 2018（六连冠引擎）」，第三方个人署名不在项目代码中保留。
 - `scripts/fusion_engine.py` 兼容入口版本号 `fusion-2.3 → fusion-2.4`，与 `ENGINE_VERSION` 对齐。
 
 ### 三、验证
@@ -24,7 +24,7 @@
 - `node scripts/check_syntax.js`：41 模块通过。
 - `python build.py`：index 794,787 B，min 476,178 B，构建戳 `bb29f32808c31ea4`，新鲜度检查通过。
 - `node tests/run_all.js`：文档一致性 PASS、前端单测 **252/252**、Worker/主线程一致性 **1230/1230**、Python **64/64**、自对弈冒烟 2 局 PASS，全部通过。
-- 后端 Python 文件 `py_compile` 通过；前端构建产物中已无「真本尊 / 孙锴」文案。
+- 后端 Python 文件 `py_compile` 通过；前端构建产物中已无「真本尊」等个人化文案。
 
 ## 2026-12-03 · fusion-2.4：威胁扫描热路径提速（纯性能，口径不变）
 

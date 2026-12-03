@@ -2,7 +2,7 @@
   "name": "gomoku-ai",
   "version": "1.0.0",
   "description": "本地优先的五子棋 AI：原生 JS 前端 + Python 标准库后端 + 自研 FusionEngine + Gomocup 离线引擎 + 可选大模型对弈",
-  "author": "WangyiGe",
+  "author": "WangyiGer",
   "private": true,
   "license": "MIT",
   "repository": {

@@ -120,6 +120,6 @@
 
 ---
 
-**文档维护者**：WangyiGe
+**文档维护者**：WangyiGer
 
 **反馈渠道**：GitHub / Gitee 项目 Issue

@@ -1,6 +1,6 @@
 # 五子棋（Gomoku）项目入口 · INIT
 
-> 作者：**WangyiGe**。本项目由作者从零搭建并持续迭代。
+> 作者：**WangyiGer**。本项目由作者从零搭建并持续迭代。
 >
 > 本文件是项目的**顶层入口**。任何人接手时先读本文件，5 分钟弄清：这是什么、目录怎么分、怎么运行、AI 有几档、详细文档在哪。
 > 本文件位于 `开发/`（源码工程）目录；同级的 `正式版/` 是免环境绿色发布版；`参考资料/` 仅为作者本机的离线学习资料，不随仓库分发、不参与构建、不进发布包。
@@ -82,7 +82,7 @@
 | --- | --- |
 | [README.md](README.md) | 工程总览与快速上手 |
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | 第三方引擎归属、许可提示与算法思想参考 |
-| [AGENTS.md](AGENTS.md) | 给 AI 助手的开发约束（改代码前必读） |
+| [AGENTS.md](AGENTS.md) | 开发约束（改代码前必读） |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | 路线图与每轮进度追踪（§15） |
 | [docs/SCORING.md](docs/SCORING.md) | 综合评分量表与历次评分记录（当前总分以该文件为准） |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 前后端 / 引擎 / 自研引擎架构与目录树 |

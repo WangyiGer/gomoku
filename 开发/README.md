@@ -2,7 +2,7 @@
 
 > 一个从零实现的本地优先五子棋 AI 项目：原生 JavaScript 前端、Python 标准库后端、自研融合引擎、Gomocup 离线引擎接入，以及可选的大模型对弈。
 >
-> **作者：WangyiGe** ｜ 单文件交付 ｜ 本地运行 ｜ 离线可玩 ｜ 零运行时框架依赖
+> **作者：WangyiGer** ｜ 单文件交付 ｜ 本地运行 ｜ 离线可玩 ｜ 零运行时框架依赖
 
 <p align="center">
   <img src="screenshots/index_desktop.png" alt="桌面端对局界面" width="720">
@@ -196,12 +196,12 @@ findstr "你的特征串" index.html
 
 ## 👤 作者
 
-**WangyiGe**
+**WangyiGer**
 
 项目发起人、架构设计与开发者。从产品设计、前端、Python 后端、构建/发版链、测试体系到 FusionEngine 自研引擎，均由作者从零实现并持续迭代。
 
 - GitHub: [WangyiGer](https://github.com/WangyiGer)
-- Gitee: [wangyige123](https://gitee.com/wangyige123)
+- Gitee: [Gitee 仓库](https://gitee.com/wangyige123)
 
 ## 📄 许可证
 

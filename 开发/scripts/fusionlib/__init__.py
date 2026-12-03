@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """fusionlib —— 五子棋自研原生引擎（fusion）的实现库。
 
-Author: WangyiGe
+Author: WangyiGer
 Project: 五子棋 AI（从零实现）
 
 设计目标

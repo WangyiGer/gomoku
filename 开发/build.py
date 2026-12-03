@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """构建：src/ 分层模块合并 -> index.html（单文件，file:// 双击即用）
 
-Author: WangyiGe
+Author: WangyiGer
 Project: 五子棋 AI（从零实现）
 
 用法：python build.py
