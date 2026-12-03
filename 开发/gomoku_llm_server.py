@@ -2,6 +2,9 @@
 """
 gomoku_llm_server.py — 五子棋大模型本地代理（OpenAI 兼容接口，玩家自配服务）
 ============================================================
+Author: WangyiGe
+Project: 五子棋 AI（从零实现）
+
 作用：给 gomoku/index.html 的「大模型」难度档与 AI 复盘点评提供本地转发服务，
       解决浏览器跨域（CORS）与 API Key 泄露问题。
 
@@ -34,7 +37,7 @@ gomoku_llm_server.py — 五子棋大模型本地代理（OpenAI 兼容接口，
   设置面板保存后写入 local 并热更新内存，立即生效（无需重启）。
 
 依赖：Python 3.8+，标准库即可（urllib），无需 pip 安装。
-启动：python gomoku_llm_server.py，或双击 start_deepseek.bat / 五子棋.bat
+启动：python gomoku_llm_server.py，或双击 五子棋.bat
 """
 import json
 import os
@@ -1667,8 +1670,8 @@ ENGINE_SPECS = {
         "who_mode": "engine_color",
     },
     "yixin": {
-        # 注意：这是为兼容引擎列表而保留的 rapfi 别名——与 "rapfi" 指向完全相同的
-        # engine.exe，并非孙锴的真 Yixin。真 Yixin 见下方 "yixin18"。标签如实标注，避免误导。
+        # 注意：这是为兼容引擎列表而保留的 Rapfi 别名——与 "rapfi" 指向完全相同的
+        # engine.exe，并非独立的 Yixin 实现。独立引擎见下方 "yixin18"。标签如实标注，避免误导。
         "dir": "engine_rapfi", "exe": "engine.exe",
         "label": "Rapfi 别名（与 Rapfi 同引擎，非 Yixin）",
         "need_stop": True,            # Rapfi 家族：INFO 触发 pondering，需 STOP 打断
@@ -1682,7 +1685,7 @@ ENGINE_SPECS = {
     },
     "yixin18": {
         "dir": "engine_yixin", "exe": "pbrain-Yixin2018.exe",
-        "label": "弈心 Yixin 2018（真六连冠·孙锴原创）",
+        "label": "弈心 Yixin 2018（六连冠引擎）",
         "need_stop": False,           # 弈心 2018 无 pondering（INFO 后直接应答）
         "who_mode": "fixed",          # 标准 Gomocup：who=1 黑 / 2 白
     },

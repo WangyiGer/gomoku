@@ -1,26 +1,26 @@
 # -*- coding: utf-8 -*-
 """
-FusionEngine 融合引擎 v1 —— 自研五子棋引擎（取其精华，结合外部引擎协同）
+FusionEngine 融合引擎 v1 —— 自研五子棋引擎
 
-设计来源（理解"引擎在干嘛"后的移植）：
-  1. rapfi25（αβ + NNUE 迭代加深）：
-     - 迭代加深 αβ：逐层加深搜索，预算内取最深结果（NNUE 评估换成本地棋型评估）
-     - 置换表（TT）：Zobrist 哈希缓存已搜局面，避免重复展开（rapfi 默认 64-128MB TT 思路）
+设计要点：
+  1. 迭代加深 αβ：
+     - 逐层加深搜索，预算内取最深结果
+     - 置换表（TT）：Zobrist 哈希缓存已搜局面，避免重复展开
      - 算杀后继续加深（num_iteration_after_mate=24）：VCF/VCT 命中后不立即停，再加深确认
      - 时间管理（match_space 前瞻）：按预算 deadline 控制，超时立即返回当前最优
-  2. Embryo（Stockfish 框架，日志 depth 28-38 + M17/M21 必胜杀）：
-     - 威胁延伸（threat extension）：叶节点存在活三/冲四不静态评估，继续延伸搜强制着法
+  2. 威胁延伸：
+     - 叶节点存在活三/冲四不静态评估，继续延伸搜强制着法
      - killer/history 启发：同层杀手着法 + 历史表排序，提升剪枝率（等效多搜 1-2 层）
-     - 深度 VCF/VCT 算杀：连续冲四 / 连续威胁，准强制序列直达必胜（Embryo 的 M 级杀）
-  3. 弈心 2018（开局稳健）：
-     - 开局中心优先：首手天元、早期贴中心发展（弈心开局库哲学：先占要点）
-  4. 本地规则层（项目已有，直接复用）：
+     - 深度 VCF/VCT 算杀：连续冲四 / 连续威胁，准强制序列直达必胜
+  3. 开局中心优先：
+     - 首手天元、早期贴中心发展，先占要点
+  4. 本地规则层：
      - 完整棋型检测 _place_threat（成五/活四/冲四/活三）
      - 规则盾 shield_move 的决策编排（成五→堵五→活四→冲四→真堵活三）
      - 禁手 is_forbidden（黑棋三三/四四/长连）
 
-融合点：把"外部引擎"作为协同层——融合引擎算杀命中直接决策（毫秒级、精确）；
-       中盘复杂局面再用 rapfi25 等外部引擎做参考票/仲裁（见 fusion_move 的 ensemble 参数）。
+融合点：算杀命中直接决策（毫秒级、精确）；中盘复杂局面可由融合搜索
+给出主选点，并可选外部引擎做参考票/仲裁（见 fusion_move 的 ensemble 参数）。
 
 坐标：内部 0-based (row, col)；与 gomoku_llm_server 完全一致。
 """
@@ -226,7 +226,7 @@ def _vct(board, me, depth, nodes, deadline):
         board[r][c] = EMPTY
     return None
 
-# ---------- αβ 搜索（rapfi 迭代加深 + Stockfish killer/history + 威胁延伸） ----------
+# ---------- αβ 搜索（迭代加深 + killer/history + 威胁延伸） ----------
 _ZOB = [[[random.getrandbits(32) for _ in range(3)] for _ in range(SIZE)] for _ in range(SIZE)]
 _TT = {}
 

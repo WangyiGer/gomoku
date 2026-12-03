@@ -1,9 +1,14 @@
 {
   "name": "gomoku-ai",
   "version": "1.0.0",
-  "description": "AI 五子棋（Web）——内置本地 AI 算法 + Gomocup 引擎 + 大模型增强，含复盘/学习/对战实验室",
+  "description": "本地优先的五子棋 AI：原生 JS 前端 + Python 标准库后端 + 自研 FusionEngine + Gomocup 离线引擎 + 可选大模型对弈",
+  "author": "WangyiGe",
   "private": true,
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/WangyiGer/gomoku.git"
+  },
   "engines": {
     "node": ">=16"
   },

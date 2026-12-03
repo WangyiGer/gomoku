@@ -10,11 +10,13 @@
 
 | 文档 | 说明 | 状态 |
 |------|------|------|
+| [../README.md](../README.md) | 项目总览、功能、快速开始 | ✅ 完成 |
 | [REQUIREMENTS.md](REQUIREMENTS.md) | 需求文档 | ✅ 完成 |
 | [API.md](API.md) | 接口文档 | ✅ 完成 |
 | [USER_MANUAL.md](USER_MANUAL.md) | 用户手册 | ✅ 完成 |
 | [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md) | 开发者指南 | ✅ 完成 |
 | [PACKAGING.md](PACKAGING.md) | 打包指南 | ✅ 完成 |
+| [../THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) | 第三方引擎归属与许可 | ✅ 完成 |
 
 ### 🏗️ 架构文档
 
@@ -63,6 +65,13 @@
 | [DESIGN_PUZZLE.md](DESIGN_PUZZLE.md) | 残局设计 |
 | [OPTIMIZATION_PLAN.md](OPTIMIZATION_PLAN.md) | 优化计划 |
 
+### 📋 规划与设计
+
+| 目录 | 说明 |
+|------|------|
+| [planning/](planning/) | 项目级规划、功能设计、引擎评测与优化方向 |
+| [design/](design/) | 界面升级预览与设计稿 |
+
 ---
 
 ## 📖 快速导航
@@ -84,14 +93,14 @@
 
 | 类别 | 数量 |
 |------|------|
-| 核心文档 | 5 |
+| 核心文档 | 7 |
 | 架构文档 | 3 |
 | 开发文档 | 3 |
 | 测试文档 | 3 |
 | 部署文档 | 2 |
 | AI 文档 | 4 |
 | 功能文档 | 2 |
-| **总计** | **22** |
+| **总计** | **24** |
 
 ---
 
@@ -107,4 +116,4 @@
 
 ---
 
-**文档维护**：每次功能更新后同步更新相关文档。
+**文档维护**：WangyiGe。每次功能更新后同步更新相关文档。

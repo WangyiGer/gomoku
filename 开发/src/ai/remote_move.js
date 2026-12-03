@@ -83,7 +83,7 @@ const ULTRA_TIMEOUT_MS = 300000;  // 5 分钟（毫秒）
 /* 引擎标签：键必须与代理认的引擎名完全一致（ENGINE_SPECS 的键 + 代理特判的 fusion）。
    历史上这里写的是 fus，而代理认 fusion，导致该键一旦被选到就会报「未知引擎」——
    改名前务必同步 scripts/check_docs.js 的引擎一致性门禁。 */
-const ENGINE_LABELS = { rapfi:"弈心 Rapfi（NNUE 深度搜索）", figrid:"图格里德 FIGRID（NNUE α-β）", yixin:"Rapfi 别名（与 Rapfi 同引擎，非 Yixin）", yixin18:"弈心 2018（真本尊·孙锴原创 0.7.13）", rapfi25:"Rapfi 2025（Gomocup 冠军·NNUE）", fusion:"融合·自研（本地算杀+搜索）", vote:"多引擎会诊（融合+引擎投票）" };
+const ENGINE_LABELS = { rapfi:"弈心 Rapfi（NNUE 深度搜索）", figrid:"图格里德 FIGRID（NNUE α-β）", yixin:"Rapfi 别名（与 Rapfi 同引擎，非 Yixin）", yixin18:"弈心 2018（六连冠引擎）", rapfi25:"Rapfi 2025（Gomocup 冠军·NNUE）", fusion:"融合·自研（本地算杀+搜索）", vote:"多引擎会诊（融合+引擎投票）" };
 async function aiMoveEngine(moves, timeoutMs, opts){
   const eng = (opts && opts.engine) || Game._engName || "rapfi";
   const forbid = (opts && opts.forbid !== undefined) ? opts.forbid : (Game.forbid ? 1 : 0);

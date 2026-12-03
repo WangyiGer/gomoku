@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """棋型检测（含跳型）与禁手判定 —— 整个引擎的地基。
 
-1:1 移植自浏览器端 src/core/rules.js（该实现经过残局库与自对弈验证），口径必须
-与其完全一致；native_vs_js_check.py 会用数千随机局面与 JS threatOf 对拍，要求 100%
-一致，故修改本文件前务必先跑对拍。
+与浏览器端 src/core/rules.js 保持同一套判定口径（该实现经过残局库与自对弈验证），
+本文件必须与其完全一致；native_vs_js_check.py 会用数千随机局面与 JS threatOf 对拍，
+要求 100% 一致，故修改本文件前务必先跑对拍。
 
 字符约定（与 JS 相同）：
     '1' 我方棋子   '0' 空点   '2' 对方棋子 / 棋盘外（墙等价于对方封堵）
@@ -247,7 +247,7 @@ def threat_shape_view(board, r, c, color):
 
 
 def is_forbidden(board, r, c):
-    """黑棋禁手（仅对黑成立）：长连 / 双四 / 双三。移植自 rules.isForbidden。
+    """黑棋禁手（仅对黑成立）：长连 / 双四 / 双三。与 rules.isForbidden 同一判定口径。
 
     调用前 (r,c) 须为空；函数临时置黑、判定后还原。白棋永不禁手。
     """

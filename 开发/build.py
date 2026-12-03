@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 """构建：src/ 分层模块合并 -> index.html（单文件，file:// 双击即用）
 
+Author: WangyiGe
+Project: 五子棋 AI（从零实现）
+
 用法：python build.py
 目录约定（src/ 分层，同作用域拼接，加载顺序即依赖顺序）：
   core/     consts(纯常量) -> constants(UI 工具) -> rules(规则/评估，主线程与 Worker 共用)

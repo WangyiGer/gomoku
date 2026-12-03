@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 """fusionlib —— 五子棋自研原生引擎（fusion）的实现库。
 
+Author: WangyiGe
+Project: 五子棋 AI（从零实现）
+
 设计目标
 ========
 把浏览器端 Worker（src/ai/worker.js + src/core/rules.js）中经过自对弈与残局库

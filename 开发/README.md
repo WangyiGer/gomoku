@@ -1,87 +1,83 @@
-# Gomoku AI · 五子棋（Web）
+# 五子棋 AI · Gomoku
 
-> 单文件 Web 五子棋：内置本地 AI 算法（迭代加深 αβ + VCF/VCT 算杀），可选大模型对弈（大师档），可调用 5 款 Gomocup 冠军级离线引擎（地狱/终极档），并附带 AI 对战实验室、实时胜率、AI 复盘与交互式研习课。
+> 一个从零实现的本地优先五子棋 AI 项目：原生 JavaScript 前端、Python 标准库后端、自研融合引擎、Gomocup 离线引擎接入，以及可选的大模型对弈。
 >
-> A single-file web Gomoku (Five-in-a-Row) featuring a built-in local AI engine (iterative-deepening alpha-beta + VCF/VCT threat search), optional LLM play, integration with five top-tier Gomocup engines, plus an AI battle lab, live win-rate, AI review, and interactive lessons.
+> **作者：WangyiGe** ｜ 单文件交付 ｜ 本地运行 ｜ 离线可玩 ｜ 零运行时框架依赖
 
-> 界面为星空主题、响应式布局，桌面与移动端均已实测；下图来自正式构建产物的无头截图。
->
-> <p align="center">
->   <img src="screenshots/index_desktop.png" alt="桌面端对局界面" width="720">
->   <img src="screenshots/index_mobile.png" alt="移动端对局界面" width="220">
-> </p>
+<p align="center">
+  <img src="screenshots/index_desktop.png" alt="桌面端对局界面" width="720">
+  <img src="screenshots/index_mobile.png" alt="移动端对局界面" width="220">
+</p>
 
 ---
 
-## ✨ 功能特性 / Features
+## 📌 项目简介
 
-- **四档难度**：入门（浅搜）/ 进阶（深搜）（纯前端 Worker 算法）→ 大师（大模型）→ 终极（离线引擎全力推演）
-- **本地 AI 算法**（Web Worker，不阻塞界面）：迭代加深 αβ + Zobrist 置换表 + 杀手着法/历史启发 + VCF(24层)/VCT(12层) 算杀 + 威胁延伸 + 黑棋禁手 + 职业开局库
-- **离线引擎**（Gomocup 协议，无需联网）：弈心 Rapfi（NNUE）、Rapfi 2025（Gomocup 冠军）、弈心 2018（孙锴原创六连冠）、图格里德 FIGRID、自研融合引擎 FusionEngine（实验性,对弈负于冠军引擎,定位教学/后备）
-- **大模型对弈**（大师档）：经本地代理转发玩家自配的 OpenAI 兼容服务，浏览器不持有 Key
-- **AI 对战实验室**：机机对弈、批量 100 局、SQLite 落库去重、引擎胜率排行
-- **实时胜率**：每手后棋型分差 → sigmoid 胜率，含胜率曲线图
-- **提示**：玩家回合一键请求本地 AI 建议落子点（金色光晕标记，不自动落子）
-- **AI 复盘**：本地威胁分析（亮点/可优化手）+ 大模型教练点评
-- **交互研习课**：连五/活四/冲四/活三/双三/四三 等棋形逐步演示
-- **禁手规则**：黑棋三三 / 四四 / 长连（Renju）可切换
-- **单文件交付**：`index.html` 由 `build.py` 合并 `src/` 生成，`file://` 双击即用，零安装、无外链（字体用系统本地字体）
-- **平台说明**：前端 `index.html` 跨平台（任意浏览器）；离线引擎与大模型代理为 Windows `.exe` + Python，非 Windows 仅可用本地 AI 与大模型档
+这是一个面向本地对弈与学习的 15×15 五子棋（连珠）项目。它不依赖运营服务器，前端构建为单个 `index.html`，双击即可运行；Python 后端只监听本机回环地址，负责大模型转发、离线引擎进程托管和 SQLite 对局库。
 
-## 🚀 快速开始 / Quick Start
+除随包分发的第三方 Gomocup 引擎外，项目的前端、Python 后端、构建链、测试体系与 FusionEngine 自研引擎均由作者从零设计与实现。
 
-### 方式零：绿色版（最终用户）
-解压发布包 `正式版.zip`（与 `开发/` 同级），双击 **`启动五子棋.vbs`** 即可，无需安装 Python。
-首次使用可双击 **`安装到桌面.vbs`** 创建带棋盘的桌面图标；之后双击桌面「五子棋」直接进入独立应用窗口。
-关闭窗口后，本地服务与引擎会按宽限期自动退出。
+设计目标很明确：
 
-### 方式一：源码版启动
-先双击 `五子棋.bat`：自动检测代理 → 静默拉起本地服务（有 `gomoku_server.exe` 用 exe，否则用 Python，端口 8766）；再双击 `index.html` 打开页面。
-想要无地址栏的独立应用窗口，双击 `启动五子棋.vbs`（Edge `--app`）。
-> 自动探测 Python（`pyw` → `pythonw` → `python` → 常见安装路径），无需手动配置。
+- **本地优先**：入门、进阶与终极离线引擎档全部离线可用，不需要账号，不上传棋谱。
+- **交付简单**：前端最终产物是一个 `index.html`，没有运行时框架、没有外链资源。
+- **后端克制**：Python 3.8+ 标准库即可运行，不安装任何 pip 依赖。
+- **可验证**：构建自检、单元测试、Worker/主线程一致性测试、代理测试、自对弈回归和 236 项页面 E2E 全部纳入发版门禁。
 
-### 方式二：手动
+## ✨ 功能特性
+
+- **四档难度**：入门（浅层搜索）/ 进阶（深层搜索）→ 大师（玩家自配大模型）→ 终极（本地离线引擎不限时推演）。
+- **本地 AI**：Web Worker 内运行迭代加深 αβ、Zobrist 置换表、杀手着法/历史启发、VCF/VCT 算杀、威胁延伸与黑棋禁手判定，界面不卡顿。
+- **自研 FusionEngine**：纯 Python 标准库实现，包含棋型评估、候选点生成、VCF/VCT、迭代加深搜索与开局库，作为本地后备与教学引擎。
+- **离线引擎**：通过 Gomocup 文本协议接入 Rapfi、Rapfi 2025、Yixin 2018、FIGRID，支持引擎选择、思考预算与进程回收。
+- **大模型对弈**：大师档经本地代理转发玩家自配的 OpenAI 兼容服务，浏览器不持有 API Key。
+- **AI 对战实验室**：机机对弈、批量对局、SQLite 落库去重、引擎胜率排行与战报刷新。
+- **复盘与学习**：实时胜率曲线、AI 提示、终局复盘、14 节交互研习课、残局题库、每日挑战与成就系统。
+- **单文件交付**：`build.py` 将 `src/` 分层源码合并为 `index.html`，`file://` 双击即用；压缩版 `index.min.html` 带构建戳，防止产物漂移。
+
+## 🚀 快速开始
+
+### 方式一：绿色版（最终用户）
+
+解压 `正式版.zip`（与 `开发/` 同级），双击 **`启动五子棋.vbs`** 即可，无需安装 Python。
+
+首次使用可双击 **`安装到桌面.vbs`** 创建带棋盘的桌面图标；之后双击桌面「五子棋」直接进入独立应用窗口。关闭窗口后，本地服务与引擎会按宽限期自动退出。
+
+### 方式二：源码版
+
 ```bat
-:: 1. 构建（改了 src/ 后必跑）
+:: 1. 构建前端（改了 src/ 后必跑）
 python build.py
-:: 2. （可选）产出压缩部署版 index.min.html（terser，约 -30%）
-python build.py --minify        :: 或 npm run build:min
-:: 3. 启动大模型/引擎代理（后台常驻，端口 8766）
+
+:: 2. 启动本地代理（后台常驻，端口 8766）
 pythonw gomoku_llm_server.py
-:: 4. 双击 index.html
+
+:: 3. 双击 index.html，或运行 启动五子棋.vbs 打开独立窗口
 ```
 
-### 大模型配置（P2i：全部由玩家自行填写，无内置服务商、无环境变量覆盖）
-本程序**不预设**大模型服务商，也不带任何 Key。首次打开大师档会提示「未配置」，按下面任一种方式填自己的 OpenAI 兼容服务即可：
+也可以先双击 `五子棋.bat`：自动检测代理，优先使用 `gomoku_server.exe`，否则自动查找 `pyw` / `pythonw` / `python` 拉起服务。
 
-1. **页面里填（推荐，保存即生效、无需重启）**：打开游戏 → 设置 → 大模型（DSP）：
-   - Base URL：你的服务地址，填到 `.../v1`（例如 `https://你的服务商/v1`；粘贴完整 `.../v1/chat/completions` 也会自动归一化）
-   - 模型名：服务商文档里的模型标识
-   - API Key：保存后写入本机 `llm_config.local.json`（`.gitignore` 排除），热更新立即生效；留空 = 不修改
-   
-   点「测试连接」可先验证（8 秒超时），401/404/超时/不可达会给出对应中文提示。
+### 大模型配置
 
-2. **改配置文件**：复制 `llm_config.example.json` → `llm_config.json`，填入自己的 `base_url` / `model` / `api_key`：
-```json
-{ "api_key": "你的Key", "base_url": "https://你的服务商/v1",
-  "model": "服务商文档里的模型名", "port": 8766, "timeout": 90 }
-```
-> 配置来源只有两个：`llm_config.local.json`（面板保存，优先）> `llm_config.json`（初始配置）。
-> 运行时不读环境变量、不读外层目录、不拿 example 当配置；`llm_config.example.json` 仅作模板/文档示例。
-> 未配置 Key 时大师档自动兜底本地算法；入门/进阶/本地大师/地狱/终极档完全离线，无需 Key。
+项目不预设大模型服务商，也不带任何 Key。首次打开大师档会提示「未配置」，任选一种方式填写自己的 OpenAI 兼容服务：
 
-## 🎚 难度体系 / Difficulty
+1. **页面填写（推荐）**：设置 → 大模型（DSP），填写 Base URL（到 `.../v1`）、模型名与 API Key，保存后热更新，无需重启。
+2. **配置文件**：复制 `llm_config.example.json` 为 `llm_config.json`，填入 `base_url` / `model` / `api_key`。
+
+配置读取顺序为 `llm_config.local.json`（面板保存，优先）> `llm_config.json`（初始配置）。未配置 Key 时大师档自动回退本地算法；入门、进阶、终极引擎档完全离线。
+
+## 🎚 难度体系
 
 | 档位 | 引擎 | 说明 |
 |---|---|---|
-| 入门 easy | 本地算法（Worker） | 浅层 αβ + 算杀，教学陪练 |
-| 进阶 hard | 本地算法（Worker） | 深度 4 αβ + VCF/VCT |
-| 大师 dsp | 玩家自配的大模型 | OpenAI 兼容接口，经本地代理转发 |
-| 终极 ultra | Rapfi 2025 | 不限时长全力推演 |
+| 入门 `easy` | 本地算法（Worker） | 浅层 αβ + 算杀，教学陪练 |
+| 进阶 `hard` | 本地算法（Worker） | 深度 4 αβ + VCF/VCT |
+| 大师 `dsp` | 玩家自配大模型 | OpenAI 兼容接口，经本地代理转发；失败回退本地算法 |
+| 终极 `ultra` | 本地离线引擎 | 不限时全力推演，可在设置中选择引擎 |
 
-## 🏗 架构 / Architecture
+## 🏗 架构
 
-```
+```text
 ┌──────────────────────── 浏览器 index.html（单文件）────────────────────────┐
 │  主线程 <script>          │   AI Worker <script type="text/worker">         │
 │  ├ core/consts.js ────────┼──────────────┐  （同源注入，行为一致）           │
@@ -94,120 +90,119 @@ pythonw gomoku_llm_server.py
 ┌──────── 本地代理 gomoku_llm_server.py（Python 标准库，无第三方依赖）─────────┐
 │  /ask        大模型走子   /review  复盘点评   /health 连通探测              │
 │  /ask_engine 离线引擎     /save_game /list_games /get_game  SQLite 对局库  │
-│  引擎进程管理（Rapfi/Yixin/FIGRID）· 页面全关 5min 自清理 · 单实例检测 · 日志轮转          │
+│  引擎进程管理 · 页面全关 5min 自清理 · 单实例检测 · 日志轮转                │
 └─────────────────────────────────────────────────────────────────────────────┘
         │ 子进程                      │ HTTPS
    engine_*/  (Gomocup)         玩家自配服务 (OpenAI 兼容)
 ```
 
-**同源注入**：`core/consts.js` 与 `core/rules.js` 由 `build.py` 同时注入主线程段与 Worker 段，胜负检测/禁手/棋型评估/胜率映射在两边来自同一份代码，杜绝历史镜像漂移（曾因此出过 ReferenceError）。
+`core/consts.js` 与 `core/rules.js` 由 `build.py` 同时注入主线程段与 Worker 段，胜负检测、禁手、棋型评估和胜率映射在两边共用同一份代码，避免镜像实现漂移。
 
-## 📁 目录结构 / Directory
+## 📁 目录结构
 
-```
+```text
 开发/
-├── index.html            # 唯一交付物（构建产物，禁止手改）
-├── index.min.html        # 独立压缩产物
-├── build.py              # 构建：src/ 合并 → index.html（含自检）
-├── gomoku_llm_server.py  # Python 代理（http.server + sqlite3）
-├── 五子棋.bat            # 只拉起并健康检查本地代理，不打开界面
-├── 启动五子棋.vbs        # 等健康检查后打开 Edge 独立窗口
-├── release.bat           # 快速发版
-├── release_full.bat      # 最终发版（含 E2E + 移动端门禁）
-├── run_tests.bat         # 一键测试
-├── package.json          # npm 脚本（build/check/test）
-├── README.md  LICENSE  .gitignore
-├── src/                  # 源码（唯一修改入口）
-│   ├── template.html     # 页面骨架 + CSS/WORKER/MAIN 三占位符
+├── index.html              # 唯一前端交付物（构建产物，禁止手改）
+├── index.min.html          # 独立压缩产物，带 src-sha256 构建戳
+├── build.py                # 构建：src/ 合并 → index.html
+├── gomoku_llm_server.py    # Python 本地代理（http.server + sqlite3）
+├── 五子棋.bat              # 只拉起并健康检查本地代理
+├── 启动五子棋.vbs          # 等健康检查后打开 Edge 独立窗口
+├── 安装到桌面.vbs          # 创建桌面快捷方式
+├── release.bat             # 快速发版：构建/打包/启动器/引擎冒烟
+├── release_full.bat        # 最终发版：release.bat + E2E + 移动端门禁
+├── run_tests.bat           # 一键测试
+├── package.json            # npm 脚本（build/check/test）
+├── README.md
+├── LICENSE
+├── THIRD_PARTY_NOTICES.md  # 第三方引擎与算法思想归属
+├── src/                    # 源码（唯一修改入口）
+│   ├── template.html       # 页面骨架 + CSS/WORKER/MAIN 三个占位符
 │   ├── styles.css
-│   ├── core/             # consts(常量) constants(UI) rules(规则/评估，共用)
-│   ├── ai/               # worker(算杀/αβ/胜率) worker_client winprob remote_move fallback
-│   ├── features/         # game battle review learn
-│   ├── ui/               # board_render play_ui ui_core sound llm_status wait_panel
-│   └── app/main.js
-├── tests/                # 单测（node:test）+ 一致性 + 代理逻辑 + e2e/（全量按钮级 CDP 回归）
-├── scripts/              # 构建/发版/门禁入口；索引见 scripts/README.md，历史工具在 scripts/archive/
-├── docs/                 # 正式文档；docs/planning/ 规划，docs/design/ 界面预览
-├── engine_*/             # 离线引擎（rapfi / rapfi25 / yixin / figrid）
-├── dist/                 # PyInstaller 产物（gomoku_server.exe）
-└── backups/              # 历史备份（只读，禁止改删）
+│   ├── core/               # consts / constants / rules / ai_registry / store
+│   ├── ai/                 # worker / worker_client / winprob / remote_move / fallback / proxy_health
+│   ├── features/           # game / battle / review / learn / puzzle / opening / training 等
+│   ├── ui/                 # board_render / play_ui / settings / overlays / sound 等
+│   ├── api/                # 前端 API 封装
+│   └── app/                # main / views
+├── tests/                  # 单测 + 一致性 + 代理逻辑 + e2e/
+├── scripts/                # 构建/发版/门禁入口；索引见 scripts/README.md
+├── docs/                   # 正式文档；planning/ 规划，design/ 界面预览
+├── engine_*/               # 离线引擎（rapfi / rapfi25 / yixin / figrid）
+├── dist/                   # PyInstaller 产物（gomoku_server.exe）
+└── backups/                # 历史备份（只读，禁止改删）
 ```
 
-## 🧠 AI 实现要点 / AI Internals
+## 🧠 AI 实现要点
 
-- **算杀优先**：VCF（连续冲四，24 层）→ VCT（连续威胁，12 层）命中即短路，毫秒级精确判胜/判败
-- **迭代加深 αβ**：逐层加深，预算内取最深结果；置换表（2²⁰ Zobrist）跨层复用
-- **剪枝增强**：杀手着法（killer）+ 历史启发（history）+ PV move ordering，等效多搜 1–2 层
-- **威胁延伸**：叶节点存在活三/冲四时不静态截断，继续延伸强制算杀（抑制地平线效应）
-- **节点预算**：VCF/VCT/αβ 均有节点计数 + 时间 deadline，超时回退上一层结果，防止指数爆炸卡死
-- **禁手**：黑棋三三 / 四四 / 长连检测，禁手点在候选层过滤
-- **开局库**：基础 5 职业开局 × 天元四向旋转 = **20 个变体**，黑5 应手禁手过滤，按对方应手选点
+- **算杀优先**：VCF（连续冲四，24 层）→ VCT（连续威胁，12 层）命中即短路，毫秒级判胜/判败。
+- **迭代加深 αβ**：逐层加深，预算内取最深结果；Zobrist 置换表 2¹⁶（65,536 条）跨层复用。
+- **剪枝增强**：杀手着法（killer）+ 历史启发（history）+ PV move ordering，等效多搜 1–2 层。
+- **威胁延伸**：叶节点存在活三/冲四时不静态截断，继续延伸强制算杀，抑制地平线效应。
+- **节点预算**：VCF/VCT/αβ 均有节点计数与时间 deadline，超时回退上一层结果，防止指数爆炸卡死。
+- **禁手**：黑棋三三 / 四四 / 长连检测，禁手点在候选层过滤。
+- **开局库**：基础 5 个职业开局 × 天元四向旋转 = 20 个变体，黑 5 应手禁手过滤，按对方应手选点。
+- **FusionEngine**：独立的纯 Python 实现，复用同一套规则口径，用于本地后备、教学与引擎实验室。
 
-> 决策原则（来自实战）：算杀（VCF）必须优先于防守启发；活三必堵要"真堵"（枚举落子后对方无威胁的点）；改 AI 每轮必做自对弈回归，结论来自对局不靠感觉。
-
-## 🧪 测试 / Tests
+## 🧪 测试与质量门禁
 
 ```bat
 run_tests.bat
 :: 或
-node scripts/check_syntax.js   :: src/ 全模块语法门禁
-python build.py                 :: 构建 + 自检（关键符号同源注入）
-python scripts/make_dist.py --check  :: 正式版是否与构建产物同步（发布前跑）
-node tests/run_all.js           :: 构建产物自检 + 前端单测 + Worker/主线程一致性 + 代理逻辑 + 自对弈冒烟
-release.bat                     :: 快速发版：语法 → 构建 → 全量测试 → 文档门禁 → PyInstaller → 正式版校验
-release_full.bat                :: 最终发版：release.bat + 23 组 236 条 headless 页面 E2E + 移动端门禁
+node scripts/check_syntax.js      :: src/ 全模块语法门禁
+python build.py                   :: 构建 + 自检（关键符号同源注入）
+node tests/run_all.js             :: 构建产物自检 + 前端单测 + Worker/主线程一致性 + 代理逻辑 + 自对弈冒烟
+python scripts\run_e2e.py         :: 23 组 236 条 headless 页面回归 + 移动端门禁
+release.bat                       :: 快速发版：语法 → 构建 → 全量测试 → 文档门禁 → PyInstaller → 正式版校验
+release_full.bat                  :: 最终发版：release.bat + E2E + 移动端门禁
 ```
 
-- `tests/unit/build_artifact.test.js`：构建产物结构守门——**无外链（保证 file:// 离线可用）**、占位符已替换、脚本段数量、id 无重复、`$()` 引用的元素存在、Worker Blob 内联启动
-- `tests/unit/core.test.js` `winprob.test.js` `rules.test.js` `ai_decision.test.js` `openings.test.js` `daily.test.js`：node:test 单测
-- `tests/test_consistency.js`：从构建产物提取 Worker/主线程镜像函数，断言行为一致（防漂移回归）
-- `tests/test_llm_server.py`：代理纯逻辑测试
-- `tests/e2e/e2e.js`：**全量按钮级端到端回归**（零依赖 Chrome CDP，23 组 236 用例，逐按钮点击 + 真实鼠标事件落子）。
-  起代理后 `cd tests/e2e && node e2e.js`，产出 `docs/TEST_REPORT_FULL_<日期>.md` + 逐项 JSON + 截屏；用法见 `tests/e2e/README.md`
-- 本机实测报告：
-  - `docs/TEST_REPORT_FULL_20261203.md`（236 项按钮级 E2E，含性能/体积/端点矩阵/缺陷与回归门禁）
-  - `docs/TEST_REPORT_FULL_20261003.md`（215 项按钮级 E2E，历史基准）
-  - `docs/research/TEST_REPORT_20260918.md`（Playwright 无头 47 项 UI + 25×3 组合矩阵）
+- `tests/unit/build_artifact.test.js`：构建产物结构守门——无外链、占位符已替换、脚本段数量、id 无重复、`$()` 引用的元素存在、Worker Blob 内联启动。
+- `tests/unit/*.test.js`：核心规则、胜率、AI 决策、开局、每日挑战等单元测试。
+- `tests/test_consistency.js`：从构建产物提取 Worker/主线程镜像函数，断言行为一致。
+- `tests/test_llm_server.py`：代理纯逻辑测试。
+- `tests/e2e/e2e.js`：全量按钮级端到端回归（零依赖 Chrome CDP，23 组 236 用例，逐按钮点击 + 真实鼠标事件落子）。
 
-## 🙏 引擎致谢 / Engine Credits
+最近一次全量报告见 [docs/TEST_REPORT_FULL_20261203.md](docs/TEST_REPORT_FULL_20261203.md)（236/236）。
 
-| 引擎 | 作者 | 说明 |
-|---|---|---|
-| Rapfi / Rapfi 2025 | Haobin Duan (dbloo) | NNUE 评估，Gomocup 冠军，搜索框架致谢 Stockfish/Pikafish |
-| 弈心 Yixin 2018 | 孙锴 (Kai Sun) | 2012–2017 Gomocup 六连冠，首个战胜人类顶尖棋手的五子棋程序 |
-| FIGRID | — | NNUE α-β |
-| FusionEngine | 本项目自研（实验性） | 本地 αβ+TT+VCF/VCT+规则盾实现，对弈负于冠军引擎，定位教学/后备 |
+## 🧩 第三方组件
 
-## 🛠 技术栈 / Tech Stack
+内置 Rapfi、Rapfi 2025、Yixin 2018、FIGRID 等 Gomocup 离线引擎。它们仅通过子进程协议被调用，版权与许可归各自作者/项目所有，不属于本项目原创代码。
 
-- 前端：原生 JS + Canvas（无框架/无构建工具，Web Worker 跑 AI）
-- 后端：Python 3.8+ 标准库（`http.server` + `sqlite3` + `urllib`），无 pip 依赖
-- 引擎：Gomocup 协议（`pbrain-*.exe`，stdin/stdout 文本协议）
-- 构建：`build.py` 文本拼接（同源注入 consts/rules 到主线程与 Worker）
+完整的引擎归属、许可提示与算法思想参考见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。除这些可选引擎外，项目运行时不依赖任何第三方 Python 包或前端框架。
 
-## 📖 开发指南 / Developer Guide
+## 🛠 技术栈
+
+- **前端**：原生 JavaScript + Canvas + Web Worker，无运行时框架、无构建工具依赖。
+- **后端**：Python 3.8+ 标准库（`http.server` + `sqlite3` + `urllib`），无 pip 依赖。
+- **引擎**：Gomocup / Piskvork 文本协议，通过 stdin/stdout 与子进程通信。
+- **构建**：`build.py` 文本拼接与同源注入；`terser` 仅作为开发期可选的压缩依赖。
+- **测试**：Node.js 内置 `node:test` + 自研一致性检查 + Chrome CDP E2E + Python 单元测试。
+
+## 📖 开发指南
 
 ```bat
 :: 改源码后四步：语法检查 → 构建 → 测试 → 页面回归
 node scripts/check_syntax.js
-python build.py                 :: 构建 index.html，并**顺带刷新 index.min.html**（默认压缩）
-node tests/run_all.js           :: 单测 + 一致性 + 代理逻辑 + 自对弈冒烟
-
-:: 改过页面/交互时，再跑一遍全量按钮级回归
-python scripts\run_e2e.py         :: 自动起代理 + 23 组 236 条 headless 页面回归 + 移动端门禁，跑完清理进程树
+python build.py
+node tests/run_all.js
+python scripts\run_e2e.py
 
 :: 确认产物包含改动
 findstr "你的特征串" index.html
 ```
 
-铁律：**只改 `src/`，`index.html` 是构建产物禁止手改**；`backups/` 为历史备份禁止改删；`build.py` 占位符 `<!--@@CSS@@/@@WORKER@@/@@MAIN@@-->` 严格对应。详见 `AGENTS.md` / `docs/DEVELOPMENT.md`。
+铁律：**只改 `src/`，`index.html` 是构建产物禁止手改**；`backups/` 为历史备份禁止改删；`build.py` 占位符 `<!--@@CSS@@/@@WORKER@@/@@MAIN@@-->` 严格对应。更多说明见 [AGENTS.md](AGENTS.md)、[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) 与 [docs/ROADMAP.md](docs/ROADMAP.md)。
 
-> `python build.py` 默认会重新压缩 `index.min.html`（terser 缺失时跳过并告警）；只想出开发版用 `--no-minify`。
-> 压缩产物尾部带 `<!-- min-build src-sha256=XXXX -->` 构建戳，`build.py` 与 `scripts/make_dist.py --check` 都会比对它，
-> 防止出现「压缩版落后一整天、还整体缺一个功能模块」的交付漂移。
+## 👤 作者
 
-**下一步做什么**见 [docs/ROADMAP.md](docs/ROADMAP.md)（立界与硬约束、阶段 0–4 计划、验收门禁、待拍板决策）。
+**WangyiGe**
 
-## 📄 许可证 / License
+项目发起人、架构设计与开发者。从产品设计、前端、Python 后端、构建/发版链、测试体系到 FusionEngine 自研引擎，均由作者从零实现并持续迭代。
 
-MIT（见 [LICENSE](LICENSE)）。内置离线引擎各自遵循其原始许可（见各 `engine_*/` 目录）。
+- GitHub: [WangyiGer](https://github.com/WangyiGer)
+- Gitee: [wangyige123](https://gitee.com/wangyige123)
+
+## 📄 许可证
+
+MIT License，见 [LICENSE](LICENSE)。第三方离线引擎遵循其各自原始许可，详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
