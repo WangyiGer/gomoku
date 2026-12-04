@@ -154,6 +154,30 @@ function _loadLocalGames(){
   }catch(e){ return []; }
 }
 
+/* 成长首页一句话：本周局数 / 胜率，与上周对比；样本不足时只说明事实。 */
+function _weeklyChangeLine(games){
+  var WEEK = 7 * 86400000, now = Date.now();
+  var cur = [], prev = [];
+  (games || []).forEach(function(g){
+    var ts = +g.ts || 0;
+    if(!ts) return;
+    var age = now - ts;
+    if(age < 0 || age >= 2 * WEEK) return;
+    (age < WEEK ? cur : prev).push(g);
+  });
+  if(!cur.length) return "本周还没有对局，下一局会更新这里。";
+  var cw = cur.filter(function(g){ return g.result === "win"; }).length;
+  var line = "本周 <b>" + cur.length + " 局</b>，胜率 <b>" + Math.round(cw / cur.length * 100) + "%</b>";
+  if(prev.length){
+    var pw = prev.filter(function(g){ return g.result === "win"; }).length;
+    var d = Math.round((cw / cur.length - pw / prev.length) * 100);
+    line += d === 0 ? "，与上周持平" : (d > 0 ? "，比上周 <b>+" + d + "%</b>" : "，比上周 <b>" + d + "%</b>");
+  }else{
+    line += "，上周样本不足，暂不做对比";
+  }
+  return line;
+}
+
 /* ============ P0-2 棋力分析（纯函数，可单测；复用 core/rules 的 threatOf / winProbRaw / isForbidden） ============
    决策 D4：玩家所下一手后，玩家视角胜率一步下降 ≥ MISTAKE_DROP(15%) 记为一次失误；
    再按该手前后棋盘棋型分类为 漏活三 / 不堵冲四 / 禁手失误 / 漏杀 / 其他。
@@ -498,12 +522,23 @@ function renderReport(){
   var games = _loadLocalGames();
   var emptyEl = $("reportEmpty"), bodyEl = $("reportBody");
   if(!emptyEl || !bodyEl) return;
+  var libraryMode = typeof ViewRouter !== "undefined" && ViewRouter.current === "library";
+  var reportView = $("view-report");
+  if(reportView) reportView.classList.toggle("library-route", libraryMode);
+  if($("reportTitle")) $("reportTitle").textContent = libraryMode ? "棋谱与研究" : "成长报告";
+  if($("reportSub")) $("reportSub").textContent = libraryMode
+    ? "本地棋谱、逐手回放与局面研究；没有历史对局时也可以直接摆局。"
+    : "只回答三件事：当前水平、主要弱项、下一步练什么。";
   /* 复盘练习卡独立于统计：无对局记录时也展示已入库的练习 */
   _renderDrills($("rpDrills"));
   if(games.length === 0){
-    emptyEl.hidden = false; bodyEl.hidden = true; return;
+    emptyEl.hidden = libraryMode;
+    bodyEl.hidden = !libraryMode;
+    if(libraryMode && typeof renderGameLibrary === "function") renderGameLibrary();
+    return;
   }
   emptyEl.hidden = true; bodyEl.hidden = false;
+  if($("rpWeekLine")) $("rpWeekLine").innerHTML = _weeklyChangeLine(games);
 
   /* 总览：复用 ProgressCompute（段位/局数/胜局/胜率/连胜/成就） */
   var s = ProgressCompute();
@@ -514,6 +549,43 @@ function renderReport(){
     '<div><b>' + s.wins + '</b><span>胜局</span></div>' +
     '<div><b>' + Math.round(s.winRate * 100) + '%</b><span>胜率</span></div>' +
     '<div><b>' + s.streak + '</b><span>连胜</span></div>';
+
+  /* 成长首页三问：水平 / 弱项 / 下一步。低样本只给方向，不制造精确幻觉。 */
+  var focusDims = (s.dims || []).slice().sort(function(a,b){ return a.score - b.score; });
+  var focusWeak = focusDims.length ? focusDims[0] : null;
+  var dueNow = (typeof srsPuzzleDueCount === "function") ? srsPuzzleDueCount() : 0;
+  $("rpFocusLevel").textContent = s.rank.name + " · " + s.rating;
+  $("rpFocusSample").textContent = s.games < PROVISIONAL_GAMES
+    ? "已完成 " + s.games + " / " + PROVISIONAL_GAMES + " 局，暂未定级"
+    : (s.games < 20 ? "当前 " + s.games + " 局，结论仍会随对局调整" : "基于本机已完成对局估算");
+  if(!focusWeak || s.games < PROVISIONAL_GAMES){
+    $("rpFocusWeak").textContent = "等待更多对局";
+    $("rpFocusReason").textContent = "先完成对局与复盘，再判断弱项";
+  }else{
+    $("rpFocusWeak").textContent = focusWeak.label + "相对偏弱";
+    $("rpFocusReason").textContent = focusWeak.low ? "样本偏少，仅作训练方向" : "五维画像中当前最低的一项";
+  }
+  var nextAction = $("rpNextAction");
+  if(dueNow > 0){
+    $("rpFocusNext").textContent = "先清理 " + dueNow + " 道到期复习";
+    nextAction.textContent = "开始复习";
+    nextAction.dataset.action = "review";
+  }else if(s.games < PROVISIONAL_GAMES){
+    $("rpFocusNext").textContent = "再完成 " + (PROVISIONAL_GAMES - s.games) + " 局，建立初始画像";
+    nextAction.textContent = "开始一局";
+    nextAction.dataset.action = "game";
+  }else{
+    $("rpFocusNext").textContent = "围绕" + (focusWeak ? focusWeak.label : "关键棋型") + "练一组题";
+    nextAction.textContent = "针对训练";
+    nextAction.dataset.action = "review";
+  }
+  if(nextAction && !nextAction._bound){
+    nextAction._bound = true;
+    nextAction.addEventListener("click", function(){
+      if(nextAction.dataset.action === "game") showView("game");
+      else if(typeof pzOpenAdaptiveReview === "function") pzOpenAdaptiveReview();
+    });
+  }
 
   /* 等级分（P2f）：Elo / 不确定度 / 执色战绩 / 见习提示 */
   if(typeof eloPlayerSummary === "function" && $("rpElo")){

@@ -27,13 +27,11 @@
       <div class="sub">对弈 · 研习 · 精进</div>
     </div>
   </div>
-  <nav class="nav" role="tablist" aria-label="主视图切换">
+  <nav class="nav" id="topNav" role="tablist" aria-label="主导航">
     <button class="tab active" data-view="game" role="tab" aria-selected="true" aria-controls="view-game">对局</button>
-    <button class="tab" data-view="learn" role="tab" aria-selected="false" aria-controls="view-learn">学习</button>
-    <button class="tab" data-view="battle" role="tab" aria-selected="false" aria-controls="view-battle">AI 对战</button>
-    <button class="tab" data-view="puzzle" role="tab" aria-selected="false" aria-controls="view-puzzle">残局</button>
-    <button class="tab" data-view="lab" role="tab" aria-selected="false" aria-controls="view-lab">研究</button>
-    <button class="tab" data-view="report" role="tab" aria-selected="false" aria-controls="view-report">报告</button>
+    <button class="tab" data-view="learn" role="tab" aria-selected="false" aria-controls="view-learn">训练</button>
+    <button class="tab" data-view="library" role="tab" aria-selected="false" aria-controls="view-report">棋谱</button>
+    <button class="tab" data-view="report" role="tab" aria-selected="false" aria-controls="view-report">成长</button>
   </nav>
   <button class="nav-gear" id="settingsBtn" title="设置" aria-label="打开设置面板">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -56,8 +54,9 @@
       <div class="board-card" id="boardCard">
         <div class="board-head">
           <span class="turn-dot b" id="turnDot"></span>
-          <span class="turn-label" id="turnLabel">轮到你落子</span>
+          <span class="turn-label" id="turnLabel">准备开始</span>
           <span class="board-status">
+            <span class="game-state-badge" id="gameStateBadge">未开始</span>
             <span class="timer-display" id="timerDisplay" hidden></span>
             <span class="thinking" id="thinking"><span>AI 思考中</span><span class="dots"><i></i><i></i><i></i></span></span>
             <button class="btn-cancel-ai" id="btnCancelAI" hidden title="取消当前 AI 思考，使用本地算法兜底">取消</button>
@@ -70,7 +69,11 @@
             <div class="overlay-box">
               <div class="overlay-title" id="overlayTitle"></div>
               <div class="overlay-sub" id="overlaySub"></div>
-              <button class="btn-primary" id="overlayRestart">再来一局</button>
+              <div class="overlay-actions">
+                <button class="btn-primary" id="overlayReview">复盘关键手</button>
+                <button class="btn" id="overlayRestart">再来一局</button>
+              </div>
+              <button class="overlay-link" id="overlayTraining" type="button">先去训练巩固</button>
             </div>
           </div>
         </div>
@@ -130,44 +133,53 @@
             <button class="seg-item active" data-side="1">执黑<span class="mini">先手</span></button>
             <button class="seg-item" data-side="2">执白<span class="mini">后手</span></button>
           </div>
-          <div class="row-label" id="diffLabel">AI 难度</div>
+          <div class="row-label" id="diffLabel">对手强度</div>
           <div class="seg seg-grid" id="diffSeg">
-            <button class="seg-item active" data-diff="easy">入门<span class="mini">浅搜快速</span></button>
-            <button class="seg-item" data-diff="hard">进阶<span class="mini">深搜4层</span></button>
-            <button class="seg-item" data-diff="dsp">大师<span class="mini">云端引擎</span></button>
-            <button class="seg-item" data-diff="ultra">终极<span class="mini">不限时</span></button>
+            <button class="seg-item active" data-diff="easy">入门<span class="mini">轻松 · 响应快</span></button>
+            <button class="seg-item" data-diff="hard">进阶<span class="mini">标准 · 约 1 秒</span></button>
+            <button class="seg-item" data-diff="dsp">大模型<span class="mini">特色 · 需联网</span></button>
+            <button class="seg-item" data-diff="ultra">终极<span class="mini">高强度 · 离线</span></button>
           </div>
-          <div class="row-label" id="adaptiveLabel">自适应对手 <span class="mini">按等级分匹配</span></div>
-          <div class="seg" id="adaptiveSeg">
-            <button class="seg-item active" data-adaptive="0" aria-pressed="true">关<span class="mini">手动选档</span></button>
-            <button class="seg-item" data-adaptive="1" aria-pressed="false">开<span class="mini">Elo 匹配</span></button>
+          <div class="llm-status" id="llmStatus" hidden>
+            <span class="llm-dot" id="llmDot"></span>
+            <span id="llmStatusText">检测大模型服务…</span>
+            <button class="llm-check" id="llmRetryBtn">重测</button>
           </div>
-          <div class="adaptive-hint" id="adaptiveHint">关闭时按你手动选择的档位开局。</div>
+          <details class="setup-more" id="smartMatch">
+            <summary><span>智能匹配对手</span><span class="summary-note">按本地等级分推荐</span></summary>
+            <div class="seg" id="adaptiveSeg">
+              <button class="seg-item active" data-adaptive="0" aria-pressed="true">关<span class="mini">手动选档</span></button>
+              <button class="seg-item" data-adaptive="1" aria-pressed="false">开<span class="mini">自动推荐</span></button>
+            </div>
+            <div class="adaptive-hint" id="adaptiveHint">关闭时按你手动选择的档位开局。</div>
+          </details>
         </div>
 
-        <div class="card">
-          <div class="card-title">规则与时间</div>
-          <div class="row-label">禁手规则</div>
-          <div class="seg" id="forbidSeg">
-            <button class="seg-item active" data-forbid="0">无禁手<span class="mini">自由规则</span></button>
-            <button class="seg-item" data-forbid="1">禁手<span class="mini">黑棋三三/四四/长连</span></button>
+        <details class="settings-group">
+          <summary><span>规则、时间与外观</span><span class="summary-note">默认自由规则 · 不限时</span></summary>
+          <div class="card">
+            <div class="card-title">规则与时间</div>
+            <div class="row-label">禁手规则</div>
+            <div class="seg" id="forbidSeg">
+              <button class="seg-item active" data-forbid="0">无禁手<span class="mini">自由规则</span></button>
+              <button class="seg-item" data-forbid="1">禁手<span class="mini">黑棋三三/四四/长连</span></button>
+            </div>
+            <div class="row-label">限时模式</div>
+            <div class="seg" id="timerSeg">
+              <button class="seg-item active" data-timer="0">不限时<span class="mini">自由对弈</span></button>
+              <button class="seg-item" data-timer="180">3分钟<span class="mini">每人3分</span></button>
+              <button class="seg-item" data-timer="300">5分钟<span class="mini">每人5分</span></button>
+            </div>
           </div>
-          <div class="row-label">限时模式</div>
-          <div class="seg" id="timerSeg">
-            <button class="seg-item active" data-timer="0">不限时<span class="mini">自由对弈</span></button>
-            <button class="seg-item" data-timer="180">3分钟<span class="mini">每人3分</span></button>
-            <button class="seg-item" data-timer="300">5分钟<span class="mini">每人5分</span></button>
+          <div class="card">
+            <div class="card-title">棋盘外观</div>
+            <div class="board-skin" id="boardSkin">
+              <div class="skin-item active" data-skin="ink"><span class="sw night"></span><span class="tx">星夜</span></div>
+              <div class="skin-item" data-skin="wood"><span class="sw wood"></span><span class="tx">榧木</span></div>
+              <div class="skin-item locked" data-skin="star" data-req="10"><span class="sw violet"></span><span class="tx">紫宸<span class="lock-req">10胜</span></span></div>
+            </div>
           </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">棋盘外观</div>
-          <div class="board-skin" id="boardSkin">
-            <div class="skin-item active" data-skin="ink"><span class="sw night"></span><span class="tx">星夜</span></div>
-            <div class="skin-item" data-skin="wood"><span class="sw wood"></span><span class="tx">榧木</span></div>
-            <div class="skin-item locked" data-skin="star" data-req="10"><span class="sw violet"></span><span class="tx">紫宸<span class="lock-req">10胜</span></span></div>
-          </div>
-        </div>
+        </details>
 
         <div class="card collapse-card" id="advCard">
           <button class="collapse-head" id="advToggle" type="button" aria-expanded="false">
@@ -194,11 +206,6 @@
               <button class="eng-sub-item" data-eng="fusion">融合·自研<span class="mini">算杀+搜索</span></button>
               <button class="eng-sub-item" data-eng="vote">会诊<span class="mini">融合+引擎</span></button>
             </div>
-            <div class="llm-status" id="llmStatus" hidden>
-              <span class="llm-dot" id="llmDot"></span>
-              <span id="llmStatusText">检测大模型服务…</span>
-              <button class="llm-check" id="llmRetryBtn">重测</button>
-            </div>
           </div>
         </div>
 
@@ -210,6 +217,7 @@
             <div class="cell"><span>AI 难度</span><b id="infoDiff">入门</b></div>
             <div class="cell"><span>规则</span><b id="infoRule">无禁手</b></div>
           </div>
+          <button class="btn panel-tool-link" data-view="lab" type="button">打开局面研究室</button>
         </div>
 
 
@@ -240,6 +248,10 @@
 
   <!-- ===================== 视图：研究（局面编辑器） ===================== -->
   <section id="view-lab" class="view">
+    <div class="view-heading compact">
+      <div><h2>局面研究室</h2><p>摆局、验算、续弈，把“如果换一手”变成可验证的变化。</p></div>
+      <button class="tab view-tab" data-view="library" type="button">返回我的棋谱</button>
+    </div>
     <div class="game-layout">
       <div class="board-card">
         <div class="board-head">
@@ -278,6 +290,21 @@
 
   <!-- ===================== 视图：学习 ===================== -->
   <section id="view-learn" class="view">
+    <div class="view-heading">
+      <div><h2>训练中心</h2><p>从一节短课、三道练习开始，把对局中的问题变成进步。</p></div>
+      <div class="view-tabs" role="tablist" aria-label="训练类型">
+        <button class="tab view-tab active" data-view="learn" role="tab">课程研习</button>
+        <button class="tab view-tab" data-view="puzzle" role="tab">残局杀题</button>
+      </div>
+    </div>
+    <div class="training-dashboard" aria-label="今日训练">
+      <div class="training-lead"><span class="eyebrow">今日训练</span><b id="trainingHeadline">继续当前课程</b><span id="trainingSubline">学一招，再练一手</span></div>
+      <div class="training-actions">
+        <button class="training-action" id="trainingContinue" type="button"><span>继续课程</span><small id="trainingLessonMeta">第 01 课</small></button>
+        <button class="training-action" id="trainingReviewBtn" type="button"><span>今日复习 (0)</span><small>错题与弱项优先</small></button>
+        <button class="training-action" id="trainingDailyBtn" type="button"><span>每日挑战</span><small>一道短时思考</small></button>
+      </div>
+    </div>
     <div class="learn-layout">
       <aside class="card lesson-list" id="lessonList"></aside>
       <div class="lesson-main">
@@ -337,6 +364,10 @@
 
   <!-- ===================== 视图：AI 对战（大模型 vs 弈心，SQLite 存档） ===================== -->
   <section id="view-battle" class="view">
+    <div class="view-heading compact">
+      <div><h2>AI 实验室</h2><p>观察不同 AI 策略与引擎的真实对局。</p></div>
+      <button class="tab view-tab" data-view="report" type="button">返回成长报告</button>
+    </div>
     <div class="game-layout">
       <div class="board-card">
         <div class="board-head">
@@ -430,6 +461,13 @@
   </section>
   <!-- ===================== 视图：残局（杀题） ===================== -->
   <section id="view-puzzle" class="view">
+    <div class="view-heading">
+      <div><h2>残局杀题</h2><p>先找威胁，再验证变化；错题会进入间隔复习。</p></div>
+      <div class="view-tabs" role="tablist" aria-label="训练类型">
+        <button class="tab view-tab" data-view="learn" role="tab">课程研习</button>
+        <button class="tab view-tab active" data-view="puzzle" role="tab">残局杀题</button>
+      </div>
+    </div>
     <div class="game-layout">
       <div class="board-card">
         <div class="board-head">
@@ -509,17 +547,27 @@
   <!-- ===================== 棋力报告（P0-2）===================== -->
   <section id="view-report" class="view">
     <div class="report-wrap">
-      <h2 class="report-title">棋力报告</h2>
+      <h2 class="report-title" id="reportTitle">成长报告</h2>
       <div class="report-top">
-        <p class="report-sub" id="reportSub">基于本地对局记录的自动分析报告</p>
-        <button class="btn" id="rankRuleBtn" type="button">段位怎么判定？</button>
-        <button class="btn" id="rpReviewBtn" type="button">今日复习 (0)</button>
-        <button class="btn" id="dailyOpen" type="button">每日挑战</button>
+        <p class="report-sub" id="reportSub">只回答三件事：当前水平、主要弱项、下一步练什么。</p>
+        <div class="report-actions">
+          <button class="btn" id="rankRuleBtn" type="button">段位规则</button>
+          <button class="btn" id="rpReviewBtn" type="button">今日复习 (0)</button>
+          <button class="btn" id="dailyOpen" type="button">每日挑战</button>
+          <button class="tab view-tab" data-view="battle" type="button">AI 实验室</button>
+          <button class="tab view-tab" data-view="lab" type="button">局面研究</button>
+        </div>
       </div>
       <div id="reportEmpty" class="report-empty" hidden>
         <p>尚无对局数据。下一局结束后再来查看报告。</p>
       </div>
       <div id="reportBody" hidden>
+        <div class="growth-summary" id="growthSummary" aria-label="成长建议">
+          <div><span>当前水平</span><b id="rpFocusLevel">见习 · 1000</b><small id="rpFocusSample">样本较少，仅供参考</small></div>
+          <div><span>主要弱项</span><b id="rpFocusWeak">等待更多对局</b><small id="rpFocusReason">完成 5 局后画像更稳定</small></div>
+          <div class="growth-next"><span>下一步</span><b id="rpFocusNext">先完成一局复盘</b><button class="btn primary" id="rpNextAction" type="button">去训练</button></div>
+        </div>
+        <p class="growth-week" id="rpWeekLine">本周变化：先下一局，这里会显示本周与上周的对比。</p>
         <!-- 总览 -->
         <div class="rp-card">
           <h3>总览</h3>
@@ -589,6 +637,8 @@
             </div>
           </div>
         </div>
+        <details class="report-details">
+          <summary><span>查看详细棋力分析</span><span class="summary-note">Elo、胜率曲线、开局与弱项画像</span></summary>
         <!-- 等级分（P2f）：Elo + 不确定度 + 执色拆分 -->
         <div class="rp-card" id="rpEloCard">
           <h3>等级分（Elo） <span class="rp-hint">（逐局更新；样本不足 5 局为见习）</span></h3>
@@ -633,6 +683,7 @@
             <div class="rp-weakness-list" id="rpWeaknessList"></div>
           </div>
         </div>
+        </details>
       </div>
 
       <!-- 复盘练习（P2）：关键失误 → 重放局面 → 按 SRS 间隔复习（不依赖统计，始终展示） -->
@@ -683,6 +734,10 @@
       <div class="rs-stats" id="rsStats"></div>
       <div class="rs-phases" id="rsPhases"></div>
     </div>
+    <div class="review-key3" id="reviewKey3" hidden>
+      <div class="rk3-head"><b>先看关键手</b><small>按影响排序 · 最多 3 手，点一手看棋盘</small></div>
+      <div class="rk3-list" id="rk3List"></div>
+    </div>
     <div class="review-body">
       <div>
         <div class="review-board-wrap"><canvas id="reviewCanvas" width="420" height="420" role="img" aria-label="复盘棋盘快照"></canvas></div>
@@ -719,10 +774,11 @@
         <button class="btn review-speed-btn" data-speed="2">2x</button>
         <button class="btn review-speed-btn" data-speed="4">4x</button>
       </div>
+      <button class="btn primary" id="reviewDrillTop" type="button" disabled>练这一手</button>
       <button class="btn" id="reviewExport">导出 PNG</button>
-            <button class="btn" id="btnExportPDF">导出 PDF</button>
+      <button class="btn" id="btnExportPDF">导出 PDF</button>
       <button class="btn" id="reviewAgain">再来一局</button>
-      <button class="btn" id="reviewClose">关闭复盘</button>
+      <button class="btn" id="reviewClose">返回终局</button>
     </div>
   </div>
 </div>

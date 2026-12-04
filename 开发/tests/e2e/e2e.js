@@ -147,7 +147,11 @@ async function clickBoard(r, c, cvId){
   const pos = await ev(`(() => {
     const cv = document.getElementById(${js(cvId)});
     if(!cv) return null;
+    const root = document.documentElement;
+    const oldScrollBehavior = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto'; // 绕过全局 smooth，确保下面读取的是滚动完成后的 rect
     cv.scrollIntoView({ block: 'center', inline: 'center' });
+    root.style.scrollBehavior = oldScrollBehavior;
     const b = cv.getBoundingClientRect();
     const W = b.width;
     const m = (typeof boardMetrics === 'function') ? boardMetrics(W) : { pad: W*0.045, cell: (W - W*0.09)/(SIZE-1) };
@@ -332,19 +336,19 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       META.artifacts.buttonIds = await ev(`Array.from(document.querySelectorAll('button')).map(b => b.id).filter(Boolean).join(',')`);
       return s;
     });
-    await test("视图注册表：tab 与 #view-* 一一对应且可声明式切换", async () => {
+    await test("视图注册表：四个一级入口 + 二级深链均有可达视图", async () => {
       const s = await ev(`(() => ({
         registered: VIEWS.map(function(v){ return v.id; }),
-        tabs: Array.from(document.querySelectorAll('.tab')).map(function(t){ return t.dataset.view; }),
+        targets: VIEWS.map(function(v){ return v.target || v.id; }),
+        topTabs: Array.from(document.querySelectorAll('#topNav .tab')).map(function(t){ return t.dataset.view; }),
+        tabs: Array.from(document.querySelectorAll('.tab[data-view]')).map(function(t){ return t.dataset.view; }),
         views: Array.from(document.querySelectorAll('.view')).map(function(v){ return v.id.replace(/^view-/, ''); }),
         tablist: document.querySelector('.nav').getAttribute('role'),
         selected: document.querySelectorAll('.tab[aria-selected="true"]').length,
       }))()`);
-      eq(s.registered.join(","), s.tabs.join(","), "VIEWS 注册顺序应与 tab 一致");
-      // DOM 物理顺序不要求与 tab 一致（历史模块插入位置所致，视图靠 display 切换、不依赖物理顺序），
-      // 只校验 #view-* 与 tab 的集合一一对应
-      const viewSet = s.views.slice().sort().join(","), tabSet = s.tabs.slice().sort().join(",");
-      eq(viewSet, tabSet, "#view-* 应与 tab 集合一一对应（物理顺序不要求）");
+      eq(s.topTabs.join(","), "game,learn,library,report", "一级导航应为对局/训练/棋谱/成长");
+      for(const target of s.targets) assert(s.views.indexOf(target) >= 0, "注册视图缺少目标 section: " + target);
+      for(const view of s.views) assert(s.targets.indexOf(view) >= 0, "section 没有注册入口: " + view);
       eq(s.tablist, "tablist", "nav 应带 role=tablist");
       eq(s.selected, 1, "同一时刻应只有一个 tab 处于 aria-selected=true");
       META.artifacts.viewRegistry = s;
@@ -352,11 +356,11 @@ async function engineProbe(engine, n, timeoutMs, ultra){
     });
     await test("视图注册表：hash 深链 + 非法 hash 回退", async () => {
       const out = {};
-      for(const id of ["battle", "puzzle", "learn"]){
+      for(const id of ["battle", "puzzle", "learn", "library"]){
         await ev(`location.hash = ${js("#" + id)}`);
         await sleep(250);
         out[id] = await ev(`({ hash: location.hash, active: ViewRouter.current,
-          boxOn: document.getElementById('view-' + ViewRouter.current).classList.contains('active') })`);
+          boxOn: document.getElementById('view-' + (viewById(ViewRouter.current).target || ViewRouter.current)).classList.contains('active') })`);
         eq(out[id].active, id, "hash 深链未切到 " + id + "（当前 " + out[id].active + "）");
         eq(out[id].boxOn, true, "#view-" + id + " 未激活");
       }
@@ -376,6 +380,90 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       await sleep(200);
       META.findings.push("视图注册表：VIEWS 共 " + (await ev("VIEWS.length")) + " 条记录，hash 深链/点 tab 同步/非法 hash 回退均正常");
       return { ...out, clicked, bad };
+    });
+    await test("第一轮体验：准备状态、训练入口与二级导航归属", async () => {
+      const out = await ev(`(() => {
+        showView('game');
+        if(typeof resetGame === 'function') resetGame();
+        const ready = { text: document.getElementById('turnLabel').textContent,
+          badge: document.getElementById('gameStateBadge').textContent };
+        showView('learn');
+        const training = {
+          top: document.querySelector('#topNav .tab.active').dataset.view,
+          hub: !!document.getElementById('growthSummary') || !!document.querySelector('.training-dashboard'),
+          daily: !!document.getElementById('trainingDailyBtn'),
+          review: !!document.getElementById('trainingReviewBtn')
+        };
+        showView('library');
+        const library = { current: ViewRouter.current,
+          top: document.querySelector('#topNav .tab.active').dataset.view,
+          reportOn: document.getElementById('view-report').classList.contains('active'),
+          title: document.getElementById('reportTitle').textContent,
+          emptyHidden: document.getElementById('reportEmpty').hidden,
+          cardVisible: document.getElementById('rpGameLib').getBoundingClientRect().height > 0 };
+        showView('lab');
+        const labTop = document.querySelector('#topNav .tab.active').dataset.view;
+        showView('puzzle');
+        const puzzleTop = document.querySelector('#topNav .tab.active').dataset.view;
+        showView('game');
+        return { ready, training, library, labTop, puzzleTop };
+      })()`);
+      eq(out.ready.text, "准备开始", "未开始时主状态应为准备开始");
+      eq(out.ready.badge, "未开始", "未开始状态徽标错误");
+      eq(out.training.top, "learn", "训练页一级导航未激活");
+      assert(out.training.hub && out.training.daily && out.training.review, "训练首页三个高频入口不完整");
+      eq(out.library.current, "library", "棋谱别名路由失败");
+      eq(out.library.top, "library", "棋谱一级导航未激活");
+      assert(out.library.reportOn, "棋谱别名未打开共享报告视图");
+      eq(out.library.title, "棋谱与研究", "棋谱入口标题应按场景切换");
+      assert(out.library.emptyHidden && out.library.cardVisible, "无对局时也应展示空棋谱库，而非成长空状态");
+      eq(out.labTop, "library", "研究室应归属棋谱路径");
+      eq(out.puzzleTop, "learn", "残局应归属训练路径");
+      return out;
+    });
+    await test("终局主按钮：「再来一局」可直接开启新对局", async () => {
+      const out = await ev(`(() => {
+        showView('game');
+        resetGame();
+        Game.started = true; Game.over = true;
+        renderGameUI();
+        const before = { text: document.getElementById('btnStartGame').textContent,
+          disabled: document.getElementById('btnStartGame').disabled };
+        document.getElementById('btnStartGame').click();
+        const after = { started: Game.started, over: Game.over,
+          text: document.getElementById('btnStartGame').textContent };
+        resetGame();
+        return { before, after };
+      })()`);
+      eq(out.before.text, "再来一局", "终局主按钮文案错误");
+      eq(out.before.disabled, false, "终局主按钮不应继续禁用");
+      assert(out.after.started && !out.after.over, "点击终局主按钮后未进入新对局");
+      return out;
+    });
+    await test("触控棋盘：按下预览、抬起落子且合成 click 不重复", async () => {
+      const out = await ev(`(() => {
+        showView('game');
+        document.querySelector('#modeSeg [data-mode="pvp"]').click();
+        document.getElementById('btnStartGame').click();
+        const cv = document.getElementById('gameCanvas');
+        const rect = cv.getBoundingClientRect();
+        const bm = boardMetrics(rect.width);
+        const x = rect.left + bm.pad + 7 * bm.cell;
+        const y = rect.top + bm.pad + 7 * bm.cell;
+        const init = { bubbles:true, cancelable:true, pointerId:41, pointerType:'touch', clientX:x, clientY:y, isPrimary:true };
+        cv.dispatchEvent(new PointerEvent('pointerdown', init));
+        const preview = !!(Game._hint && Game._hint.r === 7 && Game._hint.c === 7);
+        cv.dispatchEvent(new PointerEvent('pointerup', init));
+        cv.dispatchEvent(new MouseEvent('click', { bubbles:true, cancelable:true, clientX:x, clientY:y }));
+        const count = Game.history.length;
+        const at = Game.history[0] ? { r:Game.history[0].r, c:Game.history[0].c } : null;
+        resetGame();
+        return { preview, count, at };
+      })()`);
+      assert(out.preview, "触控按下后未生成落点预览");
+      eq(out.count, 1, "触控抬起与合成 click 应只落一子，实际 " + out.count);
+      assert(out.at && out.at.r === 7 && out.at.c === 7, "触控落点不是天元");
+      return out;
     });
     await test("无外链依赖（可 file:// 离线运行）", async () => {
       const s = await ev(`(() => { const ext = [];
@@ -1110,17 +1198,21 @@ async function engineProbe(engine, n, timeoutMs, ultra){
     await test("报告随对局刷新（reportBody 各区块渲染）", async () => {
       // 构造一局胜利记录确保报告非空，再渲染（renderReport 直接读 localStorage，不经 consent 门控）
       await ev(`localStorage.setItem('gomoku_games', ${js(JSON.stringify([{
-        result: "win", forbid: 0, difficulty: "easy", winProbs: [], moves: [[7, 7, 1]] }]))})`);
+        result: "win", forbid: 0, difficulty: "easy", winProbs: [], moves: [[7, 7, 1]], ts: Date.now() }]))})`);
       await ev("renderReport()");
       await sleep(200);
       const s = await ev(`(() => {
         const body = document.getElementById('reportBody');
         return { bodyHidden: body.hidden, emptyHidden: document.getElementById('reportEmpty').hidden,
           overview: document.getElementById('rpOverview').children.length,
+          growth: (document.getElementById('growthSummary') || {}).textContent || '',
+          week: (document.getElementById('rpWeekLine') || {}).textContent || '',
           diff: document.getElementById('rpDiff').innerHTML.length,
           openings: document.getElementById('rpOpenings').innerHTML.length }; })()`);
       eq(s.bodyHidden, false, "有对局时 reportBody 应显示");
       eq(s.overview, 6, "总览应渲染 6 项，实际 " + s.overview);
+      assert(/当前水平/.test(s.growth) && /下一步/.test(s.growth), "成长三问未渲染");
+      assert(/本周 1 局/.test(s.week), "本周变化未渲染: " + s.week);
       assert(s.diff > 0, "分难度区块应渲染");
       assert(s.openings > 0, "开局区块应渲染");
       return s;
@@ -1958,6 +2050,9 @@ async function engineProbe(engine, n, timeoutMs, ultra){
                  stars: q('rsStars'), line: q('rsLine'), stats: q('rsStats'),
                  items: document.querySelectorAll('#reviewList .review-item').length,
                  empty: !!document.querySelector('#reviewList .review-empty'),
+                 key3Hidden: document.getElementById('reviewKey3').hidden,
+                 key3Count: document.querySelectorAll('#rk3List .rk3-card').length,
+                 key3Text: Array.from(document.querySelectorAll('#rk3List .rk3-card')).map(function(c){ return c.textContent.trim().replace(/\\s+/g,' ').slice(0,60); }),
                  chartPx: (function(){ const c = document.getElementById('reviewChart');
                    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
                    let n = 0; for(let i = 3; i < d.length; i += 4) if(d[i] > 0) n++; return n; })() }; })()`);
@@ -1965,6 +2060,8 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       assert(s.stars && s.stars !== "···", "星级未渲染: " + s.stars);
       assert(s.line && s.line.indexOf("正在分析") < 0, "分析未完成: " + s.line);
       assert(s.stats && /落/.test(s.stats), "统计未渲染: " + s.stats);
+      assert(!s.key3Hidden && s.key3Count === Math.min(3, s.items),
+        `复盘首屏三关键手异常（hidden=${s.key3Hidden}, cards=${s.key3Count}, items=${s.items}）`);
       assert(s.chartPx > 1000, "胜率曲线未绘制: " + s.chartPx);
       META.artifacts.reviewSample = s;
       return s;
@@ -1984,6 +2081,21 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       const back = await ev(`({ snapN: Review._snapN, barHidden: document.getElementById('reviewSnapbar').hidden })`);
       assert(!back.snapN && back.barHidden, "恢复完整棋谱失败: " + js(back));
       return { items: n, snapshot: s, restored: back };
+    });
+    await test("复盘：首屏三关键手可直接看快照", async () => {
+      const n = await ev(`document.querySelectorAll('#rk3List .rk3-card').length`);
+      if(!n) return { note: "本局无关键手卡" };
+      await ev(`document.querySelector('#rk3List .rk3-card').click()`);
+      await sleep(260);
+      const s = await ev(`({ snapN: Review._snapN,
+        cardN: document.querySelector('#rk3List .rk3-card').dataset.n,
+        active: document.querySelectorAll('#reviewList .review-item.active').length,
+        barHidden: document.getElementById('reviewSnapbar').hidden })`);
+      eq(String(s.snapN), String(s.cardN), "关键手未定位到对应手数");
+      eq(s.active, 1, "完整列表未同步高亮");
+      assert(!s.barHidden, "快照提示条未显示");
+      await click("reviewSnapRestore"); await sleep(200);
+      return s;
     });
     await test("复盘：关闭与再来一局", async () => {
       await click("reviewClose"); await sleep(250);

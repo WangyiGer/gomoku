@@ -48,6 +48,26 @@ function renderGameUI(){
   const _bh = $("btnHint");                      // B1 提示按钮可用性：人机·已开始·非终局·玩家回合
   if(_bh) _bh.disabled = !(Game.mode==="ai" && Game.started && !Game.over && !Game.thinking && Game.turn===Game.playerColor);
   $("btnResign").disabled = Game.over || !Game.history.length || (Game.mode==="ai" && Game.turn!==Game.playerColor && !Game.started);
+  const startBtn = $("btnStartGame");
+  startBtn.textContent = Game.over ? "再来一局" : (Game.started ? "对局中" : "开始对局");
+  startBtn.disabled = Game.started && !Game.over;
+
+  /* 准备 / 玩家回合 / AI 思考 / 已结束：状态与主标题始终一致。 */
+  const stateBadge = $("gameStateBadge");
+  if(stateBadge){
+    const state = Game.over ? "over" : (thinking ? "thinking" : (Game.started ? "playing" : "ready"));
+    stateBadge.dataset.state = state;
+    if(state === "ready"){
+      stateBadge.textContent = "未开始";
+      $("turnLabel").textContent = "准备开始";
+    }else if(state === "over"){
+      stateBadge.textContent = "已结束";
+    }else if(state === "thinking"){
+      stateBadge.textContent = "AI 思考";
+    }else{
+      stateBadge.textContent = Game.mode === "pvp" ? "双人对弈" : (Game.turn === Game.playerColor ? "你的回合" : "等待 AI");
+    }
+  }
   refreshWinProb();
 }
 
@@ -275,8 +295,67 @@ function bindBoardTheme(){
   repaint();
 }
 
+/* 触控落子：按下预览、拖动微调、抬起确认；阻止随后合成的 click 造成双重落子。 */
+var TouchBoard = { active:false, id:null, savedHint:null, suppressUntil:0 };
+function bindTouchBoardInput(){
+  const cv = $("gameCanvas");
+  if(!cv) return;
+  cv.addEventListener("click", function(ev){
+    if(Date.now() < TouchBoard.suppressUntil){ ev.preventDefault(); ev.stopPropagation(); return; }
+    onBoardClick(ev);
+  });
+  function coord(ev){
+    const rect = cv.getBoundingClientRect();
+    const bm = boardMetrics(rect.width);
+    return {
+      r: Math.round((ev.clientY - rect.top - bm.pad) / bm.cell),
+      c: Math.round((ev.clientX - rect.left - bm.pad) / bm.cell)
+    };
+  }
+  function preview(ev){
+    const p = coord(ev);
+    if(!inBoard(p.r, p.c) || Game.board[p.r][p.c]) return;
+    Game._hint = { r:p.r, c:p.c };
+    renderGameCanvas();
+  }
+  function finish(cancel){
+    if(!TouchBoard.active) return;
+    const saved = TouchBoard.savedHint;
+    TouchBoard.active = false;
+    TouchBoard.id = null;
+    TouchBoard.savedHint = null;
+    Game._hint = saved || null;
+    if(cancel) renderGameCanvas();
+  }
+  cv.addEventListener("pointerdown", function(ev){
+    if(ev.pointerType !== "touch" || Game.thinking || !Game.started || !isPlayerTurn()) return;
+    ev.preventDefault();
+    TouchBoard.active = true;
+    TouchBoard.id = ev.pointerId;
+    TouchBoard.savedHint = Game._hint ? { r:Game._hint.r, c:Game._hint.c } : null;
+    try{ cv.setPointerCapture(ev.pointerId); }catch(e){}
+    preview(ev);
+  });
+  cv.addEventListener("pointermove", function(ev){
+    if(!TouchBoard.active || ev.pointerId !== TouchBoard.id) return;
+    ev.preventDefault();
+    preview(ev);
+  });
+  cv.addEventListener("pointerup", function(ev){
+    if(!TouchBoard.active || ev.pointerId !== TouchBoard.id) return;
+    ev.preventDefault();
+    TouchBoard.suppressUntil = Date.now() + 450;
+    finish(false);
+    try{ cv.releasePointerCapture(ev.pointerId); }catch(e){}
+    onBoardClick(ev);
+  });
+  cv.addEventListener("pointercancel", function(ev){
+    if(ev.pointerId === TouchBoard.id) finish(true);
+  });
+}
+
 function bindGameUI(){
-  $("gameCanvas").addEventListener("click", onBoardClick);
+  bindTouchBoardInput();
   bindBoardTheme();
   // 自适应对手开关（P2f）：幂等绑定 + 同步提示
   if(typeof bindEloUI === "function") bindEloUI();
@@ -426,7 +505,8 @@ function bindGameUI(){
   }
 
   $("btnStartGame").addEventListener("click", () => {
-    if(Game.started) return;
+    if(Game.started && !Game.over) return;
+    if(Game.over) resetGame();
     // 自适应对手：开局前按玩家 Elo 选档（关闭时返回 null，不改动手动档位）
     const adapt = (typeof eloApplyAdaptive === "function") ? eloApplyAdaptive() : null;
     if(adapt && typeof toast === "function") toast(adapt.reason);
@@ -446,6 +526,17 @@ function bindGameUI(){
   });
   $("btnRestart").addEventListener("click", () => resetGame());
   $("overlayRestart").addEventListener("click", () => resetGame());
+  const overlayReview = $("overlayReview");
+  if(overlayReview) overlayReview.addEventListener("click", () => {
+    clearTimeout(endGame._t);
+    if(Game._reviewType) openReview(Game._reviewType, Game._reviewSub);
+  });
+  const overlayTraining = $("overlayTraining");
+  if(overlayTraining) overlayTraining.addEventListener("click", () => {
+    clearTimeout(endGame._t);
+    hideOverlay();
+    showView("learn");
+  });
   $("btnUndo").addEventListener("click", undo);
   const btnHint = $("btnHint");
   if(btnHint) btnHint.addEventListener("click", hintMove);
@@ -457,6 +548,31 @@ function bindGameUI(){
   // 复盘面板
   $("reviewAgain").addEventListener("click", () => { $("reviewOverlay").classList.remove("on"); resetGame(); });
   $("reviewClose").addEventListener("click", closeReview);
+  const reviewDrillTop = $("reviewDrillTop");
+  if(reviewDrillTop) reviewDrillTop.addEventListener("click", () => {
+    if(Review._primaryDrill){
+      startReviewDrill(Review._primaryDrill, Game.mode === "ai" ? Game.playerColor : BLACK);
+    }else{
+      $("reviewOverlay").classList.remove("on");
+      showView("puzzle");
+    }
+  });
+
+  /* 训练中心三个高频动作复用原课程、SRS 与每日挑战，不新增任务系统。 */
+  const trainingContinue = $("trainingContinue");
+  if(trainingContinue) trainingContinue.addEventListener("click", () => {
+    showView("learn");
+    const detail = $("lessonDetail");
+    if(detail) detail.scrollIntoView({ block:"start", behavior:"auto" });
+  });
+  const trainingReview = $("trainingReviewBtn");
+  if(trainingReview) trainingReview.addEventListener("click", () => {
+    if(typeof pzOpenAdaptiveReview === "function") pzOpenAdaptiveReview();
+  });
+  const trainingDaily = $("trainingDailyBtn");
+  if(trainingDaily) trainingDaily.addEventListener("click", () => {
+    if(typeof openDaily === "function") openDaily();
+  });
   // 每日挑战面板（2026-10-14 恢复）
   const _dailyOpen = $("dailyOpen");
   if(_dailyOpen) _dailyOpen.addEventListener("click", () => { if(typeof openDaily === "function") openDaily(); });

@@ -17,7 +17,7 @@ async function checkLLMProxy(){
     const h = await res.json();
     result.model = h.model || "";
     if(!h.key_ready){
-      result.text = "API Key 未配置 · 本局自动兜底本地 AI";
+      result.text = "本地服务在线 · API Key 未配置 · 本局由本地 AI 兜底";
       return result;
     }
     if(h.api_ok === false){
@@ -26,7 +26,7 @@ async function checkLLMProxy(){
     }
     result.ok = true;
     result.state = "on";
-    result.text = "大模型已连接" + (result.model ? "（" + result.model + "）" : "");
+    result.text = "云端大模型可用" + (result.model ? "（" + result.model + "）" : "");
     return result;
   }catch(e){ clearTimeout(timer); return result; }
 }
@@ -90,7 +90,7 @@ function checkLLMStatusUI(){
 function diffHintText(diff){
   const label = (typeof DIFF_CFG !== "undefined" && DIFF_CFG[diff] && DIFF_CFG[diff].label) || "AI";
   if(diff === "dsp"){
-    return "大师·大模型模式：请先启动本地代理服务（五子棋.bat）；未连接时本局自动兜底本地算法。";
+    return "大师（大模型·特色对手）：需启动本地服务并配置 API Key；强度不与本地搜索档位简单排序，云端不可用时由本地 AI 接管。";
   }
   if(diff === "ultra"){
     return "终极·不限时长：" + (ENGINE_LABELS[Game._engName] || "Rapfi 2025 冠军引擎") + " 全力深度推演（通常数十秒），可在下方切换引擎。思考时可在等待面板猜下一手，或点「放弃等待」随时脱身。";

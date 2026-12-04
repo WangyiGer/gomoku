@@ -16,12 +16,31 @@
    ================================================================ */
 const VIEWS = [
   { id: "game",   label: "对局",       mount: function(){ renderGameCanvas(); if(typeof resumeOffer === "function") resumeOffer(); } },
-  { id: "learn",  label: "学习",       mount: function(){ renderLessonList(); renderLesson(); } },
-  { id: "battle", label: "AI 对战",    mount: function(){ renderBattle(); if(typeof renderEloBoard === "function") renderEloBoard(); if(typeof refreshTrainPanel === "function") refreshTrainPanel(); } },
+  { id: "learn",  label: "训练",       mount: function(){ renderLessonList(); renderLesson(); if(typeof pzRenderReviewBadges === "function") pzRenderReviewBadges(); } },
+  { id: "battle", label: "AI 实验室",  mount: function(){ renderBattle(); if(typeof renderEloBoard === "function") renderEloBoard(); if(typeof refreshTrainPanel === "function") refreshTrainPanel(); } },
   { id: "puzzle", label: "残局",       mount: function(){ renderPuzzle(); }, unmount: function(){ if(typeof PuzzleStopTimer === "function") PuzzleStopTimer(); } },
-  { id: "lab",    label: "研究",       mount: function(){ renderLab(); } },
-  { id: "report", label: "棋力报告",   mount: function(){ renderReport(); }, unmount: function(){ if(typeof glStop === "function") glStop(); } },
+  { id: "lab",    label: "局面研究",   mount: function(){ renderLab(); } },
+  { id: "report", label: "成长",       mount: function(){ renderReport(); }, unmount: function(){ if(typeof glStop === "function") glStop(); } },
+  /* 棋谱与成长共用报告 DOM，保留 #report 以及原有测试和棋谱逻辑。 */
+  { id: "library",label: "棋谱", target: "report", mount: function(){
+      renderReport();
+      requestAnimationFrame(function(){
+        var card = $("rpGameLib");
+        if(card && card.getBoundingClientRect().height > 0){
+          card.scrollIntoView({ block:"start", behavior:"auto" });
+          card.classList.add("library-focus");
+          setTimeout(function(){ card.classList.remove("library-focus"); }, 900);
+        }
+      });
+    }, unmount: function(){ if(typeof glStop === "function") glStop(); } },
 ];
+
+const PRIMARY_VIEW = {
+  game:"game",
+  learn:"learn", puzzle:"learn",
+  library:"library", lab:"library",
+  report:"report", battle:"report"
+};
 
 const ViewRouter = { current: null, bound: false };
 
@@ -47,14 +66,16 @@ function showView(id, opts){
     catch(e){ if(typeof GA !== "undefined" && GA.captureError) GA.captureError("view unmount failed: " + prev.id, null, null, null, e); }
   }
 
-  document.querySelectorAll(".tab").forEach(function(t){
-    var on = t.dataset.view === next.id;
+  var primary = PRIMARY_VIEW[next.id] || next.id;
+  document.querySelectorAll(".tab[data-view]").forEach(function(t){
+    var inTop = !!t.closest("#topNav");
+    var on = inTop ? (t.dataset.view === primary) : (t.dataset.view === next.id);
     t.classList.toggle("active", on);
     t.setAttribute("aria-selected", on ? "true" : "false");
     t.setAttribute("tabindex", on ? "0" : "-1");
   });
   document.querySelectorAll(".view").forEach(function(el){ el.classList.remove("active"); });
-  var box = document.getElementById("view-" + next.id);
+  var box = document.getElementById("view-" + (next.target || next.id));
   if(box) box.classList.add("active");
 
   ViewRouter.current = next.id;

@@ -420,6 +420,9 @@ function openReview(type, sub){
   const me = Game.mode === "ai" ? Game.playerColor : BLACK;
   Review._snapN = null;   // 打开复盘默认显示完整棋谱
   Review._try = null;
+  Review._primaryDrill = null;
+  const drillTop = $("reviewDrillTop");
+  if(drillTop){ drillTop.disabled = true; drillTop.textContent = "分析关键手中…"; }
   const titleEl = $("reviewTitle"), subEl = $("reviewSub");
   titleEl.className = type;
   if(Game.mode === "ai"){
@@ -457,6 +460,78 @@ function _categorizeByPhase(items, totalMoves){
     else phases.endgame.n++;
   });
   return phases;
+}
+
+/* 复盘首屏三关键手：按「影响大小 + 可重练」排序，最多 3 个。
+   口径沿用 D4：优先使用 computeBestMoves 的 Δ，不另立硬阈值。 */
+function _reviewKeyItems(items){
+  var scored = [];
+  (items || []).forEach(function(it){
+    if(!it || !it.n) return;
+    var delta = (typeof it.delta === "number") ? Math.abs(it.delta) : 0;
+    var drill = (it.top && it.top.length) ? 0.02 : 0;
+    var typeBonus = it.type === "improve" ? 0.02 : (it.type === "good" ? 0.01 : 0);
+    scored.push({ it:it, score: delta + drill + typeBonus });
+  });
+  scored.sort(function(a, b){
+    return (b.score - a.score) || ((a.it.n || 0) - (b.it.n || 0));
+  });
+  var out = [], seen = {};
+  for(var i = 0; i < scored.length && out.length < 3; i++){
+    var it = scored[i].it;
+    if(seen[it.n]) continue;
+    seen[it.n] = 1;
+    out.push(it);
+  }
+  return out;
+}
+
+function renderReviewKey3(items, me){
+  var box = $("reviewKey3"), list = $("rk3List");
+  if(!box || !list) return;
+  if(!items || !items.length){
+    box.hidden = true;
+    list.innerHTML = "";
+    return;
+  }
+  box.hidden = false;
+  list.innerHTML = items.map(function(it, idx){
+    var delta = it.delta;
+    var deltaTxt = (typeof delta === "number")
+      ? "Δ " + (delta >= 0 ? "+" : "") + Math.round(delta * 100) + "%"
+      : (it.bestProb !== undefined ? "推荐点" : (it.type === "good" ? "亮点" : "建议关注"));
+    var cls = (it.type === "improve" || (typeof delta === "number" && delta < 0)) ? "improve" : "good";
+    var drill = (it.top && it.top.length)
+      ? '<button type="button" class="rk3-drill" data-idx="' + idx + '">练这一手</button>' : "";
+    return '<div class="rk3-card ' + cls + '" data-n="' + it.n + '">' +
+      '<div class="rk3-top"><span class="rk3-no">第 ' + it.n + ' 手</span>' +
+      '<span class="rk3-delta">' + deltaTxt + '</span></div>' +
+      '<div class="rk3-why">' + (it.text || "查看这一手的棋盘快照") + '</div>' +
+      '<div class="rk3-foot"><span>' + LABELS[it.c] + (15 - it.r) + '</span>' + drill + '</div>' +
+      '</div>';
+  }).join("");
+  list.querySelectorAll(".rk3-card").forEach(function(card){
+    card.addEventListener("click", function(ev){
+      if(ev.target.closest(".rk3-drill")) return;
+      Review._snapN = +card.dataset.n;
+      Review._try = null;
+      renderReviewBoard();
+      updateSnapbar();
+      document.querySelectorAll("#reviewList .review-item").forEach(function(x){ x.classList.remove("active"); });
+      var full = document.querySelector('#reviewList .review-item[data-n="' + card.dataset.n + '"]');
+      if(full){
+        full.classList.add("active");
+        full.scrollIntoView({ block:"nearest" });
+      }
+    });
+  });
+  list.querySelectorAll(".rk3-drill").forEach(function(btn){
+    btn.addEventListener("click", function(ev){
+      ev.stopPropagation();
+      var it = items[+btn.dataset.idx];
+      if(it) startReviewDrill(it, me);
+    });
+  });
 }
 
 /* 渲染复盘结果（analyzeGame 结果来自 Worker） */
@@ -515,6 +590,20 @@ function renderReviewWith(res, type, sub){
     }
   }
   if(stats) stats.bests = withBest;
+  renderReviewKey3(_reviewKeyItems(all), me);
+  /* 赛后主路径：优先把第一道有明显改进空间的关键手直接变成练习。 */
+  Review._primaryDrill = null;
+  for(var pi = 0; pi < all.length; pi++){
+    if(all[pi].top && all[pi].top.length && all[pi].delta !== undefined && all[pi].delta <= -0.05){
+      Review._primaryDrill = all[pi];
+      break;
+    }
+  }
+  const drillTop = $("reviewDrillTop");
+  if(drillTop){
+    drillTop.disabled = false;
+    drillTop.textContent = Review._primaryDrill ? "练这一手" : "去残局训练";
+  }
   const head = sub ? sub + "，" : "";
   const subEl = $("reviewSub");
   if(goods.length + bads.length === 0){
@@ -550,6 +639,7 @@ function renderReviewWith(res, type, sub){
     for(const it of all){
       const div = document.createElement("div");
       div.className = "review-item " + (it.bestProb !== undefined ? "best" : it.type);
+      div.dataset.n = it.n;
       div.title = "点击查看这一手的棋盘快照（虚线环为 AI 推荐位）";
       const badge = it.bestProb !== undefined ? "优" : (it.type === "good" ? "亮" : "改");
       const bestStr = (it.bestR !== undefined)

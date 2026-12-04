@@ -64,7 +64,19 @@ function renderLessonBoard(){
   });
 }
 
+function renderTrainingHub(){
+  const lesson = LESSONS[Learn.index];
+  if(!lesson) return;
+  const headline = $("trainingHeadline");
+  const subline = $("trainingSubline");
+  const meta = $("trainingLessonMeta");
+  if(headline) headline.textContent = "继续《" + lesson.title + "》";
+  if(subline) subline.textContent = lesson.cat + " · " + (lesson.replay ? "含逐手演示" : "关键棋型讲解");
+  if(meta) meta.textContent = "第 " + String(Learn.index + 1).padStart(2, "0") + " 课 · " + (LESSONS.length) + " 课可选";
+}
+
 function renderLesson(){
+  renderTrainingHub();
   const lesson = LESSONS[Learn.index];
   $("lessonNo").textContent = String(Learn.index+1).padStart(2,"0");
   $("lessonTitle").textContent = lesson.title;

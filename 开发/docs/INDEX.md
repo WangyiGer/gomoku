@@ -23,6 +23,7 @@
 | 文档 | 说明 |
 |------|------|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | 系统架构 |
+| [PRODUCT_DIRECTION.md](PRODUCT_DIRECTION.md) | **产品定型**：一句话定位、核心循环、体验蓝图、界面定调与 P0–P2 顺序 |
 | [ROADMAP.md](ROADMAP.md) | 开发路线图 |
 | [SCORING.md](SCORING.md) | 评分标准 |
 

@@ -192,9 +192,10 @@ function pzOpenAdaptiveReview(){
 /* 刷新「今日复习」按钮上的到期数量（残局页 + 报告页共用） */
 function pzRenderReviewBadges(){
   var due = (typeof srsPuzzleDueCount === "function") ? srsPuzzleDueCount() : 0;
-  var a = $("pzReviewBtn"), b = $("rpReviewBtn");
+  var a = $("pzReviewBtn"), b = $("rpReviewBtn"), c = $("trainingReviewBtn");
   if(a) a.textContent = "今日复习 (" + due + ")";
   if(b) b.textContent = "今日复习 (" + due + ")";
+  if(c) c.innerHTML = "<span>今日复习 (" + due + ")</span><small>" + (due ? "先清到期，再练弱项" : "错题与弱项优先") + "</small>";
   return due;
 }
 function curPuzzle(){

@@ -550,6 +550,25 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 .rs-stars{font-size:22px;letter-spacing:4px;color:var(--gold);text-shadow:0 0 12px rgba(232,197,132,.45);margin-bottom:2px;}
 .rs-line{font-size:13px;color:var(--green);margin-bottom:4px;}
 .rs-stats{font-size:12px;color:var(--sub);}
+/* 复盘首屏三关键手 */
+.review-key3{margin:0 0 14px;padding:10px 12px;border:1px solid rgba(232,197,132,.28);border-radius:12px;background:rgba(232,197,132,.05);}
+.rk3-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px;}
+.rk3-head b{font-size:13px;letter-spacing:.12em;color:var(--gold);}
+.rk3-head small{font-size:11px;color:var(--sub);}
+.rk3-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;}
+.rk3-card{border:1px solid var(--line);border-radius:9px;padding:8px 9px;background:rgba(255,255,255,.03);cursor:pointer;transition:border-color .15s,background .15s;min-width:0;}
+.rk3-card:hover{border-color:rgba(232,197,132,.65);background:rgba(232,197,132,.08);}
+.rk3-card.good{border-left:3px solid var(--green);}
+.rk3-card.improve{border-left:3px solid var(--red);}
+.rk3-top{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;}
+.rk3-no{font-size:11px;color:var(--dim);}
+.rk3-delta{font-size:11px;font-weight:800;color:var(--sub);}
+.rk3-card.good .rk3-delta{color:var(--green);}
+.rk3-card.improve .rk3-delta{color:var(--red);}
+.rk3-why{font-size:12px;line-height:1.55;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:37px;}
+.rk3-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px;font-size:11px;color:var(--sub);}
+.rk3-drill{border:1px solid rgba(232,197,132,.55);background:rgba(232,197,132,.12);color:var(--gold);border-radius:6px;padding:2px 7px;font-size:11px;cursor:pointer;}
+.rk3-drill:hover{background:rgba(232,197,132,.22);}
 .review-body{display:grid;grid-template-columns:400px 1fr;gap:22px;align-items:start;}
 .review-board-wrap{background:rgba(0,0,0,.22);border:1px solid rgba(232,197,132,.22);border-radius:12px;padding:10px;}
 .review-board-wrap canvas{display:block;width:100%;height:auto;image-rendering:auto;image-rendering:-webkit-optimize-contrast;}
@@ -612,6 +631,8 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 @media (max-width:860px){
   .review-body{grid-template-columns:1fr;}
   .review-board-wrap{max-width:420px;margin:0 auto;}
+  .rk3-list{grid-template-columns:1fr;}
+  .rk3-why{-webkit-line-clamp:3;min-height:0;}
 }
 
 /* ============================================================
@@ -1326,10 +1347,119 @@ header::after{
   .logo h1{max-width:64px;}
 }
 @media (max-width:520px){
-  /* 390px 宽度放不下「图标 + 五子棋 + 6 个 tab + 齿轮」；
-     品牌字隐藏，标题仍在 <title>，顶栏改为图标 + 可横向滑动的导航。 */
+  /* 390px 宽度下保留图标与四个主导航，品牌全称仍在 <title>。 */
   .logo h1{display:none;}
   .logo{gap:0;}
+}
+
+/* ============================================================
+   第一轮体验优化：四条主路径 / 训练闭环 / 状态与视觉层级
+   ============================================================ */
+:root{--sub:#a8b3cc;--dim:#7f8aa5;}
+.view-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin:0 0 18px;}
+.view-heading h2{font-family:var(--serif);font-size:25px;letter-spacing:.08em;color:var(--text);margin-bottom:5px;}
+.view-heading p{font-size:13px;line-height:1.65;color:var(--sub);}
+.view-heading.compact{align-items:center;}
+.view-tabs{display:flex;align-items:center;gap:6px;flex:none;}
+.tab.view-tab{min-height:38px;padding:8px 14px;font-size:13px;background:rgba(255,255,255,.035);border-color:var(--line);color:var(--sub);}
+.tab.view-tab.active{background:var(--gold-soft);border-color:var(--gold-line);color:var(--gold);box-shadow:none;}
+.training-dashboard{
+  display:grid;grid-template-columns:minmax(190px,.8fr) minmax(0,2fr);gap:18px;align-items:center;
+  margin-bottom:20px;padding:18px 20px;border:1px solid var(--gold-line);border-radius:var(--r-md);
+  background:linear-gradient(120deg,rgba(232,197,132,.10),rgba(18,27,52,.72) 46%,rgba(111,214,232,.05));
+}
+.training-lead{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.training-lead .eyebrow{font-size:10px;letter-spacing:.22em;color:var(--gold);}
+.training-lead b{font-size:16px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.training-lead>span:last-child{font-size:12px;color:var(--sub);}
+.training-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.training-action{
+  min-height:62px;padding:10px 12px;text-align:left;border:1px solid var(--line);border-radius:11px;
+  background:rgba(255,255,255,.035);color:var(--text);transition:var(--tfn-btn);
+}
+.training-action span,.training-action small{display:block;}
+.training-action span{font-size:13px;font-weight:700;}
+.training-action small{font-size:11px;color:var(--sub);margin-top:5px;}
+.training-action:hover{border-color:var(--gold-line);background:var(--gold-soft);transform:translateY(-1px);}
+.game-state-badge{
+  flex:none;padding:3px 8px;border:1px solid var(--line);border-radius:999px;
+  font-size:10px;letter-spacing:.08em;color:var(--sub);background:rgba(255,255,255,.03);
+}
+.game-state-badge[data-state="playing"]{color:var(--green);border-color:rgba(124,199,154,.35);}
+.game-state-badge[data-state="thinking"]{color:var(--cyan);border-color:rgba(111,214,232,.35);}
+.game-state-badge[data-state="over"]{color:var(--gold);border-color:var(--gold-line);}
+.overlay-actions{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;}
+.overlay-actions .btn{min-height:42px;padding:10px 20px;}
+.overlay-link{display:block;margin:12px auto 0;padding:4px 8px;color:var(--sub);font-size:12px;text-decoration:underline;text-underline-offset:3px;}
+.overlay-link:hover{color:var(--gold);}
+.setup-more,.settings-group{border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.025);}
+.setup-more{margin-top:10px;padding:0 12px;}
+.setup-more summary,.settings-group>summary,.report-details>summary{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;
+  min-height:44px;color:var(--text);font-size:13px;font-weight:650;
+}
+.setup-more summary::-webkit-details-marker,.settings-group>summary::-webkit-details-marker,.report-details>summary::-webkit-details-marker{display:none;}
+.setup-more summary::after,.settings-group>summary::after,.report-details>summary::after{content:"＋";color:var(--gold);font-size:15px;flex:none;}
+.setup-more[open] summary::after,.settings-group[open]>summary::after,.report-details[open]>summary::after{content:"−";}
+.summary-note{font-size:10px;font-weight:400;color:var(--sub);margin-left:auto;text-align:right;}
+.setup-more .seg{margin-top:4px;}
+.setup-more .adaptive-hint{margin-bottom:10px;}
+.settings-group{padding:0;}
+.settings-group>summary{padding:0 14px;}
+.settings-group>.card{margin:0 8px 8px;box-shadow:none;}
+.panel-tool-link{width:100%;margin-top:12px;font-size:12px;min-height:38px;}
+.report-wrap{max-width:880px;}
+.report-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap;}
+.report-actions .btn,.report-actions .view-tab{min-height:36px;padding:7px 11px;font-size:12px;}
+.growth-summary{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin-bottom:16px;overflow:hidden;
+  border:1px solid var(--gold-line);border-radius:var(--r-md);background:var(--line);
+}
+.growth-summary>div{display:flex;flex-direction:column;gap:6px;min-width:0;padding:17px 18px;background:linear-gradient(160deg,rgba(27,37,67,.97),rgba(13,20,39,.97));}
+.growth-summary span{font-size:10px;letter-spacing:.14em;color:var(--gold);}
+.growth-summary b{font-size:15px;line-height:1.45;color:var(--text);}
+.growth-summary small{font-size:11px;line-height:1.55;color:var(--sub);}
+.growth-summary .btn{align-self:flex-start;min-height:34px;margin-top:2px;padding:6px 14px;font-size:12px;}
+.growth-week{margin:-8px 0 16px;padding:9px 4px 0;font-size:12px;line-height:1.7;color:var(--sub);}
+.growth-week b{color:var(--gold);font-weight:700;}
+.report-details{margin:16px 0;border:1px solid var(--line);border-radius:var(--r-md);padding:0 14px;background:rgba(255,255,255,.02);}
+.report-details>summary{padding:2px;}
+.report-details>.rp-card{margin-top:14px;}
+#rpGameLib{scroll-margin-top:86px;transition:border-color .25s,box-shadow .25s;}
+#rpGameLib.library-focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(232,197,132,.12);}
+#view-report.library-route #rankBand,
+#view-report.library-route #growthSummary,
+#view-report.library-route #rpOverview,
+#view-report.library-route #rpDrills,
+#view-report.library-route .report-details,
+#view-report.library-route #rankRuleBtn,
+#view-report.library-route #rpReviewBtn,
+#view-report.library-route #dailyOpen,
+#view-report.library-route [data-view="battle"]{display:none!important;}
+#view-report.library-route #rpGameLib{margin-top:0;}
+.review-foot .btn.primary{order:-1;}
+#reviewDrillTop{min-width:132px;}
+#gameCanvas{touch-action:none;}
+@media (max-width:760px){
+  .view-heading{align-items:flex-start;flex-direction:column;gap:12px;}
+  .view-heading.compact{flex-direction:row;align-items:center;}
+  .view-heading h2{font-size:21px;}
+  .view-tabs{width:100%;}
+  .view-tabs .view-tab{flex:1;min-height:42px;}
+  .training-dashboard{grid-template-columns:1fr;padding:15px;gap:14px;}
+  .training-actions{grid-template-columns:1fr;}
+  .training-action{min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .training-action small{margin-top:0;text-align:right;}
+  .growth-summary{grid-template-columns:1fr;}
+  .growth-summary>div{padding:14px 16px;}
+  .report-actions{justify-content:flex-start;}
+  .summary-note{max-width:55%;}
+  .toolbar .btn{min-height:44px;}
+  .overlay-box{max-width:94%;padding:22px 18px;}
+}
+@media (pointer:coarse){
+  .btn,.gl-btn,.gl-mini,.llm-check,.overlay-link{min-height:44px;}
+  .seg-item{min-height:44px;}
 }
 
 </style>
@@ -1352,13 +1482,11 @@ header::after{
       <div class="sub">对弈 · 研习 · 精进</div>
     </div>
   </div>
-  <nav class="nav" role="tablist" aria-label="主视图切换">
+  <nav class="nav" id="topNav" role="tablist" aria-label="主导航">
     <button class="tab active" data-view="game" role="tab" aria-selected="true" aria-controls="view-game">对局</button>
-    <button class="tab" data-view="learn" role="tab" aria-selected="false" aria-controls="view-learn">学习</button>
-    <button class="tab" data-view="battle" role="tab" aria-selected="false" aria-controls="view-battle">AI 对战</button>
-    <button class="tab" data-view="puzzle" role="tab" aria-selected="false" aria-controls="view-puzzle">残局</button>
-    <button class="tab" data-view="lab" role="tab" aria-selected="false" aria-controls="view-lab">研究</button>
-    <button class="tab" data-view="report" role="tab" aria-selected="false" aria-controls="view-report">报告</button>
+    <button class="tab" data-view="learn" role="tab" aria-selected="false" aria-controls="view-learn">训练</button>
+    <button class="tab" data-view="library" role="tab" aria-selected="false" aria-controls="view-report">棋谱</button>
+    <button class="tab" data-view="report" role="tab" aria-selected="false" aria-controls="view-report">成长</button>
   </nav>
   <button class="nav-gear" id="settingsBtn" title="设置" aria-label="打开设置面板">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -1381,8 +1509,9 @@ header::after{
       <div class="board-card" id="boardCard">
         <div class="board-head">
           <span class="turn-dot b" id="turnDot"></span>
-          <span class="turn-label" id="turnLabel">轮到你落子</span>
+          <span class="turn-label" id="turnLabel">准备开始</span>
           <span class="board-status">
+            <span class="game-state-badge" id="gameStateBadge">未开始</span>
             <span class="timer-display" id="timerDisplay" hidden></span>
             <span class="thinking" id="thinking"><span>AI 思考中</span><span class="dots"><i></i><i></i><i></i></span></span>
             <button class="btn-cancel-ai" id="btnCancelAI" hidden title="取消当前 AI 思考，使用本地算法兜底">取消</button>
@@ -1395,7 +1524,11 @@ header::after{
             <div class="overlay-box">
               <div class="overlay-title" id="overlayTitle"></div>
               <div class="overlay-sub" id="overlaySub"></div>
-              <button class="btn-primary" id="overlayRestart">再来一局</button>
+              <div class="overlay-actions">
+                <button class="btn-primary" id="overlayReview">复盘关键手</button>
+                <button class="btn" id="overlayRestart">再来一局</button>
+              </div>
+              <button class="overlay-link" id="overlayTraining" type="button">先去训练巩固</button>
             </div>
           </div>
         </div>
@@ -1455,44 +1588,53 @@ header::after{
             <button class="seg-item active" data-side="1">执黑<span class="mini">先手</span></button>
             <button class="seg-item" data-side="2">执白<span class="mini">后手</span></button>
           </div>
-          <div class="row-label" id="diffLabel">AI 难度</div>
+          <div class="row-label" id="diffLabel">对手强度</div>
           <div class="seg seg-grid" id="diffSeg">
-            <button class="seg-item active" data-diff="easy">入门<span class="mini">浅搜快速</span></button>
-            <button class="seg-item" data-diff="hard">进阶<span class="mini">深搜4层</span></button>
-            <button class="seg-item" data-diff="dsp">大师<span class="mini">云端引擎</span></button>
-            <button class="seg-item" data-diff="ultra">终极<span class="mini">不限时</span></button>
+            <button class="seg-item active" data-diff="easy">入门<span class="mini">轻松 · 响应快</span></button>
+            <button class="seg-item" data-diff="hard">进阶<span class="mini">标准 · 约 1 秒</span></button>
+            <button class="seg-item" data-diff="dsp">大模型<span class="mini">特色 · 需联网</span></button>
+            <button class="seg-item" data-diff="ultra">终极<span class="mini">高强度 · 离线</span></button>
           </div>
-          <div class="row-label" id="adaptiveLabel">自适应对手 <span class="mini">按等级分匹配</span></div>
-          <div class="seg" id="adaptiveSeg">
-            <button class="seg-item active" data-adaptive="0" aria-pressed="true">关<span class="mini">手动选档</span></button>
-            <button class="seg-item" data-adaptive="1" aria-pressed="false">开<span class="mini">Elo 匹配</span></button>
+          <div class="llm-status" id="llmStatus" hidden>
+            <span class="llm-dot" id="llmDot"></span>
+            <span id="llmStatusText">检测大模型服务…</span>
+            <button class="llm-check" id="llmRetryBtn">重测</button>
           </div>
-          <div class="adaptive-hint" id="adaptiveHint">关闭时按你手动选择的档位开局。</div>
+          <details class="setup-more" id="smartMatch">
+            <summary><span>智能匹配对手</span><span class="summary-note">按本地等级分推荐</span></summary>
+            <div class="seg" id="adaptiveSeg">
+              <button class="seg-item active" data-adaptive="0" aria-pressed="true">关<span class="mini">手动选档</span></button>
+              <button class="seg-item" data-adaptive="1" aria-pressed="false">开<span class="mini">自动推荐</span></button>
+            </div>
+            <div class="adaptive-hint" id="adaptiveHint">关闭时按你手动选择的档位开局。</div>
+          </details>
         </div>
 
-        <div class="card">
-          <div class="card-title">规则与时间</div>
-          <div class="row-label">禁手规则</div>
-          <div class="seg" id="forbidSeg">
-            <button class="seg-item active" data-forbid="0">无禁手<span class="mini">自由规则</span></button>
-            <button class="seg-item" data-forbid="1">禁手<span class="mini">黑棋三三/四四/长连</span></button>
+        <details class="settings-group">
+          <summary><span>规则、时间与外观</span><span class="summary-note">默认自由规则 · 不限时</span></summary>
+          <div class="card">
+            <div class="card-title">规则与时间</div>
+            <div class="row-label">禁手规则</div>
+            <div class="seg" id="forbidSeg">
+              <button class="seg-item active" data-forbid="0">无禁手<span class="mini">自由规则</span></button>
+              <button class="seg-item" data-forbid="1">禁手<span class="mini">黑棋三三/四四/长连</span></button>
+            </div>
+            <div class="row-label">限时模式</div>
+            <div class="seg" id="timerSeg">
+              <button class="seg-item active" data-timer="0">不限时<span class="mini">自由对弈</span></button>
+              <button class="seg-item" data-timer="180">3分钟<span class="mini">每人3分</span></button>
+              <button class="seg-item" data-timer="300">5分钟<span class="mini">每人5分</span></button>
+            </div>
           </div>
-          <div class="row-label">限时模式</div>
-          <div class="seg" id="timerSeg">
-            <button class="seg-item active" data-timer="0">不限时<span class="mini">自由对弈</span></button>
-            <button class="seg-item" data-timer="180">3分钟<span class="mini">每人3分</span></button>
-            <button class="seg-item" data-timer="300">5分钟<span class="mini">每人5分</span></button>
+          <div class="card">
+            <div class="card-title">棋盘外观</div>
+            <div class="board-skin" id="boardSkin">
+              <div class="skin-item active" data-skin="ink"><span class="sw night"></span><span class="tx">星夜</span></div>
+              <div class="skin-item" data-skin="wood"><span class="sw wood"></span><span class="tx">榧木</span></div>
+              <div class="skin-item locked" data-skin="star" data-req="10"><span class="sw violet"></span><span class="tx">紫宸<span class="lock-req">10胜</span></span></div>
+            </div>
           </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">棋盘外观</div>
-          <div class="board-skin" id="boardSkin">
-            <div class="skin-item active" data-skin="ink"><span class="sw night"></span><span class="tx">星夜</span></div>
-            <div class="skin-item" data-skin="wood"><span class="sw wood"></span><span class="tx">榧木</span></div>
-            <div class="skin-item locked" data-skin="star" data-req="10"><span class="sw violet"></span><span class="tx">紫宸<span class="lock-req">10胜</span></span></div>
-          </div>
-        </div>
+        </details>
 
         <div class="card collapse-card" id="advCard">
           <button class="collapse-head" id="advToggle" type="button" aria-expanded="false">
@@ -1519,11 +1661,6 @@ header::after{
               <button class="eng-sub-item" data-eng="fusion">融合·自研<span class="mini">算杀+搜索</span></button>
               <button class="eng-sub-item" data-eng="vote">会诊<span class="mini">融合+引擎</span></button>
             </div>
-            <div class="llm-status" id="llmStatus" hidden>
-              <span class="llm-dot" id="llmDot"></span>
-              <span id="llmStatusText">检测大模型服务…</span>
-              <button class="llm-check" id="llmRetryBtn">重测</button>
-            </div>
           </div>
         </div>
 
@@ -1535,6 +1672,7 @@ header::after{
             <div class="cell"><span>AI 难度</span><b id="infoDiff">入门</b></div>
             <div class="cell"><span>规则</span><b id="infoRule">无禁手</b></div>
           </div>
+          <button class="btn panel-tool-link" data-view="lab" type="button">打开局面研究室</button>
         </div>
 
 
@@ -1565,6 +1703,10 @@ header::after{
 
   <!-- ===================== 视图：研究（局面编辑器） ===================== -->
   <section id="view-lab" class="view">
+    <div class="view-heading compact">
+      <div><h2>局面研究室</h2><p>摆局、验算、续弈，把“如果换一手”变成可验证的变化。</p></div>
+      <button class="tab view-tab" data-view="library" type="button">返回我的棋谱</button>
+    </div>
     <div class="game-layout">
       <div class="board-card">
         <div class="board-head">
@@ -1603,6 +1745,21 @@ header::after{
 
   <!-- ===================== 视图：学习 ===================== -->
   <section id="view-learn" class="view">
+    <div class="view-heading">
+      <div><h2>训练中心</h2><p>从一节短课、三道练习开始，把对局中的问题变成进步。</p></div>
+      <div class="view-tabs" role="tablist" aria-label="训练类型">
+        <button class="tab view-tab active" data-view="learn" role="tab">课程研习</button>
+        <button class="tab view-tab" data-view="puzzle" role="tab">残局杀题</button>
+      </div>
+    </div>
+    <div class="training-dashboard" aria-label="今日训练">
+      <div class="training-lead"><span class="eyebrow">今日训练</span><b id="trainingHeadline">继续当前课程</b><span id="trainingSubline">学一招，再练一手</span></div>
+      <div class="training-actions">
+        <button class="training-action" id="trainingContinue" type="button"><span>继续课程</span><small id="trainingLessonMeta">第 01 课</small></button>
+        <button class="training-action" id="trainingReviewBtn" type="button"><span>今日复习 (0)</span><small>错题与弱项优先</small></button>
+        <button class="training-action" id="trainingDailyBtn" type="button"><span>每日挑战</span><small>一道短时思考</small></button>
+      </div>
+    </div>
     <div class="learn-layout">
       <aside class="card lesson-list" id="lessonList"></aside>
       <div class="lesson-main">
@@ -1662,6 +1819,10 @@ header::after{
 
   <!-- ===================== 视图：AI 对战（大模型 vs 弈心，SQLite 存档） ===================== -->
   <section id="view-battle" class="view">
+    <div class="view-heading compact">
+      <div><h2>AI 实验室</h2><p>观察不同 AI 策略与引擎的真实对局。</p></div>
+      <button class="tab view-tab" data-view="report" type="button">返回成长报告</button>
+    </div>
     <div class="game-layout">
       <div class="board-card">
         <div class="board-head">
@@ -1755,6 +1916,13 @@ header::after{
   </section>
   <!-- ===================== 视图：残局（杀题） ===================== -->
   <section id="view-puzzle" class="view">
+    <div class="view-heading">
+      <div><h2>残局杀题</h2><p>先找威胁，再验证变化；错题会进入间隔复习。</p></div>
+      <div class="view-tabs" role="tablist" aria-label="训练类型">
+        <button class="tab view-tab" data-view="learn" role="tab">课程研习</button>
+        <button class="tab view-tab active" data-view="puzzle" role="tab">残局杀题</button>
+      </div>
+    </div>
     <div class="game-layout">
       <div class="board-card">
         <div class="board-head">
@@ -1834,17 +2002,27 @@ header::after{
   <!-- ===================== 棋力报告（P0-2）===================== -->
   <section id="view-report" class="view">
     <div class="report-wrap">
-      <h2 class="report-title">棋力报告</h2>
+      <h2 class="report-title" id="reportTitle">成长报告</h2>
       <div class="report-top">
-        <p class="report-sub" id="reportSub">基于本地对局记录的自动分析报告</p>
-        <button class="btn" id="rankRuleBtn" type="button">段位怎么判定？</button>
-        <button class="btn" id="rpReviewBtn" type="button">今日复习 (0)</button>
-        <button class="btn" id="dailyOpen" type="button">每日挑战</button>
+        <p class="report-sub" id="reportSub">只回答三件事：当前水平、主要弱项、下一步练什么。</p>
+        <div class="report-actions">
+          <button class="btn" id="rankRuleBtn" type="button">段位规则</button>
+          <button class="btn" id="rpReviewBtn" type="button">今日复习 (0)</button>
+          <button class="btn" id="dailyOpen" type="button">每日挑战</button>
+          <button class="tab view-tab" data-view="battle" type="button">AI 实验室</button>
+          <button class="tab view-tab" data-view="lab" type="button">局面研究</button>
+        </div>
       </div>
       <div id="reportEmpty" class="report-empty" hidden>
         <p>尚无对局数据。下一局结束后再来查看报告。</p>
       </div>
       <div id="reportBody" hidden>
+        <div class="growth-summary" id="growthSummary" aria-label="成长建议">
+          <div><span>当前水平</span><b id="rpFocusLevel">见习 · 1000</b><small id="rpFocusSample">样本较少，仅供参考</small></div>
+          <div><span>主要弱项</span><b id="rpFocusWeak">等待更多对局</b><small id="rpFocusReason">完成 5 局后画像更稳定</small></div>
+          <div class="growth-next"><span>下一步</span><b id="rpFocusNext">先完成一局复盘</b><button class="btn primary" id="rpNextAction" type="button">去训练</button></div>
+        </div>
+        <p class="growth-week" id="rpWeekLine">本周变化：先下一局，这里会显示本周与上周的对比。</p>
         <!-- 总览 -->
         <div class="rp-card">
           <h3>总览</h3>
@@ -1914,6 +2092,8 @@ header::after{
             </div>
           </div>
         </div>
+        <details class="report-details">
+          <summary><span>查看详细棋力分析</span><span class="summary-note">Elo、胜率曲线、开局与弱项画像</span></summary>
         <!-- 等级分（P2f）：Elo + 不确定度 + 执色拆分 -->
         <div class="rp-card" id="rpEloCard">
           <h3>等级分（Elo） <span class="rp-hint">（逐局更新；样本不足 5 局为见习）</span></h3>
@@ -1958,6 +2138,7 @@ header::after{
             <div class="rp-weakness-list" id="rpWeaknessList"></div>
           </div>
         </div>
+        </details>
       </div>
 
       <!-- 复盘练习（P2）：关键失误 → 重放局面 → 按 SRS 间隔复习（不依赖统计，始终展示） -->
@@ -2008,6 +2189,10 @@ header::after{
       <div class="rs-stats" id="rsStats"></div>
       <div class="rs-phases" id="rsPhases"></div>
     </div>
+    <div class="review-key3" id="reviewKey3" hidden>
+      <div class="rk3-head"><b>先看关键手</b><small>按影响排序 · 最多 3 手，点一手看棋盘</small></div>
+      <div class="rk3-list" id="rk3List"></div>
+    </div>
     <div class="review-body">
       <div>
         <div class="review-board-wrap"><canvas id="reviewCanvas" width="420" height="420" role="img" aria-label="复盘棋盘快照"></canvas></div>
@@ -2044,10 +2229,11 @@ header::after{
         <button class="btn review-speed-btn" data-speed="2">2x</button>
         <button class="btn review-speed-btn" data-speed="4">4x</button>
       </div>
+      <button class="btn primary" id="reviewDrillTop" type="button" disabled>练这一手</button>
       <button class="btn" id="reviewExport">导出 PNG</button>
-            <button class="btn" id="btnExportPDF">导出 PDF</button>
+      <button class="btn" id="btnExportPDF">导出 PDF</button>
       <button class="btn" id="reviewAgain">再来一局</button>
-      <button class="btn" id="reviewClose">关闭复盘</button>
+      <button class="btn" id="reviewClose">返回终局</button>
     </div>
   </div>
 </div>
@@ -5404,7 +5590,7 @@ async function checkLLMProxy(){
     const h = await res.json();
     result.model = h.model || "";
     if(!h.key_ready){
-      result.text = "API Key 未配置 · 本局自动兜底本地 AI";
+      result.text = "本地服务在线 · API Key 未配置 · 本局由本地 AI 兜底";
       return result;
     }
     if(h.api_ok === false){
@@ -5413,7 +5599,7 @@ async function checkLLMProxy(){
     }
     result.ok = true;
     result.state = "on";
-    result.text = "大模型已连接" + (result.model ? "（" + result.model + "）" : "");
+    result.text = "云端大模型可用" + (result.model ? "（" + result.model + "）" : "");
     return result;
   }catch(e){ clearTimeout(timer); return result; }
 }
@@ -5477,7 +5663,7 @@ function checkLLMStatusUI(){
 function diffHintText(diff){
   const label = (typeof DIFF_CFG !== "undefined" && DIFF_CFG[diff] && DIFF_CFG[diff].label) || "AI";
   if(diff === "dsp"){
-    return "大师·大模型模式：请先启动本地代理服务（五子棋.bat）；未连接时本局自动兜底本地算法。";
+    return "大师（大模型·特色对手）：需启动本地服务并配置 API Key；强度不与本地搜索档位简单排序，云端不可用时由本地 AI 接管。";
   }
   if(diff === "ultra"){
     return "终极·不限时长：" + (ENGINE_LABELS[Game._engName] || "Rapfi 2025 冠军引擎") + " 全力深度推演（通常数十秒），可在下方切换引擎。思考时可在等待面板猜下一手，或点「放弃等待」随时脱身。";
@@ -6941,6 +7127,26 @@ function renderGameUI(){
   const _bh = $("btnHint");                      // B1 提示按钮可用性：人机·已开始·非终局·玩家回合
   if(_bh) _bh.disabled = !(Game.mode==="ai" && Game.started && !Game.over && !Game.thinking && Game.turn===Game.playerColor);
   $("btnResign").disabled = Game.over || !Game.history.length || (Game.mode==="ai" && Game.turn!==Game.playerColor && !Game.started);
+  const startBtn = $("btnStartGame");
+  startBtn.textContent = Game.over ? "再来一局" : (Game.started ? "对局中" : "开始对局");
+  startBtn.disabled = Game.started && !Game.over;
+
+  /* 准备 / 玩家回合 / AI 思考 / 已结束：状态与主标题始终一致。 */
+  const stateBadge = $("gameStateBadge");
+  if(stateBadge){
+    const state = Game.over ? "over" : (thinking ? "thinking" : (Game.started ? "playing" : "ready"));
+    stateBadge.dataset.state = state;
+    if(state === "ready"){
+      stateBadge.textContent = "未开始";
+      $("turnLabel").textContent = "准备开始";
+    }else if(state === "over"){
+      stateBadge.textContent = "已结束";
+    }else if(state === "thinking"){
+      stateBadge.textContent = "AI 思考";
+    }else{
+      stateBadge.textContent = Game.mode === "pvp" ? "双人对弈" : (Game.turn === Game.playerColor ? "你的回合" : "等待 AI");
+    }
+  }
   refreshWinProb();
 }
 
@@ -7168,8 +7374,67 @@ function bindBoardTheme(){
   repaint();
 }
 
+/* 触控落子：按下预览、拖动微调、抬起确认；阻止随后合成的 click 造成双重落子。 */
+var TouchBoard = { active:false, id:null, savedHint:null, suppressUntil:0 };
+function bindTouchBoardInput(){
+  const cv = $("gameCanvas");
+  if(!cv) return;
+  cv.addEventListener("click", function(ev){
+    if(Date.now() < TouchBoard.suppressUntil){ ev.preventDefault(); ev.stopPropagation(); return; }
+    onBoardClick(ev);
+  });
+  function coord(ev){
+    const rect = cv.getBoundingClientRect();
+    const bm = boardMetrics(rect.width);
+    return {
+      r: Math.round((ev.clientY - rect.top - bm.pad) / bm.cell),
+      c: Math.round((ev.clientX - rect.left - bm.pad) / bm.cell)
+    };
+  }
+  function preview(ev){
+    const p = coord(ev);
+    if(!inBoard(p.r, p.c) || Game.board[p.r][p.c]) return;
+    Game._hint = { r:p.r, c:p.c };
+    renderGameCanvas();
+  }
+  function finish(cancel){
+    if(!TouchBoard.active) return;
+    const saved = TouchBoard.savedHint;
+    TouchBoard.active = false;
+    TouchBoard.id = null;
+    TouchBoard.savedHint = null;
+    Game._hint = saved || null;
+    if(cancel) renderGameCanvas();
+  }
+  cv.addEventListener("pointerdown", function(ev){
+    if(ev.pointerType !== "touch" || Game.thinking || !Game.started || !isPlayerTurn()) return;
+    ev.preventDefault();
+    TouchBoard.active = true;
+    TouchBoard.id = ev.pointerId;
+    TouchBoard.savedHint = Game._hint ? { r:Game._hint.r, c:Game._hint.c } : null;
+    try{ cv.setPointerCapture(ev.pointerId); }catch(e){}
+    preview(ev);
+  });
+  cv.addEventListener("pointermove", function(ev){
+    if(!TouchBoard.active || ev.pointerId !== TouchBoard.id) return;
+    ev.preventDefault();
+    preview(ev);
+  });
+  cv.addEventListener("pointerup", function(ev){
+    if(!TouchBoard.active || ev.pointerId !== TouchBoard.id) return;
+    ev.preventDefault();
+    TouchBoard.suppressUntil = Date.now() + 450;
+    finish(false);
+    try{ cv.releasePointerCapture(ev.pointerId); }catch(e){}
+    onBoardClick(ev);
+  });
+  cv.addEventListener("pointercancel", function(ev){
+    if(ev.pointerId === TouchBoard.id) finish(true);
+  });
+}
+
 function bindGameUI(){
-  $("gameCanvas").addEventListener("click", onBoardClick);
+  bindTouchBoardInput();
   bindBoardTheme();
   // 自适应对手开关（P2f）：幂等绑定 + 同步提示
   if(typeof bindEloUI === "function") bindEloUI();
@@ -7319,7 +7584,8 @@ function bindGameUI(){
   }
 
   $("btnStartGame").addEventListener("click", () => {
-    if(Game.started) return;
+    if(Game.started && !Game.over) return;
+    if(Game.over) resetGame();
     // 自适应对手：开局前按玩家 Elo 选档（关闭时返回 null，不改动手动档位）
     const adapt = (typeof eloApplyAdaptive === "function") ? eloApplyAdaptive() : null;
     if(adapt && typeof toast === "function") toast(adapt.reason);
@@ -7339,6 +7605,17 @@ function bindGameUI(){
   });
   $("btnRestart").addEventListener("click", () => resetGame());
   $("overlayRestart").addEventListener("click", () => resetGame());
+  const overlayReview = $("overlayReview");
+  if(overlayReview) overlayReview.addEventListener("click", () => {
+    clearTimeout(endGame._t);
+    if(Game._reviewType) openReview(Game._reviewType, Game._reviewSub);
+  });
+  const overlayTraining = $("overlayTraining");
+  if(overlayTraining) overlayTraining.addEventListener("click", () => {
+    clearTimeout(endGame._t);
+    hideOverlay();
+    showView("learn");
+  });
   $("btnUndo").addEventListener("click", undo);
   const btnHint = $("btnHint");
   if(btnHint) btnHint.addEventListener("click", hintMove);
@@ -7350,6 +7627,31 @@ function bindGameUI(){
   // 复盘面板
   $("reviewAgain").addEventListener("click", () => { $("reviewOverlay").classList.remove("on"); resetGame(); });
   $("reviewClose").addEventListener("click", closeReview);
+  const reviewDrillTop = $("reviewDrillTop");
+  if(reviewDrillTop) reviewDrillTop.addEventListener("click", () => {
+    if(Review._primaryDrill){
+      startReviewDrill(Review._primaryDrill, Game.mode === "ai" ? Game.playerColor : BLACK);
+    }else{
+      $("reviewOverlay").classList.remove("on");
+      showView("puzzle");
+    }
+  });
+
+  /* 训练中心三个高频动作复用原课程、SRS 与每日挑战，不新增任务系统。 */
+  const trainingContinue = $("trainingContinue");
+  if(trainingContinue) trainingContinue.addEventListener("click", () => {
+    showView("learn");
+    const detail = $("lessonDetail");
+    if(detail) detail.scrollIntoView({ block:"start", behavior:"auto" });
+  });
+  const trainingReview = $("trainingReviewBtn");
+  if(trainingReview) trainingReview.addEventListener("click", () => {
+    if(typeof pzOpenAdaptiveReview === "function") pzOpenAdaptiveReview();
+  });
+  const trainingDaily = $("trainingDailyBtn");
+  if(trainingDaily) trainingDaily.addEventListener("click", () => {
+    if(typeof openDaily === "function") openDaily();
+  });
   // 每日挑战面板（2026-10-14 恢复）
   const _dailyOpen = $("dailyOpen");
   if(_dailyOpen) _dailyOpen.addEventListener("click", () => { if(typeof openDaily === "function") openDaily(); });
@@ -7731,7 +8033,19 @@ function renderLessonBoard(){
   });
 }
 
+function renderTrainingHub(){
+  const lesson = LESSONS[Learn.index];
+  if(!lesson) return;
+  const headline = $("trainingHeadline");
+  const subline = $("trainingSubline");
+  const meta = $("trainingLessonMeta");
+  if(headline) headline.textContent = "继续《" + lesson.title + "》";
+  if(subline) subline.textContent = lesson.cat + " · " + (lesson.replay ? "含逐手演示" : "关键棋型讲解");
+  if(meta) meta.textContent = "第 " + String(Learn.index + 1).padStart(2, "0") + " 课 · " + (LESSONS.length) + " 课可选";
+}
+
 function renderLesson(){
+  renderTrainingHub();
   const lesson = LESSONS[Learn.index];
   $("lessonNo").textContent = String(Learn.index+1).padStart(2,"0");
   $("lessonTitle").textContent = lesson.title;
@@ -8269,6 +8583,9 @@ function openReview(type, sub){
   const me = Game.mode === "ai" ? Game.playerColor : BLACK;
   Review._snapN = null;   // 打开复盘默认显示完整棋谱
   Review._try = null;
+  Review._primaryDrill = null;
+  const drillTop = $("reviewDrillTop");
+  if(drillTop){ drillTop.disabled = true; drillTop.textContent = "分析关键手中…"; }
   const titleEl = $("reviewTitle"), subEl = $("reviewSub");
   titleEl.className = type;
   if(Game.mode === "ai"){
@@ -8306,6 +8623,78 @@ function _categorizeByPhase(items, totalMoves){
     else phases.endgame.n++;
   });
   return phases;
+}
+
+/* 复盘首屏三关键手：按「影响大小 + 可重练」排序，最多 3 个。
+   口径沿用 D4：优先使用 computeBestMoves 的 Δ，不另立硬阈值。 */
+function _reviewKeyItems(items){
+  var scored = [];
+  (items || []).forEach(function(it){
+    if(!it || !it.n) return;
+    var delta = (typeof it.delta === "number") ? Math.abs(it.delta) : 0;
+    var drill = (it.top && it.top.length) ? 0.02 : 0;
+    var typeBonus = it.type === "improve" ? 0.02 : (it.type === "good" ? 0.01 : 0);
+    scored.push({ it:it, score: delta + drill + typeBonus });
+  });
+  scored.sort(function(a, b){
+    return (b.score - a.score) || ((a.it.n || 0) - (b.it.n || 0));
+  });
+  var out = [], seen = {};
+  for(var i = 0; i < scored.length && out.length < 3; i++){
+    var it = scored[i].it;
+    if(seen[it.n]) continue;
+    seen[it.n] = 1;
+    out.push(it);
+  }
+  return out;
+}
+
+function renderReviewKey3(items, me){
+  var box = $("reviewKey3"), list = $("rk3List");
+  if(!box || !list) return;
+  if(!items || !items.length){
+    box.hidden = true;
+    list.innerHTML = "";
+    return;
+  }
+  box.hidden = false;
+  list.innerHTML = items.map(function(it, idx){
+    var delta = it.delta;
+    var deltaTxt = (typeof delta === "number")
+      ? "Δ " + (delta >= 0 ? "+" : "") + Math.round(delta * 100) + "%"
+      : (it.bestProb !== undefined ? "推荐点" : (it.type === "good" ? "亮点" : "建议关注"));
+    var cls = (it.type === "improve" || (typeof delta === "number" && delta < 0)) ? "improve" : "good";
+    var drill = (it.top && it.top.length)
+      ? '<button type="button" class="rk3-drill" data-idx="' + idx + '">练这一手</button>' : "";
+    return '<div class="rk3-card ' + cls + '" data-n="' + it.n + '">' +
+      '<div class="rk3-top"><span class="rk3-no">第 ' + it.n + ' 手</span>' +
+      '<span class="rk3-delta">' + deltaTxt + '</span></div>' +
+      '<div class="rk3-why">' + (it.text || "查看这一手的棋盘快照") + '</div>' +
+      '<div class="rk3-foot"><span>' + LABELS[it.c] + (15 - it.r) + '</span>' + drill + '</div>' +
+      '</div>';
+  }).join("");
+  list.querySelectorAll(".rk3-card").forEach(function(card){
+    card.addEventListener("click", function(ev){
+      if(ev.target.closest(".rk3-drill")) return;
+      Review._snapN = +card.dataset.n;
+      Review._try = null;
+      renderReviewBoard();
+      updateSnapbar();
+      document.querySelectorAll("#reviewList .review-item").forEach(function(x){ x.classList.remove("active"); });
+      var full = document.querySelector('#reviewList .review-item[data-n="' + card.dataset.n + '"]');
+      if(full){
+        full.classList.add("active");
+        full.scrollIntoView({ block:"nearest" });
+      }
+    });
+  });
+  list.querySelectorAll(".rk3-drill").forEach(function(btn){
+    btn.addEventListener("click", function(ev){
+      ev.stopPropagation();
+      var it = items[+btn.dataset.idx];
+      if(it) startReviewDrill(it, me);
+    });
+  });
 }
 
 /* 渲染复盘结果（analyzeGame 结果来自 Worker） */
@@ -8364,6 +8753,20 @@ function renderReviewWith(res, type, sub){
     }
   }
   if(stats) stats.bests = withBest;
+  renderReviewKey3(_reviewKeyItems(all), me);
+  /* 赛后主路径：优先把第一道有明显改进空间的关键手直接变成练习。 */
+  Review._primaryDrill = null;
+  for(var pi = 0; pi < all.length; pi++){
+    if(all[pi].top && all[pi].top.length && all[pi].delta !== undefined && all[pi].delta <= -0.05){
+      Review._primaryDrill = all[pi];
+      break;
+    }
+  }
+  const drillTop = $("reviewDrillTop");
+  if(drillTop){
+    drillTop.disabled = false;
+    drillTop.textContent = Review._primaryDrill ? "练这一手" : "去残局训练";
+  }
   const head = sub ? sub + "，" : "";
   const subEl = $("reviewSub");
   if(goods.length + bads.length === 0){
@@ -8399,6 +8802,7 @@ function renderReviewWith(res, type, sub){
     for(const it of all){
       const div = document.createElement("div");
       div.className = "review-item " + (it.bestProb !== undefined ? "best" : it.type);
+      div.dataset.n = it.n;
       div.title = "点击查看这一手的棋盘快照（虚线环为 AI 推荐位）";
       const badge = it.bestProb !== undefined ? "优" : (it.type === "good" ? "亮" : "改");
       const bestStr = (it.bestR !== undefined)
@@ -9571,6 +9975,30 @@ function _loadLocalGames(){
   }catch(e){ return []; }
 }
 
+/* 成长首页一句话：本周局数 / 胜率，与上周对比；样本不足时只说明事实。 */
+function _weeklyChangeLine(games){
+  var WEEK = 7 * 86400000, now = Date.now();
+  var cur = [], prev = [];
+  (games || []).forEach(function(g){
+    var ts = +g.ts || 0;
+    if(!ts) return;
+    var age = now - ts;
+    if(age < 0 || age >= 2 * WEEK) return;
+    (age < WEEK ? cur : prev).push(g);
+  });
+  if(!cur.length) return "本周还没有对局，下一局会更新这里。";
+  var cw = cur.filter(function(g){ return g.result === "win"; }).length;
+  var line = "本周 <b>" + cur.length + " 局</b>，胜率 <b>" + Math.round(cw / cur.length * 100) + "%</b>";
+  if(prev.length){
+    var pw = prev.filter(function(g){ return g.result === "win"; }).length;
+    var d = Math.round((cw / cur.length - pw / prev.length) * 100);
+    line += d === 0 ? "，与上周持平" : (d > 0 ? "，比上周 <b>+" + d + "%</b>" : "，比上周 <b>" + d + "%</b>");
+  }else{
+    line += "，上周样本不足，暂不做对比";
+  }
+  return line;
+}
+
 /* ============ P0-2 棋力分析（纯函数，可单测；复用 core/rules 的 threatOf / winProbRaw / isForbidden） ============
    决策 D4：玩家所下一手后，玩家视角胜率一步下降 ≥ MISTAKE_DROP(15%) 记为一次失误；
    再按该手前后棋盘棋型分类为 漏活三 / 不堵冲四 / 禁手失误 / 漏杀 / 其他。
@@ -9915,12 +10343,23 @@ function renderReport(){
   var games = _loadLocalGames();
   var emptyEl = $("reportEmpty"), bodyEl = $("reportBody");
   if(!emptyEl || !bodyEl) return;
+  var libraryMode = typeof ViewRouter !== "undefined" && ViewRouter.current === "library";
+  var reportView = $("view-report");
+  if(reportView) reportView.classList.toggle("library-route", libraryMode);
+  if($("reportTitle")) $("reportTitle").textContent = libraryMode ? "棋谱与研究" : "成长报告";
+  if($("reportSub")) $("reportSub").textContent = libraryMode
+    ? "本地棋谱、逐手回放与局面研究；没有历史对局时也可以直接摆局。"
+    : "只回答三件事：当前水平、主要弱项、下一步练什么。";
   /* 复盘练习卡独立于统计：无对局记录时也展示已入库的练习 */
   _renderDrills($("rpDrills"));
   if(games.length === 0){
-    emptyEl.hidden = false; bodyEl.hidden = true; return;
+    emptyEl.hidden = libraryMode;
+    bodyEl.hidden = !libraryMode;
+    if(libraryMode && typeof renderGameLibrary === "function") renderGameLibrary();
+    return;
   }
   emptyEl.hidden = true; bodyEl.hidden = false;
+  if($("rpWeekLine")) $("rpWeekLine").innerHTML = _weeklyChangeLine(games);
 
   /* 总览：复用 ProgressCompute（段位/局数/胜局/胜率/连胜/成就） */
   var s = ProgressCompute();
@@ -9931,6 +10370,43 @@ function renderReport(){
     '<div><b>' + s.wins + '</b><span>胜局</span></div>' +
     '<div><b>' + Math.round(s.winRate * 100) + '%</b><span>胜率</span></div>' +
     '<div><b>' + s.streak + '</b><span>连胜</span></div>';
+
+  /* 成长首页三问：水平 / 弱项 / 下一步。低样本只给方向，不制造精确幻觉。 */
+  var focusDims = (s.dims || []).slice().sort(function(a,b){ return a.score - b.score; });
+  var focusWeak = focusDims.length ? focusDims[0] : null;
+  var dueNow = (typeof srsPuzzleDueCount === "function") ? srsPuzzleDueCount() : 0;
+  $("rpFocusLevel").textContent = s.rank.name + " · " + s.rating;
+  $("rpFocusSample").textContent = s.games < PROVISIONAL_GAMES
+    ? "已完成 " + s.games + " / " + PROVISIONAL_GAMES + " 局，暂未定级"
+    : (s.games < 20 ? "当前 " + s.games + " 局，结论仍会随对局调整" : "基于本机已完成对局估算");
+  if(!focusWeak || s.games < PROVISIONAL_GAMES){
+    $("rpFocusWeak").textContent = "等待更多对局";
+    $("rpFocusReason").textContent = "先完成对局与复盘，再判断弱项";
+  }else{
+    $("rpFocusWeak").textContent = focusWeak.label + "相对偏弱";
+    $("rpFocusReason").textContent = focusWeak.low ? "样本偏少，仅作训练方向" : "五维画像中当前最低的一项";
+  }
+  var nextAction = $("rpNextAction");
+  if(dueNow > 0){
+    $("rpFocusNext").textContent = "先清理 " + dueNow + " 道到期复习";
+    nextAction.textContent = "开始复习";
+    nextAction.dataset.action = "review";
+  }else if(s.games < PROVISIONAL_GAMES){
+    $("rpFocusNext").textContent = "再完成 " + (PROVISIONAL_GAMES - s.games) + " 局，建立初始画像";
+    nextAction.textContent = "开始一局";
+    nextAction.dataset.action = "game";
+  }else{
+    $("rpFocusNext").textContent = "围绕" + (focusWeak ? focusWeak.label : "关键棋型") + "练一组题";
+    nextAction.textContent = "针对训练";
+    nextAction.dataset.action = "review";
+  }
+  if(nextAction && !nextAction._bound){
+    nextAction._bound = true;
+    nextAction.addEventListener("click", function(){
+      if(nextAction.dataset.action === "game") showView("game");
+      else if(typeof pzOpenAdaptiveReview === "function") pzOpenAdaptiveReview();
+    });
+  }
 
   /* 等级分（P2f）：Elo / 不确定度 / 执色战绩 / 见习提示 */
   if(typeof eloPlayerSummary === "function" && $("rpElo")){
@@ -23460,9 +23936,10 @@ function pzOpenAdaptiveReview(){
 /* 刷新「今日复习」按钮上的到期数量（残局页 + 报告页共用） */
 function pzRenderReviewBadges(){
   var due = (typeof srsPuzzleDueCount === "function") ? srsPuzzleDueCount() : 0;
-  var a = $("pzReviewBtn"), b = $("rpReviewBtn");
+  var a = $("pzReviewBtn"), b = $("rpReviewBtn"), c = $("trainingReviewBtn");
   if(a) a.textContent = "今日复习 (" + due + ")";
   if(b) b.textContent = "今日复习 (" + due + ")";
+  if(c) c.innerHTML = "<span>今日复习 (" + due + ")</span><small>" + (due ? "先清到期，再练弱项" : "错题与弱项优先") + "</small>";
   return due;
 }
 function curPuzzle(){
@@ -25232,12 +25709,31 @@ const GA = (function(){
    ================================================================ */
 const VIEWS = [
   { id: "game",   label: "对局",       mount: function(){ renderGameCanvas(); if(typeof resumeOffer === "function") resumeOffer(); } },
-  { id: "learn",  label: "学习",       mount: function(){ renderLessonList(); renderLesson(); } },
-  { id: "battle", label: "AI 对战",    mount: function(){ renderBattle(); if(typeof renderEloBoard === "function") renderEloBoard(); if(typeof refreshTrainPanel === "function") refreshTrainPanel(); } },
+  { id: "learn",  label: "训练",       mount: function(){ renderLessonList(); renderLesson(); if(typeof pzRenderReviewBadges === "function") pzRenderReviewBadges(); } },
+  { id: "battle", label: "AI 实验室",  mount: function(){ renderBattle(); if(typeof renderEloBoard === "function") renderEloBoard(); if(typeof refreshTrainPanel === "function") refreshTrainPanel(); } },
   { id: "puzzle", label: "残局",       mount: function(){ renderPuzzle(); }, unmount: function(){ if(typeof PuzzleStopTimer === "function") PuzzleStopTimer(); } },
-  { id: "lab",    label: "研究",       mount: function(){ renderLab(); } },
-  { id: "report", label: "棋力报告",   mount: function(){ renderReport(); }, unmount: function(){ if(typeof glStop === "function") glStop(); } },
+  { id: "lab",    label: "局面研究",   mount: function(){ renderLab(); } },
+  { id: "report", label: "成长",       mount: function(){ renderReport(); }, unmount: function(){ if(typeof glStop === "function") glStop(); } },
+  /* 棋谱与成长共用报告 DOM，保留 #report 以及原有测试和棋谱逻辑。 */
+  { id: "library",label: "棋谱", target: "report", mount: function(){
+      renderReport();
+      requestAnimationFrame(function(){
+        var card = $("rpGameLib");
+        if(card && card.getBoundingClientRect().height > 0){
+          card.scrollIntoView({ block:"start", behavior:"auto" });
+          card.classList.add("library-focus");
+          setTimeout(function(){ card.classList.remove("library-focus"); }, 900);
+        }
+      });
+    }, unmount: function(){ if(typeof glStop === "function") glStop(); } },
 ];
+
+const PRIMARY_VIEW = {
+  game:"game",
+  learn:"learn", puzzle:"learn",
+  library:"library", lab:"library",
+  report:"report", battle:"report"
+};
 
 const ViewRouter = { current: null, bound: false };
 
@@ -25263,14 +25759,16 @@ function showView(id, opts){
     catch(e){ if(typeof GA !== "undefined" && GA.captureError) GA.captureError("view unmount failed: " + prev.id, null, null, null, e); }
   }
 
-  document.querySelectorAll(".tab").forEach(function(t){
-    var on = t.dataset.view === next.id;
+  var primary = PRIMARY_VIEW[next.id] || next.id;
+  document.querySelectorAll(".tab[data-view]").forEach(function(t){
+    var inTop = !!t.closest("#topNav");
+    var on = inTop ? (t.dataset.view === primary) : (t.dataset.view === next.id);
     t.classList.toggle("active", on);
     t.setAttribute("aria-selected", on ? "true" : "false");
     t.setAttribute("tabindex", on ? "0" : "-1");
   });
   document.querySelectorAll(".view").forEach(function(el){ el.classList.remove("active"); });
-  var box = document.getElementById("view-" + next.id);
+  var box = document.getElementById("view-" + (next.target || next.id));
   if(box) box.classList.add("active");
 
   ViewRouter.current = next.id;

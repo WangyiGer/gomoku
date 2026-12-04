@@ -94,25 +94,33 @@ function checkTemplate(tpl) {
   while ((m = reView.exec(tpl))) views.push(m[1]);
   const tabs = [];
   const reTab = /<button[^>]*\bdata-view="([a-z0-9]+)"/g;
-  while ((m = reTab.exec(tpl))) tabs.push(m[1]);
+  while ((m = reTab.exec(tpl))) if (tabs.indexOf(m[1]) < 0) tabs.push(m[1]);
 
-  if (views.length !== tabs.length) {
-    problems.push(
-      "视图与标签数量不一致：.tab[data-view] " + tabs.length + " 个（" + tabs.join("/") + "），" +
-      "#view-* 区块 " + views.length + " 个（" + views.join("/") + "）"
-    );
-  }
+  /* 一级导航与二级入口可以指向同一视图：#library 是 #view-report 内棋谱卡的深链。
+     这里校验“每个入口有可达目标”，不再要求按钮数与 section 数机械相等。 */
+  const aliases = { library: "view-report" };
   for (const t of tabs) {
-    if (views.indexOf("view-" + t) < 0) {
-      problems.push("标签 data-view=\"" + t + "\" 没有对应的 #view-" + t + " 区块");
+    const target = aliases[t] || ("view-" + t);
+    if (views.indexOf(target) < 0) {
+      problems.push("入口 data-view=\"" + t + "\" 没有对应的 #" + target + " 区块");
     }
   }
   for (const v of views) {
     if (tabs.indexOf(v.replace(/^view-/, "")) < 0) {
-      problems.push(v + " 区块没有对应的 .tab[data-view] 标签（用户无法进入）");
+      problems.push(v + " 区块没有对应的 data-view 入口（用户无法进入）");
     }
   }
-  notes.push("模板结构：<section> " + open + "/" + close + " 平衡，" + views.length + " 个视图 " + views.join("/"));
+  const topMatch = tpl.match(/<nav[^>]*id="topNav"[^>]*>([\s\S]*?)<\/nav>/);
+  const topTabs = [];
+  if (topMatch) {
+    const reTop = /data-view="([a-z0-9]+)"/g;
+    while ((m = reTop.exec(topMatch[1]))) topTabs.push(m[1]);
+  }
+  const expectedTop = ["game", "learn", "library", "report"];
+  if (topTabs.join("/") !== expectedTop.join("/")) {
+    problems.push("一级导航应为 " + expectedTop.join("/") + "，实际为 " + (topTabs.join("/") || "未找到"));
+  }
+  notes.push("模板结构：<section> " + open + "/" + close + " 平衡，" + views.length + " 个视图，" + tabs.length + " 类入口（含棋谱别名）");
   return { views, tabs };
 }
 
