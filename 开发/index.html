@@ -473,6 +473,13 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 .lesson-main{min-width:0;}
 .lesson-detail{padding:22px 24px;}
 .lesson-head{display:flex;align-items:flex-start;gap:14px;margin-bottom:14px;}
+.lesson-done{
+  margin-left:auto;flex:none;align-self:flex-start;min-height:34px;padding:6px 13px;border-radius:8px;
+  border:1px solid var(--gold-line);background:rgba(232,197,132,.10);color:var(--gold);
+  font-size:12px;font-weight:700;cursor:pointer;transition:var(--tfn-btn);white-space:nowrap;
+}
+.lesson-done:hover{background:rgba(232,197,132,.18);}
+.lesson-done.done{color:var(--green);border-color:rgba(124,199,154,.4);background:rgba(124,199,154,.10);cursor:default;}
 .lesson-head .big-no{
   font-family:var(--serif);font-size:34px;font-weight:900;color:var(--gold);
   line-height:1;background:rgba(232,197,132,.1);border:1px solid rgba(232,197,132,.3);
@@ -1374,9 +1381,18 @@ header::after{
 .training-lead>span:last-child{font-size:12px;color:var(--sub);}
 .training-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
 .training-action{
-  min-height:62px;padding:10px 12px;text-align:left;border:1px solid var(--line);border-radius:11px;
+  position:relative;min-height:62px;padding:10px 12px 10px 36px;text-align:left;border:1px solid var(--line);border-radius:11px;
   background:rgba(255,255,255,.035);color:var(--text);transition:var(--tfn-btn);
 }
+.training-action::before{
+  content:attr(data-step);position:absolute;left:11px;top:11px;width:17px;height:17px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;
+  color:var(--sub);background:rgba(255,255,255,.06);border:1px solid var(--line);
+}
+.training-action.is-current{border-color:var(--gold);background:linear-gradient(135deg,rgba(232,197,132,.16),rgba(232,197,132,.05));box-shadow:0 0 0 1px rgba(232,197,132,.15);}
+.training-action.is-current::before{color:#0a0e1c;background:var(--gold);border-color:var(--gold);}
+.training-action.is-done{opacity:.72;}
+.training-action.is-done::before{content:"✓";color:var(--green);border-color:rgba(124,199,154,.45);background:rgba(124,199,154,.12);}
 .training-action span,.training-action small{display:block;}
 .training-action span{font-size:13px;font-weight:700;}
 .training-action small{font-size:11px;color:var(--sub);margin-top:5px;}
@@ -1450,6 +1466,8 @@ header::after{
   .training-actions{grid-template-columns:1fr;}
   .training-action{min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:10px;}
   .training-action small{margin-top:0;text-align:right;}
+  .lesson-head{flex-wrap:wrap;}
+  .lesson-done{margin-left:0;order:3;width:100%;min-height:40px;}
   .growth-summary{grid-template-columns:1fr;}
   .growth-summary>div{padding:14px 16px;}
   .report-actions{justify-content:flex-start;}
@@ -1755,9 +1773,9 @@ header::after{
     <div class="training-dashboard" aria-label="今日训练">
       <div class="training-lead"><span class="eyebrow">今日训练</span><b id="trainingHeadline">继续当前课程</b><span id="trainingSubline">学一招，再练一手</span></div>
       <div class="training-actions">
-        <button class="training-action" id="trainingContinue" type="button"><span>继续课程</span><small id="trainingLessonMeta">第 01 课</small></button>
-        <button class="training-action" id="trainingReviewBtn" type="button"><span>今日复习 (0)</span><small>错题与弱项优先</small></button>
-        <button class="training-action" id="trainingDailyBtn" type="button"><span>每日挑战</span><small>一道短时思考</small></button>
+        <button class="training-action" id="trainingContinue" data-step="1" type="button"><span>继续课程</span><small id="trainingLessonMeta">第 01 课</small></button>
+        <button class="training-action" id="trainingReviewBtn" data-step="2" type="button"><span>今日复习 (0)</span><small>错题与弱项优先</small></button>
+        <button class="training-action" id="trainingDailyBtn" data-step="3" type="button"><span>每日挑战</span><small>一道短时思考</small></button>
       </div>
     </div>
     <div class="learn-layout">
@@ -1772,6 +1790,7 @@ header::after{
               <h2 id="lessonTitle">连五</h2>
               <div class="lesson-meta" id="lessonMeta"></div>
             </div>
+            <button class="lesson-done" id="lessonDone" type="button">学完这一课</button>
           </div>
           <div class="lesson-desc" id="lessonDesc"></div>
           <div id="lessonBoardZone">
@@ -7972,6 +7991,58 @@ const LESSONS = [
    ================================================================ */
 const Learn = { index:0, play:0, timer:null };
 
+/* 今日训练队列：只记录「今天做没做」，不新建任务系统。
+   顺序固定为 1 节短课 → 到期复习 → 每日挑战；完成一项自动推进下一项。 */
+var TRAINING_QUEUE_KEY = "gomoku_training_queue";
+var TRAINING_DAILY_KEY = "gomoku_daily_done";
+
+function _trainingDayKey(){
+  var d = new Date();
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+function _trainingLoad(){
+  var today = _trainingDayKey(), q = null;
+  try{ q = JSON.parse(localStorage.getItem(TRAINING_QUEUE_KEY) || "null"); }catch(e){ q = null; }
+  if(!q || q.date !== today || !q.done || typeof q.done !== "object"){
+    q = { date:today, done:{} };
+  }
+  return q;
+}
+function _trainingSave(q){
+  try{ localStorage.setItem(TRAINING_QUEUE_KEY, JSON.stringify(q)); }catch(e){}
+}
+function _trainingDone(step){
+  return !!_trainingLoad().done[step];
+}
+function _trainingDailyDone(){
+  try{ return Number(localStorage.getItem(TRAINING_DAILY_KEY) || 0) === _trainingDayKey(); }catch(e){ return false; }
+}
+function trainingMarkDone(step){
+  if(step !== "lesson" && step !== "review" && step !== "daily") return;
+  var q = _trainingLoad();
+  q.done[step] = true;
+  if(step === "daily"){
+    try{ localStorage.setItem(TRAINING_DAILY_KEY, String(_trainingDayKey())); }catch(e){}
+  }
+  _trainingSave(q);
+  if(typeof renderTrainingHub === "function") renderTrainingHub();
+  if(step === "lesson" && typeof renderLessonDoneState === "function") renderLessonDoneState();
+}
+
+function renderLessonDoneState(){
+  var b = $("lessonDone");
+  if(!b) return;
+  var done = _trainingDone("lesson");
+  b.classList.toggle("done", done);
+  b.textContent = done ? "✓ 今日短课已完成" : "学完这一课";
+  b.disabled = done;
+}
+
+function _trainingMaybeLessonDone(lesson){
+  if(!lesson || !lesson.replay || !lesson.replay.length) return;
+  if(Learn.play >= lesson.replay.length && !_trainingDone("lesson")) trainingMarkDone("lesson");
+}
+
 function renderLessonList(){
   const groups = ["基础","进攻","防守","开局"];
   const box = $("lessonList");
@@ -8038,10 +8109,46 @@ function renderTrainingHub(){
   if(!lesson) return;
   const headline = $("trainingHeadline");
   const subline = $("trainingSubline");
-  const meta = $("trainingLessonMeta");
-  if(headline) headline.textContent = "继续《" + lesson.title + "》";
-  if(subline) subline.textContent = lesson.cat + " · " + (lesson.replay ? "含逐手演示" : "关键棋型讲解");
-  if(meta) meta.textContent = "第 " + String(Learn.index + 1).padStart(2, "0") + " 课 · " + (LESSONS.length) + " 课可选";
+  const q = _trainingLoad();
+  const due = (typeof srsPuzzleDueCount === "function") ? srsPuzzleDueCount() : 0;
+  if(due === 0) q.done.review = true;
+  if(_trainingDailyDone()) q.done.daily = true;
+  _trainingSave(q);
+
+  const steps = [
+    { key:"lesson", no:1, done:!!q.done.lesson,
+      headline:"先学一招：《" + lesson.title + "》",
+      sub:"1 节短课 · 播完演示或点“学完这一课”",
+      small: q.done.lesson ? "已完成" : ("第 " + String(Learn.index + 1).padStart(2, "0") + " 课 · " + lesson.title) },
+    { key:"review", no:2, done:!!q.done.review,
+      headline: due > 0 ? ("清理 " + due + " 道到期复习") : "今日复习已清空",
+      sub: due > 0 ? "今日复习 · 先清到期，再练弱项" : "没有到期错题，直接进入下一步",
+      small: q.done.review ? (due ? "已完成" : "今日无到期") : ("到期 " + due + " 道") },
+    { key:"daily", no:3, done:!!q.done.daily,
+      headline:"做一道每日挑战",
+      sub:"1 道短时思考 · 答对即完成",
+      small: q.done.daily ? "今日已完成" : "一道短时思考" },
+  ];
+  let current = null;
+  for(const s of steps){ if(!s.done){ current = s; break; } }
+  if(headline) headline.textContent = current ? current.headline : "今日训练完成";
+  if(subline) subline.textContent = current
+    ? ("第 " + current.no + " / 3 步 · " + current.sub)
+    : "3 项都完成了，明天再来，或直接开一局";
+
+  const btnIds = { lesson:"trainingContinue", review:"trainingReviewBtn", daily:"trainingDailyBtn" };
+  for(const s of steps){
+    const btn = $(btnIds[s.key]);
+    if(!btn) continue;
+    btn.classList.toggle("is-done", s.done);
+    btn.classList.toggle("is-current", !!current && current.key === s.key);
+    btn.setAttribute("data-step", String(s.no));
+    if(current && current.key === s.key) btn.setAttribute("aria-current", "step");
+    else btn.removeAttribute("aria-current");
+    const small = btn.querySelector("small");
+    if(small) small.textContent = s.small;
+  }
+  renderLessonDoneState();
 }
 
 function renderLesson(){
@@ -8092,6 +8199,7 @@ function learnStep(dir){
   Learn.play = Math.max(0, Math.min(lesson.replay.length, Learn.play + dir));
   renderLessonBoard();
   renderReplayBar();
+  _trainingMaybeLessonDone(lesson);
 }
 
 function learnToggleAuto(){
@@ -8116,6 +8224,7 @@ function learnToggleAuto(){
     Learn.play++;
     renderLessonBoard();
     renderReplayBar();
+    _trainingMaybeLessonDone(ls);
   }, 950);
 }
 
@@ -8141,6 +8250,7 @@ function bindLearnCanvasClick(){
         Learn.play = i+1;
         renderLessonBoard();
         renderReplayBar();
+        _trainingMaybeLessonDone(lesson);
         return;
       }
     }
@@ -8158,6 +8268,14 @@ function bindLearnUI(){
     renderReplayBar();
   });
   $("learnPlay").addEventListener("click", learnToggleAuto);
+  const lessonDone = $("lessonDone");
+  if(lessonDone && !lessonDone._bound){
+    lessonDone._bound = true;
+    lessonDone.addEventListener("click", () => {
+      trainingMarkDone("lesson");
+      toast("这一课已完成，今日训练推进到下一步");
+    });
+  }
   bindLearnCanvasClick();
 }
 
@@ -10319,6 +10437,12 @@ function submitDaily(){
     try{ srsReview("daily:" + _dailyIdx(), !!ok, { kind: "daily", tags: ["daily"], label: "每日挑战 · " + p.title }); }catch(e){}
   }
   if(typeof pzRenderReviewBadges === "function") pzRenderReviewBadges();
+  if(ok && typeof trainingMarkDone === "function"){
+    trainingMarkDone("daily");
+    var tq = (typeof _trainingLoad === "function") ? _trainingLoad() : null;
+    if(tq && tq.done.lesson && tq.done.review) toast("今日训练 3 项完成，明天再来");
+    else toast("每日挑战完成，今日训练已推进");
+  }
 }
 
 function _dailyCanvasInit(){
@@ -23803,7 +23927,7 @@ var Puzzle = {
   _currentLevel: 0,    // 当前关卡（1-based）
   _totalLevels: 0,     // 总关卡数
   _showSolution: false,  // 显示答案
-  _queue: null,         // SRS 复习队列：{ ids:[String], label:"到期错题 / 弱项推荐" }
+  _queue: null,         // SRS 复习队列：{ ids:[String], label:"到期错题 / 弱项推荐", done:{id:true} }
   _playerMoves: 0,      // 玩家已落子数（AI 手数不计）
   _wrongTracked: false, // 本题是否已计入一次错题（避免连续乱点刷统计）
 };
@@ -23906,7 +24030,7 @@ function pzQueueActive(){ return !!(Puzzle._queue && Puzzle._queue.ids.length); 
 /* 进入复习队列：ids 为题目 id 数组，source 用于提示文案（due / weak / new） */
 function pzStartReviewQueue(ids, label){
   if(!ids || !ids.length){ toast("暂无到期错题"); return false; }
-  Puzzle._queue = { ids: ids.map(function(x){ return String(x); }), label: label || "今日复习" };
+  Puzzle._queue = { ids: ids.map(function(x){ return String(x); }), label: label || "今日复习", done:{}, completed:false };
   Puzzle.tier = 0;
   Puzzle.index = 0;
   if(typeof showView === "function" && typeof ViewRouter !== "undefined" && ViewRouter.current !== "puzzle") showView("puzzle");
@@ -23917,6 +24041,35 @@ function pzExitReviewQueue(){
   Puzzle._queue = null;
   Puzzle.index = 0;
   renderPuzzle();
+}
+
+/* 队列内答过一题就记一笔；全部答完 → 今日复习完成，推进训练下一步。 */
+function pzQueueMarkDone(id){
+  if(!Puzzle._queue || !Puzzle._queue.ids) return;
+  if(!Puzzle._queue.done) Puzzle._queue.done = {};
+  var key = String(id);
+  if(Puzzle._queue.ids.indexOf(key) < 0) return;
+  Puzzle._queue.done[key] = true;
+  var finished = Puzzle._queue.ids.every(function(x){ return !!Puzzle._queue.done[String(x)]; });
+  var qtx = $("pzQueueText");
+  if(qtx && pzQueueActive()){
+    var qDone = 0;
+    for(var qi = 0; qi < Puzzle._queue.ids.length; qi++){
+      if(Puzzle._queue.done[String(Puzzle._queue.ids[qi])]) qDone++;
+    }
+    qtx.textContent = Puzzle._queue.label + " · 已答 " + qDone + "/" + Puzzle._queue.ids.length + " · 第 " + (Puzzle.index + 1) + "/" + visiblePuzzles().length;
+  }
+  if(!Puzzle._queue) return;
+  if(!finished) return;
+  if(Puzzle._queue.completed) return;
+  Puzzle._queue.completed = true;
+  var dueLeft = (typeof srsPuzzleDueCount === "function") ? srsPuzzleDueCount() : 0;
+  if(dueLeft === 0 && typeof trainingMarkDone === "function"){
+    trainingMarkDone("review");
+    toast("本轮复习已答完，训练推进到下一步");
+  }else if(dueLeft > 0){
+    toast("本轮复习完成，还有 " + dueLeft + " 道到期，再点一次今日复习");
+  }
 }
 
 /* 打开自适应复习：到期错题 → 弱项推荐 → 新题（srs.js 负责排序口径） */
@@ -23940,6 +24093,7 @@ function pzRenderReviewBadges(){
   if(a) a.textContent = "今日复习 (" + due + ")";
   if(b) b.textContent = "今日复习 (" + due + ")";
   if(c) c.innerHTML = "<span>今日复习 (" + due + ")</span><small>" + (due ? "先清到期，再练弱项" : "错题与弱项优先") + "</small>";
+  if(c && typeof renderTrainingHub === "function") renderTrainingHub();
   return due;
 }
 function curPuzzle(){
@@ -23992,7 +24146,11 @@ function renderPuzzle(){
   if(qt){
     qt.hidden = !pzQueueActive();
     if(pzQueueActive() && qtx){
-      qtx.textContent = Puzzle._queue.label + " · " + (Puzzle.index + 1) + "/" + list.length;
+      var qDone = 0;
+      for(var qi = 0; qi < Puzzle._queue.ids.length; qi++){
+        if(Puzzle._queue.done && Puzzle._queue.done[String(Puzzle._queue.ids[qi])]) qDone++;
+      }
+      qtx.textContent = Puzzle._queue.label + " · 已答 " + qDone + "/" + Puzzle._queue.ids.length + " · 第 " + (Puzzle.index + 1) + "/" + list.length;
     }
   }
   var dot = $("pzDot");  if(dot) dot.className = "turn-dot " + (p.turn===BLACK?"b":"w");
@@ -24332,6 +24490,7 @@ function trackPuzzle(correct, id){
   }
   _pzSaveStats({ streak:Puzzle._streak, total:Puzzle._total, correct:Puzzle._correct });
   renderPuzzleStats();
+  pzQueueMarkDone(id);
   pzRenderReviewBadges();
 }
 

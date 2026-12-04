@@ -498,6 +498,12 @@ function submitDaily(){
     try{ srsReview("daily:" + _dailyIdx(), !!ok, { kind: "daily", tags: ["daily"], label: "每日挑战 · " + p.title }); }catch(e){}
   }
   if(typeof pzRenderReviewBadges === "function") pzRenderReviewBadges();
+  if(ok && typeof trainingMarkDone === "function"){
+    trainingMarkDone("daily");
+    var tq = (typeof _trainingLoad === "function") ? _trainingLoad() : null;
+    if(tq && tq.done.lesson && tq.done.review) toast("今日训练 3 项完成，明天再来");
+    else toast("每日挑战完成，今日训练已推进");
+  }
 }
 
 function _dailyCanvasInit(){

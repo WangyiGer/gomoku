@@ -9,44 +9,44 @@
 | 指标 | 数值 |
 |---|---|
 | 测试分组 | 23 |
-| 测试项总数 | **240** |
-| 通过 | **240** |
+| 测试项总数 | **242** |
+| 通过 | **242** |
 | 失败 | **0** |
 | 通过率 | **100.0%** |
-| 总耗时 | 195.6 秒 |
+| 总耗时 | 196.7 秒 |
 | 未捕获异常 | **0** |
 | console.error | **0** |
 | 截屏 | 10 张 |
 | 浏览器 | Chrome/158.0.8127.89 |
-| 运行区间 | 2026-12-04T03:23:59.120Z → 2026-12-04T03:27:14.726Z |
+| 运行区间 | 2026-12-04T04:24:02.160Z → 2026-12-04T04:27:18.876Z |
 
 ## 二、分组结果
 
 | 分组 | 项数 | 通过 | 失败 | 耗时(ms) | 通过率 |
 |---|---|---|---|---|---|
-| G0 环境与代理就绪 | 3 | 3 | 0 | 578 | 100.0% |
-| G1 页面加载与静态断言 | 16 | 16 | 0 | 8856 | 100.0% |
-| G2 合规弹窗 / 采集开关 / 防沉迷 | 13 | 13 | 0 | 8783 | 100.0% |
-| G3 对局核心流程 | 26 | 26 | 0 | 13435 | 100.0% |
-| G4 悔棋 / 提示 / 认输 / 导出 / 音效 | 13 | 13 | 0 | 7056 | 100.0% |
-| G19 限时模式（双方各自独立计时） | 6 | 6 | 0 | 5967 | 100.0% |
-| G5 本地 AI 两档完整对局 | 7 | 7 | 0 | 10374 | 100.0% |
-| G6 大模型档 dsp（Key 为空 → 兜底路径） | 2 | 2 | 0 | 1075 | 100.0% |
-| G7 五个离线引擎 + 自研 fusion + 多引擎会诊 vote | 10 | 10 | 0 | 43597 | 100.0% |
-| G8 终极档 ultra（超长思考） | 2 | 2 | 0 | 3221 | 100.0% |
-| G9 学习视图 | 15 | 15 | 0 | 10978 | 100.0% |
-| G10 残局杀题（Puzzle） | 11 | 11 | 0 | 3663 | 100.0% |
-| G11 AI 对战实验室 | 14 | 14 | 0 | 27816 | 100.0% |
-| G12 每日挑战 | 12 | 12 | 0 | 3608 | 100.0% |
-| G13 复盘面板 | 9 | 9 | 0 | 10197 | 100.0% |
-| G14 战绩 / 成就 / 段位 | 14 | 14 | 0 | 4907 | 100.0% |
-| G15 代理端点全覆盖 | 26 | 26 | 0 | 5984 | 100.0% |
+| G0 环境与代理就绪 | 3 | 3 | 0 | 567 | 100.0% |
+| G1 页面加载与静态断言 | 16 | 16 | 0 | 8892 | 100.0% |
+| G2 合规弹窗 / 采集开关 / 防沉迷 | 13 | 13 | 0 | 8824 | 100.0% |
+| G3 对局核心流程 | 26 | 26 | 0 | 13452 | 100.0% |
+| G4 悔棋 / 提示 / 认输 / 导出 / 音效 | 13 | 13 | 0 | 7035 | 100.0% |
+| G19 限时模式（双方各自独立计时） | 6 | 6 | 0 | 5944 | 100.0% |
+| G5 本地 AI 两档完整对局 | 7 | 7 | 0 | 10583 | 100.0% |
+| G6 大模型档 dsp（Key 为空 → 兜底路径） | 2 | 2 | 0 | 926 | 100.0% |
+| G7 五个离线引擎 + 自研 fusion + 多引擎会诊 vote | 10 | 10 | 0 | 44426 | 100.0% |
+| G8 终极档 ultra（超长思考） | 2 | 2 | 0 | 3196 | 100.0% |
+| G9 学习视图 | 16 | 16 | 0 | 10932 | 100.0% |
+| G10 残局杀题（Puzzle） | 12 | 12 | 0 | 3677 | 100.0% |
+| G11 AI 对战实验室 | 14 | 14 | 0 | 29410 | 100.0% |
+| G12 每日挑战 | 12 | 12 | 0 | 3623 | 100.0% |
+| G13 复盘面板 | 9 | 9 | 0 | 11077 | 100.0% |
+| G14 战绩 / 成就 / 段位 | 14 | 14 | 0 | 4864 | 100.0% |
+| G15 代理端点全覆盖 | 26 | 26 | 0 | 5517 | 100.0% |
 | G16 CORS 与协议边界 | 13 | 13 | 0 | 17 | 100.0% |
-| G18 控件可达性（设置面板 / 隐藏容器） | 4 | 4 | 0 | 2136 | 100.0% |
-| G17 构建产物与体积 | 13 | 13 | 0 | 7876 | 100.0% |
-| G19 焦点陷阱与键盘导航 | 4 | 4 | 0 | 2512 | 100.0% |
-| G20 训练实验室（样本概览 / 导出） | 4 | 4 | 0 | 1064 | 100.0% |
-| G21 我的棋谱库（列表 / 筛选 / 逐手回放） | 3 | 3 | 0 | 5029 | 100.0% |
+| G18 控件可达性（设置面板 / 隐藏容器） | 4 | 4 | 0 | 2165 | 100.0% |
+| G17 构建产物与体积 | 13 | 13 | 0 | 7329 | 100.0% |
+| G19 焦点陷阱与键盘导航 | 4 | 4 | 0 | 2527 | 100.0% |
+| G20 训练实验室（样本概览 / 导出） | 4 | 4 | 0 | 1093 | 100.0% |
+| G21 我的棋谱库（列表 / 筛选 / 逐手回放） | 3 | 3 | 0 | 5011 | 100.0% |
 
 ## 三、失败项明细
 
@@ -72,26 +72,26 @@
 
 | 指标 | 数值 |
 |---|---|
-| 页面加载（file:// → 可交互） | 3520 ms |
+| 页面加载（file:// → 可交互） | 3524 ms |
 | 代理 /health 响应 | 2 ms |
-| 执白时 AI(黑) 首手响应 | 645 ms |
-| 「提示」给出建议落点 | 7 ms |
-| 完整对局（easy） | 3769 ms |
-| 完整对局（hard） | 5409 ms |
-| 大师档无 Key → 兜底落子 | 783 ms |
-| 终极档 ultra 空盘一手 | 3220 ms |
-| 3 引擎并行各 1 手 | 3241 ms |
-| AI 对战 local vs local 1 局（500ms/手） | 10428 ms |
+| 执白时 AI(黑) 首手响应 | 631 ms |
+| 「提示」给出建议落点 | 5 ms |
+| 完整对局（easy） | 3598 ms |
+| 完整对局（hard） | 5738 ms |
+| 大师档无 Key → 兜底落子 | 621 ms |
+| 终极档 ultra 空盘一手 | 3195 ms |
+| 3 引擎并行各 1 手 | 3232 ms |
+| AI 对战 local vs local 1 局（500ms/手） | 12014 ms |
 
 ### 5 个离线引擎逐个探测
 
 | 引擎 | 冷启动 | 稳态 | 落点（3 手） |
 |---|---|---|---|
-| rapfi | 3247 ms | 1036 ms/手 | — |
-| figrid | 2958 ms | 1856 ms/手 | — |
-| yixin | 3221 ms | 1044 ms/手 | — |
-| yixin18 | 1091 ms | 2567 ms/手 | — |
-| rapfi25 | 3357 ms | 991 ms/手 | — |
+| rapfi | 3252 ms | 1450 ms/手 | — |
+| figrid | 2940 ms | 1857 ms/手 | — |
+| yixin | 3226 ms | 1395 ms/手 | — |
+| yixin18 | 1064 ms | 2574 ms/手 | — |
+| rapfi25 | 3198 ms | 1194 ms/手 | — |
 
 ## 五、难度档位矩阵（6 档）
 
@@ -106,32 +106,32 @@
 
 | 端点用例 | 结果 | 耗时 | 返回摘要 |
 |---|---|---|---|
-| GET /health | OK | 2ms | {"ok":true,"model":"deepseek-v4-flash","keyReady":true,"ms":1} |
+| GET /health | OK | 2ms | {"ok":true,"model":"deepseek-v4-flash","keyReady":true,"ms":2} |
 | GET /health?probe=1 强制探测 | OK | 1ms | {"api_ok":false,"msg":"未配置大模型（Base URL / API Key），请在「设置 → 大模型（DSP）」填写后保存","ms":1} |
 | POST /hello 页面登记 | OK | 1ms | {"ok":true,"pages":4} |
 | POST /bye 页面注销 | OK | 1ms | {"ok":true,"pages":3} |
 | GET /hello 应 404（仅 POST） | OK | 1ms | {"status":404} |
-| POST /ask 空棋谱 | OK | 0ms | {"ok":true,"ms":0} |
+| POST /ask 空棋谱 | OK | 1ms | {"ok":true,"ms":1} |
 | POST /ask 带 with_think+forbid=1 | OK | 2ms | {"ok":false,"code":"no_api_key","err":"未配置 Base URL：请在「设置 → 大模型（DSP）」填写后保存","ms":2} |
-| POST /ask 非法坐标被拒（不再静默当空盘） | OK | 1ms | {"code":"bad_moves","err":"第 1 手坐标越界（25,25），应在 0..14"} |
-| POST /ask 拒绝非整数坐标与错误形态 | OK | 2ms | 非整数✓ 字符串✓ 布尔值✓ 非数组项✓ |
-| POST /ask 重复落点边界 | OK | 7ms | {"ok":false,"code":"no_api_key","err":"未配置 Base URL：请在「设置 → 大模型（DSP）」填写后保存"} |
-| POST /ask 非数组 moves 被拒 | OK | 1ms | {"code":"bad_moves","err":"moves 必须是数组（收到 str）"} |
-| POST /save_game 正常存档 | OK | 230ms | {"id":237,"ms":230} |
+| POST /ask 非法坐标被拒（不再静默当空盘） | OK | 2ms | {"code":"bad_moves","err":"第 1 手坐标越界（25,25），应在 0..14"} |
+| POST /ask 拒绝非整数坐标与错误形态 | OK | 3ms | 非整数✓ 字符串✓ 布尔值✓ 非数组项✓ |
+| POST /ask 重复落点边界 | OK | 3ms | {"ok":false,"code":"no_api_key","err":"未配置 Base URL：请在「设置 → 大模型（DSP）」填写后保存"} |
+| POST /ask 非数组 moves 被拒 | OK | 2ms | {"code":"bad_moves","err":"moves 必须是数组（收到 str）"} |
+| POST /save_game 正常存档 | OK | 208ms | {"id":237,"ms":208} |
 | POST /save_game 空棋谱边界 | OK | 1ms | {"ok":false,"err":"moves 不能为空"} |
-| POST /save_game 同一棋谱去重行为 | OK | 473ms | {"id1":238,"id2":238,"dedup":true} |
-| POST /list_games 分页 | OK | 220ms | {"returned":2} |
-| POST /get_game 不存在的 id | OK | 150ms | {"ok":false,"err":"no such game"} |
+| POST /save_game 同一棋谱去重行为 | OK | 213ms | {"id1":238,"id2":238,"dedup":true} |
+| POST /list_games 分页 | OK | 97ms | {"returned":2} |
+| POST /get_game 不存在的 id | OK | 94ms | {"ok":false,"err":"no such game"} |
 | POST /verify_game 空棋谱 | OK | 1ms | {"ok":false,"data":{"ok":false,"err":"moves 不能为空"}} |
 | POST /verify_game 五连裁决 | OK | 1ms | {"winner":1,"ms":1} |
 | POST /verify_game 禁手局面检出 | OK | 1ms | {"data":{"ok":true,"five":false,"winner":0,"at":-1,"total":3,"forbid_violations":[{"hand":2,"err":"黑白未交替"},{"h |
-| POST /ask_engine 默认引擎 | OK | 4715ms | {"engine":"rapfi","move":{"r":6,"c":7},"warm":{"ok":true,"warming":true,"engine":"rapfi","timeout":1500,"rule" |
-| POST /ask_engine 非法坐标被拒 | OK | 1ms | {"code":"bad_moves","err":"第 1 手坐标越界（30,30），应在 0..14"} |
-| POST /review 无 Key 降级 | OK | 2ms | {"ok":false,"err":"未配置 Base URL：请在「设置 → 大模型（DSP）」填写后保存","ms":1} |
-| 页面内跨域 POST 到代理（file:// → http://127.0.0.1:8766） | OK | 7ms | {"get":"HTTP 200","postJson":"HTTP 200"} |
-| OPTIONS 预检：允许源 → 204 + 完整 CORS 头 | OK | 2ms | {"status":204,"acao":"null","acam":"GET, POST, OPTIONS","acah":"Content-Type, Authorization"} |
-| OPTIONS 预检：文件源与大模型档所需头齐备 | OK | 2ms | file:// 空源=204 \| file:// null 源=204 \| 同源 127.0.0.1:8766=204 \| 同源 localhost:8766=204 \| 跨域 evil.example=403  |
-| POST /game_stats 聚合结构 | OK | 159ms | {"total":269,"shape":"total,black_wins,white_wins,draws,avg_total,forbid_total,by_match,by_prompt,player","com |
+| POST /ask_engine 默认引擎 | OK | 4732ms | {"engine":"rapfi","move":{"r":6,"c":7},"warm":{"ok":true,"warming":true,"engine":"rapfi","timeout":1500,"rule" |
+| POST /ask_engine 非法坐标被拒 | OK | 2ms | {"code":"bad_moves","err":"第 1 手坐标越界（30,30），应在 0..14"} |
+| POST /review 无 Key 降级 | OK | 0ms | {"ok":false,"err":"未配置 Base URL：请在「设置 → 大模型（DSP）」填写后保存","ms":0} |
+| 页面内跨域 POST 到代理（file:// → http://127.0.0.1:8766） | OK | 5ms | {"get":"HTTP 200","postJson":"HTTP 200"} |
+| OPTIONS 预检：允许源 → 204 + 完整 CORS 头 | OK | 1ms | {"status":204,"acao":"null","acam":"GET, POST, OPTIONS","acah":"Content-Type, Authorization"} |
+| OPTIONS 预检：文件源与大模型档所需头齐备 | OK | 3ms | file:// 空源=204 \| file:// null 源=204 \| 同源 127.0.0.1:8766=204 \| 同源 localhost:8766=204 \| 跨域 evil.example=403  |
+| POST /game_stats 聚合结构 | OK | 139ms | {"total":275,"shape":"total,black_wins,white_wins,draws,avg_total,forbid_total,by_match,by_prompt,player","com |
 
 ## 七、CORS 与协议边界
 
@@ -155,14 +155,14 @@
 
 | 指标 | 数值 |
 |---|---|
-| index.html | 803.2 KB，295 个 id，3 段 script，外链 0 |
-| index.min.html | 487.5 KB（压缩 39.3%） |
-| src/ 源码 | 43 个文件，25967 行 |
-| 页面控件 | 211 个 button，53 个分段项，15 个 canvas |
+| index.html | 810.6 KB，296 个 id，3 段 script，外链 0 |
+| index.min.html | 493.6 KB（压缩 39.1%） |
+| src/ 源码 | 43 个文件，26126 行 |
+| 页面控件 | 212 个 button，53 个分段项，15 个 canvas |
 | 核心函数抽检 | 66 个全部可调用 |
 | 学习课程 | 14 课（动态 6 / 静态 8），分类 {"基础":5,"进攻":3,"防守":2,"开局":4} |
 | 每日挑战题库 | 12 题 |
-| gomoku_games.db | 1804 KB，269 局 |
+| gomoku_games.db | 1808 KB，275 局 |
 
 ### src/ 最大文件
 
@@ -170,12 +170,12 @@
 |---|---|
 | features/puzzle_data.js | 11618 |
 | ai/worker.js | 1482 |
-| styles.css | 1454 |
+| styles.css | 1472 |
 | ui/ui_core.js | 1119 |
-| features/progress.js | 1006 |
-| template.html | 852 |
+| features/progress.js | 1012 |
+| template.html | 853 |
 | features/game.js | 755 |
-| ui/play_ui.js | 645 |
+| features/puzzle.js | 658 |
 
 ### 引擎目录
 
@@ -211,23 +211,23 @@
 4. 大师档 llmStatus 文案: 云端大模型可用（deepseek-v4-flash） 重测
 5. checkLLMProxy 无 Key 返回 state=on，文案「云端大模型可用（deepseek-v4-flash）」——代理可达但 Key 未配置，本局走本地兜底
 6. 本地对局存档上限 100 局，当前 1 局
-7. /ask 无 Key → ok:false（5ms），err="未配置 Base URL：请在「设置 → 大模型（DSP）」填写后保存"
-8. 引擎 rapfi：冷启动 3247ms，稳态 1036ms/手，落点 [[7,7],[6,6],[5,6]]
-9. 引擎 figrid：冷启动 2958ms，稳态 1856ms/手，落点 [[7,7],[6,6],[8,6]]
-10. 引擎 yixin：冷启动 3221ms，稳态 1044ms/手，落点 [[7,7],[6,6],[5,6]]
-11. 引擎 yixin18：冷启动 1091ms，稳态 2567ms/手，落点 [[7,7],[6,9],[8,8]]
-12. 引擎 rapfi25：冷启动 3357ms，稳态 991ms/手，落点 [[7,7],[6,6],[5,6]]
+7. /ask 无 Key → ok:false（4ms），err="未配置 Base URL：请在「设置 → 大模型（DSP）」填写后保存"
+8. 引擎 rapfi：冷启动 3252ms，稳态 1450ms/手，落点 [[7,7],[5,7],[9,7]]
+9. 引擎 figrid：冷启动 2940ms，稳态 1857ms/手，落点 [[7,7],[6,6],[8,6]]
+10. 引擎 yixin：冷启动 3226ms，稳态 1395ms/手，落点 [[7,7],[6,6],[5,6]]
+11. 引擎 yixin18：冷启动 1064ms，稳态 2574ms/手，落点 [[7,7],[6,9],[8,8]]
+12. 引擎 rapfi25：冷启动 3198ms，稳态 1194ms/手，落点 [[7,7],[6,6],[7,8]]
 13. 自研融合引擎 fusion 可用：空盘 → {"r":7,"c":7}（天元开局）；一手后 → {"r":8,"c":8}（深度搜索 d=7）
-14. 多引擎会诊 vote：2 手局面 5569ms → {"r":5,"c":7}（rule=freestyle）；同局面 fusion {"r":5,"c":7}（会诊一致）
-15. 终极档 ultra(rapfi25, 空盘) 单手 3220ms，落点 [7,7]
-16. AI 对战 local vs local 1 局（500ms/手）耗时 10428ms，排名渲染: 本地 vs 本地42局 · 黑胜率79%player vs easy8局 · 黑胜率0%
-17. 确定性持久化验证通过：唯一棋谱 id=341 落库（写入前最大 id 340），读回 20 手与写入一致
+14. 多引擎会诊 vote：2 手局面 4776ms → {"r":5,"c":7}（rule=freestyle）；同局面 fusion {"r":5,"c":7}（会诊一致）
+15. 终极档 ultra(rapfi25, 空盘) 单手 3195ms，落点 [7,7]
+16. AI 对战 local vs local 1 局（500ms/手）耗时 12014ms，排名渲染: 本地 vs 本地42局 · 黑胜率81%player vs easy8局 · 黑胜率0%
+17. 确定性持久化验证通过：唯一棋谱 id=348 落库（写入前最大 id 347），读回 20 手与写入一致
 18. 「停止对战」中断后进度文案: 已停止（1 局完成）
 19. 每日挑战日期散列：366 天覆盖 12/12 题
 20. 每日挑战题型分布：成五型(make) 8 题 / 堵防型(block) 4 题；成五型答案全部成五=true，堵防型答案全部封死对方五连=true
 21. 终局后复盘自动弹出耗时 800ms（代码延迟 900ms，轮询阈值 15s）
 22. /review 入参已做形态归一化：{r,c,color} 与 [r,c,color] 都接受（都走到 no_api_key），非法项回 code=bad_history 且不回传异常原文
-23. GA.captureError 记录: {"t":1796354803902,"msg":"e2e_boom_error","src":"test.js","loc":"42:7","stack":"Error: e2e_boom_error\n    at <anonymous>:1:53"}
+23. GA.captureError 记录: {"t":1796358409438,"msg":"e2e_boom_error","src":"test.js","loc":"42:7","stack":"Error: e2e_boom_error\n    at <anonymous>:1:53"}
 24. /ask 重复落点（坐标合法但在同一点下了两次）→ ok=false code="no_api_key"；当前按「后手覆盖先手」构建棋盘，不做重复校验
 25. /save_game 空棋谱 → ok=false err="moves 不能为空"
 26. /save_game 同棋谱两次 → id 238 / 238（去重生效）
@@ -237,9 +237,9 @@
 30. CORS 预检（OPTIONS）行为正确：允许源（file:// 空源/null、同源 8766）返回 204 且 ACAM/ACAH 齐备，跨域源返回 403 —— 说明即使页面将来改由 http:// 托管，JSON POST 的预检也能通过：file:// 空源=204，file:// null 源=204，同源 127.0.0.1:8766=204，同源 localhost:8766=204，跨域 evil.example=403，本地其它端口 5173=403
 31. 畸形 JSON → HTTP 400 body={"ok": false, "err": "bad json: Expecting property name enclosed in double quotes: line 1 column 2 (
 32. 非法/超长棋谱（400 手）→ HTTP 200，代理仍存活
-33. index.min.html 487.5KB（原版 803.2KB，压缩 39.3%）
-34. index.min.html 与 index.html 同步：构建戳 3dc54dd420b53728 匹配，canvas 15 个，模块标记 7/7 齐备
-35. index.min.html 真实加载通过：Game/Battle/Puzzle/GA 就绪，14 课，107 题，211 按钮，checkWinAt 行为正确
+33. index.min.html 493.6KB（原版 810.6KB，压缩 39.1%）
+34. index.min.html 与 index.html 同步：构建戳 a35781e3a8954adf 匹配，canvas 15 个，模块标记 7/7 齐备
+35. index.min.html 真实加载通过：Game/Battle/Puzzle/GA 就绪，14 课，107 题，212 按钮，checkWinAt 行为正确
 
 ## 十一、截屏清单
 
@@ -256,7 +256,7 @@
 
 ## 十二、数据文件
 
-- 逐项原始结果（含每项耗时、返回体、错误详情）：`docs/e2e_results_20261204.json` —— 共 240 项，随测随存，进程中断也不丢
+- 逐项原始结果（含每项耗时、返回体、错误详情）：`docs/e2e_results_20261204.json` —— 共 242 项，随测随存，进程中断也不丢
 - 本报告：`docs/TEST_REPORT_FULL_20261204.md`
 - 截屏目录：`_shots/e2e_20261204/`
 

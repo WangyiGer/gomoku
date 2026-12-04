@@ -300,9 +300,9 @@
     <div class="training-dashboard" aria-label="今日训练">
       <div class="training-lead"><span class="eyebrow">今日训练</span><b id="trainingHeadline">继续当前课程</b><span id="trainingSubline">学一招，再练一手</span></div>
       <div class="training-actions">
-        <button class="training-action" id="trainingContinue" type="button"><span>继续课程</span><small id="trainingLessonMeta">第 01 课</small></button>
-        <button class="training-action" id="trainingReviewBtn" type="button"><span>今日复习 (0)</span><small>错题与弱项优先</small></button>
-        <button class="training-action" id="trainingDailyBtn" type="button"><span>每日挑战</span><small>一道短时思考</small></button>
+        <button class="training-action" id="trainingContinue" data-step="1" type="button"><span>继续课程</span><small id="trainingLessonMeta">第 01 课</small></button>
+        <button class="training-action" id="trainingReviewBtn" data-step="2" type="button"><span>今日复习 (0)</span><small>错题与弱项优先</small></button>
+        <button class="training-action" id="trainingDailyBtn" data-step="3" type="button"><span>每日挑战</span><small>一道短时思考</small></button>
       </div>
     </div>
     <div class="learn-layout">
@@ -317,6 +317,7 @@
               <h2 id="lessonTitle">连五</h2>
               <div class="lesson-meta" id="lessonMeta"></div>
             </div>
+            <button class="lesson-done" id="lessonDone" type="button">学完这一课</button>
           </div>
           <div class="lesson-desc" id="lessonDesc"></div>
           <div id="lessonBoardZone">

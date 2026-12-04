@@ -385,14 +385,29 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       const out = await ev(`(() => {
         showView('game');
         if(typeof resetGame === 'function') resetGame();
+        const yesterday = _trainingDayKey() - 1;
+        try{
+          localStorage.setItem('gomoku_training_queue', JSON.stringify({ date:yesterday, done:{ lesson:true, review:true, daily:true } }));
+          localStorage.setItem('gomoku_daily_done', String(yesterday));
+        }catch(e){}
+        renderTrainingHub();
         const ready = { text: document.getElementById('turnLabel').textContent,
           badge: document.getElementById('gameStateBadge').textContent };
         showView('learn');
+        const tq = JSON.parse(localStorage.getItem('gomoku_training_queue') || '{}');
         const training = {
           top: document.querySelector('#topNav .tab.active').dataset.view,
           hub: !!document.getElementById('growthSummary') || !!document.querySelector('.training-dashboard'),
           daily: !!document.getElementById('trainingDailyBtn'),
-          review: !!document.getElementById('trainingReviewBtn')
+          review: !!document.getElementById('trainingReviewBtn'),
+          headline: (document.getElementById('trainingHeadline') || {}).textContent || '',
+          subline: (document.getElementById('trainingSubline') || {}).textContent || '',
+          steps: Array.from(document.querySelectorAll('.training-action')).map(function(b){
+            return { step: b.getAttribute('data-step'), current: b.classList.contains('is-current'),
+              done: b.classList.contains('is-done'), small: (b.querySelector('small') || {}).textContent || '' };
+          }),
+          queueDate: tq.date || 0,
+          staleReset: tq.date === _trainingDayKey() && !(tq.done && tq.done.lesson) && !(tq.done && tq.done.daily)
         };
         showView('library');
         const library = { current: ViewRouter.current,
@@ -412,6 +427,11 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       eq(out.ready.badge, "未开始", "未开始状态徽标错误");
       eq(out.training.top, "learn", "训练页一级导航未激活");
       assert(out.training.hub && out.training.daily && out.training.review, "训练首页三个高频入口不完整");
+      eq(out.training.steps.length, 3, "今日训练应为 3 项队列");
+      eq(out.training.steps.map(function(s){ return s.step; }).join(","), "1,2,3", "今日训练步骤号应为 1,2,3");
+      eq(out.training.steps.filter(function(s){ return s.current; }).length, 1, "今日训练应只有 1 个当前步骤");
+      assert(out.training.staleReset, "跨天旧队列未重置: " + js(out.training));
+      assert(/第 1 \/ 3 步/.test(out.training.subline) || /第 2 \/ 3 步/.test(out.training.subline), "训练队列副标题未显示步数: " + out.training.subline);
       eq(out.library.current, "library", "棋谱别名路由失败");
       eq(out.library.top, "library", "棋谱一级导航未激活");
       assert(out.library.reportOn, "棋谱别名未打开共享报告视图");
@@ -1424,6 +1444,30 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       eq(s.play, s.len, "未推进到结尾");
       return s;
     });
+    await test("今日训练：播完短课自动完成并推进队列", async () => {
+      await ev(`localStorage.removeItem('gomoku_training_queue'); localStorage.removeItem('gomoku_daily_done');
+        Learn.index = LESSONS.findIndex(function(l){ return l.replay && l.replay.length > 1; });
+        Learn.play = LESSONS[Learn.index].replay.length - 1;
+        renderLesson(); learnStep(1);`);
+      await sleep(200);
+      const s = await ev(`(() => {
+        const q = JSON.parse(localStorage.getItem('gomoku_training_queue') || '{}');
+        const lesson = document.getElementById('trainingContinue');
+        const done = document.getElementById('lessonDone');
+        return { doneLesson: !!(q.done && q.done.lesson),
+          lessonCurrent: lesson.classList.contains('is-current'),
+          lessonDoneState: lesson.classList.contains('is-done'),
+          lessonBtn: done.textContent.trim(), lessonBtnDisabled: done.disabled,
+          headline: document.getElementById('trainingHeadline').textContent.trim(),
+          currentCount: document.querySelectorAll('.training-action.is-current').length };
+      })()`);
+      assert(s.doneLesson, "播完短课后未记录 lesson 完成");
+      assert(s.lessonDoneState && !s.lessonCurrent, "课程按钮完成态/当前态错误: " + js(s));
+      assert(s.lessonBtnDisabled && /已完成/.test(s.lessonBtn), "课程详情按钮未显示完成: " + s.lessonBtn);
+      eq(s.currentCount, 1, "完成后应仍有且只有 1 个当前步骤");
+      assert(!/先学一招/.test(s.headline), "完成后标题仍停留在课程: " + s.headline);
+      return s;
+    });
     await test("静态课程控件全禁用", async () => {
       const idx = await ev(`LESSONS.findIndex(function(l){ return !l.replay || !l.replay.length; })`);
       assert(idx >= 0, "没有静态课程");
@@ -1619,6 +1663,30 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       eq(s.wrongs, wrongsBefore, "已解题后点击仍被记录");
       assert(s.solved, "解题态被意外重置");
       return { ...s };
+    });
+    await test("今日训练：复习队列全部答完推进到每日挑战", async () => {
+      const s = await ev(`(() => {
+        const old = srsPuzzleDueCount;
+        srsPuzzleDueCount = function(){ return 0; };
+        const q0 = JSON.parse(localStorage.getItem('gomoku_training_queue') || 'null') || { date:_trainingDayKey(), done:{} };
+        q0.done = q0.done || {}; q0.done.lesson = true; q0.done.review = false; q0.done.daily = false;
+        localStorage.setItem('gomoku_training_queue', JSON.stringify(q0));
+        localStorage.removeItem('gomoku_daily_done');
+        const tid = String(PUZZLE_SET[0].id);
+        Puzzle._queue = { ids:[tid], label:'今日复习测试', done:{} };
+        pzQueueMarkDone(tid);
+        const q = JSON.parse(localStorage.getItem('gomoku_training_queue') || '{}');
+        const out = { done: !!(q.done && q.done.review),
+          reviewDone: document.getElementById('trainingReviewBtn').classList.contains('is-done'),
+          dailyCurrent: document.getElementById('trainingDailyBtn').classList.contains('is-current'),
+          headline: document.getElementById('trainingHeadline').textContent.trim() };
+        srsPuzzleDueCount = old;
+        Puzzle._queue = null;
+        return out;
+      })()`);
+      assert(s.done && s.reviewDone, "复习队列完成后未记录 review 完成");
+      assert(s.dailyCurrent, "复习完成后队列未推进到每日挑战");
+      return s;
     });
     await test("截屏：残局杀题", async () => shot("05_puzzle"));
 
@@ -1972,8 +2040,15 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       await clickBoard(ans[0], ans[1], "dailyCanvas");
       await sleep(200);
       await click("dailySubmit"); await sleep(250);
-      const s = await ev(`({ cls: document.getElementById('dailyResult').className, text: document.getElementById('dailyResult').textContent.trim().slice(0, 80) })`);
+      const s = await ev(`({ cls: document.getElementById('dailyResult').className, text: document.getElementById('dailyResult').textContent.trim().slice(0, 80),
+        tq: JSON.parse(localStorage.getItem('gomoku_training_queue') || '{}'),
+        dailyKey: Number(localStorage.getItem('gomoku_daily_done') || 0),
+        btnDone: document.getElementById('trainingDailyBtn').classList.contains('is-done'),
+        btnCurrent: document.getElementById('trainingDailyBtn').classList.contains('is-current') })`);
       assert(/good/.test(s.cls), "正确答案应判 good，实际 " + js(s));
+      assert(s.tq.done && s.tq.done.daily, "每日挑战答对后未记录今日完成");
+      assert(s.dailyKey > 0, "每日挑战完成日期键未写入");
+      assert(s.btnDone && !s.btnCurrent, "每日挑战按钮完成态/当前态错误");
       return { answer: ans, ...s };
     });
     await test("每日题：错误落点判 wrong", async () => {

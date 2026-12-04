@@ -3,6 +3,58 @@
    ================================================================ */
 const Learn = { index:0, play:0, timer:null };
 
+/* 今日训练队列：只记录「今天做没做」，不新建任务系统。
+   顺序固定为 1 节短课 → 到期复习 → 每日挑战；完成一项自动推进下一项。 */
+var TRAINING_QUEUE_KEY = "gomoku_training_queue";
+var TRAINING_DAILY_KEY = "gomoku_daily_done";
+
+function _trainingDayKey(){
+  var d = new Date();
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+function _trainingLoad(){
+  var today = _trainingDayKey(), q = null;
+  try{ q = JSON.parse(localStorage.getItem(TRAINING_QUEUE_KEY) || "null"); }catch(e){ q = null; }
+  if(!q || q.date !== today || !q.done || typeof q.done !== "object"){
+    q = { date:today, done:{} };
+  }
+  return q;
+}
+function _trainingSave(q){
+  try{ localStorage.setItem(TRAINING_QUEUE_KEY, JSON.stringify(q)); }catch(e){}
+}
+function _trainingDone(step){
+  return !!_trainingLoad().done[step];
+}
+function _trainingDailyDone(){
+  try{ return Number(localStorage.getItem(TRAINING_DAILY_KEY) || 0) === _trainingDayKey(); }catch(e){ return false; }
+}
+function trainingMarkDone(step){
+  if(step !== "lesson" && step !== "review" && step !== "daily") return;
+  var q = _trainingLoad();
+  q.done[step] = true;
+  if(step === "daily"){
+    try{ localStorage.setItem(TRAINING_DAILY_KEY, String(_trainingDayKey())); }catch(e){}
+  }
+  _trainingSave(q);
+  if(typeof renderTrainingHub === "function") renderTrainingHub();
+  if(step === "lesson" && typeof renderLessonDoneState === "function") renderLessonDoneState();
+}
+
+function renderLessonDoneState(){
+  var b = $("lessonDone");
+  if(!b) return;
+  var done = _trainingDone("lesson");
+  b.classList.toggle("done", done);
+  b.textContent = done ? "✓ 今日短课已完成" : "学完这一课";
+  b.disabled = done;
+}
+
+function _trainingMaybeLessonDone(lesson){
+  if(!lesson || !lesson.replay || !lesson.replay.length) return;
+  if(Learn.play >= lesson.replay.length && !_trainingDone("lesson")) trainingMarkDone("lesson");
+}
+
 function renderLessonList(){
   const groups = ["基础","进攻","防守","开局"];
   const box = $("lessonList");
@@ -69,10 +121,46 @@ function renderTrainingHub(){
   if(!lesson) return;
   const headline = $("trainingHeadline");
   const subline = $("trainingSubline");
-  const meta = $("trainingLessonMeta");
-  if(headline) headline.textContent = "继续《" + lesson.title + "》";
-  if(subline) subline.textContent = lesson.cat + " · " + (lesson.replay ? "含逐手演示" : "关键棋型讲解");
-  if(meta) meta.textContent = "第 " + String(Learn.index + 1).padStart(2, "0") + " 课 · " + (LESSONS.length) + " 课可选";
+  const q = _trainingLoad();
+  const due = (typeof srsPuzzleDueCount === "function") ? srsPuzzleDueCount() : 0;
+  if(due === 0) q.done.review = true;
+  if(_trainingDailyDone()) q.done.daily = true;
+  _trainingSave(q);
+
+  const steps = [
+    { key:"lesson", no:1, done:!!q.done.lesson,
+      headline:"先学一招：《" + lesson.title + "》",
+      sub:"1 节短课 · 播完演示或点“学完这一课”",
+      small: q.done.lesson ? "已完成" : ("第 " + String(Learn.index + 1).padStart(2, "0") + " 课 · " + lesson.title) },
+    { key:"review", no:2, done:!!q.done.review,
+      headline: due > 0 ? ("清理 " + due + " 道到期复习") : "今日复习已清空",
+      sub: due > 0 ? "今日复习 · 先清到期，再练弱项" : "没有到期错题，直接进入下一步",
+      small: q.done.review ? (due ? "已完成" : "今日无到期") : ("到期 " + due + " 道") },
+    { key:"daily", no:3, done:!!q.done.daily,
+      headline:"做一道每日挑战",
+      sub:"1 道短时思考 · 答对即完成",
+      small: q.done.daily ? "今日已完成" : "一道短时思考" },
+  ];
+  let current = null;
+  for(const s of steps){ if(!s.done){ current = s; break; } }
+  if(headline) headline.textContent = current ? current.headline : "今日训练完成";
+  if(subline) subline.textContent = current
+    ? ("第 " + current.no + " / 3 步 · " + current.sub)
+    : "3 项都完成了，明天再来，或直接开一局";
+
+  const btnIds = { lesson:"trainingContinue", review:"trainingReviewBtn", daily:"trainingDailyBtn" };
+  for(const s of steps){
+    const btn = $(btnIds[s.key]);
+    if(!btn) continue;
+    btn.classList.toggle("is-done", s.done);
+    btn.classList.toggle("is-current", !!current && current.key === s.key);
+    btn.setAttribute("data-step", String(s.no));
+    if(current && current.key === s.key) btn.setAttribute("aria-current", "step");
+    else btn.removeAttribute("aria-current");
+    const small = btn.querySelector("small");
+    if(small) small.textContent = s.small;
+  }
+  renderLessonDoneState();
 }
 
 function renderLesson(){
@@ -123,6 +211,7 @@ function learnStep(dir){
   Learn.play = Math.max(0, Math.min(lesson.replay.length, Learn.play + dir));
   renderLessonBoard();
   renderReplayBar();
+  _trainingMaybeLessonDone(lesson);
 }
 
 function learnToggleAuto(){
@@ -147,6 +236,7 @@ function learnToggleAuto(){
     Learn.play++;
     renderLessonBoard();
     renderReplayBar();
+    _trainingMaybeLessonDone(ls);
   }, 950);
 }
 
@@ -172,6 +262,7 @@ function bindLearnCanvasClick(){
         Learn.play = i+1;
         renderLessonBoard();
         renderReplayBar();
+        _trainingMaybeLessonDone(lesson);
         return;
       }
     }
@@ -189,5 +280,13 @@ function bindLearnUI(){
     renderReplayBar();
   });
   $("learnPlay").addEventListener("click", learnToggleAuto);
+  const lessonDone = $("lessonDone");
+  if(lessonDone && !lessonDone._bound){
+    lessonDone._bound = true;
+    lessonDone.addEventListener("click", () => {
+      trainingMarkDone("lesson");
+      toast("这一课已完成，今日训练推进到下一步");
+    });
+  }
   bindLearnCanvasClick();
 }
