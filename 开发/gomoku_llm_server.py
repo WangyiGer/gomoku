@@ -22,6 +22,9 @@ Project: 五子棋 AI（从零实现）
                            "timeout_ms":int,"meta":{}} → {"ok":true,"id":N}（SQLite 存一局）
   POST /list_games       → 入参 {"limit":20,"offset":0} → {"ok":true,"list":[对局摘要...]}
   POST /get_game         → 入参 {"id":N} → {"ok":true,"game":{完整对局含 moves/win_probs}}
+  POST /export_games     → 入参 {"format":"jsonl|csv","source":"ai|dsp|engine|local|player",
+                           "trace_source":"any|worker|line-eval|none","limit":500}
+                           → 训练样本导出；记录带 trace_source，响应带 by_trace_source 计数
   GET  /config           → {"ok":true,"base_url","model","timeout","key_ready","key_masked"}
                            （永不返回明文 Key；供设置面板回填）
   POST /config           → 入参 {"base_url","model","api_key"?,"timeout"?}
@@ -616,6 +619,23 @@ def _json_list(raw):
         return []
 
 
+def _game_meta(meta_raw):
+    """把 games.meta 的 JSON 文本安全解析成 dict；坏数据按空对象处理。"""
+    try:
+        meta = json.loads(meta_raw) if meta_raw else {}
+        return meta if isinstance(meta, dict) else {}
+    except Exception:
+        return {}
+
+
+def _trace_source(meta):
+    """样本胜率轨迹来源：worker（旧数据/缺省）、line-eval、none；未知值按 worker 兼容。"""
+    if not isinstance(meta, dict):
+        return "worker"
+    src = str(meta.get("win_probs_source") or "worker").strip().lower()
+    return src if src in ("worker", "line-eval", "none") else "worker"
+
+
 def _game_opening(meta_raw, moves_raw):
     """样本开局：优先 meta.opening（批量对局写入），否则取首手坐标。"""
     try:
@@ -662,9 +682,7 @@ def db_dataset_stats():
                 meta = {}
             if not isinstance(meta, dict):
                 meta = {}
-            trace_src = str(meta.get("win_probs_source") or "worker")
-            if trace_src not in by_trace:
-                trace_src = "worker"
+            trace_src = _trace_source(meta)
             by_trace[trace_src] += 1
             probs = _json_list(probs_raw)
             if len(probs) >= max(0, total_m - 1):
@@ -726,9 +744,11 @@ def db_dataset_stats():
         conn.close()
 
 
-def db_export_games(limit=500, source="ai"):
+def db_export_games(limit=500, source="ai", trace_source="any"):
     """导出完整训练样本（含 moves / win_probs / meta）。
-    source: ai=全部 AI 对局（不含 player）| dsp | engine | local | player。"""
+    source: ai=全部 AI 对局（不含 player）| dsp | engine | local | player。
+    trace_source: any=不过滤 | worker | line-eval | none（按 meta.win_probs_source）。
+    """
     try:
         limit = int(limit)
     except Exception:
@@ -748,13 +768,18 @@ def db_export_games(limit=500, source="ai"):
                 continue
             if source != "ai" and src != source:
                 continue
+            meta = _game_meta(r[12])
+            trace_src = _trace_source(meta)
+            if trace_source != "any" and trace_src != trace_source:
+                continue
             out.append({
                 "id": r[0], "ts": r[1], "black_ai": r[2], "white_ai": r[3],
                 "timeout_ms": r[4], "prompt_version": r[5],
                 "result": r[6], "winner": r[7], "total": r[8], "forbid": r[9],
                 "moves": _json_list(r[10]), "win_probs": _json_list(r[11]),
-                "meta": json.loads(r[12]) if r[12] else {},
+                "meta": meta,
                 "source": src,
+                "trace_source": trace_src,
             })
             if len(out) >= limit:
                 break
@@ -769,7 +794,8 @@ def export_games_content(records, fmt="jsonl"):
         return "\n".join(json.dumps(r, ensure_ascii=False) for r in records)
     buf = io.StringIO()
     fields = ["id", "ts", "black_ai", "white_ai", "timeout_ms", "prompt_version",
-              "result", "winner", "total", "forbid", "source", "moves", "win_probs", "meta"]
+              "result", "winner", "total", "forbid", "source", "moves", "win_probs", "meta",
+              "trace_source"]
     w = csv.writer(buf)
     w.writerow(fields)
     for r in records:
@@ -780,6 +806,7 @@ def export_games_content(records, fmt="jsonl"):
             json.dumps(r.get("moves") or [], ensure_ascii=False),
             json.dumps(r.get("win_probs") or [], ensure_ascii=False),
             json.dumps(r.get("meta") or {}, ensure_ascii=False),
+            r.get("trace_source") or "worker",
         ])
     return buf.getvalue()
 
@@ -3258,13 +3285,22 @@ class Handler(BaseHTTPRequestHandler):
             source = str(req.get("source") or "ai").lower()
             if source not in ("ai", "dsp", "engine", "local", "player"):
                 raise InputError("source 只支持 ai / dsp / engine / local / player", "bad_source")
-            records = db_export_games(req.get("limit") or 500, source)
+            trace_source = str(req.get("trace_source") or "any").strip().lower()
+            if trace_source not in ("any", "worker", "line-eval", "none"):
+                raise InputError("trace_source 只支持 any / worker / line-eval / none",
+                                 "bad_trace_source")
+            records = db_export_games(req.get("limit") or 500, source, trace_source)
+            by_trace = {"worker": 0, "line-eval": 0, "none": 0}
+            for rec in records:
+                by_trace[rec["trace_source"]] += 1
             content = export_games_content(records, fmt)
             self._send({
                 "ok": True,
                 "count": len(records),
                 "format": fmt,
                 "source": source,
+                "trace_source": trace_source,
+                "by_trace_source": by_trace,
                 "filename": "gomoku_train_%s.%s" % (time.strftime("%Y%m%d_%H%M%S"), fmt),
                 "content": content,
             })

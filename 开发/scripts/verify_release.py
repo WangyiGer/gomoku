@@ -6,7 +6,8 @@
   1. 先跑 make_dist.py --check，确认目录/zip/exe/前端已同步；
   2. 把正式版.zip 直接解压到带中文和空格的临时目录（验证真实交付包，不复制目录）；
   3. 校验解压文件数、index.html、空 Key 配置；
-  4. 启动 gomoku_server.exe，检查 /health、6 种引擎真实落子、/winprob 固定轨迹，并跑 1 局 /selfplay 任务（save_games=1）。
+  4. 启动 gomoku_server.exe，检查 /health、6 种引擎真实落子、/winprob 固定轨迹、/selfplay 任务（save_games=1），
+     并用 /export_games?trace_source=line-eval 验证按来源过滤与每条记录的 trace_source 字段。
   5. 杀掉进程树并清理临时目录。
 
 用法：python scripts/verify_release.py
@@ -136,7 +137,7 @@ def main():
                                 creationflags=creationflags)
         health = wait_health(proc)
         result["health"] = health
-        print("[1/4] /health ok；engines=%s" % json.dumps(health.get("engines", {}),
+        print("[1/5] /health ok；engines=%s" % json.dumps(health.get("engines", {}),
                                                            ensure_ascii=False, sort_keys=True))
         for name in ("rapfi", "figrid", "yixin", "rapfi25", "yixin18"):
             if not health.get("engines", {}).get(name):
@@ -167,7 +168,7 @@ def main():
             if [r, c] in moves:
                 raise RuntimeError("%s 返回已占位坐标：%r" % (engine, mv))
             result["engines"][engine] = {"move": mv, "ms": data.get("ms"), "reason": data.get("reason")}
-            print("[2/4] %-8s -> (%d,%d)  %sms" % (engine, r, c, data.get("ms", "?")))
+            print("[2/5] %-8s -> (%d,%d)  %sms" % (engine, r, c, data.get("ms", "?")))
         # 服务端 line-eval 胜率：固定样例，验证发行 exe 包含 /winprob 且公式未漂移。
         _, wp = request_json("/winprob", {
             "moves": [[7, 7], [7, 8], [8, 8], [6, 6]], "me": 1,
@@ -177,7 +178,7 @@ def main():
         expected = [0.505119, 0.500357, 0.509701, 0.500952]
         if wp.get("probs") != expected:
             raise RuntimeError("winprob 固定值漂移：%r != %r" % (wp.get("probs"), expected))
-        print("[3/4] /winprob ok；source=%s count=%s" % (wp.get("source"), wp.get("count")))
+        print("[3/5] /winprob ok；source=%s count=%s" % (wp.get("source"), wp.get("count")))
         # 后台自对弈队列：验证发行 exe 真的包含新接口、能在临时目录建表、生成 line-eval 轨迹并落库。
         _, started = request_json("/selfplay/start", {
             "black_ai": "rapfi", "white_ai": "rapfi",
@@ -203,8 +204,23 @@ def main():
         result["selfplay"] = {"id": job_id, "status": job.get("status"),
                               "done": job.get("done"), "stats": stats,
                               "result": job.get("result")}
-        print("[4/4] /selfplay/start+job ok；id=%s done=%s saved=%s" %
+        print("[4/5] /selfplay/start+job ok；id=%s done=%s saved=%s" %
               (job_id, job.get("done"), stats.get("saved")))
+        # 训练导出按轨迹来源过滤：验证 exe 含 trace_source 参数、每条记录带来源字段。
+        _, exp = request_json("/export_games", {
+            "format": "jsonl", "source": "ai", "trace_source": "line-eval", "limit": 20,
+        }, timeout=20)
+        if not exp.get("ok") or exp.get("count", 0) < 1:
+            raise RuntimeError("export_games 未返回 line-eval 样本：%r" % (exp,))
+        if exp.get("by_trace_source", {}).get("line-eval", 0) < 1:
+            raise RuntimeError("export_games 来源计数异常：%r" % (exp.get("by_trace_source"),))
+        lines = [json.loads(x) for x in exp.get("content", "").splitlines() if x.strip()]
+        if not lines or any(x.get("trace_source") != "line-eval" for x in lines):
+            raise RuntimeError("export_games 记录缺少/错配 trace_source")
+        result["export"] = {"count": exp.get("count"),
+                            "by_trace_source": exp.get("by_trace_source")}
+        print("[5/5] /export_games ok；count=%s by_trace_source=%s" %
+              (exp.get("count"), json.dumps(exp.get("by_trace_source"), ensure_ascii=False)))
         result["ok"] = True
         print("[OK] 正式版隔离冒烟通过")
         return 0

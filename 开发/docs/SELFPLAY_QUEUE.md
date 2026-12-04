@@ -1,4 +1,4 @@
-# 后台自对弈任务队列（P2-9 v2）
+# 后台自对弈任务队列（P2-9 v2.1）
 
 > 目标：让「AI 对战实验室」的批量对局不依赖浏览器标签页存活，代理在后台按队列跑完并持久化进度/结果；可选生成服务端轻量胜率轨迹并写入训练库。
 > 本文只描述当前已落地的能力，未实现的能力明确列在最后一节，避免把规划当现状。
@@ -19,7 +19,7 @@
 
 它不是 Worker 的 `_wrWinProbBlack`：没有迭代加深 αβ、VCF/VCT 算杀、置换表，分辨率明显更粗（开局单子约 0.505，成四才接近 1）。因此：
 
-- 训练导出里可用 `meta.win_probs_source` 区分 `line-eval` 与 Worker 轨迹；
+- 训练导出可用 `trace_source` 参数过滤，或直接读每条记录的 `trace_source` / `meta.win_probs_source` 区分 `line-eval` 与 Worker 轨迹；
 - `/dataset_stats` 的 `win_probs_rate` 只统计 Worker/历史轨迹，`line_eval_rate` 单独统计，避免轻量轨迹抬高“轨迹完整率”；
 - 不把 line-eval 宣称为强搜索标签，是否用于训练由使用方按来源筛选。
 
@@ -69,6 +69,19 @@ status: running → done / failed / cancelled
 ```
 
 `probs` 与 `moves` 等长，逐手返回指定方胜率；非法输入返回 `{ok:false, err, code:"bad_moves"|"bad_me"}`。
+
+### `POST /export_games`
+
+训练样本导出，可选按轨迹来源过滤：
+
+```json
+{"format": "jsonl", "source": "ai", "trace_source": "line-eval", "limit": 500}
+```
+
+- `source`：`ai`（默认，排除 player）/ `dsp` / `engine` / `local` / `player`。
+- `trace_source`：`any`（默认）/ `worker` / `line-eval` / `none`；按 `meta.win_probs_source` 判定，旧数据缺失时归 `worker`。
+- 每条 JSONL 记录与 CSV 末列都带 `trace_source`；响应另带 `by_trace_source`，统计本次实际导出的三类数量。
+- 非法 `trace_source` 返回 400 + `bad_trace_source`。
 
 ### `POST /selfplay/start`
 
@@ -157,9 +170,10 @@ status: running → done / failed / cancelled
 
 ## 5. 已验证
 
-- `python tests/test_llm_server.py`：**90/90 PASS**（v1 的 80 项 + line-eval/落库/迁移 10 项）。
+- `python tests/test_llm_server.py`：**91/91 PASS**（v1 的 80 项 + line-eval/落库/迁移 10 项 + 导出过滤 1 项）。
 - line-eval 固定样例与 `src/core/rules.js` 的 Node 计算逐值对拍：`[[7,7],[7,8],[8,8],[6,6]]` → `[0.505119, 0.500357, 0.509701, 0.500952]`；黑白视角互为补数。
 - 队列落库测试：`save_games=1` 写 1 局 9 手样本，`win_probs` 9 项，`meta.source=selfplay_job`、`win_probs_source=line-eval`；默认 `save_games=0` 不写库；`/dataset_stats` 将 line-eval 与 Worker 轨迹分栏统计。
+- 导出过滤隔离实测：临时库写入 `line-eval / none / 缺省(worker)` 各 1 条，`trace_source=any` 返回 3 条且 `by_trace_source={worker:1,line-eval:1,none:1}`；三种过滤各返回 1 条；非法值返回 400 `bad_trace_source`。
 - 旧 v1 `selfplay_jobs` 表迁移：补 `options_json` 列、保留旧行，读取默认 `{"save_games":false,"trace":"none"}`。
 - 编译：`python -m py_compile gomoku_llm_server.py` 通过。
 - 真实代理集成（`KEEP_ALIVE=1` 启动，端口 8766）：
@@ -168,14 +182,14 @@ status: running → done / failed / cancelled
   - `figrid vs yixin18`，5 局 / 3000ms：创建后 2 秒取消，`status=cancelled`、`done=0`，3 秒后复查未继续推进。
   - `rapfi vs rapfi`，1 局 / 300ms / `forbid=true`：done，33 手，`illegal=0`。
   - 非法 `dsp` / `games=0` / `timeout_ms=50` 均返回明确 `code`，没有创建任务。
-- 发行包隔离冒烟：`python scripts/verify_release.py` 把 `正式版.zip` 解压到中文/空格临时目录，启动新 exe，`[3/4] /winprob ok`、`[4/4] /selfplay/start+job ok；id=1 done=1 saved=1`。
-- 发版：`release.bat` 17/17 通过；`gomoku_server.exe` **10,222,830 B**；`正式版.zip` **33 文件 / 92,976,962 B / SHA256 `7FCBFE15…`**。
+- 发行包隔离冒烟：`python scripts/verify_release.py` 把 `正式版.zip` 解压到中文/空格临时目录，启动新 exe，`[3/5] /winprob ok`、`[4/5] /selfplay/start+job ok；id=1 done=1 saved=1`、`[5/5] /export_games ok；count=1 by_trace_source={worker:0,line-eval:1,none:0}`。
+- 发版：`release.bat` 17/17 通过；`gomoku_server.exe` **10,224,239 B**；`正式版.zip` **33 文件 / 92,978,468 B / SHA256 `1C85FEAD…`**。
 - 测试产生的任务记录已从本地 `gomoku_games.db` 清理，避免污染用户数据。
 
 ## 6. 尚未实现
 
 - 把 Worker 的 αβ/VCF 深搜胜率做成服务端可调用服务（当前只有 line-eval 轻量轨迹）。
-- 训练导出按 `win_probs_source` 过滤/加权，以及按来源分组的独立报表。
+- 按来源分组的独立训练报表（导出过滤与响应计数已上线，独立报表页未做）。
 - `dsp` / `local` 参与后台任务。
 - 多 worker 并发、任务优先级、失败重试；当前是单 worker 顺序队列。
 - 前端入口（AI 实验室的「后台队列」卡）；当前先交付 API 与数据层。

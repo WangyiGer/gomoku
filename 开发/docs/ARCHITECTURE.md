@@ -179,7 +179,7 @@ Worker 段 = `core/consts.js` + `core/rules.js` + `ai/worker.js`（`build.py` �
 | `/verify_game` | POST | 空棋盘重放整局裁决（服务端二次判定胜负，防前端误判） |
 | `/game_stats` | POST | 对局汇总统计 + 各黑白 AI 组合胜率排行 |
 | `/dataset_stats` | POST | 训练样本概览：AI 样本总数/来源（dsp/engine/local/player）、平均手数、Worker 胜率轨迹完整率、line-eval 轨迹完整率、81 开局覆盖、按 `prompt_version` 分组 |
-| `/export_games` | POST | 训练样本导出：`{format:"jsonl"\|"csv", source:"ai"\|"dsp"\|"engine"\|"local"\|"player", limit<=2000}` → `{count,content,filename}`；JSONL 每行含 moves/win_probs/meta，CSV 标准转义 |
+| `/export_games` | POST | 训练样本导出：`{format:"jsonl"\|"csv", source:"ai"\|"dsp"\|"engine"\|"local"\|"player", trace_source?:"any"\|"worker"\|"line-eval"\|"none", limit<=2000}` → `{count,by_trace_source,content,filename}`；JSONL 每行含 moves/win_probs/meta/trace_source，CSV 末列同名字段 |
 | `/winprob` | POST | 服务端轻量胜率：`{moves:[[r,c]...], me?:1\|2}` → `{probs,count,source:"line-eval"}`；移植 `rules.js` 的 `evaluateFor/winProbRaw`，不是 Worker 深搜轨迹 |
 | `/selfplay/start` | POST | 创建后台引擎自对弈任务：`{black_ai,white_ai,games<=81,timeout_ms,forbid,save_games?,trace?}`；只支持离线引擎，返回 `job` |
 | `/selfplay/jobs` `/selfplay/job` `/selfplay/cancel` | POST | 任务列表 / 单任务进度 / 取消；任务持久化在 `selfplay_jobs`，页面关闭后继续跑，进程重启把残留 queued/running 标 failed |

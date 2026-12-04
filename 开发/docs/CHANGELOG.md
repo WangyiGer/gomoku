@@ -2,6 +2,29 @@
 
 > 按时间倒序记录功能、算法、架构的每次变更与踩坑。架构现状见 [ARCHITECTURE.md](ARCHITECTURE.md)，开发流程见 [DEVELOPMENT.md](DEVELOPMENT.md)。
 
+## 2026-12-04 · P2-9 v2.1：训练导出按轨迹来源过滤
+
+> 目标：让训练导出不仅能“看到” `meta.win_probs_source`，还能在导出时就只取 Worker / line-eval / none 中的一类，避免消费方二次清洗。
+
+### 一、接口
+
+- `/export_games` 新增 `trace_source`：`any`（默认）/ `worker` / `line-eval` / `none`，按 `meta.win_probs_source` 判定；旧数据缺失该字段时归 `worker`。
+- 每条 JSONL 记录与 CSV 末列增加 `trace_source`；响应增加同名字段与 `by_trace_source` 计数（只统计本次实际导出的记录）。
+- 非法 `trace_source` 返回 400 + `bad_trace_source`，与现有 `bad_format/bad_source` 同一契约。
+- 抽出 `_game_meta()` / `_trace_source()`，让 `/dataset_stats` 与导出共用同一套来源口径；损坏的 `meta` JSON 按空对象处理，不再让导出 500。
+
+### 二、验证
+
+- `python tests/test_llm_server.py`：**91/91 PASS**；新增导出过滤用例覆盖 `line-eval / none / 缺省 worker` 三类与 CSV 末列。
+- 隔离 HTTP 临时库实测：`any` 返回 3 条，`by_trace_source={worker:1,line-eval:1,none:1}`；三种过滤各返回 1 条；非法值 400 `bad_trace_source`。
+- `python -m py_compile gomoku_llm_server.py tests/test_llm_server.py` 通过。
+
+### 三、发版与边界
+
+- `release.bat` 全链路通过：Python **91/91**、前端 256/256、一致性 1230/1230、文档门禁 PASS；`gomoku_server.exe` **10,224,239 B**；`正式版.zip` **33 文件 / 92,978,468 B / SHA256 `1C85FEAD…`**；隔离冒烟 `[5/5] /export_games ok；count=1 by_trace_source={worker:0,line-eval:1,none:0}`。
+- 仍只导出 `games` 表，不碰 `selfplay_jobs`；任务摘要里没有完整棋谱，训练样本以落库记录为准。
+- 按来源独立报表页/加权采样未做；当前只提供过滤与计数。
+
 ## 2026-12-04 · P2-9 v2：服务端 line-eval 胜率与可选训练落库
 
 > 目标：在后台自对弈队列 v1 上补齐「自对弈 → 样本落库 → 训练导出」的最小闭环；默认行为不变，只有显式 `save_games=1` 才写库。

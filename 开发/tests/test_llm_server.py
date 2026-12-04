@@ -687,8 +687,27 @@ class DatasetExportTest(unittest.TestCase):
         csv_text = server.export_games_content(rows, "csv")
         parsed = list(csv.reader(io.StringIO(csv_text)))
         self.assertEqual(parsed[0][0], "id")
+        self.assertEqual(parsed[0][-1], "trace_source")
         self.assertEqual(len(parsed), 4)
         self.assertEqual(json.loads(parsed[1][11])[0], [7, 7, 1])
+        self.assertEqual(parsed[1][-1], "worker")
+
+    def test_export_filters_by_trace_source(self):
+        self._add("eng", "eng", 1, 2, [[7, 7, 1], [7, 8, 2]], [0.5, 0.6],
+                  {"win_probs_source": "line-eval"})
+        self._add("eng", "eng", 2, 2, [[8, 8, 1], [8, 9, 2]], [0.4],
+                  {"win_probs_source": "none"})
+        self._add("eng", "eng", 0, 2, [[9, 9, 1], [9, 10, 2]], [0.3],
+                  {"opening": [9, 9]})
+        self.assertEqual(len(server.db_export_games(10, "ai", "any")), 3)
+        line = server.db_export_games(10, "ai", "line-eval")
+        self.assertEqual(len(line), 1)
+        self.assertEqual(line[0]["trace_source"], "line-eval")
+        self.assertEqual(line[0]["meta"]["win_probs_source"], "line-eval")
+        self.assertEqual(server.db_export_games(10, "ai", "none")[0]["trace_source"], "none")
+        worker = server.db_export_games(10, "ai", "worker")
+        self.assertEqual(len(worker), 1)
+        self.assertEqual(worker[0]["meta"], {"opening": [9, 9]})
 
 
 class EngineWarmTest(unittest.TestCase):
