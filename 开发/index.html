@@ -1317,6 +1317,14 @@ header::after{
 .bt-train-trace span.dim{opacity:.72;}
 .bt-train-trace i{font-style:normal;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .bt-train-trace b{flex:none;color:var(--text);font-weight:700;}
+.bt-train-detail{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:7px;overflow:hidden;}
+.bt-train-detail-head,.bt-train-detail-row{display:grid;grid-template-columns:1.25fr .7fr .8fr .8fr .7fr;gap:4px;align-items:center;padding:4px 7px;}
+.bt-train-detail-head{background:rgba(255,255,255,.035);font-size:9.5px;color:var(--dim);letter-spacing:.2px;}
+.bt-train-detail-head span:not(:first-child){text-align:right;}
+.bt-train-detail-row{font-size:10.5px;color:var(--sub);border-top:1px solid rgba(255,255,255,.04);}
+.bt-train-detail-row b{min-width:0;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.bt-train-detail-row span{min-width:0;text-align:right;font-variant-numeric:tabular-nums;}
+.bt-train-detail-row.dim{opacity:.5;}
 .bt-train-filter{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;
   font-size:11px;color:var(--dim);}
 .bt-train-select{min-width:0;width:138px;height:28px;padding:0 7px;border-radius:7px;
@@ -10222,6 +10230,27 @@ function _trainTraceValue(){
   return ["worker", "line-eval", "none"].indexOf(v) >= 0 ? v : "any";
 }
 
+function _trainTraceDetailHTML(detail){
+  const rows = [["worker", "Worker"], ["line-eval", "line-eval"], ["none", "无轨迹"]];
+  let html = '<div class="bt-train-detail" aria-label="按轨迹来源独立统计">'
+    + '<div class="bt-train-detail-head"><span>来源</span><span>样本</span><span>均手</span><span>完整</span><span>开局</span></div>';
+  rows.forEach(function(pair){
+    const key = pair[0], d = detail[key] || {};
+    const n = d.n || 0;
+    const title = n
+      ? "黑胜 " + (d.black_wins || 0) + " · 白胜 " + (d.white_wins || 0) + " · 和 " + (d.draws || 0)
+      : "暂无样本";
+    html += '<div class="bt-train-detail-row' + (n ? "" : " dim") + '" title="' + title + '">'
+      + '<b>' + pair[1] + '</b>'
+      + '<span>' + n + '</span>'
+      + '<span>' + (d.avg_moves || 0) + '</span>'
+      + '<span>' + _trainPct(d.complete || 0, n) + '%</span>'
+      + '<span>' + (d.openings || 0) + '</span>'
+      + '</div>';
+  });
+  return html + '</div>';
+}
+
 async function refreshTrainPanel(){
   const el = $("btTrain"); if(!el) return;
   try{
@@ -10250,6 +10279,7 @@ function renderTrainPanel(stats){
   const total = stats.total || 0;
   const promptN = (stats.by_prompt || []).length;
   const bt = stats.by_trace_source || null;
+  const detail = stats.by_trace_detail || null;
   const hasLine = typeof stats.line_eval_complete === "number";
   const sel = $("btTrainTrace");
   if(sel){
@@ -10272,6 +10302,7 @@ function renderTrainPanel(stats){
     +   '<div class="bt-train-cell"><span>大模型</span><b>' + (bs.dsp || 0) + '</b></div>'
     + '</div>'
     + traceChips
+    + (detail ? _trainTraceDetailHTML(detail) : "")
     + '<div class="bt-train-open"><span>开局覆盖</span><b>' + (op.covered || 0) + ' / ' + (op.total || 81) + '</b></div>'
     + '<div class="bt-train-bar"><i style="width:' + _trainPct(op.covered || 0, op.total || 81) + '%"></i></div>'
     + '<div class="bt-train-meta">平均 ' + (stats.avg_moves || 0) + ' 手 · Worker 轨迹完整 '

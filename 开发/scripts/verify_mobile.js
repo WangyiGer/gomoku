@@ -212,22 +212,28 @@ async function main() {
 
     await api.evalJS(`showView("battle")`);
     await sleep(500);
-    await api.evalJS(`if(typeof renderTrainPanel==="function") renderTrainPanel({total:12,by_source:{local:2,engine:4,dsp:6},by_prompt:[1,2],opening:{covered:7,total:81},avg_moves:23,win_probs_complete:10,line_eval_complete:2,by_trace_source:{worker:10,"line-eval":2,none:0}}); document.getElementById("btTrain").scrollIntoView({block:"center"});`);
+    await api.evalJS(`if(typeof renderTrainPanel==="function") renderTrainPanel({total:12,by_source:{local:2,engine:4,dsp:6},by_prompt:[1,2],opening:{covered:7,total:81},avg_moves:23,win_probs_complete:10,line_eval_complete:2,by_trace_source:{worker:10,"line-eval":2,none:0},by_trace_detail:{worker:{n:10,avg_moves:24,complete:8,complete_rate:0.8,openings:6,black_wins:6,white_wins:3,draws:1},"line-eval":{n:2,avg_moves:18,complete:2,complete_rate:1,openings:2,black_wins:1,white_wins:1,draws:0},none:{n:0,avg_moves:0,complete:0,complete_rate:0,openings:0,black_wins:0,white_wins:0,draws:0}}}); document.getElementById("btTrain").scrollIntoView({block:"center"});`);
     await sleep(350);
     const battleMobile = await api.evalJS(`(() => {
       const panel = document.querySelector('#view-battle .panel');
       const card = document.getElementById('btTrain');
       const sel = document.getElementById('btTrainTrace');
+      const detail = card.querySelector('.bt-train-detail');
       const pr = panel.getBoundingClientRect(), cr = card.getBoundingClientRect(), sr = sel.getBoundingClientRect();
       return { position: getComputedStyle(panel).position, panelW: pr.width, panelH: pr.height,
                cardTop: cr.top, cardBottom: cr.bottom, cardH: cr.height, selW: sr.width, selH: sr.height,
+               detailRows: detail ? detail.querySelectorAll('.bt-train-detail-row').length : 0,
+               detailW: detail ? detail.getBoundingClientRect().width : 0,
+               detailScrollW: detail ? detail.scrollWidth : 0,
                scrollY: window.scrollY, sw: document.documentElement.scrollWidth, vw: innerWidth, vh: innerHeight };
     })()`);
     assert(battleMobile.position !== "fixed" && battleMobile.panelW > 0 && battleMobile.panelH > 0 &&
       battleMobile.cardH > 100 && battleMobile.selW > 0 && battleMobile.selH > 0 &&
+      battleMobile.detailRows === 3 && battleMobile.detailW > 0 &&
+      battleMobile.detailScrollW <= battleMobile.detailW + 1 &&
       battleMobile.cardTop >= -1 && battleMobile.cardBottom <= battleMobile.vh + 1 &&
       battleMobile.sw <= battleMobile.vw + 1,
-      `AI 实验室训练卡在移动端入流可达（${battleMobile.position}, 卡片 ${Math.round(battleMobile.cardTop)}-${Math.round(battleMobile.cardBottom)} h=${Math.round(battleMobile.cardH)}, 筛选框 ${Math.round(battleMobile.selW)}x${Math.round(battleMobile.selH)}）`,
+      `AI 实验室训练卡与来源明细在移动端入流可达（${battleMobile.position}, 卡片 ${Math.round(battleMobile.cardTop)}-${Math.round(battleMobile.cardBottom)} h=${Math.round(battleMobile.cardH)}, 明细 ${battleMobile.detailRows} 行 ${Math.round(battleMobile.detailW)}px, 筛选框 ${Math.round(battleMobile.selW)}x${Math.round(battleMobile.selH)}）`,
       failures);
     await api.evalJS(`window.scrollTo(0,0)`);
     await sleep(200);

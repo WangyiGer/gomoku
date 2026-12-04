@@ -20,6 +20,27 @@ function _trainTraceValue(){
   return ["worker", "line-eval", "none"].indexOf(v) >= 0 ? v : "any";
 }
 
+function _trainTraceDetailHTML(detail){
+  const rows = [["worker", "Worker"], ["line-eval", "line-eval"], ["none", "无轨迹"]];
+  let html = '<div class="bt-train-detail" aria-label="按轨迹来源独立统计">'
+    + '<div class="bt-train-detail-head"><span>来源</span><span>样本</span><span>均手</span><span>完整</span><span>开局</span></div>';
+  rows.forEach(function(pair){
+    const key = pair[0], d = detail[key] || {};
+    const n = d.n || 0;
+    const title = n
+      ? "黑胜 " + (d.black_wins || 0) + " · 白胜 " + (d.white_wins || 0) + " · 和 " + (d.draws || 0)
+      : "暂无样本";
+    html += '<div class="bt-train-detail-row' + (n ? "" : " dim") + '" title="' + title + '">'
+      + '<b>' + pair[1] + '</b>'
+      + '<span>' + n + '</span>'
+      + '<span>' + (d.avg_moves || 0) + '</span>'
+      + '<span>' + _trainPct(d.complete || 0, n) + '%</span>'
+      + '<span>' + (d.openings || 0) + '</span>'
+      + '</div>';
+  });
+  return html + '</div>';
+}
+
 async function refreshTrainPanel(){
   const el = $("btTrain"); if(!el) return;
   try{
@@ -48,6 +69,7 @@ function renderTrainPanel(stats){
   const total = stats.total || 0;
   const promptN = (stats.by_prompt || []).length;
   const bt = stats.by_trace_source || null;
+  const detail = stats.by_trace_detail || null;
   const hasLine = typeof stats.line_eval_complete === "number";
   const sel = $("btTrainTrace");
   if(sel){
@@ -70,6 +92,7 @@ function renderTrainPanel(stats){
     +   '<div class="bt-train-cell"><span>大模型</span><b>' + (bs.dsp || 0) + '</b></div>'
     + '</div>'
     + traceChips
+    + (detail ? _trainTraceDetailHTML(detail) : "")
     + '<div class="bt-train-open"><span>开局覆盖</span><b>' + (op.covered || 0) + ' / ' + (op.total || 81) + '</b></div>'
     + '<div class="bt-train-bar"><i style="width:' + _trainPct(op.covered || 0, op.total || 81) + '%"></i></div>'
     + '<div class="bt-train-meta">平均 ' + (stats.avg_moves || 0) + ' 手 · Worker 轨迹完整 '

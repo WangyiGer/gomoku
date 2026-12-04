@@ -77,7 +77,7 @@ Worker 段 = `core/consts.js` + `core/rules.js` + `ai/worker.js`（`build.py` �
 | `game.js` | 对局核心：`Game` 状态机、`resetGame/placeStone/endGame/undo`、存档/导出/导出 SGF、`onBoardClick`、`scheduleAI`（按难度分发 AI）、`doWinFlow` |
 | `battle_openings.js` | AI 对战开局采样池：中心 9×9 共 81 个首手，固定种子洗牌；`battleOpeningFor(index)` 按局序取点，批量对局可复现且 A/B 同序配对 |
 | `battle.js` | AI 对战实验室：`Battle`、`battleMoveAI`（按 AI 身份分发）、批量 1–100 局、自动存档、战报统计与提示词 A/B 卡（按 `prompt_version` 汇总 dsp 得分率）；`battleNeedsProxy()` 判定后开局 `waitReady(9000)` 预检，代理离线直接拦下不开局（本地 vs 本地不预检），杜绝非法废局 |
-| `training.js` | 训练实验室：`refreshTrainPanel/renderTrainPanel` 读 `/dataset_stats`，展示样本来源、轨迹来源 chips（Worker / line-eval / 无轨迹）、81 开局覆盖与分栏完整率；`trainExport` 按 `trace_source` 导出 JSONL/CSV，`trainCollectLocal` 复用 `Battle` 跑 3 局 local vs local；旧代理缺字段时自动禁用筛选并隐藏 chips |
+| `training.js` | 训练实验室：`refreshTrainPanel/renderTrainPanel` 读 `/dataset_stats`，展示样本来源、轨迹来源 chips（Worker / line-eval / 无轨迹）、按来源三行明细表（样本/均手/完整/开局）、81 开局覆盖与分栏完整率；`trainExport` 按 `trace_source` 导出 JSONL/CSV，`trainCollectLocal` 复用 `Battle` 跑 3 局 local vs local；旧代理缺字段时自动隐藏明细/筛选并保留导出 |
 | `review.js` | 复盘点评的教学内容数据（`LESSONS`） |
 | `learn.js` | 学习界面：课程列表、课程棋盘、分步回放、自动演示 |
 | `progress.js` | 棋力报告：`ProgressCompute`、四维综合段位 `computeSkill`（Elo 对战胜负 + 对手强度 + 走子质量）、`renderReport`、五维雷达（确定性，无随机分）、复盘练习卡 `_renderDrills`（到期 drill，独立于统计） |
@@ -151,7 +151,7 @@ Worker 段 = `core/consts.js` + `core/rules.js` + `ai/worker.js`（`build.py` �
 
 ### AI 对战数据流
 `battleRun` → `battleRunOne` 批量时用 `battleOpeningFor(Battle.done)` 固定第 N 个中心首手（写入 `meta.opening`）→ 每手 `battleMoveAI` 按黑白 AI 身份分发（同 §scheduleAI 三路）→
-记录胜率轨迹 → 终局 `battleSaveGame` 自动存档 → 刷新战报与 `/game_stats.by_prompt` A/B 卡。训练实验室再读 `/dataset_stats` 展示样本健康度与 `by_trace_source` 分栏，按 `/export_games` 导出 JSONL/CSV，并可用 `trace_source=worker|line-eval|none` 只取一类样本；「本地自对弈 3 局」直接复用同一条批量通道，不新增搜索实现。批量模式跳过观看节奏以提速。
+记录胜率轨迹 → 终局 `battleSaveGame` 自动存档 → 刷新战报与 `/game_stats.by_prompt` A/B 卡。训练实验室再读 `/dataset_stats` 展示样本健康度、`by_trace_source` 分栏与 `by_trace_detail` 独立报表，按 `/export_games` 导出 JSONL/CSV，并可用 `trace_source=worker|line-eval|none` 只取一类样本；「本地自对弈 3 局」直接复用同一条批量通道，不新增搜索实现。批量模式跳过观看节奏以提速。
 
 ### 段位综合评级（progress.js）
 报告页段位不再只按「累计局数 + 胜率」粗映射，而是逐局折算实力分（rating），由四个维度综合：
@@ -178,7 +178,7 @@ Worker 段 = `core/consts.js` + `core/rules.js` + `ai/worker.js`（`build.py` �
 | `/save_game` `/list_games` `/get_game` | POST | SQLite 存档（去重 moves_hash）/列表（过滤 deleted）/读取 |
 | `/verify_game` | POST | 空棋盘重放整局裁决（服务端二次判定胜负，防前端误判） |
 | `/game_stats` | POST | 对局汇总统计 + 各黑白 AI 组合胜率排行 |
-| `/dataset_stats` | POST | 训练样本概览：AI 样本总数/来源（dsp/engine/local/player）、平均手数、Worker 胜率轨迹完整率、line-eval 轨迹完整率、81 开局覆盖、按 `prompt_version` 分组 |
+| `/dataset_stats` | POST | 训练样本概览：AI 样本总数/来源（dsp/engine/local/player）、平均手数、Worker 胜率轨迹完整率、line-eval 轨迹完整率、81 开局覆盖、按 `prompt_version` 分组；`by_trace_detail` 按 `worker/line-eval/none` 给出样本数、均手、完整率、去重开局数与黑白和棋分布 |
 | `/export_games` | POST | 训练样本导出：`{format:"jsonl"\|"csv", source:"ai"\|"dsp"\|"engine"\|"local"\|"player", trace_source?:"any"\|"worker"\|"line-eval"\|"none", limit<=2000}` → `{count,by_trace_source,content,filename}`；JSONL 每行含 moves/win_probs/meta/trace_source，CSV 末列同名字段 |
 | `/winprob` | POST | 服务端轻量胜率：`{moves:[[r,c]...], me?:1\|2}` → `{probs,count,source:"line-eval"}`；移植 `rules.js` 的 `evaluateFor/winProbRaw`，不是 Worker 深搜轨迹 |
 | `/selfplay/start` | POST | 创建后台引擎自对弈任务：`{black_ai,white_ai,games<=81,timeout_ms,forbid,save_games?,trace?}`；只支持离线引擎，返回 `job` |

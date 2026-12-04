@@ -3082,6 +3082,16 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       assert(/局 AI 样本/.test(text), "训练卡未渲染样本数: " + text.slice(0, 120));
       assert(/开局覆盖/.test(text), "训练卡缺少开局覆盖: " + text.slice(0, 160));
       assert(/Worker/.test(text) && /line-eval/.test(text), "训练卡缺少轨迹来源分栏: " + text.slice(0, 200));
+      assert(/样本/.test(text) && /均手/.test(text) && /完整/.test(text), "训练卡缺少按来源独立报表: " + text.slice(0, 240));
+      const detail = await ev(`(() => {
+        const el = document.querySelector("#btTrain .bt-train-detail");
+        return { exists: !!el, rows: el ? el.querySelectorAll(".bt-train-detail-row").length : 0,
+                 text: el ? (el.innerText || "") : "" };
+      })()`);
+      assert(detail.exists, "缺少按来源独立报表");
+      eq(detail.rows, 3, "来源明细应有三行");
+      assert(/Worker/.test(detail.text) && /line-eval/.test(detail.text) && /无轨迹/.test(detail.text),
+        "来源明细缺少分栏: " + detail.text.slice(0, 200));
       const ui = await ev(`(() => {
         const s = document.getElementById("btTrainTrace");
         return { exists: !!s, disabled: !!(s && s.disabled), values: s ? Array.from(s.options).map(o => o.value) : [] };
@@ -3099,6 +3109,12 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       assert(st && st.total >= 0, "缺少 total");
       assert(st.opening && st.opening.total === 81, "开局总数应为 81，实际 " + js(st.opening));
       assert(st.by_source && typeof st.by_source.dsp === "number", "缺少 by_source.dsp");
+      assert(st.by_trace_detail && typeof st.by_trace_detail.worker === "object",
+        "缺少 by_trace_detail.worker: " + js(st.by_trace_detail));
+      const wd = st.by_trace_detail.worker;
+      assert(typeof wd.n === "number" && typeof wd.complete_rate === "number"
+        && typeof wd.openings === "number" && typeof wd.black_wins === "number",
+        "by_trace_detail 字段不完整: " + js(wd));
       META.artifacts.dataset = {
         total: st.total, dsp: st.by_source.dsp, engine: st.by_source.engine,
         local: st.by_source.local, openings: st.opening.covered + "/81",

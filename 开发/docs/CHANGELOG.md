@@ -2,6 +2,35 @@
 
 > 按时间倒序记录功能、算法、架构的每次变更与踩坑。架构现状见 [ARCHITECTURE.md](ARCHITECTURE.md)，开发流程见 [DEVELOPMENT.md](DEVELOPMENT.md)。
 
+## 2026-12-04 · P2-9 v2.3：训练样本按轨迹来源独立报表
+
+> 目标：v2.2 的 chips 只能看到各来源有多少局，无法比较各来源的手数、轨迹完整度和开局覆盖；本轮把分栏从“计数”补成可直接判断样本质量的独立报表。
+
+### 一、统计接口
+
+- `/dataset_stats` 新增 `by_trace_detail`，固定包含 `worker / line-eval / none` 三栏；每栏返回 `n`、`avg_moves`、`complete`、`complete_rate`、`openings`、`black_wins`、`white_wins`、`draws`。
+- 只统计 AI 样本，`player` 局不进入任何一栏；`openings` 是该来源下去重后的首手坐标数；完整口径沿用全局：`len(win_probs) >= max(0,total-1)`，line-eval 单独累计。
+- `by_trace_source` 与原有全局字段保持兼容，旧客户端不受影响。
+
+### 二、界面
+
+- 训练卡在来源 chips 下增加三行来源明细表（来源 / 样本 / 均手 / 完整 / 开局），空来源行淡显；行 `title` 给出黑胜、白胜、和棋数。
+- 旧代理没有 `by_trace_detail` 时整表隐藏，chips、导出筛选和原有导出不受阻断。
+- 移动端 390 宽表格保持三行、无横向溢出；`scripts/verify_mobile.js` 增加“来源明细 3 行且不溢出”断言。
+
+### 三、验证
+
+- 构建：`index.html` **748,692 字符（磁盘 852,882 B）**、`index.min.html` **474,538 字符（磁盘 524,186 B）**、构建戳 **`fdea2bc305eebd32`**；`node scripts/check_syntax.js` 41 模块通过。
+- `node tests/run_all.js`：Python **91/91**、前端 **256/256**、一致性 **1230/1230**、文档门禁 PASS。
+- 全量 E2E **244/244（100%）**：独立运行 200.6s，`release_full.bat` 复跑 **244/244 / 234.6s**；G20.1 断言来源明细三行与字段，G20.2 断言 `by_trace_detail` 结构；移动端门禁 **26/26**（明细 3 行 / 328px / 无横向溢出）。
+- `release_full.bat` 全链路通过；重建 `gomoku_server.exe` **10,222,314 B**，`正式版.zip` **33 文件 / 92,977,452 B / SHA256 `597E7CF3…`**；分发包自检 17/17、五步隔离冒烟通过。
+- 无头 1440×1000：训练卡 `12 样本 / Worker 10 / line-eval 2 / 无轨迹 0`，明细表 `264×96`，页面横向溢出 0；390×844：卡片宽 362、明细表 `320×96`、无横向溢出。
+
+### 四、边界
+
+- 本轮的“独立报表”是训练卡内的紧凑表格，不新增独立页面；按来源加权采样仍未做。
+- `line-eval` 仍是轻量线扫描轨迹，不是 Worker 的 αβ/VCF 深搜轨迹；两类完整率分开统计，不混算。
+
 ## 2026-12-04 · P2-9 v2.2：训练实验室展示 line-eval 分栏并按来源导出
 
 > 目标：让 v2.1 已经能按 `meta.win_probs_source` 过滤的能力真正出现在 AI 实验室，用户不必先导出再自己数样本。

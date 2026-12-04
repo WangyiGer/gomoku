@@ -660,6 +660,17 @@ class DatasetExportTest(unittest.TestCase):
         self.assertEqual(stats["win_probs_complete"], 3)
         self.assertEqual(stats["opening"]["covered"], 2)
         self.assertEqual(stats["opening"]["total"], 81)
+        worker = stats["by_trace_detail"]["worker"]
+        self.assertEqual(worker["n"], 3)
+        self.assertEqual(worker["avg_moves"], 3.0)
+        self.assertEqual(worker["complete"], 3)
+        self.assertEqual(worker["complete_rate"], 1.0)
+        self.assertEqual(worker["openings"], 2)
+        self.assertEqual(worker["black_wins"], 1)
+        self.assertEqual(worker["white_wins"], 1)
+        self.assertEqual(worker["draws"], 1)
+        self.assertEqual(stats["by_trace_detail"]["line-eval"]["n"], 0)
+        self.assertEqual(stats["by_trace_detail"]["none"]["n"], 0)
         self.assertEqual(stats["by_prompt"][0]["version"], "v1")
         self.assertEqual(stats["by_prompt"][0]["score_rate"], 1.0)
 
@@ -708,6 +719,15 @@ class DatasetExportTest(unittest.TestCase):
         worker = server.db_export_games(10, "ai", "worker")
         self.assertEqual(len(worker), 1)
         self.assertEqual(worker[0]["meta"], {"opening": [9, 9]})
+        detail = server.db_dataset_stats()["by_trace_detail"]
+        self.assertEqual(detail["line-eval"]["n"], 1)
+        self.assertEqual(detail["line-eval"]["avg_moves"], 2.0)
+        self.assertEqual(detail["line-eval"]["complete_rate"], 1.0)
+        self.assertEqual(detail["line-eval"]["black_wins"], 1)
+        self.assertEqual(detail["none"]["n"], 1)
+        self.assertEqual(detail["none"]["white_wins"], 1)
+        self.assertEqual(detail["worker"]["n"], 1)
+        self.assertEqual(detail["worker"]["draws"], 1)
 
 
 class EngineWarmTest(unittest.TestCase):

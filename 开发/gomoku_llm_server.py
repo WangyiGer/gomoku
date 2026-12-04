@@ -666,6 +666,11 @@ def db_dataset_stats():
         probs_complete = 0
         line_complete = 0
         by_trace = {"worker": 0, "line-eval": 0, "none": 0}
+        by_trace_detail = {
+            key: {"n": 0, "sum_moves": 0, "complete": 0, "openings": set(),
+                  "black": 0, "white": 0, "draw": 0}
+            for key in ("worker", "line-eval", "none")
+        }
         openings = {}
         by_prompt = {}
         for black_ai, white_ai, winner, total_m, forbid, prompt_ver, meta_raw, moves_raw, probs_raw in rows:
@@ -684,8 +689,19 @@ def db_dataset_stats():
                 meta = {}
             trace_src = _trace_source(meta)
             by_trace[trace_src] += 1
+            td = by_trace_detail[trace_src]
+            td["n"] += 1
+            td["sum_moves"] += total_m
+            if winner == 1:
+                td["black"] += 1
+            elif winner == 2:
+                td["white"] += 1
+            else:
+                td["draw"] += 1
             probs = _json_list(probs_raw)
-            if len(probs) >= max(0, total_m - 1):
+            complete = len(probs) >= max(0, total_m - 1)
+            if complete:
+                td["complete"] += 1
                 if trace_src == "line-eval":
                     line_complete += 1
                 else:
@@ -693,6 +709,7 @@ def db_dataset_stats():
             op = _game_opening(meta_raw, moves_raw)
             if op:
                 key = "%d,%d" % (op[0], op[1])
+                td["openings"].add(key)
                 item = openings.setdefault(key, {
                     "r": op[0], "c": op[1], "n": 0, "black": 0, "white": 0, "draw": 0,
                 })
@@ -724,6 +741,20 @@ def db_dataset_stats():
                 "score_rate": round((p["wins"] + p["draws"] * 0.5) / n, 3) if n else 0,
             })
         prompt_list.sort(key=lambda x: (-x["n"], x["version"]))
+        trace_detail = {}
+        for key in ("worker", "line-eval", "none"):
+            td = by_trace_detail[key]
+            n = td["n"]
+            trace_detail[key] = {
+                "n": n,
+                "avg_moves": round(td["sum_moves"] / n, 1) if n else 0,
+                "complete": td["complete"],
+                "complete_rate": round(td["complete"] / n, 3) if n else 0,
+                "openings": len(td["openings"]),
+                "black_wins": td["black"],
+                "white_wins": td["white"],
+                "draws": td["draw"],
+            }
         return {
             "total": total,
             "by_source": by_source,
@@ -733,6 +764,7 @@ def db_dataset_stats():
             "line_eval_complete": line_complete,
             "line_eval_rate": round(line_complete / total, 3) if total else 0,
             "by_trace_source": by_trace,
+            "by_trace_detail": trace_detail,
             "opening": {
                 "covered": len(openings),
                 "total": 81,
