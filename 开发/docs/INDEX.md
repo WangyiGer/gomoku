@@ -39,7 +39,7 @@
 
 | 文档 | 说明 |
 |------|------|
-| [TEST_REPORT_FULL_20261203.md](TEST_REPORT_FULL_20261203.md) | 最新完整测试报告（236/236） |
+| [TEST_REPORT_FULL_20261204.md](TEST_REPORT_FULL_20261204.md) | 最新完整测试报告（244/244） |
 | [SELFPLAY_REGRESSION.md](SELFPLAY_REGRESSION.md) | 自对弈回归 |
 | [GRADIENT_TEST.md](GRADIENT_TEST.md) | 梯度测试 |
 

@@ -83,7 +83,16 @@ async function main() {
       return false;
     })()`);
     if (!agreed) throw new Error("未找到合规同意按钮，页面未完成初始化");
-    await sleep(400);
+    await sleep(700);
+    // 首次访问的新手引导会在 500ms 后自动弹出；它会抢焦点，先显式关闭，
+    // 避免后续“抽屉关闭焦点归还”断言被 guideClose 干扰。
+    await api.evalJS(`(() => {
+      const g = document.getElementById('guideOverlay');
+      const c = document.getElementById('guideClose');
+      if (g && c && g.classList.contains('on')) { c.click(); return true; }
+      return false;
+    })()`);
+    await sleep(250);
 
     await setViewport(api, 390, 844);
     let m = await metrics(api);
@@ -201,6 +210,28 @@ async function main() {
         `二级视图 ${id} 可切换且有布局尺寸`, failures);
     }
 
+    await api.evalJS(`showView("battle")`);
+    await sleep(500);
+    await api.evalJS(`if(typeof renderTrainPanel==="function") renderTrainPanel({total:12,by_source:{local:2,engine:4,dsp:6},by_prompt:[1,2],opening:{covered:7,total:81},avg_moves:23,win_probs_complete:10,line_eval_complete:2,by_trace_source:{worker:10,"line-eval":2,none:0}}); document.getElementById("btTrain").scrollIntoView({block:"center"});`);
+    await sleep(350);
+    const battleMobile = await api.evalJS(`(() => {
+      const panel = document.querySelector('#view-battle .panel');
+      const card = document.getElementById('btTrain');
+      const sel = document.getElementById('btTrainTrace');
+      const pr = panel.getBoundingClientRect(), cr = card.getBoundingClientRect(), sr = sel.getBoundingClientRect();
+      return { position: getComputedStyle(panel).position, panelW: pr.width, panelH: pr.height,
+               cardTop: cr.top, cardBottom: cr.bottom, cardH: cr.height, selW: sr.width, selH: sr.height,
+               scrollY: window.scrollY, sw: document.documentElement.scrollWidth, vw: innerWidth, vh: innerHeight };
+    })()`);
+    assert(battleMobile.position !== "fixed" && battleMobile.panelW > 0 && battleMobile.panelH > 0 &&
+      battleMobile.cardH > 100 && battleMobile.selW > 0 && battleMobile.selH > 0 &&
+      battleMobile.cardTop >= -1 && battleMobile.cardBottom <= battleMobile.vh + 1 &&
+      battleMobile.sw <= battleMobile.vw + 1,
+      `AI 实验室训练卡在移动端入流可达（${battleMobile.position}, 卡片 ${Math.round(battleMobile.cardTop)}-${Math.round(battleMobile.cardBottom)} h=${Math.round(battleMobile.cardH)}, 筛选框 ${Math.round(battleMobile.selW)}x${Math.round(battleMobile.selH)}）`,
+      failures);
+    await api.evalJS(`window.scrollTo(0,0)`);
+    await sleep(200);
+
     const settings = await api.evalJS(`(() => {
       const b = document.getElementById('settingsBtn');
       const mask = document.getElementById('settingsOverlay');
@@ -212,7 +243,6 @@ async function main() {
       return { ok: opened, opened, closed: !mask.classList.contains('on') };
     })()`);
     assert(settings.ok && settings.closed, "设置面板可打开并关闭", failures);
-
     await api.screenshot(SHOT);
     console.log("[shot] " + SHOT);
 

@@ -38,7 +38,7 @@
 release_full.bat
 ```
 
-流程：`release.bat`（语法检查 → `python build.py` → 单测/一致性/代理/自对弈/文档门禁 → `make_dist.py` 重打 exe + 同步 + 压缩 → `make_dist.py --check` + `check_dist.js` 17 项自检 → `verify_release.py` 隔离冒烟）→ `run_e2e.py`（23 组 243 条 headless 页面回归 + 390/360/768 移动端门禁）。
+流程：`release.bat`（语法检查 → `python build.py` → 单测/一致性/代理/自对弈/文档门禁 → `make_dist.py` 重打 exe + 同步 + 压缩 → `make_dist.py --check` + `check_dist.js` 17 项自检 → `verify_release.py` 隔离冒烟）→ `run_e2e.py`（23 组 244 条 headless 页面回归 + 390/360/768 移动端门禁）。
 
 只想快速重建包、暂不跑页面 E2E：
 

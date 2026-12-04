@@ -2,6 +2,31 @@
 
 > 按时间倒序记录功能、算法、架构的每次变更与踩坑。架构现状见 [ARCHITECTURE.md](ARCHITECTURE.md)，开发流程见 [DEVELOPMENT.md](DEVELOPMENT.md)。
 
+## 2026-12-04 · P2-9 v2.2：训练实验室展示 line-eval 分栏并按来源导出
+
+> 目标：让 v2.1 已经能按 `meta.win_probs_source` 过滤的能力真正出现在 AI 实验室，用户不必先导出再自己数样本。
+
+### 一、界面
+
+- `#btTrain` 增加轨迹来源 chips：`Worker N`、`line-eval N`、`无轨迹 N`，数据取 `/dataset_stats.by_trace_source`；旧代理没有该字段时隐藏 chips，并禁用筛选框，title 提示“当前代理版本不支持按轨迹来源筛选”。
+- 训练概览 meta 改为 `平均 X 手 · Worker 轨迹完整 X% · line-eval 完整 Y%`；`line_eval_complete` 不存在时不渲染 line-eval 段，兼容旧统计响应。
+- 新增 `#btTrainTrace` 下拉框（`any / worker / line-eval / none`，文案为全部来源 / Worker 轨迹 / line-eval 轻量 / 无轨迹）；`trainExport` 请求体增加 `trace_source`，成功 toast 带来源标签，例如 `已导出 12 局训练样本（JSONL · line-eval 轻量）`。
+- 保留原有导出防重复、按钮文案恢复和 Blob 下载逻辑；本地自对弈 3 局按钮不变。
+
+### 二、验证
+
+- 构建：`index.html` **746,850 字符（磁盘 850,991 B）**、`index.min.html` **472,927 字符（磁盘 522,559 B）**、构建戳 **`37e3c4a6972e58a6`**；`node scripts/check_syntax.js` 41 模块通过。
+- `node tests/run_all.js`：Python **91/91**、前端 **256/256**、一致性 **1230/1230**、文档门禁 PASS。
+- 全量 E2E **244/244（100%）**：新增 G20.1 对筛选框/来源 chips 的断言，新增 G20.5 验证 `/export_games.trace_source` 的正向过滤、`by_trace_source` 计数与非法值 400；最终发版复跑 **244/244 / 201.0s**。
+- 移动端门禁 **26/26**（390/360/768），新增“AI 实验室训练卡在移动端入流可达”断言；无头 1440×1000 渲染训练卡为 `12 局 AI 样本 / Worker 10 / line-eval 2 / 无轨迹 0 / Worker 83% / line-eval 17%`，下拉 4 项可用、页面无横向溢出；390 宽训练卡宽 352、筛选框 `138×28`、无横向溢出。
+- `release_full.bat` 全链路通过；`gomoku_server.exe` **10,224,239 B**（后端未改），`正式版.zip` **33 文件 / 92,979,163 B / SHA256 `4D6DA22A…`**；隔离五步冒烟通过。
+
+### 三、边界
+
+- 本轮只改前端展示与导出参数，后端接口沿用 v2.1；line-eval 是轻量 line-eval，不是 Worker 的 αβ/VCF 深搜轨迹。
+- 移动端 ≤760px 时只有对局页的 `#gamePanel` 变为设置抽屉；AI 实验室右栏保持文档流，训练卡可随页面滚动到达，不再被固定定位裁出视口。
+- 后台队列的启动/进度/取消仍只有 API，没有前端入口；本轮只补训练样本统计与导出筛选。
+
 ## 2026-12-04 · P2-9 v2.1：训练导出按轨迹来源过滤
 
 > 目标：让训练导出不仅能“看到” `meta.win_probs_source`，还能在导出时就只取 Worker / line-eval / none 中的一类，避免消费方二次清洗。

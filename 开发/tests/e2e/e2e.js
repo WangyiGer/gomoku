@@ -3081,7 +3081,15 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       const text = await ev('document.getElementById("btTrain").innerText || ""');
       assert(/局 AI 样本/.test(text), "训练卡未渲染样本数: " + text.slice(0, 120));
       assert(/开局覆盖/.test(text), "训练卡缺少开局覆盖: " + text.slice(0, 160));
-      return { text: text.replace(/\n/g, " / ").slice(0, 160) };
+      assert(/Worker/.test(text) && /line-eval/.test(text), "训练卡缺少轨迹来源分栏: " + text.slice(0, 200));
+      const ui = await ev(`(() => {
+        const s = document.getElementById("btTrainTrace");
+        return { exists: !!s, disabled: !!(s && s.disabled), values: s ? Array.from(s.options).map(o => o.value) : [] };
+      })()`);
+      assert(ui.exists, "缺少导出轨迹筛选框 #btTrainTrace");
+      eq(ui.values.join(","), "any,worker,line-eval,none", "导出轨迹筛选项不完整");
+      assert(!ui.disabled, "导出轨迹筛选框被禁用");
+      return { text: text.replace(/\n/g, " / ").slice(0, 200), trace: ui.values.join(",") };
     });
 
     await test("G20.2 /dataset_stats 返回样本来源与开局覆盖", async () => {
@@ -3122,6 +3130,26 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       eq(bad.status, 400, "非法格式应 400，实际 " + bad.status);
       eq(bad.data.code, "bad_format", "应返回 bad_format，实际 " + js(bad.data).slice(0, 120));
       return { rows: lines.length - 1, guard: bad.data.code };
+    });
+
+    await test("G20.5 /export_games 按轨迹来源过滤", async () => {
+      const all = await proxy("/export_games", { format: "jsonl", source: "ai", limit: 5 });
+      assert(all.data && all.data.ok === true, "导出失败: " + js(all.data).slice(0, 160));
+      assert(all.data.by_trace_source && typeof all.data.by_trace_source["line-eval"] === "number",
+        "响应缺少 by_trace_source: " + js(all.data.by_trace_source));
+      const line = await proxy("/export_games", {
+        format: "jsonl", source: "ai", trace_source: "line-eval", limit: 5,
+      });
+      assert(line.data && line.data.ok === true && line.data.trace_source === "line-eval",
+        "line-eval 过滤失败: " + js(line.data).slice(0, 160));
+      const lines = String(line.data.content || "").split("\n").filter(Boolean);
+      assert(lines.length === line.data.count, "过滤后行数 " + lines.length + " ≠ count " + line.data.count);
+      assert(lines.every(function(ln){ return JSON.parse(ln).trace_source === "line-eval"; }),
+        "过滤结果混入其他轨迹来源");
+      const bad = await proxy("/export_games", { trace_source: "bad" });
+      eq(bad.status, 400, "非法轨迹来源应 400，实际 " + bad.status);
+      eq(bad.data.code, "bad_trace_source", "应返回 bad_trace_source，实际 " + js(bad.data).slice(0, 120));
+      return { all: all.data.by_trace_source, line: line.data.count, guard: bad.data.code };
     });
 
     // ===== G21 我的棋谱库（P2h） =====

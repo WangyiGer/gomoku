@@ -1,4 +1,4 @@
-# 后台自对弈任务队列（P2-9 v2.1）
+# 后台自对弈任务队列（P2-9 v2.2）
 
 > 目标：让「AI 对战实验室」的批量对局不依赖浏览器标签页存活，代理在后台按队列跑完并持久化进度/结果；可选生成服务端轻量胜率轨迹并写入训练库。
 > 本文只描述当前已落地的能力，未实现的能力明确列在最后一节，避免把规划当现状。
@@ -182,14 +182,23 @@ status: running → done / failed / cancelled
   - `figrid vs yixin18`，5 局 / 3000ms：创建后 2 秒取消，`status=cancelled`、`done=0`，3 秒后复查未继续推进。
   - `rapfi vs rapfi`，1 局 / 300ms / `forbid=true`：done，33 手，`illegal=0`。
   - 非法 `dsp` / `games=0` / `timeout_ms=50` 均返回明确 `code`，没有创建任务。
-- 发行包隔离冒烟：`python scripts/verify_release.py` 把 `正式版.zip` 解压到中文/空格临时目录，启动新 exe，`[3/5] /winprob ok`、`[4/5] /selfplay/start+job ok；id=1 done=1 saved=1`、`[5/5] /export_games ok；count=1 by_trace_source={worker:0,line-eval:1,none:0}`。
-- 发版：`release.bat` 17/17 通过；`gomoku_server.exe` **10,224,239 B**；`正式版.zip` **33 文件 / 92,978,468 B / SHA256 `1C85FEAD…`**。
+- 发行包隔离冒烟：`python scripts/verify_release.py` 把 `正式版.zip` 解压到中文/空格临时目录，启动新 exe，`[1/5] /health ok`、`[2/5]` 六引擎、`[3/5] /winprob ok`、`[4/5] /selfplay/start+job ok；id=1 done=1 saved=1`、`[5/5] /export_games ok；count=1 by_trace_source={worker:0,line-eval:1,none:0}`。
+- 发版：`release_full.bat` 通过；`gomoku_server.exe` **10,224,239 B**（后端未改）；`正式版.zip` **33 文件 / 92,979,163 B / SHA256 `4D6DA22A…`**；全量 E2E **244/244（100%）/201.0s**、移动端门禁 **26/26**。
 - 测试产生的任务记录已从本地 `gomoku_games.db` 清理，避免污染用户数据。
+- 前端训练卡（v2.2）已在无头 1440×1000 验证：`12 局 AI 样本 / Worker 10 / line-eval 2 / 无轨迹 0`、Worker 完整率 83%、line-eval 完整率 17%，`#btTrainTrace` 四个选项可用、页面横向溢出 0；390×844 训练卡宽 352、筛选框 `138×28`、无横向溢出。
+- 全量 E2E **244/244（100%）/201.0s**，其中 G20.1 断言来源 chips 与筛选框，G20.5 断言 `/export_games.trace_source` 正向过滤、`by_trace_source` 计数与非法值 400；移动端门禁 **26/26**（390/360/768）。
 
-## 6. 尚未实现
+## 6. 前端训练卡（v2.2）
+
+- `#btTrain` 读取 `/dataset_stats`，在原有来源（本地/引擎/大模型）、开局覆盖、Worker 轨迹完整率之外，新增 `by_trace_source` chips：Worker / line-eval / 无轨迹；`line_eval_complete` 存在时再显示 line-eval 完整率。
+- `#btTrainTrace` 提供 `any / worker / line-eval / none` 四个选项；`trainExport` 把它作为 `trace_source` 传给 `/export_games`，导出成功 toast 会标注实际来源。
+- 旧代理没有 `by_trace_source` 时：隐藏 chips、禁用下拉框并提示“当前代理版本不支持按轨迹来源筛选”，不阻断原有导出。
+- ≤760px 时只有对局页 `#gamePanel` 变为底部设置抽屉；AI 实验室右栏保持文档流，训练卡可随页面滚动到达，390 宽无横向溢出。
+
+## 7. 尚未实现
 
 - 把 Worker 的 αβ/VCF 深搜胜率做成服务端可调用服务（当前只有 line-eval 轻量轨迹）。
 - 按来源分组的独立训练报表（导出过滤与响应计数已上线，独立报表页未做）。
 - `dsp` / `local` 参与后台任务。
 - 多 worker 并发、任务优先级、失败重试；当前是单 worker 顺序队列。
-- 前端入口（AI 实验室的「后台队列」卡）；当前先交付 API 与数据层。
+- 后台队列（启动/进度/取消）的页面入口；当前只有训练样本卡与 API，队列操作仍走接口。

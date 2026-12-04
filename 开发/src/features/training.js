@@ -9,6 +9,17 @@ function _trainPct(n, d){
   return d > 0 ? Math.max(0, Math.min(100, Math.round(n * 100 / d))) : 0;
 }
 
+function _trainTraceLabel(value){
+  return { "any": "全部来源", "worker": "Worker 轨迹", "line-eval": "line-eval 轻量", "none": "无轨迹" }[value] || "全部来源";
+}
+
+function _trainTraceValue(){
+  const el = $("btTrainTrace");
+  if(!el || el.disabled) return "any";
+  const v = String(el.value || "any").toLowerCase();
+  return ["worker", "line-eval", "none"].indexOf(v) >= 0 ? v : "any";
+}
+
 async function refreshTrainPanel(){
   const el = $("btTrain"); if(!el) return;
   try{
@@ -36,6 +47,20 @@ function renderTrainPanel(stats){
   const op = stats.opening || {};
   const total = stats.total || 0;
   const promptN = (stats.by_prompt || []).length;
+  const bt = stats.by_trace_source || null;
+  const hasLine = typeof stats.line_eval_complete === "number";
+  const sel = $("btTrainTrace");
+  if(sel){
+    sel.disabled = !bt;
+    sel.title = bt ? "" : "当前代理版本不支持按轨迹来源筛选";
+  }
+  const traceChips = bt
+    ? '<div class="bt-train-trace" aria-label="轨迹来源分布">'
+      + '<span><i>Worker</i><b>' + (bt.worker || 0) + '</b></span>'
+      + '<span><i>line-eval</i><b>' + (bt["line-eval"] || 0) + '</b></span>'
+      + '<span class="dim"><i>无轨迹</i><b>' + (bt.none || 0) + '</b></span>'
+      + '</div>'
+    : "";
   el.innerHTML = ""
     + '<div class="bt-train-total"><b>' + total + '</b> 局 AI 样本'
     + '<span>' + promptN + ' 个提示词版本</span></div>'
@@ -44,10 +69,13 @@ function renderTrainPanel(stats){
     +   '<div class="bt-train-cell"><span>引擎</span><b>' + (bs.engine || 0) + '</b></div>'
     +   '<div class="bt-train-cell"><span>大模型</span><b>' + (bs.dsp || 0) + '</b></div>'
     + '</div>'
+    + traceChips
     + '<div class="bt-train-open"><span>开局覆盖</span><b>' + (op.covered || 0) + ' / ' + (op.total || 81) + '</b></div>'
     + '<div class="bt-train-bar"><i style="width:' + _trainPct(op.covered || 0, op.total || 81) + '%"></i></div>'
-    + '<div class="bt-train-meta">平均 ' + (stats.avg_moves || 0) + ' 手 · 胜率轨迹完整 '
-    + _trainPct(stats.win_probs_complete || 0, total) + '%</div>';
+    + '<div class="bt-train-meta">平均 ' + (stats.avg_moves || 0) + ' 手 · Worker 轨迹完整 '
+    + _trainPct(stats.win_probs_complete || 0, total) + '%'
+    + (hasLine ? ' · line-eval 完整 ' + _trainPct(stats.line_eval_complete || 0, total) + '%' : '')
+    + '</div>';
 }
 
 function _trainDownload(filename, content, mime){
@@ -71,13 +99,14 @@ async function trainExport(format){
   const fmt = format === "csv" ? "csv" : "jsonl";
   const btn = $(fmt === "csv" ? "btTrainCsv" : "btTrainExport");
   const old = btn ? btn.textContent : "";
+  const traceSource = _trainTraceValue();
   TRAIN.exporting = true;
   if(btn){ btn.disabled = true; btn.textContent = "导出中…"; }
   try{
     const resp = await fetch(LLM_PROXY + "/export_games", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ format: fmt, source: "ai", limit: 2000 }),
+      body: JSON.stringify({ format: fmt, source: "ai", trace_source: traceSource, limit: 2000 }),
     });
     const data = await resp.json();
     if(!data || !data.ok){
@@ -85,7 +114,7 @@ async function trainExport(format){
       return;
     }
     const ok = _trainDownload(data.filename, data.content, fmt === "csv" ? "text/csv;charset=utf-8" : "application/x-ndjson;charset=utf-8");
-    if(ok && typeof toast === "function") toast("已导出 " + data.count + " 局训练样本（" + fmt.toUpperCase() + "）");
+    if(ok && typeof toast === "function") toast("已导出 " + data.count + " 局训练样本（" + fmt.toUpperCase() + " · " + _trainTraceLabel(traceSource) + "）");
     else if(!ok && typeof toast === "function") toast("浏览器阻止了下载，请检查下载权限");
   }catch(e){
     if(typeof toast === "function") toast("导出失败：代理未连接");

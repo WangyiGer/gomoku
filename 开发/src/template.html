@@ -481,6 +481,15 @@
         <div class="card">
           <div class="card-title">训练实验室 · 样本</div>
           <div class="bt-train" id="btTrain">—</div>
+          <div class="bt-train-filter">
+            <label for="btTrainTrace">导出轨迹</label>
+            <select class="bt-train-select" id="btTrainTrace" aria-label="按胜率轨迹来源筛选训练样本">
+              <option value="any">全部来源</option>
+              <option value="worker">Worker 轨迹</option>
+              <option value="line-eval">line-eval 轻量</option>
+              <option value="none">无轨迹</option>
+            </select>
+          </div>
           <div class="btn-row bt-train-actions">
             <button class="btn" id="btTrainExport" type="button">导出 JSONL</button>
             <button class="btn" id="btTrainCsv" type="button">导出 CSV</button>

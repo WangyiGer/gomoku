@@ -31,7 +31,7 @@ E:\ai开发五子棋\
 │   ├── 五子棋.bat               只拉起并健康检查本地代理，不打开界面
 │   ├── 启动五子棋.vbs           等健康检查后打开 Edge 独立应用窗口
 │   ├── release.bat              快速发版（构建 / 打包 / 启动器 / 引擎冒烟）
-│   ├── release_full.bat         最终发版（release.bat + 243 E2E + 移动端门禁）
+│   ├── release_full.bat         最终发版（release.bat + 244 E2E + 移动端门禁）
 │   ├── AGENTS.md                AI 编码纪律
 │   ├── src\                     前端源码（唯一修改入口，分层见 §3）
 │   ├── tests\                   测试（unit + 一致性 + 代理 + e2e）
@@ -77,7 +77,7 @@ Worker 段 = `core/consts.js` + `core/rules.js` + `ai/worker.js`（`build.py` �
 | `game.js` | 对局核心：`Game` 状态机、`resetGame/placeStone/endGame/undo`、存档/导出/导出 SGF、`onBoardClick`、`scheduleAI`（按难度分发 AI）、`doWinFlow` |
 | `battle_openings.js` | AI 对战开局采样池：中心 9×9 共 81 个首手，固定种子洗牌；`battleOpeningFor(index)` 按局序取点，批量对局可复现且 A/B 同序配对 |
 | `battle.js` | AI 对战实验室：`Battle`、`battleMoveAI`（按 AI 身份分发）、批量 1–100 局、自动存档、战报统计与提示词 A/B 卡（按 `prompt_version` 汇总 dsp 得分率）；`battleNeedsProxy()` 判定后开局 `waitReady(9000)` 预检，代理离线直接拦下不开局（本地 vs 本地不预检），杜绝非法废局 |
-| `training.js` | 训练实验室：`refreshTrainPanel/renderTrainPanel` 读 `/dataset_stats`，`trainExport` 导出 JSONL/CSV，`trainCollectLocal` 复用 `Battle` 跑 3 局 local vs local；按钮态与 toast 均做了重复点击/离线保护 |
+| `training.js` | 训练实验室：`refreshTrainPanel/renderTrainPanel` 读 `/dataset_stats`，展示样本来源、轨迹来源 chips（Worker / line-eval / 无轨迹）、81 开局覆盖与分栏完整率；`trainExport` 按 `trace_source` 导出 JSONL/CSV，`trainCollectLocal` 复用 `Battle` 跑 3 局 local vs local；旧代理缺字段时自动禁用筛选并隐藏 chips |
 | `review.js` | 复盘点评的教学内容数据（`LESSONS`） |
 | `learn.js` | 学习界面：课程列表、课程棋盘、分步回放、自动演示 |
 | `progress.js` | 棋力报告：`ProgressCompute`、四维综合段位 `computeSkill`（Elo 对战胜负 + 对手强度 + 走子质量）、`renderReport`、五维雷达（确定性，无随机分）、复盘练习卡 `_renderDrills`（到期 drill，独立于统计） |
@@ -151,7 +151,7 @@ Worker 段 = `core/consts.js` + `core/rules.js` + `ai/worker.js`（`build.py` �
 
 ### AI 对战数据流
 `battleRun` → `battleRunOne` 批量时用 `battleOpeningFor(Battle.done)` 固定第 N 个中心首手（写入 `meta.opening`）→ 每手 `battleMoveAI` 按黑白 AI 身份分发（同 §scheduleAI 三路）→
-记录胜率轨迹 → 终局 `battleSaveGame` 自动存档 → 刷新战报与 `/game_stats.by_prompt` A/B 卡。训练实验室再读 `/dataset_stats` 展示样本健康度，按 `/export_games` 导出 JSONL/CSV；「本地自对弈 3 局」直接复用同一条批量通道，不新增搜索实现。批量模式跳过观看节奏以提速。
+记录胜率轨迹 → 终局 `battleSaveGame` 自动存档 → 刷新战报与 `/game_stats.by_prompt` A/B 卡。训练实验室再读 `/dataset_stats` 展示样本健康度与 `by_trace_source` 分栏，按 `/export_games` 导出 JSONL/CSV，并可用 `trace_source=worker|line-eval|none` 只取一类样本；「本地自对弈 3 局」直接复用同一条批量通道，不新增搜索实现。批量模式跳过观看节奏以提速。
 
 ### 段位综合评级（progress.js）
 报告页段位不再只按「累计局数 + 胜率」粗映射，而是逐局折算实力分（rating），由四个维度综合：

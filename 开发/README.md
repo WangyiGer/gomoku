@@ -22,7 +22,7 @@
 - **本地优先**：陪练、对手与极限档全部离线可用，不需要账号，不上传棋谱。
 - **交付简单**：前端最终产物是一个 `index.html`，没有运行时框架、没有外链资源。
 - **后端克制**：Python 3.8+ 标准库即可运行，不安装任何 pip 依赖。
-- **可验证**：构建自检、单元测试、Worker/主线程一致性测试、代理测试、自对弈回归和 243 项页面 E2E 全部纳入发版门禁。
+- **可验证**：构建自检、单元测试、Worker/主线程一致性测试、代理测试、自对弈回归和 244 项页面 E2E 全部纳入发版门禁。
 
 ## ✨ 功能特性
 
@@ -157,7 +157,7 @@ run_tests.bat
 node scripts/check_syntax.js      :: src/ 全模块语法门禁
 python build.py                   :: 构建 + 自检（关键符号同源注入）
 node tests/run_all.js             :: 构建产物自检 + 前端单测 + Worker/主线程一致性 + 代理逻辑 + 自对弈冒烟
-python scripts\run_e2e.py         :: 23 组 243 条 headless 页面回归 + 移动端 25 项门禁
+python scripts\run_e2e.py         :: 23 组 244 条 headless 页面回归 + 移动端 26 项门禁
 release.bat                       :: 快速发版：语法 → 构建 → 全量测试 → 文档门禁 → PyInstaller → 正式版校验
 release_full.bat                  :: 最终发版：release.bat + E2E + 移动端门禁
 ```
@@ -166,9 +166,9 @@ release_full.bat                  :: 最终发版：release.bat + E2E + 移动�
 - `tests/unit/*.test.js`：核心规则、胜率、AI 决策、开局、每日挑战等单元测试。
 - `tests/test_consistency.js`：从构建产物提取 Worker/主线程镜像函数，断言行为一致。
 - `tests/test_llm_server.py`：代理纯逻辑测试。
-- `tests/e2e/e2e.js`：全量按钮级端到端回归（零依赖 Chrome CDP，23 组 243 用例，逐按钮点击 + 真实鼠标事件落子）。
+- `tests/e2e/e2e.js`：全量按钮级端到端回归（零依赖 Chrome CDP，23 组 244 用例，逐按钮点击 + 真实鼠标事件落子）。
 
-最近一次全量报告见 [docs/TEST_REPORT_FULL_20261204.md](docs/TEST_REPORT_FULL_20261204.md)（243/243）；移动端门禁 25/25。
+最近一次全量报告见 [docs/TEST_REPORT_FULL_20261204.md](docs/TEST_REPORT_FULL_20261204.md)（244/244）；移动端门禁 26/26。
 
 ## 🧩 第三方组件
 

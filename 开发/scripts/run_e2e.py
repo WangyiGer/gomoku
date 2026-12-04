@@ -118,7 +118,7 @@ def run_e2e():
     env["PYTHONIOENCODING"] = "utf-8"
 
     LOG_DIR.mkdir(parents=True, exist_ok=True)
-    log("运行 23 组 243 条全量 E2E（headless，不抢占屏幕）...")
+    log("运行 23 组 244 条全量 E2E（headless，不抢占屏幕）...")
     with open(E2E_LOG, "w", encoding="utf-8", errors="replace") as log_handle:
         proc = subprocess.Popen(
             [node, "e2e.js"],
