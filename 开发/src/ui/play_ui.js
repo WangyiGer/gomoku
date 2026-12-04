@@ -7,7 +7,12 @@ function renderGameUI(){
   const dot = $("turnDot");
   dot.className = "turn-dot " + (Game.turn===BLACK ? "b" : "w");
   const thinking = Game.thinking && !Game.over;
-  $("thinking").classList.toggle("on", thinking);
+  const thinkBar = $("aiThinkBar");
+  if(thinkBar){
+    thinkBar.classList.toggle("on", thinking);
+    thinkBar.setAttribute("aria-hidden", thinking ? "false" : "true");
+  }
+  if(!thinking && typeof stopAIThinking === "function") stopAIThinking();
   let turnText;
   if(Game.over){
     turnText = "对局结束";
@@ -69,6 +74,66 @@ function renderGameUI(){
     }
   }
   refreshWinProb();
+}
+
+/* ---- AI 思考透明 ----
+   只描述当前阶段、搜索上限与已等待时长；不臆造引擎内部深度。
+   取消按钮由 game.js 绑定，这里只负责计时与文案。 */
+let _aiThinkStartedAt = 0;
+let _aiThinkTimer = 0;
+function _aiThinkCopy(diff, phase){
+  if(phase === "fallback"){
+    return { stage:"本地兜底中", depth:"搜索上限 4 层" };
+  }
+  if(diff === "dsp"){
+    return { stage:"等待大模型响应", depth:"模型推理" };
+  }
+  if(diff === "ultra"){
+    return { stage:"深度推演中", depth:"上限 300 秒" };
+  }
+  const cfg = DIFF_CFG[diff] || DIFF_CFG.hard;
+  return { stage:"本地搜索中", depth:"上限 " + (cfg.depth || 4) + " 层" };
+}
+function _renderAIThinkElapsed(){
+  const el = $("aiThinkElapsed");
+  if(!el) return;
+  const sec = Math.max(0, (Date.now() - _aiThinkStartedAt) / 1000);
+  el.textContent = (sec < 10 ? sec.toFixed(1) : String(Math.floor(sec))) + "s";
+}
+function startAIThinking(diff, phase){
+  diff = diff || Game.difficulty;
+  phase = phase || "primary";
+  _aiThinkStartedAt = Date.now();
+  const bar = $("aiThinkBar");
+  if(bar){
+    bar.classList.add("on");
+    bar.setAttribute("aria-hidden", "false");
+  }
+  setAIThinkingPhase(diff, phase);
+  if(_aiThinkTimer) clearInterval(_aiThinkTimer);
+  _aiThinkTimer = setInterval(_renderAIThinkElapsed, 100);
+  _renderAIThinkElapsed();
+  const btn = $("btnCancelAI");
+  if(btn){ btn.hidden = !(diff === "dsp" || diff === "ultra"); btn.disabled = false; btn.textContent = "取消并兜底"; }
+}
+function setAIThinkingPhase(diff, phase){
+  const copy = _aiThinkCopy(diff || Game.difficulty, phase || "primary");
+  const stage = $("aiThinkStage");
+  const depth = $("aiThinkDepth");
+  if(stage) stage.textContent = copy.stage;
+  if(depth) depth.textContent = copy.depth;
+  const btn = $("btnCancelAI");
+  if(btn && phase === "fallback"){ btn.disabled = true; btn.textContent = "正在兜底…"; }
+}
+function stopAIThinking(){
+  if(_aiThinkTimer){ clearInterval(_aiThinkTimer); _aiThinkTimer = 0; }
+  const bar = $("aiThinkBar");
+  if(bar){
+    bar.classList.remove("on");
+    bar.setAttribute("aria-hidden", "true");
+  }
+  const btn = $("btnCancelAI");
+  if(btn){ btn.hidden = true; btn.disabled = false; btn.textContent = "取消并兜底"; }
 }
 
 /* ---- 实时胜率（黑方视角）----

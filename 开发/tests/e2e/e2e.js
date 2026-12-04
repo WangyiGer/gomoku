@@ -707,6 +707,75 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       eq(s.over, false, "重开后 over 应为 false");
       return { clicked: t.text, n: s.n, started: s.started };
     });
+    await test("AI 思考透明：计时/阶段可见，取消后本地兜底", async () => {
+      await ev(`(() => {
+        window.__origAiMoveEngine = aiMoveEngine;
+        window.__aiEngineStarted = false;
+        window.__aiCancelSeen = false;
+        window.aiMoveEngine = function(m, t, o){
+          window.__aiEngineStarted = true;
+          return new Promise(function(resolve){
+            const sig = o && o.signal;
+            if(!sig){ resolve(null); return; }
+            if(sig.aborted){ window.__aiCancelSeen = true; resolve(null); return; }
+            sig.addEventListener('abort', function(){
+              window.__aiCancelSeen = true;
+              resolve(null);
+            }, {once:true});
+          });
+        };
+      })()`);
+      try{
+        await uiNewGame("ai", 1, "ultra", 0);
+        await clickBoard(7, 7);
+        await sleep(450);
+        const running = await ev(`(() => {
+          const bar = document.getElementById('aiThinkBar');
+          const btn = document.getElementById('btnCancelAI');
+          return {
+            thinking: Game.thinking,
+            engineStarted: !!window.__aiEngineStarted,
+            bar: bar.classList.contains('on'),
+            ariaHidden: bar.getAttribute('aria-hidden'),
+            stage: document.getElementById('aiThinkStage').textContent,
+            depth: document.getElementById('aiThinkDepth').textContent,
+            elapsed: document.getElementById('aiThinkElapsed').textContent,
+            cancelVisible: !btn.hidden,
+          };
+        })()`);
+        assert(running.thinking && running.engineStarted, "未进入极限档远程思考: " + js(running));
+        assert(running.bar && running.ariaHidden === "false", "思考条未显示: " + js(running));
+        assert(/推演|长考/.test(running.stage), "阶段文案未显示深度推演: " + running.stage);
+        assert(/300|层|推演/.test(running.depth), "深度/状态未显示: " + running.depth);
+        assert(/^\d+(\.\d+)?s$/.test(running.elapsed), "计时格式异常: " + running.elapsed);
+        assert(running.cancelVisible, "取消按钮不可见");
+        const before = parseFloat(running.elapsed);
+        await sleep(350);
+        const later = parseFloat(await ev("document.getElementById('aiThinkElapsed').textContent"));
+        assert(later > before, "思考计时未推进: " + before + " -> " + later);
+        await click("btnCancelAI");
+        const canceled = await ev(`({
+          cancelSeen: !!window.__aiCancelSeen,
+          stage: document.getElementById('aiThinkStage').textContent,
+          btnDisabled: document.getElementById('btnCancelAI').disabled,
+        })`);
+        assert(canceled.cancelSeen, "取消未中断远程调用");
+        assert(/兜底/.test(canceled.stage), "取消后未进入本地兜底状态: " + canceled.stage);
+        assert(canceled.btnDisabled, "取消按钮应进入等待态");
+        const s = await waitStable(15000);
+        assert(s.n >= 2, "取消后本地兜底未完成落子: " + s.n);
+        const after = await ev(`({
+          thinking: Game.thinking,
+          bar: document.getElementById('aiThinkBar').classList.contains('on'),
+          n: Game.history.length,
+        })`);
+        assert(!after.thinking && !after.bar, "落子后思考条未收起: " + js(after));
+        assert(after.n >= 2, "兜底后手数不足: " + after.n);
+        return { running, canceled, after };
+      }finally{
+        await ev("aiMoveEngine = window.__origAiMoveEngine; delete window.__origAiMoveEngine; resetGame();");
+      }
+    });
     await test("gameOverlay「再来一局」", async () => {
       await ev(`document.getElementById('gameOverlay').classList.add('on')`);
       await click("overlayRestart");

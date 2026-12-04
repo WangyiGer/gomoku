@@ -16,6 +16,7 @@ const Game = {
   _engName: "rapfi25",     // 极限档当前选择的引擎（具体只在高级设置可见）
   _aiProb: null,       // 最近一步 AI 的启发式胜率估计
   _session: 0,         // 对局会话编号：新开局 +1，防止旧 AI 响应误落子
+  _aiCanceled: false,  // 玩家是否已取消当前 AI 等待（取消后本手走本地兜底）
   _probTrace: [],      // 本局每步后的黑方胜率轨迹（与 history 对齐，终局时随对局一起存档）
   _hint: null,         // B1 提示：本地 AI 建议落子点（点「提示」后标记，落子/悔棋/重开清除）
   forbid: false,        // 禁手开关：false 自由规则 / true 黑棋三三、四四、长连禁手
@@ -213,6 +214,13 @@ function setHandicap(n){
 
 /* 方案4：设置切换不再锁定，改为「进行中切换→确认弹窗→作废重开」；见各 seg 点击监听。 */
 function resetGame(){
+  clearTimeout(aiTimer);
+  if(Game._aiAbort){
+    try{ Game._aiAbort.abort(); }catch(e){}
+    Game._aiAbort = null;
+  }
+  Game._aiCanceled = false;
+  if(typeof stopAIThinking === "function") stopAIThinking();
   Game.board = newBoard();
   Game._session = (Game._session || 0) + 1;
   Game.turn = BLACK;                    // 五子棋黑先；执白时由 AI（黑）先行
@@ -368,6 +376,12 @@ function placeStone(r, c, color){
 
 function endGame(winner, sub){
   stopGameTimer();                                      // 任何终局都停止限时计时器，避免 interval 泄漏
+  clearTimeout(aiTimer);
+  if(Game._aiAbort){
+    try{ Game._aiAbort.abort(); }catch(e){}
+    Game._aiAbort = null;
+  }
+  if(typeof stopAIThinking === "function") stopAIThinking();
   /* 推演局（What-if 分支）：不计战绩、不进擂台/埋点/远程裁决、不弹终局复盘，只刷界面 */
   if(Game._whatif){
     Game.thinking = false;
@@ -611,19 +625,26 @@ async function scheduleAI(){
   if(Game.over || Game.mode!=="ai" || Game.turn===Game.playerColor) return;
   const session = Game._session;
   Game.thinking = true;
+  Game._aiCanceled = false;
   renderGameUI();
   renderGameCanvas();
   clearTimeout(aiTimer);
-  // 显示取消按钮
-  var cancelBtn = $("btnCancelAI");
-  if(cancelBtn) cancelBtn.hidden = false;
   Game._aiAbort = new AbortController();
+  const aiSignal = Game._aiAbort.signal;
+  if(typeof startAIThinking === "function") startAIThinking(Game.difficulty, "primary");
   aiTimer = setTimeout(async () => {
+    if(session !== Game._session || Game.over || !Game.thinking) return;
+    const canceled = function(){
+      return !!(Game._aiCanceled || session !== Game._session || !Game._aiAbort);
+    };
     let move = null;
-    if(Game.difficulty === "dsp"){
+    if(Game.difficulty === "dsp" && !canceled()){
       $("gameHint").textContent = "大模型思考中（约 3-15 秒）…请稍候";
-      move = await aiMoveDeepSeek();
-      if(move){
+      if(typeof setAIThinkingPhase === "function") setAIThinkingPhase("dsp", "primary");
+      move = await aiMoveDeepSeek(undefined, { signal: aiSignal });
+      if(canceled()){
+        move = null;
+      }else if(move){
         Game._llmFail = 0;
       }else{
         // 智能回退：单次失败用本地 AI 兜底，连续失败 2 次才正式回退
@@ -638,17 +659,27 @@ async function scheduleAI(){
           toast("大模型响应异常，本手使用本地 AI 兜底");
         }
       }
-    }else if(Game.difficulty === "ultra"){
+    }else if(Game.difficulty === "ultra" && !canceled()){
       // 极限档：长考、全力深度推演，默认 Rapfi 2025，可在 engSub 切换其他引擎
       const _ultraEng = Game._engName || "rapfi25";
       $("gameHint").textContent = "极限模式长考中（每手最多 300 秒，通常数十秒）…请稍候";
-      move = await aiMoveEngine(undefined, ULTRA_TIMEOUT_MS, { engine:_ultraEng, ultra:true });
-      if(!move){
+      if(typeof setAIThinkingPhase === "function") setAIThinkingPhase("ultra", "primary");
+      move = await aiMoveEngine(undefined, ULTRA_TIMEOUT_MS, { engine:_ultraEng, ultra:true, signal:aiSignal });
+      if(canceled()){
+        move = null;
+      }else if(!move){
         toast("极限模式异常，本手使用本地 AI 兜底");
       }
     }
+    if(session !== Game._session) return;   // 新对局已开始，丢弃旧响应
+    if(Game.over){
+      Game.thinking = false;
+      if(typeof stopAIThinking === "function") stopAIThinking();
+      return;
+    }
     if(!move){
-      // 本地 AI：异步走 Worker，深搜不阻塞界面
+      // 本地 AI：异步走 Worker，深搜不阻塞界面；取消远程思考后也走这里兜底
+      if(typeof setAIThinkingPhase === "function") setAIThinkingPhase(Game.difficulty, "fallback");
       const res = await callAI("move", {
         board: Game.board, me: Game.turn,
         diff: (Game.difficulty === "dsp" || Game.difficulty === "ultra") ? "hard" : Game.difficulty,
@@ -663,8 +694,7 @@ async function scheduleAI(){
         toast("AI 计算异常，已使用兜底策略");
       }
     }
-    if(session !== Game._session) return;   // 新对局已开始，丢弃旧响应
-    if(Game.over){ Game.thinking = false; return; }
+    if(session !== Game._session) return;   // 本地兜底期间也可能已开新局
     placeStone(move.r, move.c, Game.turn);
     if(move && move.think){
       // 极限档的具体引擎名只留在高级设置，主路径只描述“长考”这件事
@@ -680,10 +710,9 @@ async function scheduleAI(){
         : "五子棋规则：黑白轮流落子，先连成五子（横、竖、斜）者获胜，本局为自由规则、不限禁手。轮到你落子。";
     }
     Game.thinking = false;
-    // 隐藏取消按钮
-    var cancelBtn = $("btnCancelAI");
-    if(cancelBtn) cancelBtn.hidden = true;
+    if(typeof stopAIThinking === "function") stopAIThinking();
     Game._aiAbort = null;
+    Game._aiCanceled = false;
     renderGameUI();
     renderGameCanvas();
     doWinFlow();
@@ -746,11 +775,18 @@ function undo(){
   var btn = document.getElementById("btnCancelAI");
   if(!btn) return;
   btn.addEventListener("click", function(){
-    if(Game._aiAbort){
-      Game._aiAbort.abort();
-      toast("已取消 AI 思考，使用本地算法兜底");
+    if(!Game.thinking) return;
+    Game._aiCanceled = true;
+    if(typeof setAIThinkingPhase === "function"){
+      setAIThinkingPhase(Game.difficulty, "fallback");
     }
-    var cancelBtn = $("btnCancelAI");
-    if(cancelBtn) cancelBtn.hidden = true;
+    if(Game._aiAbort){
+      try{ Game._aiAbort.abort(); }catch(e){}
+      toast("已取消等待，本手改由本地算法完成");
+    }else{
+      toast("正在本地兜底，请稍候");
+    }
+    btn.disabled = true;
+    btn.textContent = "正在兜底…";
   });
 })();

@@ -11,6 +11,22 @@
 /* 大模型：经本地代理（gomoku_llm_server.py）调用玩家在设置面板配置的服务 */
 const LLM_PROXY = "http://127.0.0.1:8766";  // 8765 被工作区沙箱服务占用，代理改用 LLM_PORT=8766
 
+/* 把「请求自身超时」与「玩家取消」合流到同一个 AbortSignal；
+   取消后 fetch 立即 reject，调用方据此改走本地 Worker 兜底。 */
+function _linkAbort(external){
+  const ctl = new AbortController();
+  const onAbort = function(){ try{ ctl.abort(); }catch(e){} };
+  if(external){
+    if(external.aborted) onAbort();
+    else external.addEventListener("abort", onAbort, {once:true});
+  }
+  return {
+    signal: ctl.signal,
+    abort: onAbort,
+    cleanup: function(){ if(external) external.removeEventListener("abort", onAbort); }
+  };
+}
+
 /* 离线提示去重：同一段离线期只提示一次，恢复后重置（避免每手 toast 刷屏） */
 var _proxyOfflineWarned = false;
 function _proxyOfflineToast(scope){
@@ -26,6 +42,7 @@ function _proxyOfflineToast(scope){
 }
 
 async function aiMoveDeepSeek(moves, opts){
+  const external = opts && opts.signal;
   const forbid = (opts && opts.forbid !== undefined) ? opts.forbid : (Game.forbid ? 1 : 0);
   // 连接前置：代理离线时先给冷启动窗口（bat 正在拉起代理的场景），仍离线则直接兜底
   let h = await ProxyHealth.get();
@@ -33,33 +50,39 @@ async function aiMoveDeepSeek(moves, opts){
     h = await ProxyHealth.waitReady(6000);
     if(h.state !== "online"){ _proxyOfflineToast("大模型"); return null; }
   }
+  if(external && external.aborted) return null;
   let lastErr = "";
   for(let attempt = 0; attempt < 2; attempt++){   // 仅对「已建立连接后的瞬时异常」重试 1 次
+    if(external && external.aborted) return null;
     try{
-      const ctl = new AbortController();
-      const timer = setTimeout(() => ctl.abort(), 45000);
-      const res = await fetch(LLM_PROXY + "/ask", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ moves: moves || Game.history.map(m => [m.r, m.c]), with_think: true, forbid, style: Game.style || "balanced" }),
-        signal: ctl.signal,
-      });
-      clearTimeout(timer);
-      if(!res.ok){ lastErr = "HTTP " + res.status; await _llmRetryWait(attempt); continue; }
-      const data = await res.json();
-      if(data && data.move && inBoard(data.move.r, data.move.c) && !Game.board[data.move.r][data.move.c]){
-        return { r: data.move.r, c: data.move.c, think: data.think || "" };
+      const link = _linkAbort(external);
+      const timer = setTimeout(() => link.abort(), 45000);
+      try{
+        const res = await fetch(LLM_PROXY + "/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ moves: moves || Game.history.map(m => [m.r, m.c]), with_think: true, forbid, style: Game.style || "balanced" }),
+          signal: link.signal,
+        });
+        if(!res.ok){ lastErr = "HTTP " + res.status; await _llmRetryWait(attempt); continue; }
+        const data = await res.json();
+        if(data && data.move && inBoard(data.move.r, data.move.c) && !Game.board[data.move.r][data.move.c]){
+          return { r: data.move.r, c: data.move.c, think: data.think || "" };
+        }
+        // 额度耗尽 / 未配置 Key：重试无意义（不会因为多等几秒就恢复），立即失败走本地兜底
+        if(data && data.ok === false && (data.code === "quota_exhausted" || data.code === "no_api_key")){
+          if(typeof toast === "function") toast(data.err || "大模型不可用，本手使用本地 AI 兜底");
+          return null;
+        }
+        lastErr = data && data.err ? data.err : "非法响应";
+        await _llmRetryWait(attempt);
+      }finally{
+        clearTimeout(timer);
+        link.cleanup();
       }
-      // 额度耗尽 / 未配置 Key：重试无意义（不会因为多等几秒就恢复），立即失败走本地兜底
-      if(data && data.ok === false && (data.code === "quota_exhausted" || data.code === "no_api_key")){
-        if(typeof toast === "function") toast(data.err || "大模型不可用，本手使用本地 AI 兜底");
-        return null;
-      }
-      lastErr = data && data.err ? data.err : "非法响应";
-      await _llmRetryWait(attempt);
     }catch(e){
       // 思考超时（AbortError）不做网络重试；连接中断才标记离线并在首轮快速探活一次
-      if(e.name === "AbortError"){ lastErr = "超时"; break; }
+      if(e.name === "AbortError"){ lastErr = (external && external.aborted) ? "已取消" : "超时"; break; }
       lastErr = String(e.message || e);
       ProxyHealth.markOffline();
       if(attempt === 0){
@@ -102,6 +125,7 @@ function warmEngine(name, timeoutMs){
    改名前务必同步 scripts/check_docs.js 的引擎一致性门禁。 */
 const ENGINE_LABELS = { rapfi:"弈心 Rapfi（NNUE 深度搜索）", figrid:"图格里德 FIGRID（NNUE α-β）", yixin:"Rapfi 别名（与 Rapfi 同引擎，非 Yixin）", yixin18:"弈心 2018（六连冠引擎）", rapfi25:"Rapfi 2025（Gomocup 冠军·NNUE）", fusion:"融合·自研（本地算杀+搜索）", vote:"多引擎会诊（融合+引擎投票）" };
 async function aiMoveEngine(moves, timeoutMs, opts){
+  const external = opts && opts.signal;
   const eng = (opts && opts.engine) || Game._engName || "rapfi";
   const forbid = (opts && opts.forbid !== undefined) ? opts.forbid : (Game.forbid ? 1 : 0);
   const effTimeout = timeoutMs || ENGINE_TIMEOUT_MS;
@@ -114,31 +138,37 @@ async function aiMoveEngine(moves, timeoutMs, opts){
     health = await ProxyHealth.waitReady(ultra ? 12000 : 7000);
     if(health.state !== "online"){ _proxyOfflineToast("本地引擎"); return null; }
   }
+  if(external && external.aborted) return null;
 
   // 2) 已确认代理在线：最多 2 次尝试（第 2 次用于引擎状态残留后由后端重建）
   for(let attempt = 0; attempt < 2; attempt++){
+    if(external && external.aborted) return null;
     try{
-      const ctl = new AbortController();
+      const link = _linkAbort(external);
       // 请求超时 = 引擎思考时长 + 20s 缓冲（冷启动加载权重 + 代理/子进程开销）
-      const timer = setTimeout(() => ctl.abort(), effTimeout + 20000);
-      const res = await fetch(LLM_PROXY + "/ask_engine", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ moves: moves || Game.history.map(m => [m.r, m.c]), timeout: effTimeout, engine: eng, forbid, ultra }),
-        signal: ctl.signal,
-      });
-      clearTimeout(timer);
-      if(!res.ok){ lastErr = "HTTP " + res.status; await _engineRetryWait(attempt); continue; }
-      const data = await res.json();
-      if(data && data.move && inBoard(data.move.r, data.move.c) &&
-         !(moves ? moves.some(m => m[0] === data.move.r && m[1] === data.move.c)
-                 : Game.board[data.move.r][data.move.c])){
-        return { r: data.move.r, c: data.move.c, think: ENGINE_LABELS[eng] || "离线引擎" };
+      const timer = setTimeout(() => link.abort(), effTimeout + 20000);
+      try{
+        const res = await fetch(LLM_PROXY + "/ask_engine", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ moves: moves || Game.history.map(m => [m.r, m.c]), timeout: effTimeout, engine: eng, forbid, ultra }),
+          signal: link.signal,
+        });
+        if(!res.ok){ lastErr = "HTTP " + res.status; await _engineRetryWait(attempt); continue; }
+        const data = await res.json();
+        if(data && data.move && inBoard(data.move.r, data.move.c) &&
+           !(moves ? moves.some(m => m[0] === data.move.r && m[1] === data.move.c)
+                   : Game.board[data.move.r][data.move.c])){
+          return { r: data.move.r, c: data.move.c, think: ENGINE_LABELS[eng] || "离线引擎" };
+        }
+        lastErr = data && data.err ? data.err : "非法响应";
+        // ok:false（引擎残留/非法落点/禁手点）：后端已重建一次，这里再给一轮机会；两轮都败则兜底
+        if(data && data.ok === false && attempt === 0){ await _engineRetryWait(attempt); continue; }
+        return null;
+      }finally{
+        clearTimeout(timer);
+        link.cleanup();
       }
-      lastErr = data && data.err ? data.err : "非法响应";
-      // ok:false（引擎残留/非法落点/禁手点）：后端已重建一次，这里再给一轮机会；两轮都败则兜底
-      if(data && data.ok === false && attempt === 0){ await _engineRetryWait(attempt); continue; }
-      return null;
     }catch(e){
       // 思考超时（AbortError）：连接是通的，极限档长思考属正常——不做网络重试，直接兜底
       if(e.name === "AbortError"){ return null; }

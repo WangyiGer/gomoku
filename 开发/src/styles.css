@@ -290,15 +290,22 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 .timer-display.warn{color:var(--red,#e74c3c);animation:timerPulse 1s infinite;}
 @keyframes timerPulse{0%,100%{opacity:1}50%{opacity:.5}}
 .board-status{margin-left:auto;font-size:13px;color:var(--sub);display:flex;align-items:center;gap:8px;}
-.thinking{display:none;align-items:center;gap:6px;color:var(--gold);}
-.thinking.on{display:inline-flex;}
+.ai-think-bar{
+  display:none;align-items:center;gap:8px;margin:-2px 4px 10px;padding:7px 10px;
+  min-height:36px;border:1px solid rgba(111,214,232,.25);border-radius:10px;
+  background:linear-gradient(90deg,rgba(111,214,232,.10),rgba(232,197,132,.04));
+  color:var(--sub);font-size:12px;
+}
+.ai-think-bar.on{display:flex;}
+.ai-think-dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--cyan);box-shadow:0 0 8px rgba(111,214,232,.65);}
+.ai-think-stage{color:var(--text);font-weight:700;white-space:nowrap;}
+.ai-think-meta{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.ai-think-meta b{color:var(--cyan);font-family:var(--mono);font-weight:700;}
+.ai-think-sep{color:var(--dim);margin:0 2px;}
+.ai-think-bar .btn-cancel-ai{margin-left:auto;flex:none;}
 .btn-cancel-ai{padding:2px 10px;font-size:11px;border:1px solid var(--gold);border-radius:3px;background:transparent;color:var(--gold);cursor:pointer;transition:var(--tfn-btn);}
 .btn-cancel-ai:hover{background:var(--gold);color:#000;}
-.dots{display:inline-flex;gap:3px;}
-.dots i{width:4px;height:4px;border-radius:50%;background:var(--gold);animation:blink 1.2s infinite;}
-.dots i:nth-child(2){animation-delay:.2s;}
-.dots i:nth-child(3){animation-delay:.4s;}
-@keyframes blink{0%,80%,100%{opacity:.2;}40%{opacity:1;}}
+.btn-cancel-ai:disabled{opacity:.55;cursor:wait;}
 .board-wrap{
   position:relative;width:100%;aspect-ratio:1;border-radius:12px;overflow:hidden;
   max-width:calc(100vh - 210px);margin:0 auto;
@@ -1347,6 +1354,10 @@ header::after{
   /* 390px 宽度下保留图标与四个主导航，品牌全称仍在 <title>。 */
   .logo h1{display:none;}
   .logo{gap:0;}
+  .ai-think-bar{gap:5px;padding:6px 8px;font-size:11px;}
+  .ai-think-stage{font-size:11px;}
+  .ai-think-meta{font-size:10px;gap:3px;}
+  .ai-think-bar .btn-cancel-ai{padding:2px 7px;font-size:10px;}
 }
 
 /* ============================================================

@@ -68,7 +68,7 @@ Worker 段 = `core/consts.js` + `core/rules.js` + `ai/worker.js`（`build.py` �
 | `worker_client.js` | Worker 生命周期（Blob 内联）、`_workerPending`、`callAI(type,payload)` |
 | `winprob.js` | 主线程实时胜率封装 `winProb`（依赖 Game 状态；评估栈 `getLines/PATTERNS/lineScore/evaluateFor/winProbRaw` 与 `DIFF_CFG` 已并入 `core/rules.js`） |
 | `proxy_health.js` | 代理健康**唯一入口** `ProxyHealth`：`get()` 带 TTL 缓存（在线 20s/离线 4s）与并发去重、`ping()`、`waitReady()` 冷启动短轮询（带轮次上限）、`markOffline()/onRestore()`、离线每 10s 后台复检、恢复回调；远程走子与状态灯统一经此判定，避免多处重复探测与 toast 刷屏 |
-| `remote_move.js` | `aiMoveDeepSeek`（经代理 `/ask`）、`aiMoveEngine`（经代理 `/ask_engine`）、`LLM_PROXY`、`ENGINE_LABELS`；**分级连接**：走子前先 `ProxyHealth.get`，离线先 `waitReady`（引擎 7s/极限 12s/大模型 6s）仍败则立即返回 `null` 交本地兜底、不做长重试；思考超时（AbortError）不重试；识别 429 额度耗尽/无 Key 立即失败；机机对战按传入 `moves` 校验占位 |
+| `remote_move.js` | `aiMoveDeepSeek`（经代理 `/ask`）、`aiMoveEngine`（经代理 `/ask_engine`）、`LLM_PROXY`、`ENGINE_LABELS`；**分级连接**：走子前先 `ProxyHealth.get`，离线先 `waitReady`（引擎 7s/极限 12s/大模型 6s）仍败则立即返回 `null` 交本地兜底、不做长重试；`_linkAbort` 合并请求自身超时与玩家取消信号，取消后不重试；思考超时（AbortError）不重试；识别 429 额度耗尽/无 Key 立即失败；机机对战按传入 `moves` 校验占位 |
 | `fallback.js` | Worker/远程故障时的简单威胁启发兜底 `fallbackMove` |
 
 ### features/ — 功能层
@@ -90,11 +90,10 @@ Worker 段 = `core/consts.js` + `core/rules.js` + `ai/worker.js`（`build.py` �
 | 文件 | 职责 |
 |---|---|
 | `board_render.js` | Canvas 棋盘渲染（对局/复盘/学习共用）：`renderCanvas/drawStone/drawMark`、星空星点 `STAR_POINTS`、`bindResize` |
-| `play_ui.js` | 对局界面：`renderGameUI/renderGameCanvas`、实时胜率刷新与渲染、星空背景初始化、`toast`、`bindGameUI` |
+| `play_ui.js` | 对局界面：`renderGameUI/renderGameCanvas`、实时胜率刷新与渲染、星空背景初始化、`toast`、`bindGameUI`；AI 思考条 `#aiThinkBar` 的计时/阶段/搜索上限，取消按钮显隐由 `thinking` 驱动 |
 | `ui_core.js` | 复盘界面：`Review`、`openReview/renderReviewWith/loadAIReview/closeReview`、快照栏、胜率曲线图 `drawReviewChart` |
 | `llm_status.js` | 状态灯（按难度分流：极限档经 `ProxyHealth` 显示代理就绪状态、5s 轮询；大模型档显示 Key/额度）、自动重连、难度分段同步 `updateDiffSeg`、`switchEngine`；本地档隐藏状态灯。主路径不展示引擎型号，具体引擎只在高级设置。 |
 | `sound.js` | Web Audio 合成落子音效 `playStoneSound` |
-| `wait_panel.js` | AI 思考等待面板 `WaitUI`：推演雷达、棋谚/冷知识轮播、计时、星尘涟漪、「猜下一手」「放弃等待」；显隐由 renderGameUI 按 thinking 驱动 |
 
 ### app/ — 入口
 | 文件 | 职责 |
@@ -125,8 +124,9 @@ Worker 段 = `core/consts.js` + `core/rules.js` + `ai/worker.js`（`build.py` �
    ├─ scheduleAI 按难度分发：
    │     easy/hard → callAI("move")  → worker.aiMove
    │     dsp       → aiMoveDeepSeek  → 代理 /ask → 玩家配置的大模型服务
-   │     ultra     → aiMoveEngine    → 代理 /ask_engine → 引擎子进程（不限时长）
+   │     ultra     → aiMoveEngine    → 代理 /ask_engine → 引擎子进程（每手最多 300 秒）
    │   （失败/超时 → 重试 → fallbackMove 兜底，不卡死）
+   │   （玩家取消 → AbortSignal 中止 /ask 或 /ask_engine → 本手走 callAI("move") 本地兜底）
    │
    ├─ AI placeStone → doWinFlow
    │

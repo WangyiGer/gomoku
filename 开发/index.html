@@ -300,15 +300,22 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 .timer-display.warn{color:var(--red,#e74c3c);animation:timerPulse 1s infinite;}
 @keyframes timerPulse{0%,100%{opacity:1}50%{opacity:.5}}
 .board-status{margin-left:auto;font-size:13px;color:var(--sub);display:flex;align-items:center;gap:8px;}
-.thinking{display:none;align-items:center;gap:6px;color:var(--gold);}
-.thinking.on{display:inline-flex;}
+.ai-think-bar{
+  display:none;align-items:center;gap:8px;margin:-2px 4px 10px;padding:7px 10px;
+  min-height:36px;border:1px solid rgba(111,214,232,.25);border-radius:10px;
+  background:linear-gradient(90deg,rgba(111,214,232,.10),rgba(232,197,132,.04));
+  color:var(--sub);font-size:12px;
+}
+.ai-think-bar.on{display:flex;}
+.ai-think-dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--cyan);box-shadow:0 0 8px rgba(111,214,232,.65);}
+.ai-think-stage{color:var(--text);font-weight:700;white-space:nowrap;}
+.ai-think-meta{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.ai-think-meta b{color:var(--cyan);font-family:var(--mono);font-weight:700;}
+.ai-think-sep{color:var(--dim);margin:0 2px;}
+.ai-think-bar .btn-cancel-ai{margin-left:auto;flex:none;}
 .btn-cancel-ai{padding:2px 10px;font-size:11px;border:1px solid var(--gold);border-radius:3px;background:transparent;color:var(--gold);cursor:pointer;transition:var(--tfn-btn);}
 .btn-cancel-ai:hover{background:var(--gold);color:#000;}
-.dots{display:inline-flex;gap:3px;}
-.dots i{width:4px;height:4px;border-radius:50%;background:var(--gold);animation:blink 1.2s infinite;}
-.dots i:nth-child(2){animation-delay:.2s;}
-.dots i:nth-child(3){animation-delay:.4s;}
-@keyframes blink{0%,80%,100%{opacity:.2;}40%{opacity:1;}}
+.btn-cancel-ai:disabled{opacity:.55;cursor:wait;}
 .board-wrap{
   position:relative;width:100%;aspect-ratio:1;border-radius:12px;overflow:hidden;
   max-width:calc(100vh - 210px);margin:0 auto;
@@ -1357,6 +1364,10 @@ header::after{
   /* 390px 宽度下保留图标与四个主导航，品牌全称仍在 <title>。 */
   .logo h1{display:none;}
   .logo{gap:0;}
+  .ai-think-bar{gap:5px;padding:6px 8px;font-size:11px;}
+  .ai-think-stage{font-size:11px;}
+  .ai-think-meta{font-size:10px;gap:3px;}
+  .ai-think-bar .btn-cancel-ai{padding:2px 7px;font-size:10px;}
 }
 
 /* ============================================================
@@ -1531,10 +1542,14 @@ header::after{
           <span class="board-status">
             <span class="game-state-badge" id="gameStateBadge">未开始</span>
             <span class="timer-display" id="timerDisplay" hidden></span>
-            <span class="thinking" id="thinking"><span>AI 思考中</span><span class="dots"><i></i><i></i><i></i></span></span>
-            <button class="btn-cancel-ai" id="btnCancelAI" hidden title="取消当前 AI 思考，使用本地算法兜底">取消</button>
             <span id="stepCount">第 1 手</span>
           </span>
+        </div>
+        <div class="ai-think-bar" id="aiThinkBar" aria-hidden="true">
+          <span class="ai-think-dot" aria-hidden="true"></span>
+          <span class="ai-think-stage" id="aiThinkStage" role="status">AI 思考中</span>
+          <span class="ai-think-meta">已思考 <b id="aiThinkElapsed">0.0s</b><span class="ai-think-sep">·</span><span id="aiThinkDepth">搜索上限 4 层</span></span>
+          <button class="btn-cancel-ai" id="btnCancelAI" type="button" hidden title="取消当前 AI 思考，立即用本地算法完成这一手">取消并兜底</button>
         </div>
         <div class="board-wrap" id="gameBoardWrap">
           <canvas id="gameCanvas" role="img" aria-label="五子棋对局棋盘，15 乘 15；用鼠标或触摸点击交叉点落子"></canvas>
@@ -5278,6 +5293,22 @@ var ProxyHealth = (function () {
 /* 大模型：经本地代理（gomoku_llm_server.py）调用玩家在设置面板配置的服务 */
 const LLM_PROXY = "http://127.0.0.1:8766";  // 8765 被工作区沙箱服务占用，代理改用 LLM_PORT=8766
 
+/* 把「请求自身超时」与「玩家取消」合流到同一个 AbortSignal；
+   取消后 fetch 立即 reject，调用方据此改走本地 Worker 兜底。 */
+function _linkAbort(external){
+  const ctl = new AbortController();
+  const onAbort = function(){ try{ ctl.abort(); }catch(e){} };
+  if(external){
+    if(external.aborted) onAbort();
+    else external.addEventListener("abort", onAbort, {once:true});
+  }
+  return {
+    signal: ctl.signal,
+    abort: onAbort,
+    cleanup: function(){ if(external) external.removeEventListener("abort", onAbort); }
+  };
+}
+
 /* 离线提示去重：同一段离线期只提示一次，恢复后重置（避免每手 toast 刷屏） */
 var _proxyOfflineWarned = false;
 function _proxyOfflineToast(scope){
@@ -5293,6 +5324,7 @@ function _proxyOfflineToast(scope){
 }
 
 async function aiMoveDeepSeek(moves, opts){
+  const external = opts && opts.signal;
   const forbid = (opts && opts.forbid !== undefined) ? opts.forbid : (Game.forbid ? 1 : 0);
   // 连接前置：代理离线时先给冷启动窗口（bat 正在拉起代理的场景），仍离线则直接兜底
   let h = await ProxyHealth.get();
@@ -5300,33 +5332,39 @@ async function aiMoveDeepSeek(moves, opts){
     h = await ProxyHealth.waitReady(6000);
     if(h.state !== "online"){ _proxyOfflineToast("大模型"); return null; }
   }
+  if(external && external.aborted) return null;
   let lastErr = "";
   for(let attempt = 0; attempt < 2; attempt++){   // 仅对「已建立连接后的瞬时异常」重试 1 次
+    if(external && external.aborted) return null;
     try{
-      const ctl = new AbortController();
-      const timer = setTimeout(() => ctl.abort(), 45000);
-      const res = await fetch(LLM_PROXY + "/ask", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ moves: moves || Game.history.map(m => [m.r, m.c]), with_think: true, forbid, style: Game.style || "balanced" }),
-        signal: ctl.signal,
-      });
-      clearTimeout(timer);
-      if(!res.ok){ lastErr = "HTTP " + res.status; await _llmRetryWait(attempt); continue; }
-      const data = await res.json();
-      if(data && data.move && inBoard(data.move.r, data.move.c) && !Game.board[data.move.r][data.move.c]){
-        return { r: data.move.r, c: data.move.c, think: data.think || "" };
+      const link = _linkAbort(external);
+      const timer = setTimeout(() => link.abort(), 45000);
+      try{
+        const res = await fetch(LLM_PROXY + "/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ moves: moves || Game.history.map(m => [m.r, m.c]), with_think: true, forbid, style: Game.style || "balanced" }),
+          signal: link.signal,
+        });
+        if(!res.ok){ lastErr = "HTTP " + res.status; await _llmRetryWait(attempt); continue; }
+        const data = await res.json();
+        if(data && data.move && inBoard(data.move.r, data.move.c) && !Game.board[data.move.r][data.move.c]){
+          return { r: data.move.r, c: data.move.c, think: data.think || "" };
+        }
+        // 额度耗尽 / 未配置 Key：重试无意义（不会因为多等几秒就恢复），立即失败走本地兜底
+        if(data && data.ok === false && (data.code === "quota_exhausted" || data.code === "no_api_key")){
+          if(typeof toast === "function") toast(data.err || "大模型不可用，本手使用本地 AI 兜底");
+          return null;
+        }
+        lastErr = data && data.err ? data.err : "非法响应";
+        await _llmRetryWait(attempt);
+      }finally{
+        clearTimeout(timer);
+        link.cleanup();
       }
-      // 额度耗尽 / 未配置 Key：重试无意义（不会因为多等几秒就恢复），立即失败走本地兜底
-      if(data && data.ok === false && (data.code === "quota_exhausted" || data.code === "no_api_key")){
-        if(typeof toast === "function") toast(data.err || "大模型不可用，本手使用本地 AI 兜底");
-        return null;
-      }
-      lastErr = data && data.err ? data.err : "非法响应";
-      await _llmRetryWait(attempt);
     }catch(e){
       // 思考超时（AbortError）不做网络重试；连接中断才标记离线并在首轮快速探活一次
-      if(e.name === "AbortError"){ lastErr = "超时"; break; }
+      if(e.name === "AbortError"){ lastErr = (external && external.aborted) ? "已取消" : "超时"; break; }
       lastErr = String(e.message || e);
       ProxyHealth.markOffline();
       if(attempt === 0){
@@ -5369,6 +5407,7 @@ function warmEngine(name, timeoutMs){
    改名前务必同步 scripts/check_docs.js 的引擎一致性门禁。 */
 const ENGINE_LABELS = { rapfi:"弈心 Rapfi（NNUE 深度搜索）", figrid:"图格里德 FIGRID（NNUE α-β）", yixin:"Rapfi 别名（与 Rapfi 同引擎，非 Yixin）", yixin18:"弈心 2018（六连冠引擎）", rapfi25:"Rapfi 2025（Gomocup 冠军·NNUE）", fusion:"融合·自研（本地算杀+搜索）", vote:"多引擎会诊（融合+引擎投票）" };
 async function aiMoveEngine(moves, timeoutMs, opts){
+  const external = opts && opts.signal;
   const eng = (opts && opts.engine) || Game._engName || "rapfi";
   const forbid = (opts && opts.forbid !== undefined) ? opts.forbid : (Game.forbid ? 1 : 0);
   const effTimeout = timeoutMs || ENGINE_TIMEOUT_MS;
@@ -5381,31 +5420,37 @@ async function aiMoveEngine(moves, timeoutMs, opts){
     health = await ProxyHealth.waitReady(ultra ? 12000 : 7000);
     if(health.state !== "online"){ _proxyOfflineToast("本地引擎"); return null; }
   }
+  if(external && external.aborted) return null;
 
   // 2) 已确认代理在线：最多 2 次尝试（第 2 次用于引擎状态残留后由后端重建）
   for(let attempt = 0; attempt < 2; attempt++){
+    if(external && external.aborted) return null;
     try{
-      const ctl = new AbortController();
+      const link = _linkAbort(external);
       // 请求超时 = 引擎思考时长 + 20s 缓冲（冷启动加载权重 + 代理/子进程开销）
-      const timer = setTimeout(() => ctl.abort(), effTimeout + 20000);
-      const res = await fetch(LLM_PROXY + "/ask_engine", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ moves: moves || Game.history.map(m => [m.r, m.c]), timeout: effTimeout, engine: eng, forbid, ultra }),
-        signal: ctl.signal,
-      });
-      clearTimeout(timer);
-      if(!res.ok){ lastErr = "HTTP " + res.status; await _engineRetryWait(attempt); continue; }
-      const data = await res.json();
-      if(data && data.move && inBoard(data.move.r, data.move.c) &&
-         !(moves ? moves.some(m => m[0] === data.move.r && m[1] === data.move.c)
-                 : Game.board[data.move.r][data.move.c])){
-        return { r: data.move.r, c: data.move.c, think: ENGINE_LABELS[eng] || "离线引擎" };
+      const timer = setTimeout(() => link.abort(), effTimeout + 20000);
+      try{
+        const res = await fetch(LLM_PROXY + "/ask_engine", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ moves: moves || Game.history.map(m => [m.r, m.c]), timeout: effTimeout, engine: eng, forbid, ultra }),
+          signal: link.signal,
+        });
+        if(!res.ok){ lastErr = "HTTP " + res.status; await _engineRetryWait(attempt); continue; }
+        const data = await res.json();
+        if(data && data.move && inBoard(data.move.r, data.move.c) &&
+           !(moves ? moves.some(m => m[0] === data.move.r && m[1] === data.move.c)
+                   : Game.board[data.move.r][data.move.c])){
+          return { r: data.move.r, c: data.move.c, think: ENGINE_LABELS[eng] || "离线引擎" };
+        }
+        lastErr = data && data.err ? data.err : "非法响应";
+        // ok:false（引擎残留/非法落点/禁手点）：后端已重建一次，这里再给一轮机会；两轮都败则兜底
+        if(data && data.ok === false && attempt === 0){ await _engineRetryWait(attempt); continue; }
+        return null;
+      }finally{
+        clearTimeout(timer);
+        link.cleanup();
       }
-      lastErr = data && data.err ? data.err : "非法响应";
-      // ok:false（引擎残留/非法落点/禁手点）：后端已重建一次，这里再给一轮机会；两轮都败则兜底
-      if(data && data.ok === false && attempt === 0){ await _engineRetryWait(attempt); continue; }
-      return null;
     }catch(e){
       // 思考超时（AbortError）：连接是通的，极限档长思考属正常——不做网络重试，直接兜底
       if(e.name === "AbortError"){ return null; }
@@ -6099,6 +6144,7 @@ const Game = {
   _engName: "rapfi25",     // 极限档当前选择的引擎（具体只在高级设置可见）
   _aiProb: null,       // 最近一步 AI 的启发式胜率估计
   _session: 0,         // 对局会话编号：新开局 +1，防止旧 AI 响应误落子
+  _aiCanceled: false,  // 玩家是否已取消当前 AI 等待（取消后本手走本地兜底）
   _probTrace: [],      // 本局每步后的黑方胜率轨迹（与 history 对齐，终局时随对局一起存档）
   _hint: null,         // B1 提示：本地 AI 建议落子点（点「提示」后标记，落子/悔棋/重开清除）
   forbid: false,        // 禁手开关：false 自由规则 / true 黑棋三三、四四、长连禁手
@@ -6296,6 +6342,13 @@ function setHandicap(n){
 
 /* 方案4：设置切换不再锁定，改为「进行中切换→确认弹窗→作废重开」；见各 seg 点击监听。 */
 function resetGame(){
+  clearTimeout(aiTimer);
+  if(Game._aiAbort){
+    try{ Game._aiAbort.abort(); }catch(e){}
+    Game._aiAbort = null;
+  }
+  Game._aiCanceled = false;
+  if(typeof stopAIThinking === "function") stopAIThinking();
   Game.board = newBoard();
   Game._session = (Game._session || 0) + 1;
   Game.turn = BLACK;                    // 五子棋黑先；执白时由 AI（黑）先行
@@ -6451,6 +6504,12 @@ function placeStone(r, c, color){
 
 function endGame(winner, sub){
   stopGameTimer();                                      // 任何终局都停止限时计时器，避免 interval 泄漏
+  clearTimeout(aiTimer);
+  if(Game._aiAbort){
+    try{ Game._aiAbort.abort(); }catch(e){}
+    Game._aiAbort = null;
+  }
+  if(typeof stopAIThinking === "function") stopAIThinking();
   /* 推演局（What-if 分支）：不计战绩、不进擂台/埋点/远程裁决、不弹终局复盘，只刷界面 */
   if(Game._whatif){
     Game.thinking = false;
@@ -6694,19 +6753,26 @@ async function scheduleAI(){
   if(Game.over || Game.mode!=="ai" || Game.turn===Game.playerColor) return;
   const session = Game._session;
   Game.thinking = true;
+  Game._aiCanceled = false;
   renderGameUI();
   renderGameCanvas();
   clearTimeout(aiTimer);
-  // 显示取消按钮
-  var cancelBtn = $("btnCancelAI");
-  if(cancelBtn) cancelBtn.hidden = false;
   Game._aiAbort = new AbortController();
+  const aiSignal = Game._aiAbort.signal;
+  if(typeof startAIThinking === "function") startAIThinking(Game.difficulty, "primary");
   aiTimer = setTimeout(async () => {
+    if(session !== Game._session || Game.over || !Game.thinking) return;
+    const canceled = function(){
+      return !!(Game._aiCanceled || session !== Game._session || !Game._aiAbort);
+    };
     let move = null;
-    if(Game.difficulty === "dsp"){
+    if(Game.difficulty === "dsp" && !canceled()){
       $("gameHint").textContent = "大模型思考中（约 3-15 秒）…请稍候";
-      move = await aiMoveDeepSeek();
-      if(move){
+      if(typeof setAIThinkingPhase === "function") setAIThinkingPhase("dsp", "primary");
+      move = await aiMoveDeepSeek(undefined, { signal: aiSignal });
+      if(canceled()){
+        move = null;
+      }else if(move){
         Game._llmFail = 0;
       }else{
         // 智能回退：单次失败用本地 AI 兜底，连续失败 2 次才正式回退
@@ -6721,17 +6787,27 @@ async function scheduleAI(){
           toast("大模型响应异常，本手使用本地 AI 兜底");
         }
       }
-    }else if(Game.difficulty === "ultra"){
+    }else if(Game.difficulty === "ultra" && !canceled()){
       // 极限档：长考、全力深度推演，默认 Rapfi 2025，可在 engSub 切换其他引擎
       const _ultraEng = Game._engName || "rapfi25";
       $("gameHint").textContent = "极限模式长考中（每手最多 300 秒，通常数十秒）…请稍候";
-      move = await aiMoveEngine(undefined, ULTRA_TIMEOUT_MS, { engine:_ultraEng, ultra:true });
-      if(!move){
+      if(typeof setAIThinkingPhase === "function") setAIThinkingPhase("ultra", "primary");
+      move = await aiMoveEngine(undefined, ULTRA_TIMEOUT_MS, { engine:_ultraEng, ultra:true, signal:aiSignal });
+      if(canceled()){
+        move = null;
+      }else if(!move){
         toast("极限模式异常，本手使用本地 AI 兜底");
       }
     }
+    if(session !== Game._session) return;   // 新对局已开始，丢弃旧响应
+    if(Game.over){
+      Game.thinking = false;
+      if(typeof stopAIThinking === "function") stopAIThinking();
+      return;
+    }
     if(!move){
-      // 本地 AI：异步走 Worker，深搜不阻塞界面
+      // 本地 AI：异步走 Worker，深搜不阻塞界面；取消远程思考后也走这里兜底
+      if(typeof setAIThinkingPhase === "function") setAIThinkingPhase(Game.difficulty, "fallback");
       const res = await callAI("move", {
         board: Game.board, me: Game.turn,
         diff: (Game.difficulty === "dsp" || Game.difficulty === "ultra") ? "hard" : Game.difficulty,
@@ -6746,8 +6822,7 @@ async function scheduleAI(){
         toast("AI 计算异常，已使用兜底策略");
       }
     }
-    if(session !== Game._session) return;   // 新对局已开始，丢弃旧响应
-    if(Game.over){ Game.thinking = false; return; }
+    if(session !== Game._session) return;   // 本地兜底期间也可能已开新局
     placeStone(move.r, move.c, Game.turn);
     if(move && move.think){
       // 极限档的具体引擎名只留在高级设置，主路径只描述“长考”这件事
@@ -6763,10 +6838,9 @@ async function scheduleAI(){
         : "五子棋规则：黑白轮流落子，先连成五子（横、竖、斜）者获胜，本局为自由规则、不限禁手。轮到你落子。";
     }
     Game.thinking = false;
-    // 隐藏取消按钮
-    var cancelBtn = $("btnCancelAI");
-    if(cancelBtn) cancelBtn.hidden = true;
+    if(typeof stopAIThinking === "function") stopAIThinking();
     Game._aiAbort = null;
+    Game._aiCanceled = false;
     renderGameUI();
     renderGameCanvas();
     doWinFlow();
@@ -6829,12 +6903,19 @@ function undo(){
   var btn = document.getElementById("btnCancelAI");
   if(!btn) return;
   btn.addEventListener("click", function(){
-    if(Game._aiAbort){
-      Game._aiAbort.abort();
-      toast("已取消 AI 思考，使用本地算法兜底");
+    if(!Game.thinking) return;
+    Game._aiCanceled = true;
+    if(typeof setAIThinkingPhase === "function"){
+      setAIThinkingPhase(Game.difficulty, "fallback");
     }
-    var cancelBtn = $("btnCancelAI");
-    if(cancelBtn) cancelBtn.hidden = true;
+    if(Game._aiAbort){
+      try{ Game._aiAbort.abort(); }catch(e){}
+      toast("已取消等待，本手改由本地算法完成");
+    }else{
+      toast("正在本地兜底，请稍候");
+    }
+    btn.disabled = true;
+    btn.textContent = "正在兜底…";
   });
 })();
 
@@ -7111,7 +7192,12 @@ function renderGameUI(){
   const dot = $("turnDot");
   dot.className = "turn-dot " + (Game.turn===BLACK ? "b" : "w");
   const thinking = Game.thinking && !Game.over;
-  $("thinking").classList.toggle("on", thinking);
+  const thinkBar = $("aiThinkBar");
+  if(thinkBar){
+    thinkBar.classList.toggle("on", thinking);
+    thinkBar.setAttribute("aria-hidden", thinking ? "false" : "true");
+  }
+  if(!thinking && typeof stopAIThinking === "function") stopAIThinking();
   let turnText;
   if(Game.over){
     turnText = "对局结束";
@@ -7173,6 +7259,66 @@ function renderGameUI(){
     }
   }
   refreshWinProb();
+}
+
+/* ---- AI 思考透明 ----
+   只描述当前阶段、搜索上限与已等待时长；不臆造引擎内部深度。
+   取消按钮由 game.js 绑定，这里只负责计时与文案。 */
+let _aiThinkStartedAt = 0;
+let _aiThinkTimer = 0;
+function _aiThinkCopy(diff, phase){
+  if(phase === "fallback"){
+    return { stage:"本地兜底中", depth:"搜索上限 4 层" };
+  }
+  if(diff === "dsp"){
+    return { stage:"等待大模型响应", depth:"模型推理" };
+  }
+  if(diff === "ultra"){
+    return { stage:"深度推演中", depth:"上限 300 秒" };
+  }
+  const cfg = DIFF_CFG[diff] || DIFF_CFG.hard;
+  return { stage:"本地搜索中", depth:"上限 " + (cfg.depth || 4) + " 层" };
+}
+function _renderAIThinkElapsed(){
+  const el = $("aiThinkElapsed");
+  if(!el) return;
+  const sec = Math.max(0, (Date.now() - _aiThinkStartedAt) / 1000);
+  el.textContent = (sec < 10 ? sec.toFixed(1) : String(Math.floor(sec))) + "s";
+}
+function startAIThinking(diff, phase){
+  diff = diff || Game.difficulty;
+  phase = phase || "primary";
+  _aiThinkStartedAt = Date.now();
+  const bar = $("aiThinkBar");
+  if(bar){
+    bar.classList.add("on");
+    bar.setAttribute("aria-hidden", "false");
+  }
+  setAIThinkingPhase(diff, phase);
+  if(_aiThinkTimer) clearInterval(_aiThinkTimer);
+  _aiThinkTimer = setInterval(_renderAIThinkElapsed, 100);
+  _renderAIThinkElapsed();
+  const btn = $("btnCancelAI");
+  if(btn){ btn.hidden = !(diff === "dsp" || diff === "ultra"); btn.disabled = false; btn.textContent = "取消并兜底"; }
+}
+function setAIThinkingPhase(diff, phase){
+  const copy = _aiThinkCopy(diff || Game.difficulty, phase || "primary");
+  const stage = $("aiThinkStage");
+  const depth = $("aiThinkDepth");
+  if(stage) stage.textContent = copy.stage;
+  if(depth) depth.textContent = copy.depth;
+  const btn = $("btnCancelAI");
+  if(btn && phase === "fallback"){ btn.disabled = true; btn.textContent = "正在兜底…"; }
+}
+function stopAIThinking(){
+  if(_aiThinkTimer){ clearInterval(_aiThinkTimer); _aiThinkTimer = 0; }
+  const bar = $("aiThinkBar");
+  if(bar){
+    bar.classList.remove("on");
+    bar.setAttribute("aria-hidden", "true");
+  }
+  const btn = $("btnCancelAI");
+  if(btn){ btn.hidden = true; btn.disabled = false; btn.textContent = "取消并兜底"; }
 }
 
 /* ---- 实时胜率（黑方视角）----

@@ -58,10 +58,14 @@
           <span class="board-status">
             <span class="game-state-badge" id="gameStateBadge">未开始</span>
             <span class="timer-display" id="timerDisplay" hidden></span>
-            <span class="thinking" id="thinking"><span>AI 思考中</span><span class="dots"><i></i><i></i><i></i></span></span>
-            <button class="btn-cancel-ai" id="btnCancelAI" hidden title="取消当前 AI 思考，使用本地算法兜底">取消</button>
             <span id="stepCount">第 1 手</span>
           </span>
+        </div>
+        <div class="ai-think-bar" id="aiThinkBar" aria-hidden="true">
+          <span class="ai-think-dot" aria-hidden="true"></span>
+          <span class="ai-think-stage" id="aiThinkStage" role="status">AI 思考中</span>
+          <span class="ai-think-meta">已思考 <b id="aiThinkElapsed">0.0s</b><span class="ai-think-sep">·</span><span id="aiThinkDepth">搜索上限 4 层</span></span>
+          <button class="btn-cancel-ai" id="btnCancelAI" type="button" hidden title="取消当前 AI 思考，立即用本地算法完成这一手">取消并兜底</button>
         </div>
         <div class="board-wrap" id="gameBoardWrap">
           <canvas id="gameCanvas" role="img" aria-label="五子棋对局棋盘，15 乘 15；用鼠标或触摸点击交叉点落子"></canvas>
