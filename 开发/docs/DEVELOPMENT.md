@@ -56,7 +56,7 @@ node tests/run_all.js                  # 跨平台一键
 单元测试管不到「点了按钮到底有没有反应」，这一层用真实浏览器补齐：
 
 ```bash
-python scripts/run_e2e.py       # 自动起代理 + 23 组 236 条 headless 回归 + 移动端门禁 + 清理进程树
+python scripts/run_e2e.py       # 自动起代理 + 23 组 243 条 headless 回归 + 移动端门禁 + 清理进程树
 # 或手动：
 pythonw gomoku_llm_server.py
 cd tests/e2e && node e2e.js

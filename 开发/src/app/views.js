@@ -58,6 +58,8 @@ function showView(id, opts){
   opts = opts || {};
   var next = viewById(id) || VIEWS[0];
   if(!next) return null;
+  /* 移动端对局设置是底部抽屉：切走视图时先收起，避免遮罩盖住新页面 */
+  if(typeof closeGamePanel === "function") closeGamePanel();
   if(ViewRouter.current === next.id && !opts.force) return next.id;
 
   var prev = viewById(ViewRouter.current);

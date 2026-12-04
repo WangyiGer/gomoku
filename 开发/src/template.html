@@ -124,7 +124,15 @@
         </div>
       </div>
 
-      <aside class="panel">
+      <button class="game-panel-mask" id="gamePanelMask" type="button" aria-label="关闭对局设置" tabindex="-1"></button>
+      <aside class="panel" id="gamePanel" role="dialog" aria-labelledby="gamePanelTitle">
+        <div class="game-panel-head">
+          <div class="game-panel-titlewrap">
+            <b id="gamePanelTitle">对局设置</b>
+            <span>调整后立即生效</span>
+          </div>
+          <button class="game-panel-close" id="gamePanelClose" type="button" aria-label="关闭对局设置">完成</button>
+        </div>
         <div class="card">
           <div class="card-title">对弈设置</div>
           <div class="row-label">对战模式</div>
@@ -236,6 +244,32 @@
           </div>
         </div>
       </aside>
+    </div>
+    <div class="mobile-action-bar" id="mobileActionBar" role="toolbar" aria-label="对局快捷操作">
+      <button class="mab-btn primary" id="mBtnPrimary" type="button" aria-label="开始对局">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <span id="mBtnPrimaryLabel">开始对局</span>
+      </button>
+      <button class="mab-btn" id="mBtnUndo" type="button" aria-label="悔棋">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+        <span>悔棋</span>
+      </button>
+      <button class="mab-btn" id="mBtnHint" type="button" aria-label="提示">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.4 1 1.1 1 1.8v.5h6v-.5c0-.7.4-1.4 1-1.8A7 7 0 0 0 12 2z"/></svg>
+        <span>提示</span>
+      </button>
+      <button class="mab-btn" id="mBtnFavorite" type="button" aria-label="收藏本局">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <span>收藏</span>
+      </button>
+      <button class="mab-btn danger" id="mBtnResign" type="button" aria-label="认输">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v4"/><path d="M12 16h.01"/><circle cx="12" cy="12" r="10"/></svg>
+        <span>认输</span>
+      </button>
+      <button class="mab-btn" id="mBtnPanel" type="button" aria-label="打开对局设置" aria-controls="gamePanel" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>设置</span>
+      </button>
     </div>
     <!-- 中途续盘：检测到未终局草稿时询问（resume.js 自绑定，固定层覆盖全屏） -->
     <div class="overlay resume-overlay" id="resumeOverlay" role="dialog" aria-modal="true" aria-label="继续未完成的对局">

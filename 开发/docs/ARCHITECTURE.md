@@ -31,7 +31,7 @@ E:\ai开发五子棋\
 │   ├── 五子棋.bat               只拉起并健康检查本地代理，不打开界面
 │   ├── 启动五子棋.vbs           等健康检查后打开 Edge 独立应用窗口
 │   ├── release.bat              快速发版（构建 / 打包 / 启动器 / 引擎冒烟）
-│   ├── release_full.bat         最终发版（release.bat + 236 E2E + 移动端门禁）
+│   ├── release_full.bat         最终发版（release.bat + 243 E2E + 移动端门禁）
 │   ├── AGENTS.md                AI 编码纪律
 │   ├── src\                     前端源码（唯一修改入口，分层见 §3）
 │   ├── tests\                   测试（unit + 一致性 + 代理 + e2e）
@@ -90,7 +90,7 @@ Worker 段 = `core/consts.js` + `core/rules.js` + `ai/worker.js`（`build.py` �
 | 文件 | 职责 |
 |---|---|
 | `board_render.js` | Canvas 棋盘渲染（对局/复盘/学习共用）：`renderCanvas/drawStone/drawMark`、星空星点 `STAR_POINTS`、`bindResize` |
-| `play_ui.js` | 对局界面：`renderGameUI/renderGameCanvas`、实时胜率刷新与渲染、星空背景初始化、`toast`、`bindGameUI`；AI 思考条 `#aiThinkBar` 的计时/阶段/搜索上限，取消按钮显隐由 `thinking` 驱动 |
+| `play_ui.js` | 对局界面：`renderGameUI/renderGameCanvas`、实时胜率刷新与渲染、星空背景初始化、`toast`、`bindGameUI`；AI 思考条 `#aiThinkBar` 的计时/阶段/搜索上限，取消按钮显隐由 `thinking` 驱动；移动端 `#mobileActionBar` 与 `#gamePanel` 底部抽屉（`openGamePanel/closeGamePanel`，复用桌面按钮处理器与设置节点，不复制表单） |
 | `ui_core.js` | 复盘界面：`Review`、`openReview/renderReviewWith/loadAIReview/closeReview`、快照栏、胜率曲线图 `drawReviewChart` |
 | `llm_status.js` | 状态灯（按难度分流：极限档经 `ProxyHealth` 显示代理就绪状态、5s 轮询；大模型档显示 Key/额度）、自动重连、难度分段同步 `updateDiffSeg`、`switchEngine`；本地档隐藏状态灯。主路径不展示引擎型号，具体引擎只在高级设置。 |
 | `sound.js` | Web Audio 合成落子音效 `playStoneSound` |
@@ -101,6 +101,8 @@ Worker 段 = `core/consts.js` + `core/rules.js` + `ai/worker.js`（`build.py` �
 | `main.js` | 生命周期入口：**脚本末尾同步执行**（无 `DOMContentLoaded` 包裹，构建产物把 `<script>` 放在 `</body>` 前）；绑定各视图、`resetGame()`、合规初始化，并以 IIFE 注册代理心跳（`/hello` 失败每 5s 重试、15s `/health` 保活、`pagehide`/`beforeunload` 发一次 `/bye`） |
 
 `template.html`（页面骨架 + `@@CSS@@/@@WORKER@@/@@MAIN@@` 三占位符）与 `styles.css` 位于 `src/` 根。
+
+**响应式双形态**：>760px 对局页为棋盘 + 右栏设置，操作按钮在棋盘卡片底部；≤760px 棋盘独占一列，右栏 `#gamePanel` 固定在视口底部作为抽屉（`role=dialog`，打开时锁滚动、焦点陷阱、Esc/遮罩/完成关闭），`#mobileActionBar` 固定在拇指区提供主操作。两套形态共用同一批 DOM 与业务处理器，断点切换时 `matchMedia` 自动收起抽屉。
 
 ## 4. 四档 AI 与对局数据流
 

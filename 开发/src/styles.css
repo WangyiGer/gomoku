@@ -333,6 +333,8 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 
 /* ===== 侧栏 ===== */
 .panel{display:flex;flex-direction:column;gap:20px;}
+/* 移动端底部抽屉与快捷操作栏：桌面不占位、不显示 */
+.game-panel-mask,.game-panel-head,.mobile-action-bar{display:none;}
 /* 大屏（>960px）右侧栏吸顶：内容再长也能随时操作设置，不必来回滚整页 */
 @media (min-width:961px){
   .game-layout .panel{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;padding-right:4px;}
@@ -1479,4 +1481,98 @@ header::after{
 @media (pointer:coarse){
   .btn,.gl-btn,.gl-mini,.llm-check,.overlay-link{min-height:44px;}
   .seg-item{min-height:44px;}
+}
+
+/* ============================================================
+   P1-7 移动端：对局设置底部抽屉 + 主操作固定栏
+   仅 ≤760px 生效；桌面仍保留右栏设置与卡片内工具栏。
+   ============================================================ */
+@media (max-width:760px){
+  /* 给固定操作栏留出安全区，避免遮住棋谱提示/盲棋输入 */
+  #view-game{padding-bottom:calc(82px + env(safe-area-inset-bottom,0px));}
+  #view-game .board-card>.toolbar{display:none;}
+
+  .game-panel-mask{
+    display:block;position:fixed;inset:0;z-index:90;width:100%;height:100%;
+    border:0;padding:0;background:rgba(4,7,16,.62);backdrop-filter:blur(3px);
+    opacity:0;visibility:hidden;transition:opacity .24s ease,visibility .24s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  body.game-panel-open .game-panel-mask{opacity:1;visibility:visible;}
+
+  .game-layout .panel{
+    position:fixed;left:0;right:0;bottom:0;z-index:95;
+    max-height:86vh;overflow-y:auto;overscroll-behavior:contain;
+    gap:12px;padding:0 14px calc(18px + env(safe-area-inset-bottom,0px));
+    border:1px solid var(--gold-line);border-bottom:0;border-radius:18px 18px 0 0;
+    background:linear-gradient(180deg,rgba(27,36,65,.99),rgba(10,15,30,.995));
+    box-shadow:0 -22px 70px rgba(0,0,0,.62);
+    transform:translateY(105%);visibility:hidden;
+    transition:transform .28s cubic-bezier(.22,.8,.28,1),visibility .28s;
+  }
+  .game-layout .panel.on{transform:translateY(0);visibility:visible;}
+  body.game-panel-open{overflow:hidden;}
+
+  .game-panel-head{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    position:sticky;top:0;z-index:2;margin:0 -14px;padding:16px 14px 11px;
+    border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,rgba(27,36,65,.995),rgba(24,32,58,.97));
+    backdrop-filter:blur(12px);
+  }
+  .game-panel-head::before{
+    content:"";position:absolute;left:50%;top:6px;width:36px;height:3px;border-radius:2px;
+    background:rgba(232,197,132,.3);transform:translateX(-50%);
+  }
+  .game-panel-titlewrap{display:flex;flex-direction:column;gap:2px;min-width:0;}
+  .game-panel-titlewrap b{font-family:var(--serif);font-size:17px;letter-spacing:.04em;color:var(--text);}
+  .game-panel-titlewrap span{font-size:10px;color:var(--sub);}
+  .game-panel-close{
+    flex:none;min-width:64px;min-height:36px;padding:6px 14px;border-radius:10px;
+    border:1px solid var(--gold-line);background:var(--gold-soft);color:var(--gold);
+    font-size:12px;font-weight:700;cursor:pointer;
+  }
+  .game-panel-close:active{background:var(--gold);color:#181208;}
+
+  .game-layout .panel .card{padding:14px;border-radius:13px;}
+  .game-layout .panel .card-title{margin-bottom:10px;}
+  .game-panel-head+.card{padding-top:14px;}
+  .game-panel-head+.card .card-title{display:none;}
+  .game-layout .panel .settings-group>.card{margin:0 6px 6px;}
+  .game-layout .panel .summary-note{max-width:52%;}
+
+  .mobile-action-bar{
+    display:flex;align-items:stretch;gap:5px;
+    position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));
+    z-index:80;padding:6px;border-radius:16px;
+    border:1px solid rgba(232,197,132,.24);
+    background:linear-gradient(180deg,rgba(20,28,52,.96),rgba(9,13,26,.985));
+    box-shadow:0 12px 38px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.04);
+    backdrop-filter:blur(16px);
+  }
+  .mab-btn{
+    flex:1 1 0;min-width:0;min-height:48px;padding:5px 2px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    border:1px solid transparent;border-radius:11px;background:transparent;
+    color:var(--sub);font-size:10px;font-weight:650;line-height:1;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;transition:background .18s,color .18s,opacity .18s;
+  }
+  .mab-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;}
+  .mab-btn span{white-space:nowrap;}
+  .mab-btn:active{background:rgba(255,255,255,.06);color:var(--text);}
+  .mab-btn.primary{
+    flex:1.35 1 0;color:#181208;
+    background:linear-gradient(135deg,var(--gold),var(--gold-d));
+    box-shadow:0 4px 14px rgba(232,197,132,.22);
+  }
+  .mab-btn.primary:active{filter:brightness(1.06);}
+  .mab-btn.danger{color:#e88989;}
+  .mab-btn:disabled{opacity:.35;cursor:not-allowed;box-shadow:none;}
+  .mab-btn:disabled:active{background:transparent;color:var(--sub);}
+  .mab-btn.primary:disabled{color:rgba(24,18,8,.65);background:rgba(232,197,132,.35);}
+}
+@media (max-width:380px){
+  .mobile-action-bar{gap:3px;left:8px;right:8px;}
+  .mab-btn{font-size:9px;}
+  .mab-btn svg{width:17px;height:17px;}
 }

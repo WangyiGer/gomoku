@@ -40,6 +40,7 @@ node e2e.js
 | 逐项原始结果 | `docs/e2e_results_<DATE>.json`（每写完一条就落盘，进程中断也不丢数据） |
 | 分组截屏 | `_shots/e2e_<DATE>/*.png` |
 | 移动端门禁图 | `logs/mobile_gate_390.png` |
+| P1-7 移动端对局页/设置抽屉图 | `_shots/p17_mobile_game.png`、`_shots/p17_mobile_settings.png` |
 | 移动端门禁日志 | `logs/release_mobile.log` |
 
 `DATE` 默认取运行当天（本地日期，`YYYYMMDD`）；也可用环境变量 `E2E_DATE=20261203` 固定到指定日期，

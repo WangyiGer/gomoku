@@ -7,6 +7,7 @@
  * 2) 顶栏 4 个一级 tab 全部可见，nav 自身不溢出
  * 3) 6 个内容视图均可通过一级/二级入口切换且有实际布局尺寸
  * 4) 棋谱别名正确落到成长页；设置面板可打开/关闭
+ * 5) 对局页主操作固定栏可见可用，对局设置底部抽屉可开/关且不溢出
  *
  * 用法：node scripts/verify_mobile.js
  * 退出码 0 = 全部通过；1 = 有失败项。
@@ -19,6 +20,8 @@ const { launch, navigate, sleep } = require("../tests/e2e/cdp");
 const ROOT = path.resolve(__dirname, "..");
 const PAGE = pathToFileURL(path.join(ROOT, "index.html")).href;
 const SHOT = path.join(ROOT, "logs", "mobile_gate_390.png");
+const SHOT_GAME = path.join(ROOT, "_shots", "p17_mobile_game.png");
+const SHOT_DRAWER = path.join(ROOT, "_shots", "p17_mobile_settings.png");
 const TOP_VIEWS = ["game", "learn", "library", "report"];
 const CONTENT_VIEWS = ["game", "learn", "battle", "puzzle", "lab", "report"];
 const CDP_PORT = Number(process.env.MOBILE_CDP_PORT || 9223);
@@ -89,6 +92,68 @@ async function main() {
     assert(m.topTabs.length === 4, `4 个一级 tab 均存在（实际 ${m.topTabs.length}）`, failures);
     assert(m.topTabs.every(t => t.w > 0 && t.h > 0), "4 个一级 tab 均有可见尺寸", failures);
     assert(m.navScroll <= m.navClient + 1, `顶栏 nav 自身不溢出（${m.navScroll}/${m.navClient}）`, failures);
+
+    /* P1-7：对局页主操作固定栏 + 设置底部抽屉 */
+    await api.evalJS(`showView("game")`);
+    await sleep(300);
+    const mbar = await api.evalJS(`(() => {
+      const bar = document.getElementById('mobileActionBar');
+      const r = bar.getBoundingClientRect();
+      const buttons = Array.from(bar.querySelectorAll('button')).map(function(b){
+        const br = b.getBoundingClientRect();
+        return { id: b.id, label: b.textContent.trim(), w: br.width, h: br.height, disabled: b.disabled };
+      });
+      return { display: getComputedStyle(bar).display, x: r.x, y: r.y, w: r.width, h: r.height,
+               buttons: buttons, primary: document.getElementById('mBtnPrimaryLabel').textContent,
+               undoDisabled: document.getElementById('mBtnUndo').disabled };
+    })()`);
+    assert(mbar.display === "flex" && mbar.w > m.vw * 0.9 && mbar.h >= 48,
+      `移动端主操作栏可见（${mbar.display}, ${mbar.w}x${mbar.h}）`, failures);
+    assert(mbar.buttons.length === 6 && mbar.buttons.every(b => b.w > 0 && b.h > 0),
+      `主操作栏 6 个按钮均有尺寸（${mbar.buttons.length}）`, failures);
+    assert(mbar.primary === "开始对局" && mbar.undoDisabled === true,
+      `主操作初始文案/悔棋禁用正确（${mbar.primary}, undoDisabled=${mbar.undoDisabled}）`, failures);
+
+    await api.screenshot(SHOT_GAME);
+    await api.evalJS(`document.getElementById('mBtnPanel').click()`);
+    await sleep(420);
+    const drawer = await api.evalJS(`(() => {
+      const p = document.getElementById('gamePanel');
+      const r = p.getBoundingClientRect();
+      return { on: p.classList.contains('on'), role: p.getAttribute('role'),
+        ariaModal: p.getAttribute('aria-modal'), body: document.body.classList.contains('game-panel-open'),
+        visibility: getComputedStyle(p).visibility, x: r.x, y: r.y, w: r.width, h: r.height, bottom: r.bottom,
+        closeVisible: (function(){ const c = document.getElementById('gamePanelClose').getBoundingClientRect(); return c.width > 0 && c.height > 0; })(),
+        sw: document.documentElement.scrollWidth, vw: innerWidth };
+    })()`);
+    assert(drawer.on && drawer.role === "dialog" && drawer.ariaModal === "true" && drawer.body,
+      `设置抽屉打开且具备模态语义（${drawer.role}/${drawer.ariaModal}）`, failures);
+    assert(drawer.visibility === "visible" && drawer.w >= drawer.vw - 2 && drawer.bottom <= 845 && drawer.closeVisible,
+      `设置抽屉贴合视口且有可见关闭按钮（${drawer.w}x${drawer.h}, bottom=${drawer.bottom}）`, failures);
+    assert(drawer.sw <= drawer.vw + 1, `设置抽屉打开时无横向溢出（scrollWidth=${drawer.sw}）`, failures);
+    await api.screenshot(SHOT_DRAWER);
+
+    await api.evalJS(`document.getElementById('gamePanelClose').click()`);
+    await sleep(420);
+    const drawerClosed = await api.evalJS(`(() => {
+      const p = document.getElementById('gamePanel');
+      return { on: p.classList.contains('on'), ariaModal: p.getAttribute('aria-modal'),
+        body: document.body.classList.contains('game-panel-open'),
+        visibility: getComputedStyle(p).visibility, focus: document.activeElement && document.activeElement.id };
+    })()`);
+    assert(!drawerClosed.on && !drawerClosed.body && drawerClosed.ariaModal === null,
+      `设置抽屉关闭并解除模态（on=${drawerClosed.on}, body=${drawerClosed.body}）`, failures);
+    assert(drawerClosed.visibility === "hidden" && drawerClosed.focus === "mBtnPanel",
+      `设置抽屉关闭后隐藏且焦点归还（visibility=${drawerClosed.visibility}, focus=${drawerClosed.focus}）`, failures);
+
+    await api.evalJS(`document.getElementById('mBtnPrimary').click()`);
+    await sleep(260);
+    const primaryStarted = await api.evalJS(`({ started: Game.started,
+      label: document.getElementById('mBtnPrimaryLabel').textContent })`);
+    assert(primaryStarted.started && primaryStarted.label === "新开局",
+      `主操作栏可开始对局并切换为“新开局”（${primaryStarted.label}, started=${primaryStarted.started}）`, failures);
+    await api.evalJS(`resetGame()`);
+    await sleep(160);
 
     /* 一级入口：对局 / 训练 / 棋谱 / 成长 */
     for (const id of TOP_VIEWS) {
