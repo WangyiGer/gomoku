@@ -16,7 +16,7 @@
 | 大模型 | 玩家自配（兼容 OpenAI 接口，`llm_config.local.json` 优先） | 经本地代理转发，API Key 只存本地、不暴露给浏览器 |
 
 **设计原则**：前端零依赖、单文件交付；重计算全部移出主线程（Worker / 代理子进程）；
-AI 走子来源明确（本地算法 / 大模型 / 离线引擎 / 终极引擎四档），代理只做转发与封装，不实现搜索算法。
+AI 走子来源明确（陪练 / 对手 / 大模型 / 极限四档），代理只做转发与封装，不实现搜索算法。
 
 ## 2. 目录结构
 
@@ -68,7 +68,7 @@ Worker 段 = `core/consts.js` + `core/rules.js` + `ai/worker.js`（`build.py` �
 | `worker_client.js` | Worker 生命周期（Blob 内联）、`_workerPending`、`callAI(type,payload)` |
 | `winprob.js` | 主线程实时胜率封装 `winProb`（依赖 Game 状态；评估栈 `getLines/PATTERNS/lineScore/evaluateFor/winProbRaw` 与 `DIFF_CFG` 已并入 `core/rules.js`） |
 | `proxy_health.js` | 代理健康**唯一入口** `ProxyHealth`：`get()` 带 TTL 缓存（在线 20s/离线 4s）与并发去重、`ping()`、`waitReady()` 冷启动短轮询（带轮次上限）、`markOffline()/onRestore()`、离线每 10s 后台复检、恢复回调；远程走子与状态灯统一经此判定，避免多处重复探测与 toast 刷屏 |
-| `remote_move.js` | `aiMoveDeepSeek`（经代理 `/ask`）、`aiMoveEngine`（经代理 `/ask_engine`）、`LLM_PROXY`、`ENGINE_LABELS`；**分级连接**：走子前先 `ProxyHealth.get`，离线先 `waitReady`（引擎 7s/终极 12s/大模型 6s）仍败则立即返回 `null` 交本地兜底、不做长重试；思考超时（AbortError）不重试；识别 429 额度耗尽/无 Key 立即失败；机机对战按传入 `moves` 校验占位 |
+| `remote_move.js` | `aiMoveDeepSeek`（经代理 `/ask`）、`aiMoveEngine`（经代理 `/ask_engine`）、`LLM_PROXY`、`ENGINE_LABELS`；**分级连接**：走子前先 `ProxyHealth.get`，离线先 `waitReady`（引擎 7s/极限 12s/大模型 6s）仍败则立即返回 `null` 交本地兜底、不做长重试；思考超时（AbortError）不重试；识别 429 额度耗尽/无 Key 立即失败；机机对战按传入 `moves` 校验占位 |
 | `fallback.js` | Worker/远程故障时的简单威胁启发兜底 `fallbackMove` |
 
 ### features/ — 功能层
@@ -92,7 +92,7 @@ Worker 段 = `core/consts.js` + `core/rules.js` + `ai/worker.js`（`build.py` �
 | `board_render.js` | Canvas 棋盘渲染（对局/复盘/学习共用）：`renderCanvas/drawStone/drawMark`、星空星点 `STAR_POINTS`、`bindResize` |
 | `play_ui.js` | 对局界面：`renderGameUI/renderGameCanvas`、实时胜率刷新与渲染、星空背景初始化、`toast`、`bindGameUI` |
 | `ui_core.js` | 复盘界面：`Review`、`openReview/renderReviewWith/loadAIReview/closeReview`、快照栏、胜率曲线图 `drawReviewChart` |
-| `llm_status.js` | 状态灯（按难度分流：引擎/终极档经 `ProxyHealth` 显示代理与引擎待命状态、5s 轮询；大模型档显示 Key/额度）、自动重连、难度分段同步 `updateDiffSeg`、`switchEngine`；本地档隐藏状态灯 |
+| `llm_status.js` | 状态灯（按难度分流：极限档经 `ProxyHealth` 显示代理就绪状态、5s 轮询；大模型档显示 Key/额度）、自动重连、难度分段同步 `updateDiffSeg`、`switchEngine`；本地档隐藏状态灯。主路径不展示引擎型号，具体引擎只在高级设置。 |
 | `sound.js` | Web Audio 合成落子音效 `playStoneSound` |
 | `wait_panel.js` | AI 思考等待面板 `WaitUI`：推演雷达、棋谚/冷知识轮播、计时、星尘涟漪、「猜下一手」「放弃等待」；显隐由 renderGameUI 按 thinking 驱动 |
 
@@ -108,10 +108,10 @@ Worker 段 = `core/consts.js` + `core/rules.js` + `ai/worker.js`（`build.py` �
 ### AI 档位
 | 档位 | 身份代码 | 实现 | 联网 |
 |---|---|---|---|
-| 入门 | `easy` | Worker 本地浅搜（VCF/VCT + αβ + 棋型评估） | 否 |
-| 进阶 | `hard` | Worker 本地深搜 4 层 | 否 |
-| 大师 | `dsp` | 玩家自配 OpenAI 兼容大模型，经代理 `/ask`；未配置时兜底本地算法 | 配置后是 |
-| 终极 | `ultra` | 外部离线引擎不限时长（Rapfi 2025 等，可切换引擎），经代理 `/ask_engine` | 否 |
+| 陪练 | `easy` | Worker 本地浅搜（VCF/VCT + αβ + 棋型评估），会留机会 | 否 |
+| 对手 | `hard` | Worker 本地深搜 4 层，会抓漏 | 否 |
+| 大模型 | `dsp` | 玩家自配 OpenAI 兼容大模型，经代理 `/ask`；未配置时兜底本地算法 | 配置后是 |
+| 极限 | `ultra` | 离线引擎长考（每手最多 300 秒，具体引擎在高级设置切换），经代理 `/ask_engine` | 否 |
 
 ### 对局数据流
 ```
@@ -155,7 +155,7 @@ Worker 段 = `core/consts.js` + `core/rules.js` + `ai/worker.js`（`build.py` �
 报告页段位不再只按「累计局数 + 胜率」粗映射，而是逐局折算实力分（rating），由四个维度综合：
 1. **对局数**：样本门控——不足 5 局只给「见习」，高段位有局数门槛（大师 ≥25、钻石 ≥15、铂金 ≥8）；
 2. **胜负 / 胜率**：Elo 式更新，K 因子随局数下降（<20 局 K=32，<50 局 K=24，之后 16）；
-3. **对手强度**：各档基准 Elo（入门 800 / 进阶 1400 / 大师 2000 / 终极 2600），并按执子折算先手优势（执黑对手 −35、执白 +35，禁手减半）；
+3. **对手强度**：各档基准 Elo（陪练 800 / 对手 1400 / 大模型 2000 / 极限 2600），并按执子折算先手优势（执黑对手 −35、执白 +35，禁手减半）；
 4. **走子质量**：用玩家每手前后的胜率变化衡量（成杀/进攻 Δ>0 加分，漏防/送杀大回撤扣分），作为 rating 的小幅微调（±120）。
 
 段位阈值（rating 从高到低）：大师 ≥2050、钻石 ≥1800、铂金 ≥1550、黄金 ≥1350、白银 ≥1150、青铜 ≥950，其余黑铁。

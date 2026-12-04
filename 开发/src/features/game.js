@@ -13,7 +13,7 @@ const Game = {
   over: false,
   thinking: false,
   started: false,
-  _engName: "rapfi25",     // 终极档当前选择的引擎（默认冠军 Rapfi 2025），可在 engSub 切换
+  _engName: "rapfi25",     // 极限档当前选择的引擎（具体只在高级设置可见）
   _aiProb: null,       // 最近一步 AI 的启发式胜率估计
   _session: 0,         // 对局会话编号：新开局 +1，防止旧 AI 响应误落子
   _probTrace: [],      // 本局每步后的黑方胜率轨迹（与 history 对齐，终局时随对局一起存档）
@@ -465,7 +465,7 @@ function saveGameRemote(rec){
     if(rec.mode !== "ai") return;                        // 双人对战(pvp)不入 SQLite
     var diff = rec.difficulty || "hard";
     var engName = (diff === "ultra") ? (Game._engName || "rapfi") : null;
-    var aiLabel = diff === "ultra" ? (engName || "rapfi") : diff;  // 终极=具体引擎；大师=dsp；入门/进阶=档位
+    var aiLabel = diff === "ultra" ? (engName || "rapfi") : diff;  // 极限=具体引擎（仅训练归档）；其余=档位
     var playerIsBlack = rec.playerColor === BLACK;
     var body = {
       ts: rec.ts,
@@ -621,7 +621,7 @@ async function scheduleAI(){
   aiTimer = setTimeout(async () => {
     let move = null;
     if(Game.difficulty === "dsp"){
-      $("gameHint").textContent = "DeepSeek 思考中（约 3-15 秒）…请稍候";
+      $("gameHint").textContent = "大模型思考中（约 3-15 秒）…请稍候";
       move = await aiMoveDeepSeek();
       if(move){
         Game._llmFail = 0;
@@ -639,12 +639,12 @@ async function scheduleAI(){
         }
       }
     }else if(Game.difficulty === "ultra"){
-      // 终极档：不限时长全力深度推演，默认 Rapfi 2025 冠军引擎，可在 engSub 切换其他引擎
+      // 极限档：长考、全力深度推演，默认 Rapfi 2025，可在 engSub 切换其他引擎
       const _ultraEng = Game._engName || "rapfi25";
-      $("gameHint").textContent = (ENGINE_LABELS[_ultraEng] || "离线引擎") + " 全力推演中（不限时长，通常数十秒）…请稍候";
+      $("gameHint").textContent = "极限模式长考中（每手最多 300 秒，通常数十秒）…请稍候";
       move = await aiMoveEngine(undefined, ULTRA_TIMEOUT_MS, { engine:_ultraEng, ultra:true });
       if(!move){
-        toast("终极引擎异常，本手使用本地 AI 兜底");
+        toast("极限模式异常，本手使用本地 AI 兜底");
       }
     }
     if(!move){
@@ -667,9 +667,11 @@ async function scheduleAI(){
     if(Game.over){ Game.thinking = false; return; }
     placeStone(move.r, move.c, Game.turn);
     if(move && move.think){
-      $("gameHint").textContent = "AI 这手（" + LABELS[move.c] + (15 - move.r) + "）的思考：" + move.think;
+      // 极限档的具体引擎名只留在高级设置，主路径只描述“长考”这件事
+      var thinkText = (Game.difficulty === "ultra") ? "极限模式完成长考" : move.think;
+      $("gameHint").textContent = "AI 这手（" + LABELS[move.c] + (15 - move.r) + "）的思考：" + thinkText;
     }else if(Game.difficulty === "dsp"){
-      $("gameHint").textContent = "大师·大模型模式：请先启动本地代理服务（五子棋.bat）；未连接时本局自动兜底本地算法。";
+      $("gameHint").textContent = "大模型模式：请先启动本地代理服务（五子棋.bat）；未配置或未连接时本局自动兜底本地算法。";
     }else{
       // 本地引擎/内置算法不返回思考文案：这里必须按当前禁手状态给提示，
       // 不能硬编码「自由规则」，否则禁手局 AI 走完一手后提示会被错误重置成不限禁手。

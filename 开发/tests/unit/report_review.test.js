@@ -45,7 +45,7 @@ const env = loadEnv([
     createElement: () => ({ className: "", style: {}, classList: { add() {}, remove() {} }, addEventListener() {}, appendChild() {} })
   },
   Game: { over: false, win: null, forbid: false, history: [], board: null, turn: 1, mode: "ai", playerColor: 1, difficulty: "hard", _reviewType: "win" },
-  DIFF_CFG: { easy: { label: "入门" }, hard: { label: "进阶" }, dsp: { label: "大师" }, ultra: { label: "终极" } },
+  DIFF_CFG: { easy: { label: "陪练" }, hard: { label: "对手" }, dsp: { label: "大模型" }, ultra: { label: "极限" } },
   LLM_PROXY: "",
   BOARD_THEMES: { wood: { base: ["", ""], grid: "", star: "", b: ["", "", ""], w: ["", "", ""], mark: "", accent: "" } },
   renderCanvas: () => {},

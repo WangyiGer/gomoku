@@ -23,16 +23,16 @@ const ACHIEVEMENTS = [
   { id: "streak_10",   name: "十连胜",     desc: "连续赢得 10 局" },
   { id: "play_50",     name: "熟能生巧",   desc: "累计对弈满 50 局" },
   { id: "play_200",    name: "棋道常青",   desc: "累计对弈满 200 局" },
-  { id: "dsp_win",     name: "智取大师",   desc: "击败大模型（大师）难度" },
-  { id: "eng_win",     name: "地狱征服",   desc: "击败离线引擎（地狱）难度" },
-  { id: "ultra_win",   name: "登峰造极",   desc: "击败终极引擎难度" },
+  { id: "dsp_win",     name: "智取大模型", desc: "击败大模型难度" },
+  { id: "eng_win",     name: "旧版征服",   desc: "击败旧版离线档（历史记录）" },
+  { id: "ultra_win",   name: "登峰造极",   desc: "击败极限难度" },
 ];
 
 /* ================================================================
    综合段位模型 —— 四个维度共同决定（本地估算，不联网、不做在线排行）
    1) 对局数/经验：K 因子随局数衰减，局数不足只给「见习」，高段需足够样本；
    2) 胜率与胜负：Elo 式更新（赢/负/和），天然包含胜率；
-   3) 对手强度：每档 AI 有基准 Elo，击败高难度比击败入门加得多；
+   3) 对手强度：每档 AI 有基准 Elo，击败高难度比击败陪练加得多；
    4) 每局落子质量：用每手「玩家视角胜率变化 Δ」量化，抓漏防/送杀/成杀，
       作为有界微调，并真实驱动五维雷达（不使用随机分）。
    ================================================================ */
@@ -607,12 +607,12 @@ function renderReport(){
       '<div><b>' + (bN ? Math.round(bW / bN * 100) + "%" : "—") + '</b><span>执黑 ' + bW + "/" + bN + '</span></div>' +
       '<div><b>' + (wN ? Math.round(wW / wN * 100) + "%" : "—") + '</b><span>执白 ' + wW + "/" + wN + '</span></div>' +
       '<div class="rp-elo-bar"><div style="width:' + Math.max(4, Math.min(100, (es.elo - 600) / 20)) + '%"></div></div>' +
-      '<div class="rp-elo-note">' + conf + ' 自适应对手按此分数匹配，默认只在入门 / 进阶 / 终极间选择。</div>';
+      '<div class="rp-elo-note">' + conf + ' 自适应对手按此分数匹配，默认只在陪练 / 对手 / 极限间选择。</div>';
   }
 
   /* 分难度胜率（覆盖对局页全部可能档位，缺数据自动跳过） */
   var diffOrder = ["easy","hard","dsp","eng","ultra"];
-  var diffLabels = { easy:"入门", hard:"进阶", dsp:"大师", eng:"地狱", ultra:"终极" };
+  var diffLabels = { easy:"陪练", hard:"对手", dsp:"大模型", eng:"旧版离线", ultra:"极限" };
   var diffGroups = {};
   diffOrder.forEach(function(d){ diffGroups[d] = { n:0, w:0 }; });
   games.forEach(function(g){

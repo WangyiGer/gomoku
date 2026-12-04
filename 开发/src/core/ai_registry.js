@@ -7,8 +7,8 @@
 const AI_REGISTRY = [
   {
     id: "easy",
-    label: "入门",
-    desc: "Worker 浅搜 3 层",
+    label: "陪练",
+    desc: "轻松局，会留出机会",
     kind: "local",
     engine: null,
     timeout: 2000,
@@ -18,8 +18,8 @@ const AI_REGISTRY = [
   },
   {
     id: "hard",
-    label: "进阶",
-    desc: "Worker 深搜 4 层",
+    label: "对手",
+    desc: "标准强度，会抓漏",
     kind: "local",
     engine: null,
     timeout: 5000,
@@ -29,8 +29,8 @@ const AI_REGISTRY = [
   },
   {
     id: "dsp",
-    label: "大师",
-    desc: "大模型（玩家在设置面板配置，未配置时兜底本地）",
+    label: "大模型",
+    desc: "风格化对手，需配置 OpenAI 兼容服务",
     kind: "llm",
     engine: null,
     timeout: 45000,
@@ -40,8 +40,8 @@ const AI_REGISTRY = [
   },
   {
     id: "ultra",
-    label: "终极",
-    desc: "外部引擎不限时长（Rapfi 2025）",
+    label: "极限",
+    desc: "离线长考，具体引擎只在高级设置选择",
     kind: "engine",
     engine: "rapfi25",
     timeout: 300000,

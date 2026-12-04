@@ -151,7 +151,7 @@ function eloDisableAdaptive(){
   if(!eloAdaptiveOn()) return false;
   try{ localStorage.setItem(ELO_ADAPTIVE_KEY, "0"); }catch(e){}
   eloSyncAdaptiveUI();
-  if(typeof toast === "function") toast("已切换为手动选择 AI 难度");
+  if(typeof toast === "function") toast("已切换为手动选择对手强度");
   return true;
 }
 

@@ -135,10 +135,10 @@
           </div>
           <div class="row-label" id="diffLabel">对手强度</div>
           <div class="seg seg-grid" id="diffSeg">
-            <button class="seg-item active" data-diff="easy">入门<span class="mini">轻松 · 响应快</span></button>
-            <button class="seg-item" data-diff="hard">进阶<span class="mini">标准 · 约 1 秒</span></button>
-            <button class="seg-item" data-diff="dsp">大模型<span class="mini">特色 · 需联网</span></button>
-            <button class="seg-item" data-diff="ultra">终极<span class="mini">高强度 · 离线</span></button>
+            <button class="seg-item active" data-diff="easy">陪练<span class="mini">轻松 · 会留机会</span></button>
+            <button class="seg-item" data-diff="hard">对手<span class="mini">标准 · 会抓漏</span></button>
+            <button class="seg-item" data-diff="dsp">大模型<span class="mini">特色 · 需配置</span></button>
+            <button class="seg-item" data-diff="ultra">极限<span class="mini">长考 · 每手≤300秒</span></button>
           </div>
           <div class="llm-status" id="llmStatus" hidden>
             <span class="llm-dot" id="llmDot"></span>
@@ -214,7 +214,7 @@
           <div class="gauge">
             <div class="cell"><span>当前手数</span><b id="infoStep">1</b></div>
             <div class="cell"><span>落子方</span><b id="infoTurn">黑方 · 你</b></div>
-            <div class="cell"><span>AI 难度</span><b id="infoDiff">入门</b></div>
+            <div class="cell"><span>对手强度</span><b id="infoDiff">陪练</b></div>
             <div class="cell"><span>规则</span><b id="infoRule">无禁手</b></div>
           </div>
           <button class="btn panel-tool-link" data-view="lab" type="button">打开局面研究室</button>
@@ -595,10 +595,10 @@
               <div class="gl-subfilters">
                 <select class="gl-select" id="glDiffFilter" aria-label="按难度筛选">
                   <option value="all">全部难度</option>
-                  <option value="easy">入门</option>
-                  <option value="hard">进阶</option>
-                  <option value="dsp">大师</option>
-                  <option value="ultra">终极</option>
+                  <option value="easy">陪练</option>
+                  <option value="hard">对手</option>
+                  <option value="dsp">大模型</option>
+                  <option value="ultra">极限</option>
                   <option value="pvp">双人</option>
                 </select>
                 <select class="gl-select" id="glColorFilter" aria-label="按执色筛选">
@@ -712,7 +712,7 @@
           <ul class="rank-rule-list-sm">
             <li><b>对局数</b>：局数越多评级越稳，高段位需要足够样本，不足 5 局只给见习；</li>
             <li><b>胜负 / 胜率</b>：赢则加分、负则扣分、和局居中（Elo 式更新）；</li>
-            <li><b>对手强度</b>：入门·进阶·大师·地狱·终极的基准分依次提高，击败高难度加得更多；</li>
+            <li><b>对手强度</b>：陪练·对手·大模型·极限的基准分依次提高，击败高难度加得更多；</li>
             <li><b>落子质量</b>：每手用「胜率变化」衡量，成杀/进攻加分，漏防/送杀扣分；执白取胜比执黑更可贵（无禁手黑有先手优势），开启禁手后该优势减半。</li>
           </ul>
           <p class="review-sub rank-rule-foot">多在高难度取胜、减少漏防与送杀，实力分和段位会随之提升。</p>

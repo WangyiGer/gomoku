@@ -60,17 +60,16 @@ function checkLLMStatusUI(){
     });
     return;
   }
-  // 离线引擎档（终极 ultra）：只看本地代理进程在不在线（引擎经它拉起）
+  // 极限档（ultra）：只看本地代理进程在不在线；具体引擎名只在高级设置出现
   if(diff === "ultra"){
     st.hidden = false;
-    updateLLMStatus("checking", "检测本地引擎代理…");
+    updateLLMStatus("checking", "检测极限模式代理…");
     ProxyHealth.get(true).then(function(r){
       if(Game.difficulty !== "ultra") return;
       if(r.state === "online"){
-        const name = ENGINE_LABELS[Game._engName] || "Rapfi 2025 冠军引擎";
-        updateLLMStatus("on", "本地引擎代理已连接（" + name + " 待命）");
+        updateLLMStatus("on", "极限模式已就绪（离线长考）");
       }else{
-        updateLLMStatus("off", "引擎代理未启动 · 本手内置算法兜底（用桌面「五子棋」启动）");
+        updateLLMStatus("off", "极限模式代理未启动 · 本手内置算法兜底（用桌面「五子棋」启动）");
       }
     });
     // 代理离线时，ProxyHealth 后台复检恢复后刷新一次状态灯
@@ -78,8 +77,7 @@ function checkLLMStatusUI(){
     Game._engStatusTimer = setTimeout(function re(){
       if(Game.difficulty !== "ultra") return;
       if(ProxyHealth.state() !== "online"){ Game._engStatusTimer = setTimeout(re, 5000); return; }
-      const name = ENGINE_LABELS[Game._engName] || "Rapfi 2025 冠军引擎";
-      updateLLMStatus("on", "本地引擎代理已连接（" + name + " 待命）");
+      updateLLMStatus("on", "极限模式已就绪（离线长考）");
     }, 5000);
     return;
   }
@@ -90,10 +88,16 @@ function checkLLMStatusUI(){
 function diffHintText(diff){
   const label = (typeof DIFF_CFG !== "undefined" && DIFF_CFG[diff] && DIFF_CFG[diff].label) || "AI";
   if(diff === "dsp"){
-    return "大师（大模型·特色对手）：需启动本地服务并配置 API Key；强度不与本地搜索档位简单排序，云端不可用时由本地 AI 接管。";
+    return "大模型（特色对手）：需启动本地服务并配置 API Key；强度不与本地搜索档位简单排序，云端不可用时由本地 AI 接管。";
   }
   if(diff === "ultra"){
-    return "终极·不限时长：" + (ENGINE_LABELS[Game._engName] || "Rapfi 2025 冠军引擎") + " 全力深度推演（通常数十秒），可在下方切换引擎。思考时可在等待面板猜下一手，或点「放弃等待」随时脱身。";
+    return "极限·长考：每手最多 300 秒，离线深度推演；具体引擎可在高级设置切换。思考时可在等待面板猜下一手，或点「放弃等待」随时脱身。";
+  }
+  if(diff === "easy"){
+    return "陪练·轻松局：本地浅层搜索，会留出机会，适合熟悉规则和练手。";
+  }
+  if(diff === "hard"){
+    return "对手·标准局：本地四层搜索，会抓漏，适合认真下一局。";
   }
   return label + "·本地算法模式：本地搜索 AI，无需联网、无需代理，打开即玩。";
 }
@@ -132,8 +136,8 @@ function switchEngine(name){
     x.classList.toggle("active", x.dataset.eng === name);
   });
   if(Game.difficulty === "ultra" && Game.mode === "ai"){
-    $("gameHint").textContent = "终极引擎已切换：" + (ENGINE_LABELS[name] || name) + "，无需联网，经代理自动启动。";
+    $("gameHint").textContent = "极限模式已切换引擎，无需联网，经代理自动启动。";
     if(typeof warmEngine === "function") warmEngine(name, ULTRA_TIMEOUT_MS);
   }
-  toast("离线引擎已切换为「" + (ENGINE_LABELS[name] || name) + "」");
+  toast("极限模式引擎已切换");
 }

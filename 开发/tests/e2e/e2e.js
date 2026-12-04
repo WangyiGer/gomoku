@@ -759,6 +759,7 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       eq(keys, "easy,hard,dsp,ultra", "档位键不匹配");
       const bad = s.filter(x => !x.label);
       eq(bad.length, 0, "缺 label: " + js(bad));
+      eq(s.map(x => x.label).join(","), "陪练,对手,大模型,极限", "四档应统一为主路径人格化命名");
       META.artifacts.diffCfg = s;
       META.findings.push("四档 AI 配置：" + s.map(x => x.k + "(" + x.label + " root=" + x.root + " depth=" + x.depth + " jitter=" + x.jitter + ")").join("、"));
       return s;
@@ -773,7 +774,14 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       eq(hidden.length, 0, "DIFF_CFG 有但界面没暴露的档位: " + hidden.join("/"));
       eq(extra.length, 0, "界面暴露了 DIFF_CFG 没有的档位: " + extra.join("/"));
       eq(ui.join(","), cfg.join(","), "档位顺序也应与 DIFF_CFG 一致");
-      return { ui, cfg, count: ui.length };
+      // 主路径四个按钮的可见名称/副文案也要和配置一致，防止只改数据不改界面。
+      const labels = await ev(`Array.from(document.querySelectorAll('#diffSeg .seg-item')).map(function(x){ return x.childNodes[0].textContent.trim(); })`);
+      const cfgLabels = await ev(`Object.values(DIFF_CFG).map(function(c){ return c.label; })`);
+      eq(labels.join(","), cfgLabels.join(","), "按钮名称与 DIFF_CFG label 漂移");
+      const minis = await ev(`Array.from(document.querySelectorAll('#diffSeg .seg-item .mini')).map(function(x){ return x.textContent.trim(); })`);
+      assert(minis[2].indexOf("需配置") >= 0, "大模型档应提示“需配置”，不再写“需联网”");
+      assert(minis[3].indexOf("300") >= 0, "极限档应给出每手时间预期");
+      return { ui, cfg, count: ui.length, labels, minis };
     });
     await test("逐档切换难度（UI 可点档位 + 提示文案跟随）", async () => {
       const ui = await ev(`Array.from(document.querySelectorAll('#diffSeg .seg-item')).map(function(x){ return x.dataset.diff; })`);
@@ -798,13 +806,38 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       eq(await ev("Game.difficulty"), "hard", "hard 不可设置");
       return "hard";
     });
-    await test("engine 子选项随「终极」档显示", async () => {
+    await test("engine 子选项随「极限」档显示", async () => {
       await seg("#diffSeg", "diff", "ultra");
       await sleep(200);
+      const before = await ev(`(() => {
+        const adv = document.getElementById('advCard');
+        const body = adv.querySelector('.collapse-body');
+        const main = ['gameHint','llmStatus'].map(function(id){
+          const e = document.getElementById(id); return e ? e.textContent : '';
+        }).join(' ');
+        return { advOpen: adv.classList.contains('open'), bodyDisplay: getComputedStyle(body).display, main: main };
+      })()`);
+      // 主路径（对局提示/状态灯）不得出现引擎型号；引擎名只能在展开后的高级设置里。
+      assert(!before.advOpen && before.bodyDisplay === "none", "高级设置应默认折叠");
+      assert(!/Rapfi|FIGRID|弈心|图格里德|冠军引擎/i.test(before.main), "主路径暴露了引擎名: " + before.main);
+      await click("advToggle");
+      await sleep(150);
+      const opened = await ev(`(() => {
+        const adv = document.getElementById('advCard');
+        const body = adv.querySelector('.collapse-body');
+        const eng = document.getElementById('engSub');
+        return { open: adv.classList.contains('open'), bodyDisplay: getComputedStyle(body).display,
+                 engHidden: eng.hasAttribute('hidden'), engText: eng.textContent.trim() };
+      })()`);
+      assert(opened.open && opened.bodyDisplay !== "none", "高级设置未展开");
+      assert(!opened.engHidden, "极限档的引擎选择应可展开");
+      assert(/Rapfi/.test(opened.engText), "高级设置里应能看到具体引擎名");
+      await click("advToggle");
+      await sleep(120);
       const shown = await ev(`(() => { const e = document.getElementById('engSub');
         return { hidden: e.hasAttribute('hidden'), display: getComputedStyle(e).display }; })()`);
       META.artifacts.engSubVisible = shown;
-      return shown;
+      return { before, opened, shown };
     });
     await test("引擎七选项逐个切换（含自研 fusion / 会诊 vote）", async () => {
       const out = [];
@@ -823,8 +856,8 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       assert(keys.indexOf("fusion") >= 0, "ENGINE_LABELS 缺 fusion 键");
       return out.join(",");
     });
-    await test("终极档选自研 fusion 能真实落子（端到端）", async () => {
-      await uiNewGame("ai", 2, "ultra", 0);   // 执白 + 终极档（engSub 展开），让 AI（黑）先手
+    await test("极限档选自研 fusion 能真实落子（端到端）", async () => {
+      await uiNewGame("ai", 2, "ultra", 0);   // 执白 + 极限档（engSub 展开），让 AI（黑）先手
       await ev(`document.querySelector('#engSub .eng-sub-item[data-eng="fusion"]').click()`);
       await sleep(250);
       eq(await ev("Game._engName"), "fusion", "未切到 fusion");
@@ -834,7 +867,9 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       assert(s.n >= 1, "fusion 未落子（history=" + s.n + "）");
       const mv = await ev("Game.history[0]");
       assert(inRange(mv.r) && inRange(mv.c), "fusion 落点非法: " + js(mv));
-      return { engine: "fusion", firstMove: mv, moves: s.n };
+      const hint = await ev(`document.getElementById('gameHint').textContent`);
+      assert(!/Rapfi|FIGRID|弈心|图格里德|冠军引擎/i.test(hint), "极限档对局提示暴露了引擎名: " + hint);
+      return { engine: "fusion", firstMove: mv, moves: s.n, hint };
     });
     await test("禁手开关切换", async () => {
       await seg("#forbidSeg", "forbid", "1");

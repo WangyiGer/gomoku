@@ -61,10 +61,10 @@ resetGame();
 /* 键盘快捷键系统：常用操作一键触达（Ctrl+数字/字母） */
 (function(){
   var SHORTCUTS = {
-    "1": { label: "入门 AI", action: function(){ _switchDiff("easy"); } },
-    "2": { label: "进阶 AI", action: function(){ _switchDiff("hard"); } },
-    "3": { label: "大师 AI", action: function(){ _switchDiff("dsp"); } },
-    "4": { label: "终极 AI", action: function(){ _switchDiff("ultra"); } },
+    "1": { label: "陪练", action: function(){ _switchDiff("easy"); } },
+    "2": { label: "对手", action: function(){ _switchDiff("hard"); } },
+    "3": { label: "大模型", action: function(){ _switchDiff("dsp"); } },
+    "4": { label: "极限", action: function(){ _switchDiff("ultra"); } },
     "g": { label: "新游戏", action: function(){ resetGame(); } },
     "r": { label: "复盘", action: function(){ openReviewQuick(); } },
     "h": { label: "提示", action: function(){ hintMove(); } },
@@ -80,7 +80,7 @@ resetGame();
     });
     if(typeof Game !== "undefined" && Game){
       Game.difficulty = diff;
-      toast("AI 难度：" + DIFF_CFG[diff].label);
+      toast("对手强度：" + DIFF_CFG[diff].label);
     }
   }
 

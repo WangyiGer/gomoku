@@ -190,10 +190,10 @@ function totalStones(board){
 /* ---- 难度配置：主线程用 label 渲染档位，Worker 用 root/depth/jitter 搜索 ---- */
 /* AI 档位精简：6→4（删除 medium 和 eng，减少重叠） */
 const DIFF_CFG = {
-  easy:   { label:"入门", root:15, depth:3, jitter:0 },   // Worker 浅搜，快速入门
-  hard:   { label:"进阶", root:15, depth:4, jitter:0 },   // Worker 深搜，本地最强
-  dsp:    { label:"大师", root:0, depth:0, jitter:0 },    // 云端/融合引擎，兜底本地
-  ultra:  { label:"终极", root:0, depth:0, jitter:0 },    // 外部引擎不限时，附引擎选择
+  easy:   { label:"陪练", root:15, depth:3, jitter:0 },   // 轻松陪练，会留机会
+  hard:   { label:"对手", root:15, depth:4, jitter:0 },   // 标准对手，会抓漏
+  dsp:    { label:"大模型", root:0, depth:0, jitter:0 },  // 大模型特色对手，兜底本地
+  ultra:  { label:"极限", root:0, depth:0, jitter:0 },    // 离线长考，引擎只在高级设置
 };
 
 /* 统计过 (r,c) 的 4 条线上棋型数（调用前 board[r][c] 须已置为落子方）。

@@ -5,7 +5,7 @@
      仍离线就立即返回 null，由调用方走浏览器内置本地算法兜底，
      绝不在代理没启动时每手都盲等「3 次重试 + 20s 超时」。
    - 区分错误类型：连接拒绝（代理没起/已退出）→ 快速失败并标记离线；
-     已建立连接后的思考超时（终极档长思考属正常）→ 不做网络重试。
+     已建立连接后的思考超时（极限档长思考属正常）→ 不做网络重试。
    - 代理恢复由 ProxyHealth 后台复检自动感知，恢复后下一手动切回引擎。
    ================================================================ */
 /* 大模型：经本地代理（gomoku_llm_server.py）调用玩家在设置面板配置的服务 */
@@ -76,11 +76,11 @@ function _llmRetryWait(attempt){
 
 /* 离线引擎：经本地代理（/ask_engine）调 Gomocup 引擎（弈心 Rapfi / 图格里德 FIGRID），不联网 */
 const ENGINE_TIMEOUT_MS = 5000;   // 引擎每手思考时间（毫秒，含冷启动加载权重）
-/* 终极档（ultra）：不限时长、全力推演。给引擎一个很大的 timeout_turn，让其持续加深直到
+/* 极限档（ultra）：长考、全力推演。给引擎一个很大的 timeout_turn，让其持续加深直到
    评估收敛；Rapfi NNUE 通常在数十秒内深度收敛并提前返回，不会真等满。
    此值是「实际上限」，防止异常情况下无限挂死；玩家可用等待面板「放弃等待」随时脱身。 */
 const ULTRA_TIMEOUT_MS = 300000;  // 5 分钟（毫秒）
-/* 引擎预热：切到终极档/切换离线引擎时调用。后端只做 START/INFO 握手并加载 NNUE，
+/* 引擎预热：切到极限档/切换离线引擎时调用。后端只做 START/INFO 握手并加载 NNUE，
    不产生棋步；失败静默，真实走子仍会按原逻辑冷启动重试。 */
 function warmEngine(name, timeoutMs){
   if(!name || name === "fusion" || name === "vote") return;
@@ -140,7 +140,7 @@ async function aiMoveEngine(moves, timeoutMs, opts){
       if(data && data.ok === false && attempt === 0){ await _engineRetryWait(attempt); continue; }
       return null;
     }catch(e){
-      // 思考超时（AbortError）：连接是通的，终极档长思考属正常——不做网络重试，直接兜底
+      // 思考超时（AbortError）：连接是通的，极限档长思考属正常——不做网络重试，直接兜底
       if(e.name === "AbortError"){ return null; }
       // 连接拒绝/管道中断：代理进程没在运行或中途退出 → 立即翻离线，给一次冷启动等待再试
       lastErr = String(e.message || e);

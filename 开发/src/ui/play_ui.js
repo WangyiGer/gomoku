@@ -16,7 +16,7 @@ function renderGameUI(){
       turnText = `轮到你落子（${colorName(Game.playerColor)}）`;
     }else{
       turnText = thinking
-        ? (Game.difficulty==="dsp" ? "DeepSeek 思考中" : Game.difficulty==="ultra" ? "冠军引擎全力推演中" : "AI 思考中")
+        ? (Game.difficulty==="dsp" ? "大模型思考中" : Game.difficulty==="ultra" ? "极限模式长考中" : "AI 思考中")
         : "AI 即将落子";
     }
   }else{
@@ -479,11 +479,11 @@ function bindGameUI(){
   // 难度
   $("diffSeg").addEventListener("click", ev => {
     const b = ev.target.closest(".seg-item"); if(!b) return;
-    if(Game.started && !Game.over && !confirm("切换 AI 难度将在新对局生效，当前对局将作废。确认？")) return;
+    if(Game.started && !Game.over && !confirm("切换对手强度将在新对局生效，当前对局将作废。确认？")) return;
     // 手动点档位即视为放弃自适应，避免「开关显示开、实际按手动档」的歧义
     if(typeof eloDisableAdaptive === "function") eloDisableAdaptive();
     updateDiffSeg(b.dataset.diff);
-    toast("AI 难度已切换为「" + DIFF_CFG[Game.difficulty].label + "」，将在新对局生效");
+    toast("对手强度已切换为「" + DIFF_CFG[Game.difficulty].label + "」，将在新对局生效");
     resetGame();
     // resetGame() 会把提示重置成「请先点击开始对局」；这里补回档位说明，
     // 否则用户切完之后看不出自己选了哪一档（6 档之后更容易混）。

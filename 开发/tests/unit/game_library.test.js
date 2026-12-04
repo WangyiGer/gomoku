@@ -58,7 +58,7 @@ test("glSgfForGame：SGF 头、坐标方向、胜负与规则可回读", () => {
   assert.match(s, /RE\[B\+\]/);
   assert.match(s, /DT\[2026-12-03\]/);
   assert.match(s, /PB\[玩家\]PW\[AI\]/);
-  assert.match(s, /C\[进阶 · 执黑 · 3 手 · 禁手\]/);
+  assert.match(s, /C\[对手 · 执黑 · 3 手 · 禁手\]/);
   assert.match(s, /;B\[hh\];W\[ii\];B\[ih\]/);
   assert.equal(env.glSgfForGame({ moves: [] }), "");
   assert.equal(env.glSgfCollection([g, { moves: [] }]).split("(;").length - 1, 1);

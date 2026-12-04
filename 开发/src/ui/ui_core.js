@@ -619,7 +619,7 @@ function renderReviewWith(res, type, sub){
   $("rsLine").textContent = summary;
   $("rsStats").textContent = "你执" + stats.color + " 共落 " + stats.moves + " 手 · 亮点 " + stats.goods +
     " · 可优化 " + stats.bads + (stats.bests ? " · 推荐 " + stats.bests : "") +
-    " · AI 难度 " + (Game.mode === "ai" ? DIFF_CFG[Game.difficulty].label : "双人");
+    " · 对手强度 " + (Game.mode === "ai" ? DIFF_CFG[Game.difficulty].label : "双人");
   // P0-3c：显示分阶段失误统计
   if(stats.phases){
     var phaseEl = $("rsPhases");

@@ -5,7 +5,7 @@ const MORE_OVERLAYS_HTML = `
 <div class="compliance-mask" id="tournamentOverlay" role="dialog" aria-modal="true" aria-labelledby="tT">
   <div class="card compliance-box stats-box">
     <h2 id="tT">擂台赛</h2>
-    <p class="compliance-sub">从入门到终极，连胜晋级。输一局则重新来过。</p>
+    <p class="compliance-sub">从陪练到极限，连胜晋级。输一局则重新来过。</p>
     <div id="tournamentBody"></div>
     <div class="compliance-foot">
       <button class="btn primary" id="tournamentStart">开始/继续</button>
@@ -24,7 +24,7 @@ const MORE_OVERLAYS_HTML = `
         <div class="guide-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="11" x2="10" y2="11"/><line x1="8" y1="9" x2="8" y2="13"/><line x1="15" y1="12" x2="15.01" y2="12"/><line x1="18" y1="10" x2="18.01" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.99-.5 2.7-1.2L9.46 15.73a2 2 0 0 1 1.54-.73h2a2 2 0 0 1 1.54.73l1.76 2.07c.71.7 1.7 1.2 2.7 1.2a3 3 0 0 0 3-3c0-1.544-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.152A4 4 0 0 0 17.32 5z"/></svg></div>
         <div class="guide-content">
           <h3>对弈模式</h3>
-          <p>四档 AI 难度：入门（浅搜）/ 进阶（深搜）/ 大师（大模型）/ 终极（冠军引擎）</p>
+          <p>四档对手强度：陪练（会留机会）/ 对手（会抓漏）/ 大模型（需配置）/ 极限（离线长考）</p>
         </div>
       </div>
       <div class="guide-item">

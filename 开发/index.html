@@ -1608,10 +1608,10 @@ header::after{
           </div>
           <div class="row-label" id="diffLabel">对手强度</div>
           <div class="seg seg-grid" id="diffSeg">
-            <button class="seg-item active" data-diff="easy">入门<span class="mini">轻松 · 响应快</span></button>
-            <button class="seg-item" data-diff="hard">进阶<span class="mini">标准 · 约 1 秒</span></button>
-            <button class="seg-item" data-diff="dsp">大模型<span class="mini">特色 · 需联网</span></button>
-            <button class="seg-item" data-diff="ultra">终极<span class="mini">高强度 · 离线</span></button>
+            <button class="seg-item active" data-diff="easy">陪练<span class="mini">轻松 · 会留机会</span></button>
+            <button class="seg-item" data-diff="hard">对手<span class="mini">标准 · 会抓漏</span></button>
+            <button class="seg-item" data-diff="dsp">大模型<span class="mini">特色 · 需配置</span></button>
+            <button class="seg-item" data-diff="ultra">极限<span class="mini">长考 · 每手≤300秒</span></button>
           </div>
           <div class="llm-status" id="llmStatus" hidden>
             <span class="llm-dot" id="llmDot"></span>
@@ -1687,7 +1687,7 @@ header::after{
           <div class="gauge">
             <div class="cell"><span>当前手数</span><b id="infoStep">1</b></div>
             <div class="cell"><span>落子方</span><b id="infoTurn">黑方 · 你</b></div>
-            <div class="cell"><span>AI 难度</span><b id="infoDiff">入门</b></div>
+            <div class="cell"><span>对手强度</span><b id="infoDiff">陪练</b></div>
             <div class="cell"><span>规则</span><b id="infoRule">无禁手</b></div>
           </div>
           <button class="btn panel-tool-link" data-view="lab" type="button">打开局面研究室</button>
@@ -2068,10 +2068,10 @@ header::after{
               <div class="gl-subfilters">
                 <select class="gl-select" id="glDiffFilter" aria-label="按难度筛选">
                   <option value="all">全部难度</option>
-                  <option value="easy">入门</option>
-                  <option value="hard">进阶</option>
-                  <option value="dsp">大师</option>
-                  <option value="ultra">终极</option>
+                  <option value="easy">陪练</option>
+                  <option value="hard">对手</option>
+                  <option value="dsp">大模型</option>
+                  <option value="ultra">极限</option>
                   <option value="pvp">双人</option>
                 </select>
                 <select class="gl-select" id="glColorFilter" aria-label="按执色筛选">
@@ -2185,7 +2185,7 @@ header::after{
           <ul class="rank-rule-list-sm">
             <li><b>对局数</b>：局数越多评级越稳，高段位需要足够样本，不足 5 局只给见习；</li>
             <li><b>胜负 / 胜率</b>：赢则加分、负则扣分、和局居中（Elo 式更新）；</li>
-            <li><b>对手强度</b>：入门·进阶·大师·地狱·终极的基准分依次提高，击败高难度加得更多；</li>
+            <li><b>对手强度</b>：陪练·对手·大模型·极限的基准分依次提高，击败高难度加得更多；</li>
             <li><b>落子质量</b>：每手用「胜率变化」衡量，成杀/进攻加分，漏防/送杀扣分；执白取胜比执黑更可贵（无禁手黑有先手优势），开启禁手后该优势减半。</li>
           </ul>
           <p class="review-sub rank-rule-foot">多在高难度取胜、减少漏防与送杀，实力分和段位会随之提升。</p>
@@ -2525,10 +2525,10 @@ function totalStones(board){
 /* ---- 难度配置：主线程用 label 渲染档位，Worker 用 root/depth/jitter 搜索 ---- */
 /* AI 档位精简：6→4（删除 medium 和 eng，减少重叠） */
 const DIFF_CFG = {
-  easy:   { label:"入门", root:15, depth:3, jitter:0 },   // Worker 浅搜，快速入门
-  hard:   { label:"进阶", root:15, depth:4, jitter:0 },   // Worker 深搜，本地最强
-  dsp:    { label:"大师", root:0, depth:0, jitter:0 },    // 云端/融合引擎，兜底本地
-  ultra:  { label:"终极", root:0, depth:0, jitter:0 },    // 外部引擎不限时，附引擎选择
+  easy:   { label:"陪练", root:15, depth:3, jitter:0 },   // 轻松陪练，会留机会
+  hard:   { label:"对手", root:15, depth:4, jitter:0 },   // 标准对手，会抓漏
+  dsp:    { label:"大模型", root:0, depth:0, jitter:0 },  // 大模型特色对手，兜底本地
+  ultra:  { label:"极限", root:0, depth:0, jitter:0 },    // 离线长考，引擎只在高级设置
 };
 
 /* 统计过 (r,c) 的 4 条线上棋型数（调用前 board[r][c] 须已置为落子方）。
@@ -4307,10 +4307,10 @@ function totalStones(board){
 /* ---- 难度配置：主线程用 label 渲染档位，Worker 用 root/depth/jitter 搜索 ---- */
 /* AI 档位精简：6→4（删除 medium 和 eng，减少重叠） */
 const DIFF_CFG = {
-  easy:   { label:"入门", root:15, depth:3, jitter:0 },   // Worker 浅搜，快速入门
-  hard:   { label:"进阶", root:15, depth:4, jitter:0 },   // Worker 深搜，本地最强
-  dsp:    { label:"大师", root:0, depth:0, jitter:0 },    // 云端/融合引擎，兜底本地
-  ultra:  { label:"终极", root:0, depth:0, jitter:0 },    // 外部引擎不限时，附引擎选择
+  easy:   { label:"陪练", root:15, depth:3, jitter:0 },   // 轻松陪练，会留机会
+  hard:   { label:"对手", root:15, depth:4, jitter:0 },   // 标准对手，会抓漏
+  dsp:    { label:"大模型", root:0, depth:0, jitter:0 },  // 大模型特色对手，兜底本地
+  ultra:  { label:"极限", root:0, depth:0, jitter:0 },    // 离线长考，引擎只在高级设置
 };
 
 /* 统计过 (r,c) 的 4 条线上棋型数（调用前 board[r][c] 须已置为落子方）。
@@ -4391,8 +4391,8 @@ function threatShapeView(board, r, c, color){
 const AI_REGISTRY = [
   {
     id: "easy",
-    label: "入门",
-    desc: "Worker 浅搜 3 层",
+    label: "陪练",
+    desc: "轻松局，会留出机会",
     kind: "local",
     engine: null,
     timeout: 2000,
@@ -4402,8 +4402,8 @@ const AI_REGISTRY = [
   },
   {
     id: "hard",
-    label: "进阶",
-    desc: "Worker 深搜 4 层",
+    label: "对手",
+    desc: "标准强度，会抓漏",
     kind: "local",
     engine: null,
     timeout: 5000,
@@ -4413,8 +4413,8 @@ const AI_REGISTRY = [
   },
   {
     id: "dsp",
-    label: "大师",
-    desc: "大模型（玩家在设置面板配置，未配置时兜底本地）",
+    label: "大模型",
+    desc: "风格化对手，需配置 OpenAI 兼容服务",
     kind: "llm",
     engine: null,
     timeout: 45000,
@@ -4424,8 +4424,8 @@ const AI_REGISTRY = [
   },
   {
     id: "ultra",
-    label: "终极",
-    desc: "外部引擎不限时长（Rapfi 2025）",
+    label: "极限",
+    desc: "离线长考，具体引擎只在高级设置选择",
     kind: "engine",
     engine: "rapfi25",
     timeout: 300000,
@@ -5272,7 +5272,7 @@ var ProxyHealth = (function () {
      仍离线就立即返回 null，由调用方走浏览器内置本地算法兜底，
      绝不在代理没启动时每手都盲等「3 次重试 + 20s 超时」。
    - 区分错误类型：连接拒绝（代理没起/已退出）→ 快速失败并标记离线；
-     已建立连接后的思考超时（终极档长思考属正常）→ 不做网络重试。
+     已建立连接后的思考超时（极限档长思考属正常）→ 不做网络重试。
    - 代理恢复由 ProxyHealth 后台复检自动感知，恢复后下一手动切回引擎。
    ================================================================ */
 /* 大模型：经本地代理（gomoku_llm_server.py）调用玩家在设置面板配置的服务 */
@@ -5343,11 +5343,11 @@ function _llmRetryWait(attempt){
 
 /* 离线引擎：经本地代理（/ask_engine）调 Gomocup 引擎（弈心 Rapfi / 图格里德 FIGRID），不联网 */
 const ENGINE_TIMEOUT_MS = 5000;   // 引擎每手思考时间（毫秒，含冷启动加载权重）
-/* 终极档（ultra）：不限时长、全力推演。给引擎一个很大的 timeout_turn，让其持续加深直到
+/* 极限档（ultra）：长考、全力推演。给引擎一个很大的 timeout_turn，让其持续加深直到
    评估收敛；Rapfi NNUE 通常在数十秒内深度收敛并提前返回，不会真等满。
    此值是「实际上限」，防止异常情况下无限挂死；玩家可用等待面板「放弃等待」随时脱身。 */
 const ULTRA_TIMEOUT_MS = 300000;  // 5 分钟（毫秒）
-/* 引擎预热：切到终极档/切换离线引擎时调用。后端只做 START/INFO 握手并加载 NNUE，
+/* 引擎预热：切到极限档/切换离线引擎时调用。后端只做 START/INFO 握手并加载 NNUE，
    不产生棋步；失败静默，真实走子仍会按原逻辑冷启动重试。 */
 function warmEngine(name, timeoutMs){
   if(!name || name === "fusion" || name === "vote") return;
@@ -5407,7 +5407,7 @@ async function aiMoveEngine(moves, timeoutMs, opts){
       if(data && data.ok === false && attempt === 0){ await _engineRetryWait(attempt); continue; }
       return null;
     }catch(e){
-      // 思考超时（AbortError）：连接是通的，终极档长思考属正常——不做网络重试，直接兜底
+      // 思考超时（AbortError）：连接是通的，极限档长思考属正常——不做网络重试，直接兜底
       if(e.name === "AbortError"){ return null; }
       // 连接拒绝/管道中断：代理进程没在运行或中途退出 → 立即翻离线，给一次冷启动等待再试
       lastErr = String(e.message || e);
@@ -5652,17 +5652,16 @@ function checkLLMStatusUI(){
     });
     return;
   }
-  // 离线引擎档（终极 ultra）：只看本地代理进程在不在线（引擎经它拉起）
+  // 极限档（ultra）：只看本地代理进程在不在线；具体引擎名只在高级设置出现
   if(diff === "ultra"){
     st.hidden = false;
-    updateLLMStatus("checking", "检测本地引擎代理…");
+    updateLLMStatus("checking", "检测极限模式代理…");
     ProxyHealth.get(true).then(function(r){
       if(Game.difficulty !== "ultra") return;
       if(r.state === "online"){
-        const name = ENGINE_LABELS[Game._engName] || "Rapfi 2025 冠军引擎";
-        updateLLMStatus("on", "本地引擎代理已连接（" + name + " 待命）");
+        updateLLMStatus("on", "极限模式已就绪（离线长考）");
       }else{
-        updateLLMStatus("off", "引擎代理未启动 · 本手内置算法兜底（用桌面「五子棋」启动）");
+        updateLLMStatus("off", "极限模式代理未启动 · 本手内置算法兜底（用桌面「五子棋」启动）");
       }
     });
     // 代理离线时，ProxyHealth 后台复检恢复后刷新一次状态灯
@@ -5670,8 +5669,7 @@ function checkLLMStatusUI(){
     Game._engStatusTimer = setTimeout(function re(){
       if(Game.difficulty !== "ultra") return;
       if(ProxyHealth.state() !== "online"){ Game._engStatusTimer = setTimeout(re, 5000); return; }
-      const name = ENGINE_LABELS[Game._engName] || "Rapfi 2025 冠军引擎";
-      updateLLMStatus("on", "本地引擎代理已连接（" + name + " 待命）");
+      updateLLMStatus("on", "极限模式已就绪（离线长考）");
     }, 5000);
     return;
   }
@@ -5682,10 +5680,16 @@ function checkLLMStatusUI(){
 function diffHintText(diff){
   const label = (typeof DIFF_CFG !== "undefined" && DIFF_CFG[diff] && DIFF_CFG[diff].label) || "AI";
   if(diff === "dsp"){
-    return "大师（大模型·特色对手）：需启动本地服务并配置 API Key；强度不与本地搜索档位简单排序，云端不可用时由本地 AI 接管。";
+    return "大模型（特色对手）：需启动本地服务并配置 API Key；强度不与本地搜索档位简单排序，云端不可用时由本地 AI 接管。";
   }
   if(diff === "ultra"){
-    return "终极·不限时长：" + (ENGINE_LABELS[Game._engName] || "Rapfi 2025 冠军引擎") + " 全力深度推演（通常数十秒），可在下方切换引擎。思考时可在等待面板猜下一手，或点「放弃等待」随时脱身。";
+    return "极限·长考：每手最多 300 秒，离线深度推演；具体引擎可在高级设置切换。思考时可在等待面板猜下一手，或点「放弃等待」随时脱身。";
+  }
+  if(diff === "easy"){
+    return "陪练·轻松局：本地浅层搜索，会留出机会，适合熟悉规则和练手。";
+  }
+  if(diff === "hard"){
+    return "对手·标准局：本地四层搜索，会抓漏，适合认真下一局。";
   }
   return label + "·本地算法模式：本地搜索 AI，无需联网、无需代理，打开即玩。";
 }
@@ -5724,10 +5728,10 @@ function switchEngine(name){
     x.classList.toggle("active", x.dataset.eng === name);
   });
   if(Game.difficulty === "ultra" && Game.mode === "ai"){
-    $("gameHint").textContent = "终极引擎已切换：" + (ENGINE_LABELS[name] || name) + "，无需联网，经代理自动启动。";
+    $("gameHint").textContent = "极限模式已切换引擎，无需联网，经代理自动启动。";
     if(typeof warmEngine === "function") warmEngine(name, ULTRA_TIMEOUT_MS);
   }
-  toast("离线引擎已切换为「" + (ENGINE_LABELS[name] || name) + "」");
+  toast("极限模式引擎已切换");
 }
 
 /* ================================================================
@@ -5960,7 +5964,7 @@ const OVERLAYS_HTML = `
     <div class="compliance-body">
       <div class="sec active" id="sec-privacy">
         <p>1. 本程序为本地单机应用，全部数据（对局记录、胜率轨迹、战绩统计）默认仅保存在你的设备本地浏览器中，<b>不会上传到任何服务器</b>。</p>
-        <p>2. 大模型「大师」难度与 AI 对战通过本地代理调用你在设置面板配置的大模型服务，仅发送当前对局的棋盘坐标用于走子决策；不发送任何个人身份信息。</p>
+        <p>2. 大模型难度与 AI 对战通过本地代理调用你在设置面板配置的大模型服务，仅发送当前对局的棋盘坐标用于走子决策；不发送任何个人身份信息。</p>
         <p>3. 你可以在「数据采集」页随时关闭对局记录的本地保存。</p>
       </div>
       <div class="sec" id="sec-agreement">
@@ -6013,7 +6017,7 @@ const MORE_OVERLAYS_HTML = `
 <div class="compliance-mask" id="tournamentOverlay" role="dialog" aria-modal="true" aria-labelledby="tT">
   <div class="card compliance-box stats-box">
     <h2 id="tT">擂台赛</h2>
-    <p class="compliance-sub">从入门到终极，连胜晋级。输一局则重新来过。</p>
+    <p class="compliance-sub">从陪练到极限，连胜晋级。输一局则重新来过。</p>
     <div id="tournamentBody"></div>
     <div class="compliance-foot">
       <button class="btn primary" id="tournamentStart">开始/继续</button>
@@ -6032,7 +6036,7 @@ const MORE_OVERLAYS_HTML = `
         <div class="guide-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="11" x2="10" y2="11"/><line x1="8" y1="9" x2="8" y2="13"/><line x1="15" y1="12" x2="15.01" y2="12"/><line x1="18" y1="10" x2="18.01" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.99-.5 2.7-1.2L9.46 15.73a2 2 0 0 1 1.54-.73h2a2 2 0 0 1 1.54.73l1.76 2.07c.71.7 1.7 1.2 2.7 1.2a3 3 0 0 0 3-3c0-1.544-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.152A4 4 0 0 0 17.32 5z"/></svg></div>
         <div class="guide-content">
           <h3>对弈模式</h3>
-          <p>四档 AI 难度：入门（浅搜）/ 进阶（深搜）/ 大师（大模型）/ 终极（冠军引擎）</p>
+          <p>四档对手强度：陪练（会留机会）/ 对手（会抓漏）/ 大模型（需配置）/ 极限（离线长考）</p>
         </div>
       </div>
       <div class="guide-item">
@@ -6092,7 +6096,7 @@ const Game = {
   over: false,
   thinking: false,
   started: false,
-  _engName: "rapfi25",     // 终极档当前选择的引擎（默认冠军 Rapfi 2025），可在 engSub 切换
+  _engName: "rapfi25",     // 极限档当前选择的引擎（具体只在高级设置可见）
   _aiProb: null,       // 最近一步 AI 的启发式胜率估计
   _session: 0,         // 对局会话编号：新开局 +1，防止旧 AI 响应误落子
   _probTrace: [],      // 本局每步后的黑方胜率轨迹（与 history 对齐，终局时随对局一起存档）
@@ -6544,7 +6548,7 @@ function saveGameRemote(rec){
     if(rec.mode !== "ai") return;                        // 双人对战(pvp)不入 SQLite
     var diff = rec.difficulty || "hard";
     var engName = (diff === "ultra") ? (Game._engName || "rapfi") : null;
-    var aiLabel = diff === "ultra" ? (engName || "rapfi") : diff;  // 终极=具体引擎；大师=dsp；入门/进阶=档位
+    var aiLabel = diff === "ultra" ? (engName || "rapfi") : diff;  // 极限=具体引擎（仅训练归档）；其余=档位
     var playerIsBlack = rec.playerColor === BLACK;
     var body = {
       ts: rec.ts,
@@ -6700,7 +6704,7 @@ async function scheduleAI(){
   aiTimer = setTimeout(async () => {
     let move = null;
     if(Game.difficulty === "dsp"){
-      $("gameHint").textContent = "DeepSeek 思考中（约 3-15 秒）…请稍候";
+      $("gameHint").textContent = "大模型思考中（约 3-15 秒）…请稍候";
       move = await aiMoveDeepSeek();
       if(move){
         Game._llmFail = 0;
@@ -6718,12 +6722,12 @@ async function scheduleAI(){
         }
       }
     }else if(Game.difficulty === "ultra"){
-      // 终极档：不限时长全力深度推演，默认 Rapfi 2025 冠军引擎，可在 engSub 切换其他引擎
+      // 极限档：长考、全力深度推演，默认 Rapfi 2025，可在 engSub 切换其他引擎
       const _ultraEng = Game._engName || "rapfi25";
-      $("gameHint").textContent = (ENGINE_LABELS[_ultraEng] || "离线引擎") + " 全力推演中（不限时长，通常数十秒）…请稍候";
+      $("gameHint").textContent = "极限模式长考中（每手最多 300 秒，通常数十秒）…请稍候";
       move = await aiMoveEngine(undefined, ULTRA_TIMEOUT_MS, { engine:_ultraEng, ultra:true });
       if(!move){
-        toast("终极引擎异常，本手使用本地 AI 兜底");
+        toast("极限模式异常，本手使用本地 AI 兜底");
       }
     }
     if(!move){
@@ -6746,9 +6750,11 @@ async function scheduleAI(){
     if(Game.over){ Game.thinking = false; return; }
     placeStone(move.r, move.c, Game.turn);
     if(move && move.think){
-      $("gameHint").textContent = "AI 这手（" + LABELS[move.c] + (15 - move.r) + "）的思考：" + move.think;
+      // 极限档的具体引擎名只留在高级设置，主路径只描述“长考”这件事
+      var thinkText = (Game.difficulty === "ultra") ? "极限模式完成长考" : move.think;
+      $("gameHint").textContent = "AI 这手（" + LABELS[move.c] + (15 - move.r) + "）的思考：" + thinkText;
     }else if(Game.difficulty === "dsp"){
-      $("gameHint").textContent = "大师·大模型模式：请先启动本地代理服务（五子棋.bat）；未连接时本局自动兜底本地算法。";
+      $("gameHint").textContent = "大模型模式：请先启动本地代理服务（五子棋.bat）；未配置或未连接时本局自动兜底本地算法。";
     }else{
       // 本地引擎/内置算法不返回思考文案：这里必须按当前禁手状态给提示，
       // 不能硬编码「自由规则」，否则禁手局 AI 走完一手后提示会被错误重置成不限禁手。
@@ -7114,7 +7120,7 @@ function renderGameUI(){
       turnText = `轮到你落子（${colorName(Game.playerColor)}）`;
     }else{
       turnText = thinking
-        ? (Game.difficulty==="dsp" ? "DeepSeek 思考中" : Game.difficulty==="ultra" ? "冠军引擎全力推演中" : "AI 思考中")
+        ? (Game.difficulty==="dsp" ? "大模型思考中" : Game.difficulty==="ultra" ? "极限模式长考中" : "AI 思考中")
         : "AI 即将落子";
     }
   }else{
@@ -7577,11 +7583,11 @@ function bindGameUI(){
   // 难度
   $("diffSeg").addEventListener("click", ev => {
     const b = ev.target.closest(".seg-item"); if(!b) return;
-    if(Game.started && !Game.over && !confirm("切换 AI 难度将在新对局生效，当前对局将作废。确认？")) return;
+    if(Game.started && !Game.over && !confirm("切换对手强度将在新对局生效，当前对局将作废。确认？")) return;
     // 手动点档位即视为放弃自适应，避免「开关显示开、实际按手动档」的歧义
     if(typeof eloDisableAdaptive === "function") eloDisableAdaptive();
     updateDiffSeg(b.dataset.diff);
-    toast("AI 难度已切换为「" + DIFF_CFG[Game.difficulty].label + "」，将在新对局生效");
+    toast("对手强度已切换为「" + DIFF_CFG[Game.difficulty].label + "」，将在新对局生效");
     resetGame();
     // resetGame() 会把提示重置成「请先点击开始对局」；这里补回档位说明，
     // 否则用户切完之后看不出自己选了哪一档（6 档之后更容易混）。
@@ -8900,7 +8906,7 @@ function renderReviewWith(res, type, sub){
   $("rsLine").textContent = summary;
   $("rsStats").textContent = "你执" + stats.color + " 共落 " + stats.moves + " 手 · 亮点 " + stats.goods +
     " · 可优化 " + stats.bads + (stats.bests ? " · 推荐 " + stats.bests : "") +
-    " · AI 难度 " + (Game.mode === "ai" ? DIFF_CFG[Game.difficulty].label : "双人");
+    " · 对手强度 " + (Game.mode === "ai" ? DIFF_CFG[Game.difficulty].label : "双人");
   // P0-3c：显示分阶段失误统计
   if(stats.phases){
     var phaseEl = $("rsPhases");
@@ -9962,16 +9968,16 @@ const ACHIEVEMENTS = [
   { id: "streak_10",   name: "十连胜",     desc: "连续赢得 10 局" },
   { id: "play_50",     name: "熟能生巧",   desc: "累计对弈满 50 局" },
   { id: "play_200",    name: "棋道常青",   desc: "累计对弈满 200 局" },
-  { id: "dsp_win",     name: "智取大师",   desc: "击败大模型（大师）难度" },
-  { id: "eng_win",     name: "地狱征服",   desc: "击败离线引擎（地狱）难度" },
-  { id: "ultra_win",   name: "登峰造极",   desc: "击败终极引擎难度" },
+  { id: "dsp_win",     name: "智取大模型", desc: "击败大模型难度" },
+  { id: "eng_win",     name: "旧版征服",   desc: "击败旧版离线档（历史记录）" },
+  { id: "ultra_win",   name: "登峰造极",   desc: "击败极限难度" },
 ];
 
 /* ================================================================
    综合段位模型 —— 四个维度共同决定（本地估算，不联网、不做在线排行）
    1) 对局数/经验：K 因子随局数衰减，局数不足只给「见习」，高段需足够样本；
    2) 胜率与胜负：Elo 式更新（赢/负/和），天然包含胜率；
-   3) 对手强度：每档 AI 有基准 Elo，击败高难度比击败入门加得多；
+   3) 对手强度：每档 AI 有基准 Elo，击败高难度比击败陪练加得多；
    4) 每局落子质量：用每手「玩家视角胜率变化 Δ」量化，抓漏防/送杀/成杀，
       作为有界微调，并真实驱动五维雷达（不使用随机分）。
    ================================================================ */
@@ -10546,12 +10552,12 @@ function renderReport(){
       '<div><b>' + (bN ? Math.round(bW / bN * 100) + "%" : "—") + '</b><span>执黑 ' + bW + "/" + bN + '</span></div>' +
       '<div><b>' + (wN ? Math.round(wW / wN * 100) + "%" : "—") + '</b><span>执白 ' + wW + "/" + wN + '</span></div>' +
       '<div class="rp-elo-bar"><div style="width:' + Math.max(4, Math.min(100, (es.elo - 600) / 20)) + '%"></div></div>' +
-      '<div class="rp-elo-note">' + conf + ' 自适应对手按此分数匹配，默认只在入门 / 进阶 / 终极间选择。</div>';
+      '<div class="rp-elo-note">' + conf + ' 自适应对手按此分数匹配，默认只在陪练 / 对手 / 极限间选择。</div>';
   }
 
   /* 分难度胜率（覆盖对局页全部可能档位，缺数据自动跳过） */
   var diffOrder = ["easy","hard","dsp","eng","ultra"];
-  var diffLabels = { easy:"入门", hard:"进阶", dsp:"大师", eng:"地狱", ultra:"终极" };
+  var diffLabels = { easy:"陪练", hard:"对手", dsp:"大模型", eng:"旧版离线", ultra:"极限" };
   var diffGroups = {};
   diffOrder.forEach(function(d){ diffGroups[d] = { n:0, w:0 }; });
   games.forEach(function(g){
@@ -11619,7 +11625,7 @@ function eloDisableAdaptive(){
   if(!eloAdaptiveOn()) return false;
   try{ localStorage.setItem(ELO_ADAPTIVE_KEY, "0"); }catch(e){}
   eloSyncAdaptiveUI();
-  if(typeof toast === "function") toast("已切换为手动选择 AI 难度");
+  if(typeof toast === "function") toast("已切换为手动选择对手强度");
   return true;
 }
 
@@ -26028,10 +26034,10 @@ resetGame();
 /* 键盘快捷键系统：常用操作一键触达（Ctrl+数字/字母） */
 (function(){
   var SHORTCUTS = {
-    "1": { label: "入门 AI", action: function(){ _switchDiff("easy"); } },
-    "2": { label: "进阶 AI", action: function(){ _switchDiff("hard"); } },
-    "3": { label: "大师 AI", action: function(){ _switchDiff("dsp"); } },
-    "4": { label: "终极 AI", action: function(){ _switchDiff("ultra"); } },
+    "1": { label: "陪练", action: function(){ _switchDiff("easy"); } },
+    "2": { label: "对手", action: function(){ _switchDiff("hard"); } },
+    "3": { label: "大模型", action: function(){ _switchDiff("dsp"); } },
+    "4": { label: "极限", action: function(){ _switchDiff("ultra"); } },
     "g": { label: "新游戏", action: function(){ resetGame(); } },
     "r": { label: "复盘", action: function(){ openReviewQuick(); } },
     "h": { label: "提示", action: function(){ hintMove(); } },
@@ -26047,7 +26053,7 @@ resetGame();
     });
     if(typeof Game !== "undefined" && Game){
       Game.difficulty = diff;
-      toast("AI 难度：" + DIFF_CFG[diff].label);
+      toast("对手强度：" + DIFF_CFG[diff].label);
     }
   }
 
