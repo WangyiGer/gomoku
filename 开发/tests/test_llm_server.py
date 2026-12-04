@@ -796,5 +796,163 @@ class DatabaseIndexTest(unittest.TestCase):
         self.assertEqual(listed[0]["id"], gid)
 
 
+class SelfPlayValidationTest(unittest.TestCase):
+    """后台自对弈入参：只允许离线引擎，局数与思考时间有上限。"""
+
+    def test_accepts_engine_pair(self):
+        cfg = server.normalize_selfplay_config({
+            "black_ai": "rapfi", "white_ai": "yixin18",
+            "games": 3, "timeout_ms": 500, "forbid": True,
+        })
+        self.assertEqual(cfg["black_ai"], "rapfi")
+        self.assertEqual(cfg["white_ai"], "yixin18")
+        self.assertEqual(cfg["games"], 3)
+        self.assertEqual(cfg["forbid"], 1)
+
+    def test_openings_are_eighty_one_unique_center_points(self):
+        ops = server.SELFPLAY_OPENINGS
+        self.assertEqual(len(ops), 81)
+        self.assertEqual(len(set(ops)), 81)
+        self.assertEqual(ops[0], (7, 7))
+        self.assertTrue(all(3 <= r <= 11 and 3 <= c <= 11 for r, c in ops))
+
+    def test_rejects_dsp_and_local(self):
+        for name in ("dsp", "local", "vote"):
+            with self.assertRaises(server.InputError) as ctx:
+                server.normalize_selfplay_config({"black_ai": name, "white_ai": "rapfi"})
+            self.assertEqual(ctx.exception.code, "unsupported_ai")
+
+    def test_rejects_out_of_range_games(self):
+        for n in (0, 82):
+            with self.assertRaises(server.InputError) as ctx:
+                server.normalize_selfplay_config({"black_ai": "rapfi", "white_ai": "rapfi", "games": n})
+            self.assertEqual(ctx.exception.code, "bad_games")
+
+    def test_rejects_bool_games_and_short_timeout(self):
+        with self.assertRaises(server.InputError):
+            server.normalize_selfplay_config({"black_ai": "rapfi", "white_ai": "rapfi", "games": True})
+        with self.assertRaises(server.InputError) as ctx:
+            server.normalize_selfplay_config({
+                "black_ai": "rapfi", "white_ai": "rapfi", "games": 1, "timeout_ms": 50,
+            })
+        self.assertEqual(ctx.exception.code, "bad_timeout_ms")
+
+
+class SelfPlayDbTest(unittest.TestCase):
+    """任务表持久化：queued → running → done，取消与重启残留清理。"""
+
+    def setUp(self):
+        fd, self.db_path = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        self._old_db = server.DB_PATH
+        server.DB_PATH = self.db_path
+        server.db_init()
+        self.addCleanup(self._restore)
+
+    def _restore(self):
+        server.DB_PATH = self._old_db
+        for suffix in ("", "-wal", "-shm"):
+            try:
+                os.unlink(self.db_path + suffix)
+            except OSError:
+                pass
+
+    def test_create_list_update_and_cancel(self):
+        job = server.db_create_selfplay_job({
+            "black_ai": "rapfi", "white_ai": "figrid",
+            "games": 2, "timeout_ms": 800, "forbid": 0,
+        })
+        self.assertEqual(job["status"], "queued")
+        self.assertEqual(job["total"], 2)
+        self.assertEqual(server.db_selfplay_active_count(), 1)
+        self.assertEqual(len(server.db_list_selfplay_jobs(10)), 1)
+
+        server.db_update_selfplay_job(job["id"], status="running", done=1,
+                                      result_json=json.dumps({"stats": {"black_wins": 1}}))
+        got = server.db_get_selfplay_job(job["id"])
+        self.assertEqual(got["status"], "running")
+        self.assertEqual(got["progress"], {"done": 1, "total": 2})
+        self.assertEqual(got["result"]["stats"]["black_wins"], 1)
+
+        cancelled = server.selfplay_cancel(job["id"])
+        self.assertEqual(cancelled["status"], "cancelled")
+        self.assertEqual(server.db_selfplay_active_count(), 0)
+        with server._SELFPLAY_CANCEL_LOCK:
+            server._SELFPLAY_CANCELLED.discard(job["id"])
+
+    def test_stale_jobs_fail_on_restart(self):
+        job = server.db_create_selfplay_job({
+            "black_ai": "rapfi", "white_ai": "rapfi",
+            "games": 1, "timeout_ms": 800, "forbid": 0,
+        })
+        server.db_update_selfplay_job(job["id"], status="running")
+        server.db_init()
+        got = server.db_get_selfplay_job(job["id"])
+        self.assertEqual(got["status"], "failed")
+        self.assertIn("server restarted", got["error"])
+
+
+class SelfPlayRunnerTest(unittest.TestCase):
+    """任务执行编排：逐局 done、汇总胜率、取消不继续跑。"""
+
+    def setUp(self):
+        fd, self.db_path = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        self._old_db = server.DB_PATH
+        server.DB_PATH = self.db_path
+        server.db_init()
+        self.addCleanup(self._restore)
+
+    def _restore(self):
+        server.DB_PATH = self._old_db
+        for suffix in ("", "-wal", "-shm"):
+            try:
+                os.unlink(self.db_path + suffix)
+            except OSError:
+                pass
+
+    def test_run_job_aggregates_and_finishes(self):
+        old = server._selfplay_run_one
+        seq = [
+            {"game": 1, "winner": server.BLACK, "total": 9, "opening": [7, 7],
+             "illegal": False, "error": ""},
+            {"game": 2, "winner": server.WHITE, "total": 12, "opening": [7, 8],
+             "illegal": False, "error": ""},
+        ]
+        server._selfplay_run_one = lambda job, i: seq[i]
+        try:
+            job = server.db_create_selfplay_job({
+                "black_ai": "rapfi", "white_ai": "rapfi",
+                "games": 2, "timeout_ms": 800, "forbid": 0,
+            })
+            done = server.selfplay_run_job(job["id"])
+        finally:
+            server._selfplay_run_one = old
+        self.assertEqual(done["status"], "done")
+        self.assertEqual(done["done"], 2)
+        self.assertEqual(done["result"]["stats"]["black_wins"], 1)
+        self.assertEqual(done["result"]["stats"]["white_wins"], 1)
+        self.assertEqual(len(done["result"]["games"]), 2)
+
+    def test_cancel_stops_before_next_game(self):
+        job = server.db_create_selfplay_job({
+            "black_ai": "rapfi", "white_ai": "rapfi",
+            "games": 2, "timeout_ms": 800, "forbid": 0,
+        })
+        server.selfplay_cancel(job["id"])
+        done = server.selfplay_run_job(job["id"])
+        self.assertEqual(done["status"], "cancelled")
+        self.assertEqual(done["done"], 0)
+        with server._SELFPLAY_CANCEL_LOCK:
+            server._SELFPLAY_CANCELLED.discard(job["id"])
+
+    def test_check_win_uses_four_directions(self):
+        b = [[server.EMPTY] * server.SIZE for _ in range(server.SIZE)]
+        for c in range(3, 8):
+            b[7][c] = server.BLACK
+        self.assertTrue(server._selfplay_check_win(b, 7, 7, server.BLACK))
+        self.assertFalse(server._selfplay_check_win(b, 7, 7, server.WHITE))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -29,6 +29,12 @@ Project: 五子棋 AI（从零实现）
                            → 非法输入 400 + 中文错误；api_key 留空 = 不修改
   POST /config_test      → 用当前配置发一条最小 chat（8s 超时）测试连通性
                            → {"ok":true,"reply","base_url","model","ms"} 或 {"ok":false,"err","code"}
+  POST /selfplay/start   → 入参 {"black_ai":"rapfi","white_ai":"yixin18","games":10,
+                           "timeout_ms":2000,"forbid":0} → 创建后台引擎自对弈任务
+  POST /selfplay/jobs    → 入参 {"limit":20} → {"ok":true,"list":[...]}
+  POST /selfplay/job     → 入参 {"id":N} → {"ok":true,"job":{...}}
+  POST /selfplay/cancel  → 入参 {"id":N} → 取消 queued/running 任务
+                           （v1 只支持离线引擎；不写 games 表，不生成 win_probs）
 
 配置来源（P2i：玩家自配，无环境变量覆盖、无内置服务商默认）：
   1. llm_config.local.json —— 设置面板保存（唯一可写配置，优先级最高）
@@ -208,6 +214,15 @@ def _guard():
             with _pages_lock:
                 pages = _pages
             now = time.time()
+            # 后台自对弈任务在跑时，页面全关也不退出；任务结束后的下一个周期再按原规则清理。
+            active_jobs = 0
+            if "db_selfplay_active_count" in globals():
+                try:
+                    active_jobs = db_selfplay_active_count()
+                except Exception:
+                    active_jobs = 0
+            if not KEEP_ALIVE and active_jobs > 0:
+                continue
             # 启动宽限期内：即使无页面接入也不自杀（等用户打开页面）
             # KEEP_ALIVE（离线脚本）时两种自退出都跳过，由操作者手动结束进程。
             if (not KEEP_ALIVE and pages <= 0
@@ -282,7 +297,37 @@ def db_init():
                      " ON games(moves_hash, deleted)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_games_deleted_id"
                      " ON games(deleted, id DESC)")
+        # 后台自对弈任务：队列状态持久化，页面关闭/进程重启后可查历史；
+        # 进程重启不会恢复正在跑的局，启动时把残留 queued/running 标成 failed。
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS selfplay_jobs(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                created_at INTEGER NOT NULL,
+                started_at INTEGER,
+                finished_at INTEGER,
+                status TEXT NOT NULL,
+                black_ai TEXT NOT NULL,
+                white_ai TEXT NOT NULL,
+                games INTEGER NOT NULL,
+                timeout_ms INTEGER NOT NULL,
+                forbid INTEGER NOT NULL DEFAULT 0,
+                done INTEGER NOT NULL DEFAULT 0,
+                total INTEGER NOT NULL,
+                result_json TEXT,
+                error TEXT
+            )
+        """)
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_selfplay_jobs_status_id"
+                     " ON selfplay_jobs(status, id DESC)")
+        conn.execute(
+            "UPDATE selfplay_jobs SET status='failed', finished_at=?,"
+            " error='server restarted before job finished'"
+            " WHERE status IN ('queued','running')",
+            (int(time.time() * 1000),),
+        )
         # WAL：读请求不阻塞写入（列表/统计与后台落库并发时更稳），失败不阻断初始化。
+        # 注意：PRAGMA journal_mode=WAL 不能在未提交事务里执行；上面的 UPDATE 必须先 commit。
+        conn.commit()
         try:
             conn.execute("PRAGMA journal_mode=WAL")
             conn.execute("PRAGMA optimize")
@@ -361,6 +406,128 @@ def db_save_game(rec):
             return gid, None, False
         finally:
             conn.close()
+
+
+# ---------- 后台自对弈任务：SQLite 持久化 ----------
+SELFPLAY_MAX_GAMES = 81          # 中心 9×9 共 81 个不同首手，保证批量样本不重复
+SELFPLAY_MIN_TIMEOUT = 100
+SELFPLAY_MAX_TIMEOUT = 300000
+SELFPLAY_AI_ALIASES = ("rapfi", "figrid", "yixin", "yixin18", "rapfi25", "fusion", "vote")
+
+
+def _selfplay_job_dict(row):
+    """把 selfplay_jobs 行转成 API 结构；result 为 JSON 文本时自动解码。"""
+    if not row:
+        return None
+    result = None
+    if row[12]:
+        try:
+            result = json.loads(row[12])
+        except Exception:
+            result = {"raw": row[12]}
+    return {
+        "id": row[0],
+        "created_at": row[1],
+        "started_at": row[2],
+        "finished_at": row[3],
+        "status": row[4],
+        "black_ai": row[5],
+        "white_ai": row[6],
+        "games": row[7],
+        "timeout_ms": row[8],
+        "forbid": bool(row[9]),
+        "done": row[10],
+        "total": row[11],
+        "progress": {"done": row[10], "total": row[11]},
+        "result": result,
+        "error": row[13],
+    }
+
+
+def db_create_selfplay_job(cfg):
+    """新建 queued 任务；返回完整 job 字典。"""
+    now = int(time.time() * 1000)
+    with DB_LOCK:
+        conn = _db_connect()
+        try:
+            cur = conn.execute(
+                "INSERT INTO selfplay_jobs(created_at,status,black_ai,white_ai,games,"
+                "timeout_ms,forbid,done,total) VALUES(?,?,?,?,?,?,?,0,?)",
+                (now, "queued", cfg["black_ai"], cfg["white_ai"], cfg["games"],
+                 cfg["timeout_ms"], cfg["forbid"], cfg["games"]),
+            )
+            conn.commit()
+            job_id = cur.lastrowid
+        finally:
+            conn.close()
+    return db_get_selfplay_job(job_id)
+
+
+def db_get_selfplay_job(job_id):
+    conn = _db_connect()
+    try:
+        row = conn.execute(
+            "SELECT id,created_at,started_at,finished_at,status,black_ai,white_ai,"
+            "games,timeout_ms,forbid,done,total,result_json,error"
+            " FROM selfplay_jobs WHERE id=?",
+            (int(job_id),),
+        ).fetchone()
+        return _selfplay_job_dict(row)
+    finally:
+        conn.close()
+
+
+def db_list_selfplay_jobs(limit=20):
+    try:
+        limit = max(1, min(100, int(limit)))
+    except Exception:
+        limit = 20
+    conn = _db_connect()
+    try:
+        rows = conn.execute(
+            "SELECT id,created_at,started_at,finished_at,status,black_ai,white_ai,"
+            "games,timeout_ms,forbid,done,total,result_json,error"
+            " FROM selfplay_jobs ORDER BY id DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+        return [_selfplay_job_dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def db_update_selfplay_job(job_id, **fields):
+    """只允许白名单字段，避免把 API 参数拼进 SQL。"""
+    allowed = {"status", "started_at", "finished_at", "done", "result_json", "error"}
+    sets, vals = [], []
+    for k, v in fields.items():
+        if k not in allowed:
+            continue
+        sets.append("%s=?" % k)
+        vals.append(v)
+    if not sets:
+        return db_get_selfplay_job(job_id)
+    vals.append(int(job_id))
+    with DB_LOCK:
+        conn = _db_connect()
+        try:
+            conn.execute("UPDATE selfplay_jobs SET " + ", ".join(sets) + " WHERE id=?", vals)
+            conn.commit()
+        finally:
+            conn.close()
+    return db_get_selfplay_job(job_id)
+
+
+def db_selfplay_active_count():
+    """queued/running 任务数；供代理空闲自退出判断，避免后台任务被页面关闭杀掉。"""
+    conn = _db_connect()
+    try:
+        row = conn.execute(
+            "SELECT COUNT(*) FROM selfplay_jobs WHERE status IN ('queued','running')"
+        ).fetchone()
+        return int(row[0] or 0)
+    finally:
+        conn.close()
+
 
 def db_list_games(limit=20, offset=0):
     """列出对局摘要（不含 moves/win_probs 大字段；过滤已删除/污染标记数据）。"""
@@ -1711,6 +1878,255 @@ ENGINE_SPECS = {
         "who_mode": "fixed",          # 标准 Gomocup：who=1 黑 / 2 白
     },
 }
+# ---------- 后台自对弈任务队列（P2-9 v1） ----------
+# 设计边界：
+#   1. v1 只跑离线引擎（rapfi/figrid/yixin18/rapfi25/fusion），不接 dsp/local；
+#   2. 不伪造 Worker 胜率轨迹，也不自动写入 games 训练库——只产出任务结果，
+#      避免空 win_probs 污染 /dataset_stats；
+#   3. 任务持久化在 selfplay_jobs，页面关闭后代理继续跑；进程重启则标记 failed。
+SELFPLAY_AI_ALIASES = ("rapfi", "figrid", "yixin", "yixin18", "rapfi25", "fusion")
+_SELFPLAY_QUEUE = queue.Queue()
+_SELFPLAY_WORKER = None
+_SELFPLAY_WORKER_LOCK = threading.RLock()
+_SELFPLAY_CANCELLED = set()
+_SELFPLAY_CANCEL_LOCK = threading.Lock()
+
+
+def selfplay_openings():
+    """中心 9×9 的 81 个不同首手：按离天元距离排序，保证任务内开局不重复。"""
+    pts = [(r, c) for r in range(3, 12) for c in range(3, 12)]
+    pts.sort(key=lambda p: (abs(p[0] - 7) + abs(p[1] - 7),
+                            abs(p[0] - 7), abs(p[1] - 7), p[0], p[1]))
+    return pts
+
+
+SELFPLAY_OPENINGS = selfplay_openings()
+
+
+def _selfplay_int(req, key, default, lo, hi, err):
+    v = req.get(key, default)
+    if isinstance(v, bool):
+        raise InputError("%s 必须是整数" % key, "bad_%s" % key)
+    try:
+        v = int(v)
+    except Exception:
+        raise InputError("%s 必须是整数" % key, "bad_%s" % key)
+    if v < lo or v > hi:
+        raise InputError(err, "bad_%s" % key)
+    return v
+
+
+def normalize_selfplay_config(req):
+    """校验 /selfplay/start 入参；只允许离线引擎，默认不写训练库。"""
+    if not isinstance(req, dict):
+        raise InputError("请求体必须是 JSON 对象", "bad_json")
+    black = str(req.get("black_ai") or "").strip().lower()
+    white = str(req.get("white_ai") or "").strip().lower()
+    if black not in SELFPLAY_AI_ALIASES:
+        raise InputError("black_ai 只支持 " + " / ".join(SELFPLAY_AI_ALIASES), "unsupported_ai")
+    if white not in SELFPLAY_AI_ALIASES:
+        raise InputError("white_ai 只支持 " + " / ".join(SELFPLAY_AI_ALIASES), "unsupported_ai")
+    games = _selfplay_int(req, "games", 1, 1, SELFPLAY_MAX_GAMES,
+                          "games 必须在 1-%d 之间" % SELFPLAY_MAX_GAMES)
+    timeout_ms = _selfplay_int(req, "timeout_ms", 2000,
+                               SELFPLAY_MIN_TIMEOUT, SELFPLAY_MAX_TIMEOUT,
+                               "timeout_ms 必须在 %d-%d 之间" % (SELFPLAY_MIN_TIMEOUT, SELFPLAY_MAX_TIMEOUT))
+    forbid = 1 if req.get("forbid") in (True, 1, "1", "true", "True") else 0
+    return {"black_ai": black, "white_ai": white, "games": games,
+            "timeout_ms": timeout_ms, "forbid": forbid}
+
+
+def selfplay_engine_move(moves, timeout_ms, engine, forbid):
+    """后台任务经本地 /ask_engine 复用现有引擎进程与锁，不重复实现 Gomocup 协议。"""
+    payload = json.dumps({
+        "moves": [[int(m[0]), int(m[1])] for m in moves],
+        "timeout": int(timeout_ms),
+        "engine": engine,
+        "forbid": 1 if forbid else 0,
+    }, ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(
+        "http://127.0.0.1:%d/ask_engine" % PORT, data=payload,
+        headers={"Content-Type": "application/json"}, method="POST")
+    # 引擎思考 + HTTP/进程调度留 30s 余量，避免客户端先超时。
+    with urllib.request.urlopen(req, timeout=max(20.0, timeout_ms / 1000.0 + 30.0)) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    if not isinstance(data, dict) or not data.get("ok"):
+        raise RuntimeError(str((data or {}).get("err") or "engine returned not ok"))
+    mv = data.get("move") or {}
+    try:
+        return int(mv["r"]), int(mv["c"])
+    except Exception:
+        raise RuntimeError("engine returned invalid move")
+
+
+def _selfplay_check_win(board, r, c, color):
+    for dr, dc in DIRS4:
+        if _check_five(board, r, c, color, dr, dc):
+            return True
+    return False
+
+
+def _selfplay_job_cancelled(job_id):
+    with _SELFPLAY_CANCEL_LOCK:
+        return job_id in _SELFPLAY_CANCELLED
+
+
+def _selfplay_run_one(job, game_index):
+    """跑一局引擎对局，返回摘要；不写 games 表。"""
+    opening = SELFPLAY_OPENINGS[game_index % len(SELFPLAY_OPENINGS)]
+    board = [[EMPTY] * SIZE for _ in range(SIZE)]
+    moves = []
+    winner = 0
+    illegal = False
+    last_err = ""
+    for step in range(SIZE * SIZE):
+        if _selfplay_job_cancelled(job["id"]):
+            return None
+        is_black = (step % 2 == 0)
+        color = BLACK if is_black else WHITE
+        engine = job["black_ai"] if is_black else job["white_ai"]
+        mv = None
+        if step == 0:
+            mv = opening
+        else:
+            # 网络/引擎偶发失败重试一次；仍失败则该方判负并结束本局。
+            for _attempt in range(2):
+                try:
+                    mv = selfplay_engine_move(moves, job["timeout_ms"], engine, job["forbid"])
+                except Exception as e:
+                    last_err = str(e)
+                    mv = None
+                if mv is not None and 0 <= mv[0] < SIZE and 0 <= mv[1] < SIZE \
+                        and board[mv[0]][mv[1]] == EMPTY:
+                    break
+                mv = None
+                time.sleep(0.2)
+        if mv is None:
+            winner = WHITE if is_black else BLACK
+            illegal = True
+            break
+        r, c = mv
+        board[r][c] = color
+        moves.append([r, c, color])
+        if _selfplay_check_win(board, r, c, color):
+            winner = color
+            break
+        # 禁手只约束黑棋；引擎返回禁手点按黑负处理，不写入落子序列。
+        if job["forbid"] and color == BLACK:
+            board[r][c] = EMPTY
+            if is_forbidden(board, r, c):
+                moves.pop()
+                winner = WHITE
+                illegal = True
+                last_err = "black played forbidden move (%d,%d)" % (r, c)
+                break
+            board[r][c] = color
+        if len(moves) >= SIZE * SIZE:
+            winner = 0
+            break
+    return {
+        "game": game_index + 1,
+        "winner": winner,
+        "total": len(moves),
+        "opening": [opening[0], opening[1]],
+        "illegal": illegal,
+        "error": last_err if illegal else "",
+    }
+
+
+def selfplay_run_job(job_id):
+    """执行一个任务；worker 线程调用。每完成一局更新 done，支持取消。"""
+    job = db_get_selfplay_job(job_id)
+    if not job or job["status"] != "queued":
+        return job
+    db_update_selfplay_job(job_id, status="running", started_at=int(time.time() * 1000), error="")
+    games = []
+    stats = {"black_wins": 0, "white_wins": 0, "draws": 0, "illegal": 0}
+    error = ""
+    try:
+        for i in range(job["total"]):
+            current = db_get_selfplay_job(job_id)
+            if not current or current["status"] == "cancelled":
+                break
+            item = _selfplay_run_one(job, i)
+            if item is None:
+                break
+            games.append(item)
+            if item["winner"] == BLACK:
+                stats["black_wins"] += 1
+            elif item["winner"] == WHITE:
+                stats["white_wins"] += 1
+            else:
+                stats["draws"] += 1
+            if item["illegal"]:
+                stats["illegal"] += 1
+            db_update_selfplay_job(
+                job_id, done=len(games),
+                result_json=json.dumps({"stats": stats, "games": games}, ensure_ascii=False),
+            )
+    except Exception as e:
+        error = "job failed: %s" % e
+        db_update_selfplay_job(job_id, status="failed", finished_at=int(time.time() * 1000),
+                               error=error)
+        return db_get_selfplay_job(job_id)
+    current = db_get_selfplay_job(job_id)
+    if current and current["status"] == "cancelled":
+        return current
+    db_update_selfplay_job(
+        job_id, status="done", finished_at=int(time.time() * 1000),
+        result_json=json.dumps({"stats": stats, "games": games}, ensure_ascii=False),
+    )
+    return db_get_selfplay_job(job_id)
+
+
+def _selfplay_worker_loop():
+    while True:
+        job_id = _SELFPLAY_QUEUE.get()
+        try:
+            selfplay_run_job(job_id)
+        except Exception as e:
+            try:
+                db_update_selfplay_job(job_id, status="failed",
+                                       finished_at=int(time.time() * 1000),
+                                       error="worker: %s" % e)
+            except Exception:
+                pass
+        finally:
+            with _SELFPLAY_CANCEL_LOCK:
+                _SELFPLAY_CANCELLED.discard(job_id)
+            _SELFPLAY_QUEUE.task_done()
+
+
+def _ensure_selfplay_worker():
+    global _SELFPLAY_WORKER
+    with _SELFPLAY_WORKER_LOCK:
+        if _SELFPLAY_WORKER is not None and _SELFPLAY_WORKER.is_alive():
+            return
+        _SELFPLAY_WORKER = threading.Thread(target=_selfplay_worker_loop,
+                                            name="selfplay-worker", daemon=True)
+        _SELFPLAY_WORKER.start()
+
+
+def selfplay_start(cfg):
+    job = db_create_selfplay_job(cfg)
+    _ensure_selfplay_worker()
+    _SELFPLAY_QUEUE.put(job["id"])
+    return job
+
+
+def selfplay_cancel(job_id):
+    job = db_get_selfplay_job(job_id)
+    if not job:
+        raise InputError("任务不存在", "not_found")
+    if job["status"] in ("queued", "running"):
+        with _SELFPLAY_CANCEL_LOCK:
+            _SELFPLAY_CANCELLED.add(int(job_id))
+        job = db_update_selfplay_job(job_id, status="cancelled",
+                                     finished_at=int(time.time() * 1000),
+                                     error="cancelled by user")
+    return job
+
+
 # 引擎访问：结构锁（保护单例/缓存字典的增删查，短临界区）+ 每引擎 key 独立锁（同引擎串行、异引擎并行）。
 # 原先全局 ENGINE_LOCK 串行化所有引擎的 move()，多引擎切换时互相等待；拆锁后仅结构操作共享，思考时间并行。
 ENGINE_LOCK = threading.RLock()
@@ -2186,6 +2602,14 @@ class Handler(BaseHTTPRequestHandler):
                 self.handle_dataset_stats(req)
             elif path == "/export_games":
                 self.handle_export_games(req)
+            elif path == "/selfplay/start":
+                self.handle_selfplay_start(req)
+            elif path == "/selfplay/jobs":
+                self.handle_selfplay_jobs(req)
+            elif path == "/selfplay/job":
+                self.handle_selfplay_job(req)
+            elif path == "/selfplay/cancel":
+                self.handle_selfplay_cancel(req)
             elif path == "/config":
                 self.handle_config(req)
             elif path == "/config_test":
@@ -2604,6 +3028,60 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             log("训练样本导出失败: %s" % e)
             self._send({"ok": False, "err": "export failed: %s" % e})
+
+    @staticmethod
+    def _selfplay_id(req):
+        v = req.get("id")
+        if isinstance(v, bool):
+            raise InputError("id 必须是正整数", "bad_id")
+        try:
+            v = int(v)
+        except Exception:
+            raise InputError("id 必须是正整数", "bad_id")
+        if v <= 0:
+            raise InputError("id 必须是正整数", "bad_id")
+        return v
+
+    def handle_selfplay_start(self, req):
+        try:
+            cfg = normalize_selfplay_config(req)
+            job = selfplay_start(cfg)
+            self._send({"ok": True, "job": job})
+        except InputError:
+            raise
+        except Exception as e:
+            log("自对弈任务创建失败: %s" % e)
+            self._send({"ok": False, "err": "selfplay start failed: %s" % e})
+
+    def handle_selfplay_jobs(self, req):
+        try:
+            limit = db_list_selfplay_jobs(req.get("limit") or 20)
+            self._send({"ok": True, "list": limit})
+        except Exception as e:
+            log("自对弈任务列表失败: %s" % e)
+            self._send({"ok": False, "err": "selfplay jobs failed: %s" % e})
+
+    def handle_selfplay_job(self, req):
+        try:
+            job = db_get_selfplay_job(self._selfplay_id(req))
+            if not job:
+                raise InputError("任务不存在", "not_found")
+            self._send({"ok": True, "job": job})
+        except InputError:
+            raise
+        except Exception as e:
+            log("自对弈任务查询失败: %s" % e)
+            self._send({"ok": False, "err": "selfplay job failed: %s" % e})
+
+    def handle_selfplay_cancel(self, req):
+        try:
+            job = selfplay_cancel(self._selfplay_id(req))
+            self._send({"ok": True, "job": job})
+        except InputError:
+            raise
+        except Exception as e:
+            log("自对弈任务取消失败: %s" % e)
+            self._send({"ok": False, "err": "selfplay cancel failed: %s" % e})
 
     # ---- 页面生命周期：页面打开 +1 / 关闭 -1（全关后守护线程清引擎并退出） ----
     def handle_hello(self, req):

@@ -6,7 +6,7 @@
   1. 先跑 make_dist.py --check，确认目录/zip/exe/前端已同步；
   2. 把正式版.zip 直接解压到带中文和空格的临时目录（验证真实交付包，不复制目录）；
   3. 校验解压文件数、index.html、空 Key 配置；
-  4. 启动 gomoku_server.exe，检查 /health 和 6 种引擎真实落子；
+  4. 启动 gomoku_server.exe，检查 /health、6 种引擎真实落子，并跑 1 局 /selfplay 任务；
   5. 杀掉进程树并清理临时目录。
 
 用法：python scripts/verify_release.py
@@ -136,7 +136,7 @@ def main():
                                 creationflags=creationflags)
         health = wait_health(proc)
         result["health"] = health
-        print("[1/2] /health ok；engines=%s" % json.dumps(health.get("engines", {}),
+        print("[1/3] /health ok；engines=%s" % json.dumps(health.get("engines", {}),
                                                           ensure_ascii=False, sort_keys=True))
         for name in ("rapfi", "figrid", "yixin", "rapfi25", "yixin18"):
             if not health.get("engines", {}).get(name):
@@ -167,7 +167,29 @@ def main():
             if [r, c] in moves:
                 raise RuntimeError("%s 返回已占位坐标：%r" % (engine, mv))
             result["engines"][engine] = {"move": mv, "ms": data.get("ms"), "reason": data.get("reason")}
-            print("[2/2] %-8s -> (%d,%d)  %sms" % (engine, r, c, data.get("ms", "?")))
+            print("[2/3] %-8s -> (%d,%d)  %sms" % (engine, r, c, data.get("ms", "?")))
+        # 后台自对弈队列：验证发行 exe 真的包含新接口、能在临时目录建表并跑完 1 局。
+        _, started = request_json("/selfplay/start", {
+            "black_ai": "rapfi", "white_ai": "rapfi",
+            "games": 1, "timeout_ms": 100,
+        }, timeout=20)
+        if not started.get("ok"):
+            raise RuntimeError("selfplay 启动失败：%s" % (started.get("err") or started))
+        job_id = (started.get("job") or {}).get("id")
+        if not job_id:
+            raise RuntimeError("selfplay 未返回任务 id：%r" % started)
+        job = None
+        for _ in range(40):
+            time.sleep(1)
+            _, data = request_json("/selfplay/job", {"id": job_id}, timeout=10)
+            job = data.get("job") or {}
+            if job.get("status") in ("done", "failed", "cancelled"):
+                break
+        if not job or job.get("status") != "done" or job.get("done", 0) < 1:
+            raise RuntimeError("selfplay 未完成：%r" % (job or {}))
+        result["selfplay"] = {"id": job_id, "status": job.get("status"),
+                              "done": job.get("done"), "result": job.get("result")}
+        print("[3/3] /selfplay/start+job ok；id=%s done=%s" % (job_id, job.get("done")))
         result["ok"] = True
         print("[OK] 正式版隔离冒烟通过")
         return 0

@@ -180,8 +180,13 @@ Worker 段 = `core/consts.js` + `core/rules.js` + `ai/worker.js`（`build.py` �
 | `/game_stats` | POST | 对局汇总统计 + 各黑白 AI 组合胜率排行 |
 | `/dataset_stats` | POST | 训练样本概览：AI 样本总数/来源（dsp/engine/local/player）、平均手数、胜率轨迹完整率、81 开局覆盖、按 `prompt_version` 分组 |
 | `/export_games` | POST | 训练样本导出：`{format:"jsonl"\|"csv", source:"ai"\|"dsp"\|"engine"\|"local"\|"player", limit<=2000}` → `{count,content,filename}`；JSONL 每行含 moves/win_probs/meta，CSV 标准转义 |
+| `/selfplay/start` | POST | 创建后台引擎自对弈任务：`{black_ai,white_ai,games<=81,timeout_ms,forbid}`；只支持离线引擎，返回 `job` |
+| `/selfplay/jobs` `/selfplay/job` `/selfplay/cancel` | POST | 任务列表 / 单任务进度 / 取消；任务持久化在 `selfplay_jobs`，页面关闭后继续跑，进程重启把残留 queued/running 标 failed |
+
+后台自对弈 v1 的边界、数据流与验证见 [SELFPLAY_QUEUE.md](SELFPLAY_QUEUE.md)。v1 不生成 `win_probs`、不自动写入 `games`，避免污染训练样本。
 
 **资源治理**：页面接入即后台懒预热默认引擎（握手+权重，不走子），首手不再冷启动；页面全部关闭 **5 分钟**（`PAGE_BYE_GRACE=300`）后，代理终止所有引擎子进程并自行退出（心跳 90s 兜底），
+但如果 `selfplay_jobs` 还有 queued/running 任务，本轮清理跳过，任务结束后再退出；
 宽限期内重新打开页面秒连；启动时有**单实例检测**（端口已被健康代理占用则自动退出，避免重复进程）；
 日志文件句柄复用并在 2MB 自动轮转。
 
@@ -198,3 +203,16 @@ Worker 段 = `core/consts.js` + `core/rules.js` + `ai/worker.js`（`build.py` �
 | moves | 完整落子 `[[r,c,color]…]` |
 | win_probs | 每手黑方胜率轨迹（与 moves 等长） |
 | meta / moves_hash / deleted | 附加信息 / 去重键 / 软标记（重复或污染） |
+
+### 6.1 selfplay_jobs 表（P2-9 v1）
+
+| 字段 | 含义 |
+|---|---|
+| id / created_at / started_at / finished_at | 任务号与毫秒时间戳 |
+| status | queued / running / done / failed / cancelled |
+| black_ai / white_ai / games / timeout_ms / forbid | 任务参数 |
+| done / total | 已完成局数 / 总局数 |
+| result_json | 汇总统计 + 每局摘要（胜者/手数/开局/非法标记） |
+| error | 失败或取消原因 |
+
+`db_init()` 启动时会把上一次进程遗留的 queued/running 任务标为 `failed`；`_guard` 检测到 active 任务时延迟代理自退出，任务结束后再走正常的页面关闭清理。v1 不写 `games` 表，详见 [SELFPLAY_QUEUE.md](SELFPLAY_QUEUE.md)。

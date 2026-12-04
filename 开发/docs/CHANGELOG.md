@@ -2,6 +2,32 @@
 
 > 按时间倒序记录功能、算法、架构的每次变更与踩坑。架构现状见 [ARCHITECTURE.md](ARCHITECTURE.md)，开发流程见 [DEVELOPMENT.md](DEVELOPMENT.md)。
 
+## 2026-12-04 · P2-9 后台自对弈任务队列 v1
+
+> 目标：批量引擎对局不再依赖浏览器标签页，代理后台排队执行、持久化进度，页面关闭后继续跑。
+
+### 一、接口与数据层
+
+- 新增 `POST /selfplay/start|jobs|job|cancel`：创建、列表、查询、取消后台任务。
+- 新增 `selfplay_jobs` 表（与 `games` 同库）：`status`（queued/running/done/failed/cancelled）、参数、`done/total`、`result_json`、`error`。
+- 任务只接受离线引擎 `rapfi/figrid/yixin/yixin18/rapfi25/fusion`；`games` 上限 81（对应中心 9×9 首手池），`timeout_ms` 100–300000，支持黑棋禁手。
+- 单 worker 顺序执行；每手经本地 `/ask_engine` 复用现有引擎进程/串行锁/规则盾，不复制 Gomocup 协议。
+- 每个任务按局序取不同中心首手；每局摘要记录胜者、手数、开局、是否非法，不保存完整棋谱。
+
+### 二、生命周期
+
+- 页面全关后 `_guard` 检测到 queued/running 任务会跳过自退出，任务结束后再按原规则清理；进程重启时把残留任务标为 `failed`（`server restarted`），不假装续跑。
+- 取消通过内存标记 + DB 状态双写，worker 在下一手前停止；已结束任务不受影响。
+- v1 **不生成 `win_probs`、不自动写 `games`**：Python 侧没有等价 JS Worker 胜率实现，避免空轨迹污染 `/dataset_stats` 与训练导出。边界与后续项见 [SELFPLAY_QUEUE.md](SELFPLAY_QUEUE.md)。
+
+### 三、验证
+
+- `python tests/test_llm_server.py`：**80/80 PASS**（新增 10 项：参数校验、任务 CRUD/取消、重启残留清理、执行编排、四方向判胜）。
+- 真实代理集成：`rapfi vs rapfi` 1 局 300ms 在 8s 内 done（17 手黑胜）；`fusion vs rapfi` 2 局约 10s done（两局不同开局、均黑胜）；`figrid vs yixin18` 5 局 3000ms 创建后 2s 取消且 3s 后未继续推进；`forbid=true` 1 局 33 手正常完成。
+- 非法 `dsp` / `games=0` / `timeout_ms=50` 均返回明确 `code`，未创建任务；测试产生的任务记录已清理。
+- `release.bat` 全链路通过，重打 `gomoku_server.exe` **10,214,091 B**；`正式版.zip` **33 文件 / 92,968,285 B / SHA256 `F2D14F4D…`**；`scripts/verify_release.py` 新增队列闸门并实测 `[3/3] /selfplay/start+job ok；id=1 done=1`。
+- 修复 `db_init()` 在未提交事务里执行 `PRAGMA journal_mode=WAL` 导致 WAL 未生效的问题（先 `commit()` 再设 WAL），原有 `test_wal_and_roundtrip` 恢复通过。
+
 ## 2026-12-04 · P1-7 移动端设置抽屉与对局主操作固定栏
 
 > 目标：390×844 下不再把整套设置堆在棋盘下面；主操作固定在拇指区，桌面布局不动。
