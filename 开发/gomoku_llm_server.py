@@ -30,11 +30,15 @@ Project: 五子棋 AI（从零实现）
   POST /config_test      → 用当前配置发一条最小 chat（8s 超时）测试连通性
                            → {"ok":true,"reply","base_url","model","ms"} 或 {"ok":false,"err","code"}
   POST /selfplay/start   → 入参 {"black_ai":"rapfi","white_ai":"yixin18","games":10,
-                           "timeout_ms":2000,"forbid":0} → 创建后台引擎自对弈任务
+                           "timeout_ms":2000,"forbid":0,"save_games":0,"trace":"none"}
+                           → 创建后台引擎自对弈任务（save_games=1 时落库并生成 line-eval）
   POST /selfplay/jobs    → 入参 {"limit":20} → {"ok":true,"list":[...]}
   POST /selfplay/job     → 入参 {"id":N} → {"ok":true,"job":{...}}
   POST /selfplay/cancel  → 入参 {"id":N} → 取消 queued/running 任务
-                           （v1 只支持离线引擎；不写 games 表，不生成 win_probs）
+                           （只支持离线引擎；line-eval 不是 Worker 深搜轨迹）
+  POST /winprob          → 入参 {"moves":[[r,c]...],"me":1|2}
+                           → {"ok":true,"probs":[...],"source":"line-eval"}
+                           （rules.js winProbRaw 的 Python 同口径移植，轻量非深搜）
 
 配置来源（P2i：玩家自配，无环境变量覆盖、无内置服务商默认）：
   1. llm_config.local.json —— 设置面板保存（唯一可写配置，优先级最高）
@@ -46,6 +50,7 @@ Project: 五子棋 AI（从零实现）
 启动：python gomoku_llm_server.py，或双击 五子棋.bat
 """
 import json
+import math
 import os
 import queue
 import sqlite3
@@ -314,9 +319,13 @@ def db_init():
                 done INTEGER NOT NULL DEFAULT 0,
                 total INTEGER NOT NULL,
                 result_json TEXT,
-                error TEXT
+                error TEXT,
+                options_json TEXT
             )
         """)
+        job_cols = [r[1] for r in conn.execute("PRAGMA table_info(selfplay_jobs)").fetchall()]
+        if "options_json" not in job_cols:
+            conn.execute("ALTER TABLE selfplay_jobs ADD COLUMN options_json TEXT")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_selfplay_jobs_status_id"
                      " ON selfplay_jobs(status, id DESC)")
         conn.execute(
@@ -412,7 +421,6 @@ def db_save_game(rec):
 SELFPLAY_MAX_GAMES = 81          # 中心 9×9 共 81 个不同首手，保证批量样本不重复
 SELFPLAY_MIN_TIMEOUT = 100
 SELFPLAY_MAX_TIMEOUT = 300000
-SELFPLAY_AI_ALIASES = ("rapfi", "figrid", "yixin", "yixin18", "rapfi25", "fusion", "vote")
 
 
 def _selfplay_job_dict(row):
@@ -425,6 +433,14 @@ def _selfplay_job_dict(row):
             result = json.loads(row[12])
         except Exception:
             result = {"raw": row[12]}
+    options = {"save_games": False, "trace": "none"}
+    if row[14]:
+        try:
+            raw_opts = json.loads(row[14])
+            if isinstance(raw_opts, dict):
+                options.update(raw_opts)
+        except Exception:
+            pass
     return {
         "id": row[0],
         "created_at": row[1],
@@ -441,20 +457,24 @@ def _selfplay_job_dict(row):
         "progress": {"done": row[10], "total": row[11]},
         "result": result,
         "error": row[13],
+        "options": options,
     }
 
 
 def db_create_selfplay_job(cfg):
     """新建 queued 任务；返回完整 job 字典。"""
     now = int(time.time() * 1000)
+    options = {"save_games": bool(cfg.get("save_games")),
+               "trace": str(cfg.get("trace") or "none")}
     with DB_LOCK:
         conn = _db_connect()
         try:
             cur = conn.execute(
                 "INSERT INTO selfplay_jobs(created_at,status,black_ai,white_ai,games,"
-                "timeout_ms,forbid,done,total) VALUES(?,?,?,?,?,?,?,0,?)",
+                "timeout_ms,forbid,done,total,options_json) VALUES(?,?,?,?,?,?,?,0,?,?)",
                 (now, "queued", cfg["black_ai"], cfg["white_ai"], cfg["games"],
-                 cfg["timeout_ms"], cfg["forbid"], cfg["games"]),
+                 cfg["timeout_ms"], cfg["forbid"], cfg["games"],
+                 json.dumps(options, ensure_ascii=False)),
             )
             conn.commit()
             job_id = cur.lastrowid
@@ -468,7 +488,7 @@ def db_get_selfplay_job(job_id):
     try:
         row = conn.execute(
             "SELECT id,created_at,started_at,finished_at,status,black_ai,white_ai,"
-            "games,timeout_ms,forbid,done,total,result_json,error"
+            "games,timeout_ms,forbid,done,total,result_json,error,options_json"
             " FROM selfplay_jobs WHERE id=?",
             (int(job_id),),
         ).fetchone()
@@ -486,7 +506,7 @@ def db_list_selfplay_jobs(limit=20):
     try:
         rows = conn.execute(
             "SELECT id,created_at,started_at,finished_at,status,black_ai,white_ai,"
-            "games,timeout_ms,forbid,done,total,result_json,error"
+            "games,timeout_ms,forbid,done,total,result_json,error,options_json"
             " FROM selfplay_jobs ORDER BY id DESC LIMIT ?",
             (limit,),
         ).fetchall()
@@ -624,6 +644,8 @@ def db_dataset_stats():
         total = 0
         sum_moves = 0
         probs_complete = 0
+        line_complete = 0
+        by_trace = {"worker": 0, "line-eval": 0, "none": 0}
         openings = {}
         by_prompt = {}
         for black_ai, white_ai, winner, total_m, forbid, prompt_ver, meta_raw, moves_raw, probs_raw in rows:
@@ -634,9 +656,22 @@ def db_dataset_stats():
             total += 1
             total_m = int(total_m or 0)
             sum_moves += total_m
+            try:
+                meta = json.loads(meta_raw) if meta_raw else {}
+            except Exception:
+                meta = {}
+            if not isinstance(meta, dict):
+                meta = {}
+            trace_src = str(meta.get("win_probs_source") or "worker")
+            if trace_src not in by_trace:
+                trace_src = "worker"
+            by_trace[trace_src] += 1
             probs = _json_list(probs_raw)
             if len(probs) >= max(0, total_m - 1):
-                probs_complete += 1
+                if trace_src == "line-eval":
+                    line_complete += 1
+                else:
+                    probs_complete += 1
             op = _game_opening(meta_raw, moves_raw)
             if op:
                 key = "%d,%d" % (op[0], op[1])
@@ -677,6 +712,9 @@ def db_dataset_stats():
             "avg_moves": round(sum_moves / total, 1) if total else 0,
             "win_probs_complete": probs_complete,
             "win_probs_rate": round(probs_complete / total, 3) if total else 0,
+            "line_eval_complete": line_complete,
+            "line_eval_rate": round(line_complete / total, 3) if total else 0,
+            "by_trace_source": by_trace,
             "opening": {
                 "covered": len(openings),
                 "total": 81,
@@ -1629,6 +1667,167 @@ def is_forbidden(b, r, c):
     return fours >= 2 or threes >= 2
 
 
+# ---------- 服务端轻量胜率轨迹（rules.js: winProbRaw 的 Python 同口径移植） ----------
+# 用途：后台任务可选把对局写入训练库时生成逐手黑方胜率。它是前端
+# core/rules.js 的「线扫描棋型 + 位置 + 机动性」评估，不是 Worker 的
+# αβ/VCF 深搜轨迹；因此写库时 meta.win_probs_source 必须标 "line-eval"。
+WP_K = 42000.0
+WP_PATTERNS = (
+    (re.compile(r"11111"), 10000000),
+    (re.compile(r"011110"), 1000000),
+    (re.compile(r"011112|211110"), 50000),
+    (re.compile(r"011101|10111|11011|11101"), 50000),
+    (re.compile(r"01110"), 12000),
+    (re.compile(r"010110|011010"), 10800),
+    (re.compile(r"001110|011100"), 5000),
+    (re.compile(r"010112|011012|211010"), 1300),
+    (re.compile(r"211100|001112"), 1000),
+    (re.compile(r"10011|11001|10101"), 800),
+    (re.compile(r"001100|0010100"), 800),
+    (re.compile(r"010010"), 640),
+    (re.compile(r"21100|00112"), 100),
+    (re.compile(r"001010|010100"), 80),
+)
+WP_POS_WEIGHTS = [
+    max(1.0, 10.0 - max(abs(r - 7), abs(c - 7)) * 1.2)
+    for r in range(SIZE) for c in range(SIZE)
+]
+
+
+def wp_lines(board):
+    """按 rules.js getLines 的行/列/两向斜线顺序生成数字串。"""
+    lines = []
+    for r in range(SIZE):
+        lines.append("".join(str(board[r][c]) for c in range(SIZE)))
+    for c in range(SIZE):
+        lines.append("".join(str(board[r][c]) for r in range(SIZE)))
+    for d in range(-(SIZE - 1), SIZE):
+        s = "".join(str(board[r][r - d]) for r in range(SIZE)
+                    if 0 <= r - d < SIZE)
+        if len(s) >= 5:
+            lines.append(s)
+    for d in range(0, 2 * (SIZE - 1) + 1):
+        s = "".join(str(board[r][d - r]) for r in range(SIZE)
+                    if 0 <= d - r < SIZE)
+        if len(s) >= 5:
+            lines.append(s)
+    return lines
+
+
+def wp_line_score(line, color):
+    """按 PATTERNS 顺序做不重叠匹配；命中后用 # 掩码，行为对齐 JS。"""
+    opp = 3 - color
+    s = "".join("1" if int(ch) == color else ("2" if int(ch) == opp else "0")
+                for ch in line)
+    score = 0
+    for pat, val in WP_PATTERNS:
+        while True:
+            m = pat.search(s)
+            if not m:
+                break
+            score += val
+            s = s[:m.start()] + "#" * len(m.group(0)) + s[m.end():]
+    return score
+
+
+def wp_mobility(board, me):
+    opp = 3 - me
+    my_e = opp_e = 0
+    for r in range(SIZE):
+        for c in range(SIZE):
+            v = board[r][c]
+            if not v:
+                continue
+            for dr in range(-2, 3):
+                for dc in range(-2, 3):
+                    nr, nc = r + dr, c + dc
+                    if not (0 <= nr < SIZE and 0 <= nc < SIZE):
+                        continue
+                    if board[nr][nc]:
+                        continue
+                    if v == me:
+                        my_e += 1
+                    else:
+                        opp_e += 1
+    return (my_e - opp_e) * 15
+
+
+def wp_evaluate_for(board, me):
+    """rules.js evaluateFor：位置权重 + 线扫描棋型 + 2 格邻域机动性。"""
+    opp = 3 - me
+    me_sc = opp_sc = 0.0
+    for r in range(SIZE):
+        for c in range(SIZE):
+            v = board[r][c]
+            if not v:
+                continue
+            pw = WP_POS_WEIGHTS[r * SIZE + c] * 50
+            if v == me:
+                me_sc += pw
+            else:
+                opp_sc += pw
+    for line in wp_lines(board):
+        me_sc += wp_line_score(line, me)
+        opp_sc += wp_line_score(line, opp)
+    return me_sc - opp_sc + wp_mobility(board, me)
+
+
+def wp_win_prob_raw(board, me):
+    z = max(-30.0, min(30.0, wp_evaluate_for(board, me) / WP_K))
+    return 1.0 / (1.0 + math.exp(-z))
+
+
+def normalize_colored_moves(moves, allow_empty=False):
+    """统一 moves 为 [[r,c,color],...]；颜色缺省按黑先交替，已有颜色必须交替。"""
+    if not isinstance(moves, (list, tuple)) or (not moves and not allow_empty):
+        raise InputError("moves 必须是非空数组", "bad_moves")
+    out, seen = [], set()
+    for i, m in enumerate(moves):
+        if isinstance(m, dict):
+            r, c = m.get("r"), m.get("c")
+            color = m.get("color")
+        elif isinstance(m, (list, tuple)) and len(m) >= 2:
+            r, c = m[0], m[1]
+            color = m[2] if len(m) >= 3 else None
+        else:
+            raise InputError("moves 每项必须是 [r,c] / [r,c,color]", "bad_moves")
+        if isinstance(r, bool) or isinstance(c, bool):
+            raise InputError("moves 坐标必须是整数", "bad_moves")
+        try:
+            r, c = int(r), int(c)
+        except Exception:
+            raise InputError("moves 坐标必须是整数", "bad_moves")
+        if not (0 <= r < SIZE and 0 <= c < SIZE):
+            raise InputError("moves 坐标越界", "bad_moves")
+        expect = BLACK if i % 2 == 0 else WHITE
+        if color is None:
+            color = expect
+        elif isinstance(color, bool):
+            raise InputError("moves 颜色必须是 1/2", "bad_moves")
+        try:
+            color = int(color)
+        except Exception:
+            raise InputError("moves 颜色必须是 1/2", "bad_moves")
+        if color != expect:
+            raise InputError("moves 颜色必须黑白交替（黑先）", "bad_moves")
+        if (r, c) in seen:
+            raise InputError("moves 存在重复落点", "bad_moves")
+        seen.add((r, c))
+        out.append([r, c, color])
+    return out
+
+
+def win_prob_trace(moves, me=BLACK):
+    """逐手计算指定方胜率（默认黑方），长度与 moves 一致。"""
+    norm = normalize_colored_moves(moves, allow_empty=True)
+    board = [[EMPTY] * SIZE for _ in range(SIZE)]
+    probs = []
+    for r, c, color in norm:
+        board[r][c] = color
+        probs.append(round(wp_win_prob_raw(board, me), 6))
+    return probs
+
+
 def shield_move(moves, forbid=0):
     """确定性规则决策。返回 (move, reason) 或 None（交给大模型）。
     forbid=1 时黑棋候选点过滤禁手（三三/四四/长连；成五点除外——成五即胜不判禁）。
@@ -1917,7 +2116,7 @@ def _selfplay_int(req, key, default, lo, hi, err):
 
 
 def normalize_selfplay_config(req):
-    """校验 /selfplay/start 入参；只允许离线引擎，默认不写训练库。"""
+    """校验 /selfplay/start 入参；只允许离线引擎，默认不写训练库，显式 save_games 才落库。"""
     if not isinstance(req, dict):
         raise InputError("请求体必须是 JSON 对象", "bad_json")
     black = str(req.get("black_ai") or "").strip().lower()
@@ -1932,8 +2131,17 @@ def normalize_selfplay_config(req):
                                SELFPLAY_MIN_TIMEOUT, SELFPLAY_MAX_TIMEOUT,
                                "timeout_ms 必须在 %d-%d 之间" % (SELFPLAY_MIN_TIMEOUT, SELFPLAY_MAX_TIMEOUT))
     forbid = 1 if req.get("forbid") in (True, 1, "1", "true", "True") else 0
+    save_games = 1 if req.get("save_games") in (True, 1, "1", "true", "True") else 0
+    trace = str(req.get("trace") or ("line" if save_games else "none")).strip().lower()
+    if trace not in ("none", "line"):
+        raise InputError("trace 只支持 none / line", "bad_trace")
+    if save_games and trace == "none":
+        raise InputError("save_games=1 时 trace 不能为 none", "bad_trace")
+    if not save_games:
+        trace = "none"
     return {"black_ai": black, "white_ai": white, "games": games,
-            "timeout_ms": timeout_ms, "forbid": forbid}
+            "timeout_ms": timeout_ms, "forbid": forbid,
+            "save_games": save_games, "trace": trace}
 
 
 def selfplay_engine_move(moves, timeout_ms, engine, forbid):
@@ -1972,7 +2180,7 @@ def _selfplay_job_cancelled(job_id):
 
 
 def _selfplay_run_one(job, game_index):
-    """跑一局引擎对局，返回摘要；不写 games 表。"""
+    """跑一局引擎对局，返回摘要；save_games=1 时同时落库并附 line-eval 轨迹。"""
     opening = SELFPLAY_OPENINGS[game_index % len(SELFPLAY_OPENINGS)]
     board = [[EMPTY] * SIZE for _ in range(SIZE)]
     moves = []
@@ -2024,14 +2232,42 @@ def _selfplay_run_one(job, game_index):
         if len(moves) >= SIZE * SIZE:
             winner = 0
             break
-    return {
+    result = {
         "game": game_index + 1,
         "winner": winner,
         "total": len(moves),
         "opening": [opening[0], opening[1]],
         "illegal": illegal,
         "error": last_err if illegal else "",
+        "game_id": None,
+        "duplicate": False,
+        "save_error": "",
     }
+    if job.get("options", {}).get("save_games") and moves:
+        try:
+            trace_mode = job["options"].get("trace", "none")
+            probs = win_prob_trace(moves, BLACK) if trace_mode == "line" else []
+            rec = {
+                "black_ai": job["black_ai"], "white_ai": job["white_ai"],
+                "timeout_ms": job["timeout_ms"], "forbid": job["forbid"],
+                "result": "win" if winner == BLACK else ("lose" if winner == WHITE else "draw"),
+                "winner": winner, "total": len(moves), "moves": moves,
+                "win_probs": probs,
+                "meta": {
+                    "source": "selfplay_job",
+                    "job_id": job["id"],
+                    "game_index": game_index,
+                    "opening": [opening[0], opening[1]],
+                    "win_probs_source": "line-eval" if probs else "none",
+                    "illegal": illegal,
+                },
+            }
+            gid, dup_id, is_dup = db_save_game(rec)
+            result["game_id"] = dup_id if is_dup else gid
+            result["duplicate"] = bool(is_dup)
+        except Exception as e:
+            result["save_error"] = str(e)
+    return result
 
 
 def selfplay_run_job(job_id):
@@ -2041,7 +2277,8 @@ def selfplay_run_job(job_id):
         return job
     db_update_selfplay_job(job_id, status="running", started_at=int(time.time() * 1000), error="")
     games = []
-    stats = {"black_wins": 0, "white_wins": 0, "draws": 0, "illegal": 0}
+    stats = {"black_wins": 0, "white_wins": 0, "draws": 0, "illegal": 0,
+             "saved": 0, "duplicates": 0, "save_errors": 0}
     error = ""
     try:
         for i in range(job["total"]):
@@ -2060,6 +2297,12 @@ def selfplay_run_job(job_id):
                 stats["draws"] += 1
             if item["illegal"]:
                 stats["illegal"] += 1
+            if item.get("game_id") and not item.get("duplicate"):
+                stats["saved"] += 1
+            if item.get("duplicate"):
+                stats["duplicates"] += 1
+            if item.get("save_error"):
+                stats["save_errors"] += 1
             db_update_selfplay_job(
                 job_id, done=len(games),
                 result_json=json.dumps({"stats": stats, "games": games}, ensure_ascii=False),
@@ -2602,6 +2845,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.handle_dataset_stats(req)
             elif path == "/export_games":
                 self.handle_export_games(req)
+            elif path == "/winprob":
+                self.handle_winprob(req)
             elif path == "/selfplay/start":
                 self.handle_selfplay_start(req)
             elif path == "/selfplay/jobs":
@@ -3028,6 +3273,26 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             log("训练样本导出失败: %s" % e)
             self._send({"ok": False, "err": "export failed: %s" % e})
+
+    def handle_winprob(self, req):
+        try:
+            me = req.get("me", BLACK)
+            if isinstance(me, bool):
+                raise InputError("me 只能是 1 或 2", "bad_me")
+            try:
+                me = int(me)
+            except Exception:
+                raise InputError("me 只能是 1 或 2", "bad_me")
+            if me not in (BLACK, WHITE):
+                raise InputError("me 只能是 1 或 2", "bad_me")
+            probs = win_prob_trace(req.get("moves"), me)
+            self._send({"ok": True, "probs": probs, "count": len(probs),
+                        "source": "line-eval"})
+        except InputError:
+            raise
+        except Exception as e:
+            log("服务端胜率计算失败: %s" % e)
+            self._send({"ok": False, "err": "winprob failed: %s" % e})
 
     @staticmethod
     def _selfplay_id(req):

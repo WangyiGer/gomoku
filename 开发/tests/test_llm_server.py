@@ -954,5 +954,187 @@ class SelfPlayRunnerTest(unittest.TestCase):
         self.assertFalse(server._selfplay_check_win(b, 7, 7, server.WHITE))
 
 
+class LineEvalTest(unittest.TestCase):
+    """服务端轻量胜率：与 rules.js winProbRaw 同口径，且不冒充 Worker 深搜。"""
+
+    def test_trace_matches_rules_js_reference(self):
+        moves = [[7, 7], [7, 8], [8, 8], [6, 6]]
+        self.assertEqual(server.win_prob_trace(moves),
+                         [0.505119, 0.500357, 0.509701, 0.500952])
+
+    def test_trace_black_and_white_are_complements(self):
+        moves = [[7, 7], [7, 8], [8, 8], [6, 6], [8, 7]]
+        black = server.win_prob_trace(moves, server.BLACK)
+        white = server.win_prob_trace(moves, server.WHITE)
+        self.assertEqual(len(black), len(moves))
+        self.assertEqual(len(white), len(moves))
+        for b, w in zip(black, white):
+            self.assertAlmostEqual(b + w, 1.0, places=6)
+
+    def test_trace_rejects_duplicate_and_wrong_turn(self):
+        with self.assertRaises(server.InputError) as ctx:
+            server.win_prob_trace([[7, 7], [7, 7]])
+        self.assertEqual(ctx.exception.code, "bad_moves")
+        with self.assertRaises(server.InputError):
+            server.win_prob_trace([[7, 7, server.WHITE]])
+        with self.assertRaises(server.InputError):
+            server.win_prob_trace([[15, 7]])
+
+    def test_winprob_endpoint_contract(self):
+        handler = server.Handler.__new__(server.Handler)
+        sent = {}
+        handler._send = lambda obj, code=200: sent.update(obj=obj, code=code)
+        handler.handle_winprob({"moves": [[7, 7], [7, 8]], "me": 2})
+        self.assertEqual(sent["code"], 200)
+        self.assertTrue(sent["obj"]["ok"])
+        self.assertEqual(sent["obj"]["source"], "line-eval")
+        self.assertEqual(sent["obj"]["count"], 2)
+        self.assertEqual(len(sent["obj"]["probs"]), 2)
+
+    def test_winprob_endpoint_rejects_bad_me(self):
+        handler = server.Handler.__new__(server.Handler)
+        with self.assertRaises(server.InputError) as ctx:
+            handler.handle_winprob({"moves": [[7, 7]], "me": 3})
+        self.assertEqual(ctx.exception.code, "bad_me")
+
+    def test_selfplay_save_options_validation(self):
+        base = {"black_ai": "rapfi", "white_ai": "rapfi",
+                "games": 1, "timeout_ms": 300}
+        cfg = server.normalize_selfplay_config(dict(base, save_games=1))
+        self.assertEqual(cfg["save_games"], 1)
+        self.assertEqual(cfg["trace"], "line")
+
+        cfg = server.normalize_selfplay_config(dict(base, save_games=0, trace="line"))
+        self.assertEqual(cfg["save_games"], 0)
+        self.assertEqual(cfg["trace"], "none")
+
+        with self.assertRaises(server.InputError) as ctx:
+            server.normalize_selfplay_config(dict(base, save_games=1, trace="none"))
+        self.assertEqual(ctx.exception.code, "bad_trace")
+        with self.assertRaises(server.InputError):
+            server.normalize_selfplay_config(dict(base, trace="deep"))
+
+
+class SelfPlaySavingTest(unittest.TestCase):
+    """save_games=1 时自对弈落库并附 line-eval 轨迹；默认不写库。"""
+
+    def setUp(self):
+        fd, self.db_path = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        self._old_db = server.DB_PATH
+        server.DB_PATH = self.db_path
+        server.db_init()
+        self.addCleanup(self._restore)
+
+    def _restore(self):
+        server.DB_PATH = self._old_db
+        for suffix in ("", "-wal", "-shm"):
+            try:
+                os.unlink(self.db_path + suffix)
+            except OSError:
+                pass
+
+    def _run_one(self, save_games, game_index=0):
+        job = server.db_create_selfplay_job({
+            "black_ai": "rapfi", "white_ai": "figrid",
+            "games": 1, "timeout_ms": 300, "forbid": 0,
+            "save_games": save_games, "trace": "line" if save_games else "none",
+        })
+        seq = [(0, 0), (7, 8), (0, 1), (7, 9), (0, 2), (7, 10), (0, 3), (7, 11)]
+        old = server.selfplay_engine_move
+        server.selfplay_engine_move = lambda *args, **kwargs: seq.pop(0)
+        try:
+            return job, server._selfplay_run_one(job, game_index)
+        finally:
+            server.selfplay_engine_move = old
+
+    def _games(self):
+        conn = sqlite3.connect(self.db_path)
+        try:
+            return conn.execute(
+                "SELECT moves, win_probs, meta FROM games ORDER BY id").fetchall()
+        finally:
+            conn.close()
+
+    def test_save_games_writes_line_eval_trace(self):
+        job, summary = self._run_one(True)
+        self.assertEqual(summary["winner"], server.BLACK)
+        self.assertEqual(summary["total"], 9)
+        self.assertFalse(summary["duplicate"])
+        self.assertIsInstance(summary["game_id"], int)
+
+        rows = self._games()
+        self.assertEqual(len(rows), 1)
+        moves, probs, meta_raw = rows[0]
+        self.assertEqual(len(json.loads(moves)), 9)
+        self.assertEqual(len(json.loads(probs)), 9)
+        meta = json.loads(meta_raw)
+        self.assertEqual(meta["source"], "selfplay_job")
+        self.assertEqual(meta["job_id"], job["id"])
+        self.assertEqual(meta["win_probs_source"], "line-eval")
+        self.assertEqual(meta["opening"], [7, 7])
+
+    def test_default_does_not_write(self):
+        _, summary = self._run_one(False)
+        self.assertIsNone(summary["game_id"])
+        self.assertEqual(self._games(), [])
+
+    def test_stats_separate_line_eval_from_worker_trace(self):
+        self._run_one(True)
+        stats = server.db_dataset_stats()
+        self.assertEqual(stats["by_trace_source"]["line-eval"], 1)
+        self.assertEqual(stats["win_probs_complete"], 0)
+        self.assertEqual(stats["line_eval_complete"], 1)
+        self.assertEqual(stats["line_eval_rate"], 1.0)
+
+
+class SelfPlayOptionsMigrationTest(unittest.TestCase):
+    """旧 v1 任务表没有 options_json，db_init 必须原地补列且保留旧行。"""
+
+    def setUp(self):
+        fd, self.db_path = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        self._old_db = server.DB_PATH
+        server.DB_PATH = self.db_path
+        conn = sqlite3.connect(self.db_path)
+        try:
+            conn.execute(
+                "CREATE TABLE selfplay_jobs ("
+                "id INTEGER PRIMARY KEY AUTOINCREMENT, created_at INTEGER NOT NULL,"
+                "started_at INTEGER, finished_at INTEGER, status TEXT NOT NULL,"
+                "black_ai TEXT NOT NULL, white_ai TEXT NOT NULL, games INTEGER NOT NULL,"
+                "timeout_ms INTEGER NOT NULL, forbid INTEGER NOT NULL DEFAULT 0,"
+                "done INTEGER NOT NULL DEFAULT 0, total INTEGER NOT NULL,"
+                "result_json TEXT, error TEXT)")
+            conn.execute(
+                "INSERT INTO selfplay_jobs(created_at,status,black_ai,white_ai,games,"
+                "timeout_ms,forbid,done,total) VALUES(1,'done','rapfi','rapfi',1,300,0,1,1)")
+            conn.commit()
+        finally:
+            conn.close()
+        self.addCleanup(self._restore)
+
+    def _restore(self):
+        server.DB_PATH = self._old_db
+        for suffix in ("", "-wal", "-shm"):
+            try:
+                os.unlink(self.db_path + suffix)
+            except OSError:
+                pass
+
+    def test_migration_adds_options_and_keeps_old_row(self):
+        server.db_init()
+        conn = sqlite3.connect(self.db_path)
+        try:
+            cols = [r[1] for r in conn.execute("PRAGMA table_info(selfplay_jobs)")]
+            rows = conn.execute("SELECT id,status,options_json FROM selfplay_jobs").fetchall()
+        finally:
+            conn.close()
+        self.assertIn("options_json", cols)
+        self.assertEqual(rows, [(1, "done", None)])
+        job = server.db_get_selfplay_job(1)
+        self.assertEqual(job["options"], {"save_games": False, "trace": "none"})
+
+
 if __name__ == "__main__":
     unittest.main()

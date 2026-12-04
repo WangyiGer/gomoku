@@ -2,6 +2,38 @@
 
 > 按时间倒序记录功能、算法、架构的每次变更与踩坑。架构现状见 [ARCHITECTURE.md](ARCHITECTURE.md)，开发流程见 [DEVELOPMENT.md](DEVELOPMENT.md)。
 
+## 2026-12-04 · P2-9 v2：服务端 line-eval 胜率与可选训练落库
+
+> 目标：在后台自对弈队列 v1 上补齐「自对弈 → 样本落库 → 训练导出」的最小闭环；默认行为不变，只有显式 `save_games=1` 才写库。
+
+### 一、服务端胜率
+
+- 新增 `POST /winprob`：`{moves:[[r,c]...], me?:1|2}` → `{probs,count,source:"line-eval"}`；逐手、与 moves 等长，默认黑方视角。
+- Python 精确移植 `src/core/rules.js` 的 `getLines / PATTERNS / lineScore / evaluateFor / winProbRaw`：位置权重 + 线扫描棋型 + 2 格邻域机动性，`K=42000`。
+- 与 Node 计算逐值对拍：`[[7,7],[7,8],[8,8],[6,6]]` → `[0.505119, 0.500357, 0.509701, 0.500952]`；明确它是轻量 line-eval，不是 Worker 的 αβ/VCF 深搜轨迹。
+- `moves` 支持 `[[r,c]]` 与 `[[r,c,color]]`，校验黑先交替、0–14 坐标、禁止重复落点；`me` 只接受 1/2。
+
+### 二、队列可选落库
+
+- `/selfplay/start` 新增 `save_games`（默认 0）与 `trace`（`none`/`line`）；`save_games=1` 默认 `line`，显式 `none` 会被拒绝，避免空轨迹样本。
+- `selfplay_jobs` 新增 `options_json`，旧 v1 表由 `db_init()` 自动补列；任务 API 返回 `options`。
+- 每局终局后按需调用 `win_prob_trace()`，再经现有 `db_save_game()` 落库；`meta` 记录 `source=selfplay_job`、`job_id`、`game_index`、`opening`、`win_probs_source`、`illegal`。
+- 任务汇总新增 `saved / duplicates / save_errors`，每局摘要新增 `game_id / duplicate / save_error`；重复局面走 `moves_hash` 去重，不重复插入。
+- `/dataset_stats` 新增 `line_eval_complete / line_eval_rate / by_trace_source`；`win_probs_rate` 只统计 Worker/历史轨迹，避免 line-eval 抬高原有完整率口径。
+
+### 三、验证
+
+- `python tests/test_llm_server.py`：**90/90 PASS**（新增 10 项：line-eval 固定值/黑白互补/非法输入、`/winprob` 契约、save 参数校验、落库轨迹、默认不写库、统计分栏、旧表迁移）。
+- 隔离端口真实代理：`/winprob` 返回 4 个固定值；`rapfi vs rapfi` 1 局 300ms + `save_games=1` 完成 19 手黑胜，`saved=1 / duplicates=0 / save_errors=0`；库内 1 条样本，moves/win_probs 均 19 项，meta 来源与 job_id 正确；`/dataset_stats` 显示 `line-eval=1`、`win_probs_rate=0`、`line_eval_rate=1`。
+- `python -m py_compile gomoku_llm_server.py`、`scripts/verify_release.py` 通过。
+- `release.bat` 全链路通过：`node tests/run_all.js` 文档门禁 PASS、前端 256/256、一致性 1230/1230、Python 90/90、自对弈 2 局 PASS；`gomoku_server.exe` **10,222,830 B**；`正式版.zip` **33 文件 / 92,976,962 B / SHA256 `7FCBFE15…`**；隔离冒烟 `[3/4] /winprob ok`、`[4/4] /selfplay/start+job ok；done=1 saved=1`。
+
+### 四、边界
+
+- 仍只支持离线引擎；`dsp/local` 不参与后台任务。
+- line-eval 分辨率有限（开局单子约 0.505，成四才接近 1），只作为可筛选的轻量标签，不宣称为强搜索轨迹；训练导出可按 `meta.win_probs_source` 过滤。
+- 默认 `save_games=0`，不改变 v1 的“只产出摘要”行为。
+
 ## 2026-12-04 · P2-9 后台自对弈任务队列 v1
 
 > 目标：批量引擎对局不再依赖浏览器标签页，代理后台排队执行、持久化进度，页面关闭后继续跑。
