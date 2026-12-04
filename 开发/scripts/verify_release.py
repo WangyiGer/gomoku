@@ -114,8 +114,11 @@ def main():
         result["files"] = len(entries)
         if len(entries) != 33:
             raise RuntimeError("zip 文件数异常：%d（预期 33）" % len(entries))
+        if any(n.endswith("gomoku_games.db") or n.endswith("gomoku_games.db-wal") or n.endswith("gomoku_games.db-shm") for n in entries):
+            raise RuntimeError("zip 夹带运行时数据库 gomoku_games.db")
         for must in ("index.html", "gomoku_server.exe", "llm_config.json",
-                     "llm_prompts.json", "五子棋.bat", "启动五子棋.vbs", "安装到桌面.vbs"):
+                     "llm_prompts.json", "gomoku.ico", "五子棋.bat",
+                     "启动五子棋.vbs", "安装到桌面.vbs", "使用说明.txt"):
             if not os.path.isfile(os.path.join(dist_tmp, must)):
                 raise RuntimeError("zip 缺少必需文件：" + must)
         with open(os.path.join(dist_tmp, "llm_config.json"), encoding="utf-8") as f:

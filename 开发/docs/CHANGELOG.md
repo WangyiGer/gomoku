@@ -26,10 +26,15 @@
 - 无头截图：390×844 对局页与抽屉、360×800 对局页均无横向溢出。
 - 桌面 1440×1000 复核：右栏设置和卡片内工具栏保持原样，`#mobileActionBar` 不占位。
 
-### 四、边界
+### 四、发版与打包卫生
+
+- `release_full.bat` 完整链路通过：`正式版.zip` **33 文件 / 92,959,983 B / SHA256 `B4111DD5D09441B976A0FA28057E28C08E2EB215F0D93C4AEADEA1F833076B7E`**；`gomoku_server.exe` 10,205,836 B；隔离解压后 `/health` 与 rapfi / figrid / yixin / rapfi25 / fusion / vote 六种落子全部通过。
+- 打包前新增清理 `gomoku_games.db`、`gomoku_games.db-wal/shm` 与 `logs/`，避免把开发机/测试对局和运行日志带进分发包；`make_dist.py --check` 与 `verify_release.py` 同时增加数据库残留门禁。
+
+### 五、边界
 
 - 仅改 `src/template.html`、`styles.css`、`ui/play_ui.js`、`app/views.js` 与移动端门禁；未新增引擎、未改 `worker.js`、未改代理协议。
-- 本轮只更新开发构建与测试报告，未重打 `正式版.zip` / `dist/gomoku_server.exe`。
+- 首次发版时发现 `正式版/` 残留空 `gomoku_games.db`，导致 zip 为 34 文件被 `verify_release.py` 拦下；已修打包脚本并重跑全链路，最终包恢复 33 文件。
 
 ## 2026-12-04 · P1-6 AI 思考透明（阶段 / 计时 / 取消兜底）
 

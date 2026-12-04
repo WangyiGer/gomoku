@@ -298,6 +298,9 @@ def status():
     for must in ["gomoku.ico", "启动五子棋.vbs", "安装到桌面.vbs", "五子棋.bat", "使用说明.txt"]:
         if not os.path.exists(os.path.join(DIST_DIR, must)):
             problems.append("分发目录缺少 %s（跑 python scripts/make_dist.py 生成）" % must)
+    for junk in ["gomoku_games.db", "gomoku_games.db-wal", "gomoku_games.db-shm"]:
+        if os.path.exists(os.path.join(DIST_DIR, junk)):
+            problems.append("分发目录夹带运行时数据库：%s（跑 python scripts/make_dist.py 清理）" % junk)
     # index.min.html 新鲜度：曾发生「压缩版落后一天且整体缺一个功能模块」的交付漂移。
     # minify.js 会在产物尾部写 `<!-- min-build src-sha256=XXXX -->`，这里比对它。
     if os.path.exists(MIN_HTML) and os.path.exists(BUILT_HTML):
@@ -381,22 +384,38 @@ def build_exe():
 def prune_runtime_junk():
     """打包前清掉运行时产物。
 
-    分发包不该携带 proxy.log / engine_stderr.log 这类日志：它们是本机运行痕迹，
-    对用户无用，还会让每次刷新的 zip 内容无意义地漂移（status() 会比对目录与 zip 一致性）。
+    分发包不该携带 proxy.log / engine_stderr.log / gomoku_games.db 这类本机
+    运行痕迹：日志对用户无用，数据库可能含测试对局；它们还会让每次刷新
+    的 zip 内容无意义地漂移（status() 会比对目录与 zip 一致性）。
     """
     logs = os.path.join(DIST_DIR, "logs")
-    if not os.path.isdir(logs):
-        return 0
     n = 0
-    for name in os.listdir(logs):
-        if name.endswith(".log"):
+    if os.path.isdir(logs):
+        for name in os.listdir(logs):
+            path = os.path.join(logs, name)
             try:
-                os.remove(os.path.join(logs, name))
+                if os.path.isdir(path):
+                    shutil.rmtree(path)
+                else:
+                    os.remove(path)
                 n += 1
             except OSError as e:
                 print("      (忽略：无法删除 logs/%s — %s)" % (name, e))
+        try:
+            os.rmdir(logs)
+        except OSError:
+            pass
+    # 分发包首次启动时由代理自动创建空库，禁止夹带开发机/测试对局。
+    for name in ("gomoku_games.db", "gomoku_games.db-wal", "gomoku_games.db-shm"):
+        path = os.path.join(DIST_DIR, name)
+        if os.path.exists(path):
+            try:
+                os.remove(path)
+                n += 1
+            except OSError as e:
+                print("      (忽略：无法删除 %s — %s)" % (name, e))
     if n:
-        print("      已清理 %d 个运行时日志文件" % n)
+        print("      已清理 %d 个运行时产物" % n)
     return n
 
 
