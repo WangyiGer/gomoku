@@ -2,6 +2,43 @@
 
 > 按时间倒序记录功能、算法、架构的每次变更与踩坑。架构现状见 [ARCHITECTURE.md](ARCHITECTURE.md)，开发流程见 [DEVELOPMENT.md](DEVELOPMENT.md)。
 
+## 2026-12-05 · v3.1 桌面收口（Git/文档/队列可靠性/主路径闭环）
+
+> 本轮不再加新功能，只把 v3.0 的交付状态、后台队列可靠性和三条桌面主路径补齐；D 阶段训练深水区与架构重构继续暂缓。
+
+### 一、交付收口（阶段 A）
+
+- 将桌面单形态与后台自对弈队列 v3.0 提交为 `8c7bb8a feat: 桌面单形态与后台自对弈队列 v3.0`（34 files，+12,308/−1,103），文档口径修正为 `ca53576 docs: 校正路线图与待办口径`（5 files，+109/−117）；已推送 Gitee `master` 与 GitHub `main`。
+- `.workbuddy-ai/`、`ui-design-runs/` 加入根 `.gitignore`，保留磁盘文件；`make_dist.py --check`、`check_dist.js` 17/17 与 SHA256 一致性复核通过。
+
+### 二、队列可靠性（阶段 B）
+
+- `src/features/selfplay_queue.js`：`spqPost` 增加 `AbortController` 8 秒超时；HTTP 非 2xx 保留 `status` 与 `data.err`；`spqErrorText` 区分超时、404 旧代理、服务端错误与网络失败。
+- 轮询从固定 `setInterval(1600)` 改为递归 `setTimeout`：成功 1.6s，失败 1.6→2.6→4.1→6.6→8s 退避；失败时保留当前任务/取消按钮并显示「代理未连接」等状态，恢复后重置 1.6s；不再一次网络错误就静默停轮询。
+- 任务列表失败显示原因；`spqStart` 记录 `lastConfig` 供失败重试复用；局数前端收敛 1–50（服务端仍保留 81 上限）。
+- 单测 `tests/unit/selfplay_queue.test.js` 扩到 8 项（超时中止、404 错误体、错误文案四态等）。
+- E2E 新增 G22.1–G22.6：表单/默认值/1–50 收敛、旧代理 404 降级、网络失败退避与恢复、启动禁用/任务号/进度、完成刷新训练卡与战报、运行中取消收敛。
+
+### 三、主路径闭环（阶段 C）
+
+- `src/features/learn.js`：新增 `_trainingAllDone()`；3/3 完成后训练中心 CTA 从「继续课程」切为「开一局」，副标题提示「今日训练已完成 · 直接开始新对局」。
+- `src/ui/play_ui.js`：`#trainingContinue` 在 3/3 完成时切到对局页、`resetGame()` 并直接启动新局；未完成时仍进入课程详情；有未结束对局时先 confirm。
+- `src/styles.css`：CTA 增加 `data-action="new-game"` 播放图标；新增 `@media (min-width:961px) and (max-height:940px)` 紧凑右栏，1440×900 下卡片间距/字号/内边距收敛，右栏 `scrollHeight == clientHeight`，主按钮首屏可达。
+- E2E 新增 G23.1（3/3→开一局）、G24.1（复盘关键手→研究室/SRS）、G25.1（1440×900 无横向溢出/右栏不滚动/棋盘正方形）。
+
+### 四、验证与发版
+
+- 构建：`index.html` **751,555 字符（磁盘 856,596 B）**、`index.min.html` **474,993 字符（磁盘 525,031 B）**、构建戳 **`8aaf15ee9dbb0cb5`**；`check_syntax` 42 模块。
+- `node tests/run_all.js`：前端 **264/264**、Worker/主线程一致性 **1230/1230**、Python **91/91**、文档门禁 PASS、自对弈冒烟 2 局 PASS。
+- 全量 E2E **253/253（100%）/241.7s**，27 组；报告 `docs/TEST_REPORT_FULL_20261205.md`，原始 `docs/e2e_results_20261205.json`。
+- `release_full.bat` 通过：`make_dist.py --check`、`check_dist.js` **17/17**、隔离冒烟 `/health`、六引擎、`/winprob`、`/selfplay`、`/export_games` 全过。
+- 产物：`gomoku_server.exe` **10,221,938 B**；`正式版.zip` **33 文件 / 92,978,278 B / SHA256 `F66CDF633E35ED6BCF81298EB43D7009ED4E56BEEE2C1099C06D4099CA5AA6DC`**。
+
+### 五、边界
+
+- 只做桌面 app，不恢复手机端；一级入口仍为「对局 / 训练 / 棋谱 / 成长」。
+- 不新增引擎、搜索算法或第五个入口；D 阶段 Worker 深搜服务端化、蒸馏、`dsp/local` 入队与 1.2–1.8 架构重构仍暂缓。
+
 ## 2026-12-05 · 产品收敛为桌面 app + 后台自对弈队列界面
 
 > 本轮两件事：① 按拍板「只开发桌面 app」移除全部手机端适配与门禁；② 把 P2-9 只有 API 的后台队列做成 AI 实验室里的可用界面。

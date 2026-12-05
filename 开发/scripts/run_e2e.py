@@ -117,7 +117,7 @@ def run_e2e():
     env["PYTHONIOENCODING"] = "utf-8"
 
     LOG_DIR.mkdir(parents=True, exist_ok=True)
-    log("运行 23 组 244 条全量 E2E（headless，不抢占屏幕）...")
+    log("运行全量 E2E（headless，不抢占屏幕）...")
     with open(E2E_LOG, "w", encoding="utf-8", errors="replace") as log_handle:
         proc = subprocess.Popen(
             [node, "e2e.js"],
@@ -143,7 +143,18 @@ def run_e2e():
         raise RuntimeError("E2E 失败（退出码 %s），日志：%s" % (rc, E2E_LOG))
     if not report.exists():
         raise RuntimeError("E2E 进程退出 0，但报告不存在：%s" % report)
-    log("E2E 通过")
+    try:
+        raw_data = json.loads(raw.read_text(encoding="utf-8"))
+        results = raw_data.get("results") or []
+        failed = [r for r in results if r.get("status") != "pass"]
+        log("E2E 通过：%d/%d（失败 %d）" % (len(results) - len(failed), len(results), len(failed)))
+        if failed:
+            names = " / ".join(str(r.get("name")) for r in failed[:5])
+            raise RuntimeError("E2E 报告仍有失败项（%d）：%s" % (len(failed), names))
+    except RuntimeError:
+        raise
+    except Exception as exc:
+        raise RuntimeError("读取 E2E 原始结果失败：%s" % exc)
     log("报告：%s" % report)
     log("原始：%s" % raw)
     log("日志：%s" % E2E_LOG)

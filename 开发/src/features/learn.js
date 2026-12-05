@@ -26,6 +26,11 @@ function _trainingSave(q){
 function _trainingDone(step){
   return !!_trainingLoad().done[step];
 }
+/* 今日三项全部完成：训练中心把「继续课程」切换成「开一局」入口。 */
+function _trainingAllDone(){
+  var q = _trainingLoad();
+  return !!(q.done.lesson && q.done.review && q.done.daily);
+}
 function _trainingDailyDone(){
   try{ return Number(localStorage.getItem(TRAINING_DAILY_KEY) || 0) === _trainingDayKey(); }catch(e){ return false; }
 }
@@ -159,6 +164,23 @@ function renderTrainingHub(){
     else btn.removeAttribute("aria-current");
     const small = btn.querySelector("small");
     if(small) small.textContent = s.small;
+  }
+  /* 3/3 完成后，不再让用户停在「继续课程」：把第 1 个动作改成真正的「开一局」。 */
+  const cta = $("trainingContinue");
+  if(cta){
+    const label = cta.querySelector("span");
+    if(current){
+      /* 当前步骤的 is-current 由上面的统一循环设置；这里只清掉完成态残留。 */
+      cta.removeAttribute("data-action");
+      if(label) label.textContent = "继续课程";
+    }else{
+      cta.classList.remove("is-done");
+      cta.classList.add("is-current");
+      cta.setAttribute("data-action", "new-game");
+      if(label) label.textContent = "开一局";
+      const small = cta.querySelector("small");
+      if(small) small.textContent = "今日训练已完成 · 直接开始新对局";
+    }
   }
   renderLessonDoneState();
 }

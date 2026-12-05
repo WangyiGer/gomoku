@@ -1,8 +1,8 @@
 "use strict";
 /**
- * selfplay_queue.test.js — 后台自对弈队列单测（P2-9 v3）
+ * selfplay_queue.test.js — 后台自对弈队列单测（P2-9 v3 / v3.1）
  * 覆盖：状态/引擎标签、配置收敛（局数/时限钳制、trace 语义）、进度钳制、
- * 运行中优先于排队中、结果摘要只展示数字。
+ * 运行中优先于排队中、结果摘要只展示数字、错误文案归一化、请求超时与 HTTP 错误。
  * 用法：node --test tests/unit/selfplay_queue.test.js
  */
 const test = require("node:test");
@@ -11,9 +11,12 @@ const vm = require("node:vm");
 const { loadEnv } = require("../helper");
 
 const env = loadEnv(["features/selfplay_queue.js"]);
+function pickFrom(context, names) {
+  vm.runInContext("globalThis.__p = {" + names.map(n => n + ":" + n).join(",") + "};", context);
+  return context.__p;
+}
 function pick(names) {
-  vm.runInContext("globalThis.__p = {" + names.map(n => n + ":" + n).join(",") + "};", env);
-  return env.__p;
+  return pickFrom(env, names);
 }
 
 test("状态与引擎标签：已知值可读，未知值原样降级", () => {
@@ -28,12 +31,12 @@ test("状态与引擎标签：已知值可读，未知值原样降级", () => {
   assert.strictEqual(p.spqEngineLabel(null), "—");
 });
 
-test("配置收敛：局数 1-81、时限 100-300000，非法值回退默认", () => {
+test("配置收敛：局数 1-50、时限 100-300000，非法值回退默认", () => {
   const p = pick(["spqNormalizeConfig"]);
   const cfg = p.spqNormalizeConfig({ black_ai: "fusion", white_ai: "figrid", games: "999", timeout_ms: "1", forbid: 1, save_games: true });
   assert.strictEqual(cfg.black_ai, "fusion");
   assert.strictEqual(cfg.white_ai, "figrid");
-  assert.strictEqual(cfg.games, 81);
+  assert.strictEqual(cfg.games, 50);
   assert.strictEqual(cfg.timeout_ms, 100);
   assert.strictEqual(cfg.forbid, true);
   assert.strictEqual(cfg.save_games, true);
@@ -77,4 +80,56 @@ test("结果摘要：只拼接数字，缺失字段不产生 undefined", () => {
   assert.strictEqual(full, "黑 1 · 白 0 · 和 0 · 异常 1 · 入库 1 · 重复 1 · 写库失败 1");
   assert.strictEqual(p.spqSummary({}), "");
   assert.strictEqual(p.spqSummary(null), "");
+});
+
+test("错误文案：超时 / 404 / 服务端 err / 网络失败分别可读", () => {
+  const p = pick(["spqErrorText"]);
+  assert.strictEqual(p.spqErrorText({ name: "AbortError" }), "代理响应超时，请稍后重试");
+  assert.strictEqual(p.spqErrorText({ status: 404 }), "当前代理版本不支持后台队列");
+  assert.strictEqual(p.spqErrorText({ status: 500, data: { err: "boom" } }), "代理返回错误：boom");
+  assert.strictEqual(p.spqErrorText({ status: 502 }), "代理返回 HTTP 502");
+  assert.strictEqual(p.spqErrorText(null), "代理未连接，启动代理后可查看后台任务");
+});
+
+test("请求超时：AbortController 中止挂起的 fetch", async () => {
+  const ctx = loadEnv(["features/selfplay_queue.js"], {
+    AbortController,
+    setTimeout,
+    clearTimeout,
+    LLM_PROXY: "http://test",
+    fetch: function(url, opts) {
+      return new Promise(function(resolve, reject) {
+        opts.signal.addEventListener("abort", function() {
+          const err = new Error("aborted");
+          err.name = "AbortError";
+          reject(err);
+        });
+      });
+    },
+  });
+  const p = pickFrom(ctx, ["spqPost"]);
+  await assert.rejects(
+    p.spqPost("/selfplay/jobs", { limit: 1 }, 30),
+    function(err) { return err && err.name === "AbortError"; }
+  );
+});
+
+test("HTTP 错误：保留状态码与服务端错误体", async () => {
+  const ctx = loadEnv(["features/selfplay_queue.js"], {
+    AbortController,
+    setTimeout,
+    clearTimeout,
+    LLM_PROXY: "http://test",
+    fetch: async function() {
+      return {
+        ok: false, status: 404,
+        json: async function() { return { ok: false, err: "not found" }; },
+      };
+    },
+  });
+  const p = pickFrom(ctx, ["spqPost"]);
+  await assert.rejects(
+    p.spqPost("/selfplay/jobs", {}, 1000),
+    function(err) { return err && err.status === 404 && err.data && err.data.err === "not found"; }
+  );
 });

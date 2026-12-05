@@ -9,7 +9,10 @@
    3. 保存训练样本默认关闭；开启后由服务端生成 line-eval 轨迹并写库，
       完成后自动刷新训练卡统计。
    ================================================================ */
-const SPQ = { timer: 0, busy: false, jobs: [], activeId: 0, starting: false };
+const SPQ = { timer: 0, busy: false, jobs: [], activeId: 0, starting: false, pollMs: 1600, lastConfig: null };
+const SPQ_POLL_MS = 1600;
+const SPQ_POLL_MAX_MS = 8000;
+const SPQ_FETCH_MS = 8000;
 
 const SPQ_ENGINES = [
   { id: "rapfi", label: "Rapfi" },
@@ -52,7 +55,7 @@ function spqNormalizeConfig(raw){
   return {
     black_ai: raw.black_ai || "rapfi",
     white_ai: raw.white_ai || "yixin18",
-    games: spqClampInt(raw.games, 1, 1, 81),
+    games: spqClampInt(raw.games, 1, 1, 50),
     timeout_ms: spqClampInt(raw.timeout_ms, 2000, 100, 300000),
     forbid: !!raw.forbid,
     save_games: save,
@@ -112,12 +115,49 @@ function spqActiveJob(jobs){
   return null;
 }
 
-function spqPost(path, body){
-  return fetch(LLM_PROXY + path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body || {}),
-  }).then(function(resp){ return resp.json(); });
+/* 所有 /selfplay/* 请求统一走这里：8 秒超时 + HTTP 错误归一化。
+   队列轮询在页面切后台时不能被一个挂起的 fetch 永久卡住。 */
+async function spqPost(path, body, timeoutMs){
+  const ms = Math.max(100, parseInt(timeoutMs, 10) || SPQ_FETCH_MS);
+  const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  let timer = 0;
+  if(ctrl){
+    timer = setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, ms);
+  }
+  try{
+    const resp = await fetch(LLM_PROXY + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body || {}),
+      signal: ctrl ? ctrl.signal : undefined,
+    });
+    let data = null;
+    try{ data = await resp.json(); }catch(e){ data = null; }
+    if(!resp.ok){
+      const err = new Error((data && data.err) || ("HTTP " + resp.status));
+      err.status = resp.status;
+      err.data = data;
+      throw err;
+    }
+    if(!data || typeof data !== "object"){
+      const err = new Error("代理响应不是 JSON");
+      err.status = resp.status;
+      throw err;
+    }
+    return data;
+  }finally{
+    if(timer) clearTimeout(timer);
+  }
+}
+
+function spqErrorText(err){
+  if(!err) return "代理未连接，启动代理后可查看后台任务";
+  if(err.name === "AbortError") return "代理响应超时，请稍后重试";
+  if(err.status === 404) return "当前代理版本不支持后台队列";
+  const detail = err.data && err.data.err;
+  if(detail) return "代理返回错误：" + detail;
+  if(err.status) return "代理返回 HTTP " + err.status;
+  return "代理未连接，启动代理后可查看后台任务";
 }
 
 function spqEsc(value){
@@ -132,9 +172,7 @@ function spqSetCurrent(html){
 }
 
 function spqRenderError(message){
-  SPQ.activeId = 0;
-  spqStopPoll();
-  spqSetCurrent('<span class="bt-queue-empty">' + message + '</span>');
+  spqSetCurrent('<span class="bt-queue-empty">' + spqEsc(message) + '</span>');
   const cancel = $("spqCancel");
   if(cancel) cancel.disabled = true;
 }
@@ -161,10 +199,11 @@ function spqRenderJobs(jobs){
   }else if(SPQ.jobs.length){
     const last = SPQ.jobs[0];
     const summary = spqSummary(last);
+    const detail = summary || (last.error ? "失败原因：" + last.error : "等待开始");
     spqSetCurrent(
       '<div><b>#' + last.id + ' · ' + spqStatusLabel(last.status) + '</b> · '
       + spqEngineLabel(last.black_ai) + ' vs ' + spqEngineLabel(last.white_ai) + '</div>'
-      + '<div>' + (summary || (last.error ? '任务失败' : '等待开始')) + '</div>'
+      + '<div>' + spqEsc(detail) + '</div>'
     );
     spqStopPoll();
   }else{
@@ -187,10 +226,11 @@ function spqRenderList(jobs){
   const rows = jobs.slice(0, 8).map(function(job){
     const p = spqProgress(job);
     const st = job.status || "unknown";
-    const detail = st === "done" ? spqSummary(job) : (p.done + "/" + p.total + " 局");
+    const detail = st === "done" ? spqSummary(job)
+      : (st === "failed" ? (job.error || "失败") : (p.done + "/" + p.total + " 局"));
     return '<div class="bt-queue-row" title="' + spqEsc(job.error || "") + '">'
       + '<span><b>#' + job.id + '</b> ' + spqEngineLabel(job.black_ai) + ' vs ' + spqEngineLabel(job.white_ai) + '</span>'
-      + '<span class="bt-queue-detail">' + (detail || "") + '</span>'
+      + '<span class="bt-queue-detail">' + spqEsc(detail) + '</span>'
       + '<span class="st ' + st + '">' + spqStatusLabel(st) + '</span>'
       + '</div>';
   });
@@ -199,11 +239,15 @@ function spqRenderList(jobs){
 
 function spqStartPoll(){
   if(SPQ.timer) return;
-  SPQ.timer = setInterval(function(){ refreshSelfplayQueue(true); }, 1600);
+  const delay = SPQ.pollMs || SPQ_POLL_MS;
+  SPQ.timer = setTimeout(function(){
+    SPQ.timer = 0;
+    refreshSelfplayQueue(true);
+  }, delay);
 }
 
 function spqStopPoll(){
-  if(SPQ.timer){ clearInterval(SPQ.timer); SPQ.timer = 0; }
+  if(SPQ.timer){ clearTimeout(SPQ.timer); SPQ.timer = 0; }
 }
 
 async function refreshSelfplayQueue(silent){
@@ -212,13 +256,24 @@ async function refreshSelfplayQueue(silent){
   try{
     const data = await spqPost("/selfplay/jobs", { limit: 10 });
     if(!data || !data.ok){
-      spqRenderError("读取失败：当前代理版本不支持后台队列");
-      return;
+      const err = new Error((data && data.err) || "读取失败");
+      err.data = data;
+      throw err;
     }
+    SPQ.pollMs = SPQ_POLL_MS;
     spqRenderJobs(data.list || []);
   }catch(e){
-    if(!silent) spqRenderError("代理未连接，启动代理后可查看后台任务");
-    else spqStopPoll();
+    const retryable = silent && !!SPQ.activeId;
+    if(retryable){
+      /* 轮询失败：保留当前任务与取消按钮状态，按 1.6s → 2.6s → 4.1s → 6.6s → 8s 退避重试。 */
+      SPQ.pollMs = Math.min(SPQ_POLL_MAX_MS, Math.max(SPQ_POLL_MS, Math.round(SPQ.pollMs * 1.6)));
+      spqRenderError(spqErrorText(e));
+      spqStartPoll();
+    }else{
+      SPQ.activeId = 0;
+      spqStopPoll();
+      spqRenderError(spqErrorText(e));
+    }
   }finally{
     SPQ.busy = false;
   }
@@ -227,6 +282,7 @@ async function refreshSelfplayQueue(silent){
 async function spqStart(){
   if(SPQ.starting) return;
   const cfg = spqConfigFromUI();
+  SPQ.lastConfig = cfg;
   const btn = $("spqStart");
   const old = btn ? btn.textContent : "";
   SPQ.starting = true;
@@ -234,16 +290,19 @@ async function spqStart(){
   try{
     const data = await spqPost("/selfplay/start", cfg);
     if(!data || !data.ok){
-      if(typeof toast === "function") toast("启动失败：" + ((data && data.err) || "代理未连接"));
-      return;
+      const err = new Error((data && data.err) || "启动失败");
+      err.data = data;
+      throw err;
     }
     const job = data.job || {};
+    SPQ.activeId = job.id || 0;
+    SPQ.pollMs = SPQ_POLL_MS;
     if(typeof toast === "function"){
       toast("后台任务 #" + job.id + " 已入队：" + spqEngineLabel(cfg.black_ai) + " vs " + spqEngineLabel(cfg.white_ai));
     }
     await refreshSelfplayQueue(true);
   }catch(e){
-    if(typeof toast === "function") toast("启动失败：代理未连接");
+    if(typeof toast === "function") toast("启动失败：" + spqErrorText(e));
   }finally{
     SPQ.starting = false;
     if(btn){ btn.disabled = false; btn.textContent = old; }
@@ -257,13 +316,14 @@ async function spqCancel(){
   if(btn) btn.disabled = true;
   try{
     const data = await spqPost("/selfplay/cancel", { id: id });
-    if(data && data.ok){
-      if(typeof toast === "function") toast("已取消后台任务 #" + id + "，已完成的局保留");
-    }else if(typeof toast === "function"){
-      toast("取消失败：" + ((data && data.err) || "代理未连接"));
+    if(!data || !data.ok){
+      const err = new Error((data && data.err) || "取消失败");
+      err.data = data;
+      throw err;
     }
+    if(typeof toast === "function") toast("已取消后台任务 #" + id + "，已完成的局保留");
   }catch(e){
-    if(typeof toast === "function") toast("取消失败：代理未连接");
+    if(typeof toast === "function") toast("取消失败：" + spqErrorText(e));
   }finally{
     await refreshSelfplayQueue(true);
   }

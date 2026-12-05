@@ -31,7 +31,7 @@ E:\ai开发五子棋\
 │   ├── 五子棋.bat               只拉起并健康检查本地代理，不打开界面
 │   ├── 启动五子棋.vbs           等健康检查后打开 Edge 独立应用窗口
 │   ├── release.bat              快速发版（构建 / 打包 / 启动器 / 引擎冒烟）
-│   ├── release_full.bat         最终发版（release.bat + 244 E2E）
+│   ├── release_full.bat         最终发版（release.bat + 253 E2E）
 │   ├── AGENTS.md                AI 编码纪律
 │   ├── src\                     前端源码（唯一修改入口，分层见 §3）
 │   ├── tests\                   测试（unit + 一致性 + 代理 + e2e）

@@ -574,9 +574,18 @@ function bindGameUI(){
     }
   });
 
-  /* 训练中心三个高频动作复用原课程、SRS 与每日挑战，不新增任务系统。 */
+  /* 训练中心三个高频动作复用原课程、SRS 与每日挑战，不新增任务系统。
+     3/3 完成后第 1 个动作改为「开一局」：切到对局页并直接启动新局。 */
   const trainingContinue = $("trainingContinue");
   if(trainingContinue) trainingContinue.addEventListener("click", () => {
+    if(typeof _trainingAllDone === "function" && _trainingAllDone()){
+      if(Game.started && !Game.over && !confirm("今日训练已完成，开新局会结束当前对局。确认？")) return;
+      showView("game");
+      if(typeof resetGame === "function") resetGame();
+      const start = $("btnStartGame");
+      if(start && !start.disabled) start.click();
+      return;
+    }
     showView("learn");
     const detail = $("lessonDetail");
     if(detail) detail.scrollIntoView({ block:"start", behavior:"auto" });

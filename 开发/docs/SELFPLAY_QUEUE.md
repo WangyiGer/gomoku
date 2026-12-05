@@ -183,10 +183,10 @@ status: running → done / failed / cancelled
   - `rapfi vs rapfi`，1 局 / 300ms / `forbid=true`：done，33 手，`illegal=0`。
   - 非法 `dsp` / `games=0` / `timeout_ms=50` 均返回明确 `code`，没有创建任务。
 - 发行包隔离冒烟：`python scripts/verify_release.py` 把 `正式版.zip` 解压到中文/空格临时目录，启动新 exe，`[1/5] /health ok`、`[2/5]` 六引擎、`[3/5] /winprob ok`、`[4/5] /selfplay/start+job ok；id=1 done=1 saved=1`、`[5/5] /export_games ok；count=1 by_trace_source={worker:0,line-eval:1,none:0}`。
-- 发版：`release_full.bat` 通过；重建 `gomoku_server.exe` **10,222,314 B**；`正式版.zip` **33 文件 / 92,977,452 B / SHA256 `597E7CF3…`**；全量 E2E **244/244（100%）/234.6s**。
+- v2.3 发版记录：`release_full.bat` 通过；重建 `gomoku_server.exe` **10,222,314 B**；`正式版.zip` **33 文件 / 92,977,452 B / SHA256 `597E7CF3…`**；全量 E2E **244/244（100%）/234.6s**。
 - 测试产生的任务记录已从本地 `gomoku_games.db` 清理，避免污染用户数据。
 - 前端训练卡（v2.3）已在无头 1440×1000 验证：`12 局 AI 样本 / Worker 10 / line-eval 2 / 无轨迹 0`、Worker 完整率 67%、line-eval 完整率 17%，来源明细表 `264×96`、三行可读、页面横向溢出 0。
-- 全量 E2E **244/244（100%）/234.6s**，其中 G20.1 断言来源 chips、三行明细与筛选框，G20.2 断言 `by_trace_detail` 字段，G20.5 断言 `/export_games.trace_source` 正向过滤、`by_trace_source` 计数与非法值 400。
+- v2.3 全量 E2E **244/244（100%）/234.6s**，其中 G20.1 断言来源 chips、三行明细与筛选框，G20.2 断言 `by_trace_detail` 字段，G20.5 断言 `/export_games.trace_source` 正向过滤、`by_trace_source` 计数与非法值 400。
 - v3.0 队列界面：真实代理下通过页面启动 `rapfi vs rapfi` 1 局 / 500ms，任务 `#5` 运行中显示 `0/1`、取消按钮可用；完成后显示 `已完成 · 黑 1 · 白 0 · 和 0`，最近任务行状态为「已完成」，取消按钮自动禁用；请求体实测包含 `forbid/save_games/trace` 字段。
 
 ## 6. 前端训练卡（v2.3）
@@ -204,6 +204,8 @@ AI 实验室新增「后台队列 · 离线引擎」卡（`src/features/selfplay
 - 「取消当前任务」调用 `/selfplay/cancel`，已完成的局保留；任务结束后自动刷新训练卡统计与战报。
 - 最近 8 条任务按 id 倒序展示（状态、双方引擎、进度或结果摘要）；页面关闭后任务继续，重新进入 AI 实验室会恢复轮询。
 - 旧代理没有 `/selfplay/*` 时显示「当前代理版本不支持后台队列」，不影响训练卡与原有对战。
+- v3.1 可靠性：`spqPost` 8 秒超时 + AbortController；轮询失败按 1.6 → 2.6 → 4.1 → 6.6 → 8 秒退避，恢复后重置 1.6 秒；失败时保留当前任务与取消按钮并显示明确原因，不再静默停轮询；任务列表失败行也展示错误文本；局数前端收敛为 1–50（服务端仍保留 81 上限）。
+- v3.1 E2E：G22.1–G22.6 覆盖表单/默认值、旧代理 404 降级、网络失败退避与恢复、启动禁用/任务号/进度、完成刷新训练卡与战报、运行中取消收敛；全量 E2E **253/253（100%）**。
 
 ## 8. 尚未实现
 

@@ -20,7 +20,7 @@ E:\ai开发五子棋\
 │   ├── 五子棋.bat           # 只拉起/健康检查本地代理，不打开界面
 │   ├── 启动五子棋.vbs       # 等健康检查后打开 Edge 独立应用窗口
 │   ├── release.bat          # 快速发版（构建/打包/启动器/引擎冒烟）
-│   ├── release_full.bat     # 最终发版（release.bat + 244 E2E）
+│   ├── release_full.bat     # 最终发版（release.bat + 253 E2E）
 │   ├── src\                 # 源码（唯一修改入口），分 core/ai/features/ui/app 五层
 │   ├── tests\               # 单测 + 一致性 + 代理逻辑 + e2e/
 │   ├── scripts\             # 构建、发版、门禁入口；索引 scripts/README.md，历史工具 archive/
@@ -42,8 +42,8 @@ E:\ai开发五子棋\
    - 改 AI（Worker）→ `node scripts/check_syntax.js` + `run_tests.bat` + 自对弈回归（验证模式见 docs/CHANGELOG.md）；
    - 改页面 → 跑 html skill 的 `shot.py` 自检（consoleErrors 优先）；
    - **改完页面建议再跑一遍全量按钮级回归**：`python scripts\run_e2e.py`
-     （自动起代理/清理进程树，零依赖 CDP，23 组 244 条用例，产出 `docs/TEST_REPORT_FULL_<日期>.md` + 逐项 JSON + 截屏；用法与坑见 `tests/e2e/README.md`）；
-   - 发版：`release_full.bat`（构建/打包/17 项自检/zip 解压冒烟/244 E2E）；只重建包用 `release.bat`；
+     （自动起代理/清理进程树，零依赖 CDP，27 组 253 条用例，产出 `docs/TEST_REPORT_FULL_<日期>.md` + 逐项 JSON + 截屏；用法与坑见 `tests/e2e/README.md`）；
+   - 发版：`release_full.bat`（构建/打包/17 项自检/zip 解压冒烟/253 E2E）；只重建包用 `release.bat`；
    - 改完必须确认 build 产物里确实包含改动（`grep` 特征串）。**注意 `index.min.html` 是独立产物**，
      不跑压缩脚本就不会更新——历史上它曾落后一天并整体缺失一个功能模块（见 `docs/TEST_REPORT_FULL_20261003.md` 缺陷 P1）。
 

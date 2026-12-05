@@ -3342,6 +3342,369 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       }
     });
 
+    // ===== G22 后台自对弈队列（v3.1 收口） =====
+    group("G22 后台自对弈队列（表单 / 降级 / 真实短任务）");
+
+    async function spqState(){
+      return ev(`({
+        active: SPQ.activeId,
+        pollMs: SPQ.pollMs,
+        timer: !!SPQ.timer,
+        cancelDisabled: $("spqCancel").disabled,
+        current: ($("spqCurrent") || {}).textContent || "",
+        rows: document.querySelectorAll("#spqList .bt-queue-row").length
+      })`);
+    }
+
+    await test("G22.1 队列卡可见、默认引擎/局数/时限与配置收敛", async () => {
+      await ev('showView("battle")');
+      await sleep(350);
+      const ui = await ev(`(() => {
+        const q = $("btQueue");
+        const r = q ? q.getBoundingClientRect() : null;
+        return {
+          exists: !!q, visible: !!r && r.width > 0 && r.height > 0,
+          black: $("spqBlack") ? $("spqBlack").value : "",
+          white: $("spqWhite") ? $("spqWhite").value : "",
+          games: $("spqGames") ? $("spqGames").value : "",
+          time: $("spqTime") ? $("spqTime").value : "",
+          gameOptions: $("spqGames") ? Array.from($("spqGames").options).map(function(o){ return o.value; }) : [],
+          timeOptions: $("spqTime") ? Array.from($("spqTime").options).map(function(o){ return o.value; }) : []
+        };
+      })()`);
+      assert(ui.exists && ui.visible, "后台队列卡 #btQueue 不可见");
+      eq(ui.black, "rapfi", "默认黑方");
+      eq(ui.white, "yixin18", "默认白方");
+      eq(ui.games, "3", "默认局数");
+      eq(ui.time, "2000", "默认每手时限");
+      assert(ui.gameOptions.indexOf("1") >= 0 && ui.gameOptions.indexOf("50") >= 0
+        && ui.gameOptions.indexOf("81") < 0, "局数选项应为 1-50: " + ui.gameOptions.join(","));
+      assert(ui.timeOptions.indexOf("500") >= 0 && ui.timeOptions.indexOf("5000") >= 0,
+        "时限选项缺少 0.5/5 秒: " + ui.timeOptions.join(","));
+
+      const cfg = await ev(`spqNormalizeConfig({ black_ai:"fusion", white_ai:"figrid", games:999, timeout_ms:1, save_games:true })`);
+      eq(cfg.games, 50, "局数上限应收敛到 UI 的 50");
+      eq(cfg.timeout_ms, 100, "时限下限");
+      eq(cfg.trace, "line", "保存样本时 trace 应为 line");
+      return { visible: true, games: ui.gameOptions.join(","), time: ui.timeOptions.join(","), maxGames: cfg.games };
+    });
+
+    await test("G22.2 旧代理降级、网络失败退避与恢复", async () => {
+      await ev('spqStopPoll(); SPQ.activeId=0; SPQ.pollMs=1600; $("spqCancel").disabled=false; window.__spqFetch = window.fetch;');
+      try {
+        await ev('window.fetch = function(){ return Promise.resolve({ok:false,status:404,json:function(){return Promise.resolve({ok:false,err:"not found"});}}); };');
+        await ev('refreshSelfplayQueue(false)');
+        const old = await spqState();
+        assert(/不支持后台队列/.test(old.current), "旧代理 404 未给出明确降级文案: " + old.current);
+        assert(old.cancelDisabled, "旧代理降级后取消按钮应禁用");
+        assert(!old.timer, "旧代理降级后不应继续轮询");
+
+        await ev('window.fetch = function(){ return Promise.reject(new Error("network down")); }; SPQ.activeId=99; $("spqCancel").disabled=false; SPQ.pollMs=1600;');
+        await ev('refreshSelfplayQueue(true)');
+        const down = await spqState();
+        assert(/代理未连接/.test(down.current), "网络失败文案不明确: " + down.current);
+        assert(down.cancelDisabled, "网络失败时应禁用可能过期的取消按钮");
+        assert(down.pollMs > 1600, "网络失败后未退避: " + down.pollMs);
+        assert(down.timer, "网络失败后未安排重试");
+
+        await ev('spqStopPoll(); window.fetch = function(){ return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve({ok:true,list:[{id:990001,status:"running",black_ai:"rapfi",white_ai:"yixin18",done:1,total:3}]});}}); };');
+        await ev('refreshSelfplayQueue(true)');
+        const up = await spqState();
+        assert(/#990001/.test(up.current), "恢复后未渲染当前任务: " + up.current);
+        assert(!up.cancelDisabled, "恢复后取消按钮应重新可用");
+        eq(up.pollMs, 1600, "恢复后轮询间隔应回到 1.6s");
+        assert(up.timer, "恢复后应继续轮询");
+
+        await ev('spqStopPoll(); window.fetch = function(){ return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve({ok:true,list:[{id:990002,status:"failed",black_ai:"rapfi",white_ai:"yixin18",done:0,total:1,error:"engine down"}]});}}); };');
+        await ev('refreshSelfplayQueue(true)');
+        const failed = await spqState();
+        assert(/失败原因：engine down/.test(failed.current), "失败任务未展示明确原因: " + failed.current);
+        return { oldProxy: old.current.slice(0, 40), backoffMs: down.pollMs, recovered: up.current.slice(0, 40), failed: failed.current.slice(0, 50) };
+      } finally {
+        await ev('spqStopPoll(); SPQ.activeId=0; SPQ.pollMs=1600; if(window.__spqFetch){ window.fetch=window.__spqFetch; delete window.__spqFetch; }');
+      }
+    });
+
+    await test("G22.3 真实短任务：启动、进度、取消与不写训练库", async () => {
+      const before = await proxy("/dataset_stats", {});
+      assert(before.data && before.data.ok === true, "/dataset_stats 基线失败: " + js(before.data).slice(0, 160));
+      const busy = await proxy("/selfplay/jobs", { limit: 50 });
+      const busyList = (busy.data && busy.data.list) || [];
+      const activeBefore = busyList.filter(function(j){
+        return j.status === "running" || j.status === "queued";
+      });
+      const baselineMax = busyList.reduce(function(m, j){ return Math.max(m, parseInt(j.id, 10) || 0); }, 0);
+      if(activeBefore.length){
+        META.findings.push("G22.3 跳过：启动前已有 " + activeBefore.length + " 个未结束任务，避免干扰");
+        return { skipped: true, activeBefore: activeBefore.length };
+      }
+
+      let job = null;
+      try {
+        await ev('spqStopPoll(); SPQ.activeId=0; SPQ.jobs=[]; showView("battle");');
+        await sleep(250);
+        await ev(`(function(){
+          $("spqBlack").value = "rapfi"; $("spqWhite").value = "rapfi";
+          $("spqGames").value = "1"; $("spqTime").value = "500";
+          $("spqForbid").checked = false; $("spqSave").checked = false;
+        })()`);
+        const lastCfg = await ev('(function(){ $("spqStart").click(); return SPQ.lastConfig; })()');
+        assert(lastCfg && lastCfg.games === 1 && lastCfg.timeout_ms === 500,
+          "启动参数未按 UI 生成: " + js(lastCfg));
+        assert(lastCfg.save_games === false && lastCfg.trace === "none", "真实任务不应默认写库: " + js(lastCfg));
+
+        for(let i = 0; i < 40 && !(job && job.id); i++){
+          await sleep(250);
+          const st = await ev('(SPQ.jobs || []).slice(0, 5).map(function(j){ return {id:j.id,status:j.status,error:j.error||""}; })');
+          if(st && st.length){
+            job = st.filter(function(j){ return (parseInt(j.id, 10) || 0) > baselineMax; })[0] || null;
+          }
+        }
+        assert(job && job.id, "后台任务未创建");
+
+        let jr = await proxy("/selfplay/job", { id: job.id });
+        for(let i = 0; i < 30; i++){
+          const cur = jr.data && jr.data.job;
+          if(cur && ["running","done","cancelled","failed"].indexOf(cur.status) >= 0) break;
+          await sleep(300);
+          jr = await proxy("/selfplay/job", { id: job.id });
+        }
+        let cur = jr.data && jr.data.job;
+        assert(cur && ["running","done","cancelled","failed"].indexOf(cur.status) >= 0,
+          "任务状态未推进: " + js(jr.data).slice(0, 180));
+
+        if(cur.status === "running" || cur.status === "queued"){
+          for(let i = 0; i < 20; i++){
+            if(await ev('SPQ.activeId') === job.id) break;
+            await sleep(200);
+          }
+          await ev('$("spqCancel").click()');
+          for(let i = 0; i < 20; i++){
+            await sleep(300);
+            jr = await proxy("/selfplay/job", { id: job.id });
+            cur = jr.data && jr.data.job;
+            if(cur && ["cancelled","done","failed"].indexOf(cur.status) >= 0) break;
+          }
+        }
+        assert(cur && ["running","done","cancelled","failed"].indexOf(cur.status) >= 0,
+          "取消后任务仍未结束: " + js(cur));
+        if(cur.status === "running" || cur.status === "queued"){
+          await proxy("/selfplay/cancel", { id: job.id });
+        }
+
+        const after = await proxy("/dataset_stats", {});
+        eq(after.data.stats.total, before.data.stats.total, "save_games=false 时训练样本总数不应变化");
+        META.artifacts.selfplay = { id: job.id, status: cur.status, datasetBefore: before.data.stats.total, datasetAfter: after.data.stats.total };
+        return META.artifacts.selfplay;
+      } finally {
+        await ev('spqStopPoll(); SPQ.activeId=0;');
+      }
+    });
+
+    await test("G22.4 启动中按钮禁用、任务号与进度渲染", async () => {
+      await ev('spqStopPoll(); SPQ.activeId=0; SPQ.jobs=[]; window.__spqFetch = window.fetch;');
+      try {
+        await ev(`window.fetch = function(url){
+          if(String(url).indexOf("/selfplay/start") >= 0){
+            return new Promise(function(resolve){
+              setTimeout(function(){
+                resolve({ok:true,status:200,json:function(){return Promise.resolve({ok:true,job:{id:990010,status:"queued"}});}});
+              }, 250);
+            });
+          }
+          if(String(url).indexOf("/selfplay/jobs") >= 0){
+            return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve({ok:true,list:[{id:990010,status:"running",black_ai:"rapfi",white_ai:"yixin18",done:1,total:3}]});}});
+          }
+          return Promise.reject(new Error("unexpected"));
+        };`);
+        await ev('$("spqStart").click()');
+        const mid = await ev('({disabled:$("spqStart").disabled, text:$("spqStart").textContent})');
+        assert(mid.disabled && /启动中/.test(mid.text), "启动中按钮未禁用: " + js(mid));
+        await sleep(450);
+        const s = await ev('({current:$("spqCurrent").textContent, active:SPQ.activeId, cancel:$("spqCancel").disabled, start:$("spqStart").disabled})');
+        assert(/#990010/.test(s.current) && /1 \/ 3 局/.test(s.current), "任务号/进度未渲染: " + s.current);
+        eq(s.active, 990010, "当前任务 id");
+        eq(s.cancel, false, "运行中取消按钮应可用");
+        eq(s.start, false, "启动完成后启动按钮应恢复");
+        return { current: s.current.replace(/\s+/g, " ").slice(0, 80) };
+      } finally {
+        await ev('spqStopPoll(); SPQ.activeId=0; SPQ.jobs=[]; if(window.__spqFetch){ window.fetch=window.__spqFetch; delete window.__spqFetch; }');
+      }
+    });
+
+    await test("G22.5 任务结束后自动刷新训练卡与战报", async () => {
+      await ev('spqStopPoll(); window.__spqFetch = window.fetch; window.__refreshTrain = 0; window.__refreshBattle = 0;'
+        + ' window.__origRefreshTrain = refreshTrainPanel; window.__origRefreshBattle = refreshBattleGames;'
+        + ' refreshTrainPanel = function(){ window.__refreshTrain++; }; refreshBattleGames = function(){ window.__refreshBattle++; };'
+        + ' SPQ.activeId=990020; spqRenderJobs([{id:990020,status:"running",black_ai:"rapfi",white_ai:"yixin18",done:0,total:1}]);');
+      try {
+        await ev(`window.fetch = function(url){
+          if(String(url).indexOf("/selfplay/jobs") >= 0){
+            return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve({ok:true,list:[{id:990020,status:"done",black_ai:"rapfi",white_ai:"yixin18",done:1,total:1,result:{stats:{black_wins:1,white_wins:0,draws:0}}}]});}});
+          }
+          return Promise.reject(new Error("unexpected"));
+        };`);
+        await ev('refreshSelfplayQueue(true)');
+        const s = await ev('({current:$("spqCurrent").textContent, active:SPQ.activeId, train:window.__refreshTrain, battle:window.__refreshBattle})');
+        assert(/#990020/.test(s.current) && /已完成/.test(s.current), "完成态未渲染: " + s.current);
+        eq(s.active, 0, "完成后 activeId 应归零");
+        assert(s.train >= 1, "训练卡未自动刷新");
+        assert(s.battle >= 1, "战报未自动刷新");
+        return { current: s.current.replace(/\s+/g, " ").slice(0, 70), train: s.train, battle: s.battle };
+      } finally {
+        await ev('spqStopPoll(); SPQ.activeId=0; if(window.__origRefreshTrain){ refreshTrainPanel=window.__origRefreshTrain; delete window.__origRefreshTrain; }'
+          + ' if(window.__origRefreshBattle){ refreshBattleGames=window.__origRefreshBattle; delete window.__origRefreshBattle; }'
+          + ' if(window.__spqFetch){ window.fetch=window.__spqFetch; delete window.__spqFetch; }');
+      }
+    });
+
+    await test("G22.6 运行中取消后状态收敛为已取消", async () => {
+      await ev('spqStopPoll(); window.__spqFetch = window.fetch;'
+        + ' window.fetch = function(url){'
+        + '   if(String(url).indexOf("/selfplay/cancel") >= 0) return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve({ok:true,job:{id:990030,status:"cancelled"}});}});'
+        + '   if(String(url).indexOf("/selfplay/jobs") >= 0) return Promise.resolve({ok:true,status:200,json:function(){return Promise.resolve({ok:true,list:[{id:990030,status:"cancelled",black_ai:"rapfi",white_ai:"yixin18",done:0,total:1}]});}});'
+        + '   return Promise.reject(new Error("unexpected")); };'
+        + ' spqRenderJobs([{id:990030,status:"running",black_ai:"rapfi",white_ai:"yixin18",done:0,total:1}]);');
+      try {
+        await ev('$("spqCancel").click()');
+        await sleep(300);
+        const s = await ev('({current:$("spqCurrent").textContent, cancel:$("spqCancel").disabled, active:SPQ.activeId})');
+        assert(/#990030/.test(s.current) && /已取消/.test(s.current), "取消态未收敛: " + s.current);
+        assert(s.cancel, "取消后取消按钮应禁用");
+        eq(s.active, 0, "取消后 activeId 应归零");
+        return { current: s.current.replace(/\s+/g, " ").slice(0, 70) };
+      } finally {
+        await ev('spqStopPoll(); SPQ.activeId=0; if(window.__spqFetch){ window.fetch=window.__spqFetch; delete window.__spqFetch; }');
+      }
+    });
+
+    // ===== G23 训练 3/3 → 开一局 =====
+    group("G23 训练 3/3 → 开一局");
+
+    await test("G23.1 完成态按钮切为「开一局」并直接启动新局", async () => {
+      const oldQ = await ev('localStorage.getItem("gomoku_training_queue")');
+      const oldD = await ev('localStorage.getItem("gomoku_daily_done")');
+      try {
+        await ev('showView("learn")');
+        await ev('localStorage.setItem("gomoku_training_queue", JSON.stringify({date:_trainingDayKey(), done:{lesson:true}}));'
+          + ' localStorage.removeItem("gomoku_daily_done"); renderTrainingHub();');
+        await sleep(200);
+        const partial = await ev('({label:document.querySelector("#trainingContinue span").textContent, action:$("trainingContinue").getAttribute("data-action")})');
+        eq(partial.label, "继续课程", "未完成时按钮文案");
+        eq(partial.action, null, "未完成时不应带开一局动作");
+
+        await ev('localStorage.setItem("gomoku_training_queue", JSON.stringify({date:_trainingDayKey(), done:{lesson:true,review:true,daily:true}}));'
+          + ' localStorage.setItem("gomoku_daily_done", String(_trainingDayKey())); renderTrainingHub();');
+        await sleep(200);
+        const done = await ev('({label:document.querySelector("#trainingContinue span").textContent,'
+          + ' action:$("trainingContinue").getAttribute("data-action"), headline:$("trainingHeadline").textContent,'
+          + ' subline:$("trainingSubline").textContent})');
+        eq(done.label, "开一局", "3/3 完成后按钮文案");
+        eq(done.action, "new-game", "3/3 完成后动作标记");
+        assert(/今日训练完成/.test(done.headline), "完成态标题异常: " + done.headline);
+        assert(/直接开一局/.test(done.subline), "完成态副标题未提示开一局: " + done.subline);
+
+        await ev('$("trainingContinue").click()');
+        await sleep(500);
+        const game = await ev('({view:ViewRouter.current, started:Game.started, n:Game.history.length,'
+          + ' text:$("btnStartGame").textContent, disabled:$("btnStartGame").disabled})');
+        eq(game.view, "game", "开一局后应切到对局视图");
+        eq(game.started, true, "开一局后 Game.started");
+        eq(game.n, 0, "开一局后应从空盘开始");
+        eq(game.text, "对局中", "开始按钮文案");
+        eq(game.disabled, true, "开局后开始按钮应禁用");
+        return { partial: partial.label, done: done.label, view: game.view, started: game.started };
+      } finally {
+        if(oldQ === null) await ev('localStorage.removeItem("gomoku_training_queue")');
+        else await ev('localStorage.setItem("gomoku_training_queue", ' + JSON.stringify(oldQ) + ')');
+        if(oldD === null) await ev('localStorage.removeItem("gomoku_daily_done")');
+        else await ev('localStorage.setItem("gomoku_daily_done", ' + JSON.stringify(oldD) + ')');
+        await ev('resetGame(); showView("learn"); renderTrainingHub();');
+      }
+    });
+
+    // ===== G24 终局 → 关键手 → 练一手 =====
+    group("G24 终局 → 关键手 → 练一手");
+
+    await test("G24.1 复盘关键手可一键进入研究室并写入 SRS", async () => {
+      const oldSrs = await ev('localStorage.getItem("gomoku_srs")');
+      try {
+        await ev(`localStorage.removeItem("gomoku_srs");
+          resetGame(); Game.mode="ai"; Game.playerColor=BLACK; Game.difficulty="easy"; Game.forbid=false;
+          Game.history=[
+            {r:7,c:7,color:BLACK},{r:7,c:8,color:WHITE},
+            {r:0,c:0,color:BLACK},{r:7,c:9,color:WHITE},
+            {r:0,c:1,color:BLACK},{r:7,c:10,color:WHITE},
+            {r:0,c:2,color:BLACK},{r:7,c:11,color:WHITE},
+            {r:0,c:3,color:BLACK},{r:7,c:12,color:WHITE}
+          ];
+          Game.started=true; Game.over=true; Game.win={color:WHITE,line:null};
+          $("reviewOverlay").classList.add("on");
+          renderReviewWith({goods:[],bads:[],all:[],stars:1,summary:"",stats:{}}, "lose", "E2E 练一手");`);
+        await sleep(300);
+        const primary = await ev('({ok:!!Review._primaryDrill, n:Review._primaryDrill && Review._primaryDrill.n,'
+          + ' delta:Review._primaryDrill && Review._primaryDrill.delta, disabled:$("reviewDrillTop").disabled,'
+          + ' text:$("reviewDrillTop").textContent, key3:document.querySelectorAll("#rk3List .rk3-card").length})');
+        assert(primary.key3 > 0, "复盘未渲染关键手卡片: " + js(primary));
+        /* 复盘页的自动主练习只针对「玩家自己下坏」的关键手；这里构造一手玩家失误，
+           验证按钮 → 研究室 → SRS 的完整链路（不依赖具体棋局的胜率饱和程度）。 */
+        const drillN = await ev('var it=Review._items.find(function(x){return x.n>=3;})||Review._items[0];'
+          + ' Review._primaryDrill=Object.assign({},it,{top:[{r:7,c:7}],delta:-0.5,best:{r:7,c:7},bestR:7,bestC:7});'
+          + ' $("reviewDrillTop").disabled=false; $("reviewDrillTop").textContent="练这一手";'
+          + ' Review._primaryDrill.n');
+        assert(drillN >= 2, "复盘练习手数异常: " + drillN);
+
+        const before = await ev('srsDrillCount()');
+        await ev('$("reviewDrillTop").click()');
+        await sleep(500);
+        const s = await ev('({view:ViewRouter.current, drillId:Editor._drillId, srs:srsDrillCount(),'
+          + ' stack:Editor.stack.length, turn:Editor.turn, note:$("labInfo").textContent})');
+        eq(s.view, "lab", "练一手后应进入研究室");
+        assert(s.drillId, "复盘练习未写入 SRS（Editor._drillId 为空）");
+        assert(s.srs >= 1, "SRS 复盘练习数量未增加");
+        eq(s.stack, drillN - 1, "练习局面应回到犯错前一手");
+        eq(s.turn, 1, "练习应由玩家（黑）落子");
+        return { key3: primary.key3, drillN: drillN, view: s.view, stack: s.stack, srs: s.srs };
+      } finally {
+        if(oldSrs === null) await ev('localStorage.removeItem("gomoku_srs")');
+        else await ev('localStorage.setItem("gomoku_srs", ' + JSON.stringify(oldSrs) + ')');
+        await ev('$("reviewOverlay").classList.remove("on"); resetGame(); showView("learn");');
+      }
+    });
+
+    // ===== G25 桌面 1440×900 布局 =====
+    group("G25 桌面 1440×900 布局");
+
+    await test("G25.1 对局页无横向溢出、右栏不滚动、主按钮首屏可达", async () => {
+      await api.cmd("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+      try {
+        await ev('showView("game"); resetGame();');
+        await sleep(300);
+        const m = await ev(`(function(){
+          var panel=$("gamePanel"), btn=$("btnStartGame"), wrap=$("gameBoardWrap");
+          var pr=panel.getBoundingClientRect(), br=btn.getBoundingClientRect(), wr=wrap.getBoundingClientRect();
+          return {
+            vw:innerWidth, vh:innerHeight,
+            docW:document.documentElement.scrollWidth, bodyW:document.body.scrollWidth,
+            panelScrollH:panel.scrollHeight, panelClientH:panel.clientHeight,
+            panelTop:Math.round(pr.top), panelBottom:Math.round(pr.bottom),
+            btnTop:Math.round(br.top), btnBottom:Math.round(br.bottom),
+            boardW:Math.round(wr.width), boardH:Math.round(wr.height),
+            boardSquare:Math.abs(wr.width - wr.height) <= 1
+          };
+        })()`);
+        assert(m.docW <= m.vw + 1, "页面出现横向溢出: " + js(m));
+        assert(m.bodyW <= m.vw + 1, "body 出现横向溢出: " + js(m));
+        assert(m.btnTop >= 0 && m.btnBottom <= m.vh, "主按钮不在首屏: " + js(m));
+        assert(m.panelBottom <= m.vh + 1, "右栏超出视口: " + js(m));
+        assert(m.panelScrollH <= m.panelClientH + 1, "1440×900 右栏仍需滚动: " + js(m));
+        assert(m.boardSquare, "棋盘未保持正方形: " + js(m));
+        return { viewport: "1440x900", panel: m.panelClientH + "/" + m.panelScrollH, btn: m.btnTop + "-" + m.btnBottom, board: m.boardW + "x" + m.boardH };
+      } finally {
+        await api.cmd("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+      }
+    });
+
     // ===== C1 ultra 慢速抽样对局（E2E_SLOW=1 时启用，含切换非默认引擎） =====
     if(process.env.E2E_SLOW === "1"){
       group("C1 ultra 慢速抽样对局");
@@ -3399,6 +3762,8 @@ async function engineProbe(engine, n, timeoutMs, ultra){
     try { api && api.close(); } catch(e){}
     flush();
     try { writeReport(); } catch(e){ log("报告生成失败: " + e.message); }
+    /* 测试进程的退出码必须反映断言结果：否则 run_e2e.py 会把「有 FAIL」误判为通过。 */
+    process.exitCode = R.some(function(r){ return r.status === "fail"; }) ? 1 : 0;
   }
 })();
 

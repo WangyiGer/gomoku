@@ -352,6 +352,31 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
     position:static;top:auto;height:100%;max-height:none;overflow-y:auto;
   }
 }
+/* ===== 桌面窄高（≤940px，如 1440×900）：右栏紧凑化，所有设置首屏可见、不需要内部滚动 ===== */
+@media (min-width:961px) and (max-height:940px){
+  .game-layout .panel{gap:10px;}
+  .game-layout .panel .card{padding:12px 16px;}
+  .game-layout .panel .card-title{font-size:12px;margin-bottom:8px;}
+  .game-layout .panel .card-title::before{height:12px;}
+  .game-layout .panel .row-label{font-size:11px;margin:0 0 4px;}
+  .game-layout .panel .seg{padding:3px;gap:3px;margin-bottom:6px;}
+  .game-layout .panel .seg-item{padding:5px 6px;font-size:12px;line-height:1.15;}
+  .game-layout .panel .seg-item .mini{font-size:9px;margin-top:0;}
+  .game-layout .panel #diffSeg .seg-item{padding:5px 6px;}
+  .game-layout .panel .llm-status{font-size:11px;margin:2px 2px 6px;min-height:14px;}
+  .game-layout .panel .setup-more{margin-top:6px;padding:0 10px;}
+  .game-layout .panel .setup-more summary,
+  .game-layout .panel .settings-group>summary{min-height:32px;font-size:12px;}
+  .game-layout .panel .summary-note{font-size:9px;}
+  .game-layout .panel .gauge{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;}
+  .game-layout .panel .gauge .cell{padding:5px 3px;gap:2px;}
+  .game-layout .panel .gauge .cell span{font-size:9px;line-height:1.1;}
+  .game-layout .panel .gauge .cell b{font-size:13px;}
+  .game-layout .panel .panel-tool-link{min-height:28px;margin-top:6px;font-size:11px;padding:6px 8px;}
+  .game-layout .panel .compliance-links{margin-top:6px;padding-top:6px;gap:4px 10px;}
+  .game-layout .panel .compliance-links .link{font-size:11px;}
+  .game-layout .panel .collapse-head{font-size:11px;letter-spacing:1px;}
+}
 .card{
   background:linear-gradient(180deg,var(--panel2),var(--panel));
   border:1px solid var(--line);border-radius:16px;padding:18px 20px;
@@ -1400,6 +1425,7 @@ header::after{
 }
 .training-action.is-current{border-color:var(--gold);background:linear-gradient(135deg,rgba(232,197,132,.16),rgba(232,197,132,.05));box-shadow:0 0 0 1px rgba(232,197,132,.15);}
 .training-action.is-current::before{color:#0a0e1c;background:var(--gold);border-color:var(--gold);}
+.training-action[data-action="new-game"]::before{content:"▶";font-size:9px;padding-left:1px;}
 .training-action.is-done{opacity:.72;}
 .training-action.is-done::before{content:"✓";color:var(--green);border-color:rgba(124,199,154,.45);background:rgba(124,199,154,.12);}
 .training-action span,.training-action small{display:block;}

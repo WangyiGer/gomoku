@@ -64,7 +64,7 @@ E:\ai开发五子棋\
 │   ├── 启动五子棋.vbs           # 等健康检查后开 Edge 独立窗口
 │   ├── 安装到桌面.vbs           # 创建桌面快捷方式
 │   ├── release.bat              # 快速发版（构建/打包/17 项自检/冒烟）
-│   ├── release_full.bat         # 最终发版（release.bat + 244 E2E）
+│   ├── release_full.bat         # 最终发版（release.bat + 253 E2E）
 │   ├── src\                     # 唯一源码入口，core/ai/features/ui/app 五层
 │   ├── tests\                   # 单测、一致性、代理、E2E
 │   ├── scripts\                 # 构建、发版、校验、引擎工具
