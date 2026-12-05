@@ -91,7 +91,7 @@
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | 打包、绿色发布版组装与换机部署 |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | 引擎连不上、黑窗、路径 / 编码等问题排查 |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | 版本变更记录 |
-| [docs/TEST_REPORT_FULL_20261205.md](docs/TEST_REPORT_FULL_20261205.md) | 最近一次全量按钮级回归测试报告（255/255，100%） |
+| [docs/TEST_REPORT_FULL_20261205.md](docs/TEST_REPORT_FULL_20261205.md) | 最近一次全量按钮级回归测试报告（256/256，100%） |
 | [docs/planning/残局模式重做计划.md](docs/planning/残局模式重做计划.md) | 残局模式大改 GDD 与分期实施计划 |
 | [docs/planning/优化方向.md](docs/planning/优化方向.md) | 各维度冲分提分路线、工作量与优先级 |
 | [docs/planning/引擎评测报告.md](docs/planning/引擎评测报告.md) | 自研融合引擎架构与棋力评测 |

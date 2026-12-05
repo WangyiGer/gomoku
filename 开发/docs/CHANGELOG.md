@@ -2,6 +2,32 @@
 
 > 按时间倒序记录功能、算法、架构的每次变更与踩坑。架构现状见 [ARCHITECTURE.md](ARCHITECTURE.md)，开发流程见 [DEVELOPMENT.md](DEVELOPMENT.md)。
 
+## 2026-12-05 · v3.2.2 队列完整棋谱预览
+
+> 目标：关闭 P2 的队列体验缺口——后台任务结果此前只有摘要，想看完整对局得绕到训练样本或战报。本轮复用现有 `/get_game` + `loadPosition` + `openReview`，不新增棋谱查看器、引擎或一级入口。
+
+### 一、前端
+
+- `src/features/selfplay_queue.js`：新增 `spqSavedGames` / `spqGameLabel`，只挑有 `game_id` 的已完成对局；完成态任务在队列行下渲染“棋谱”胶囊按钮，最多 6 个，更多显示总局数。
+- 新增 `spqPreviewGame(jobId, gameIndex)`：按 `game_id` 调用 `/get_game`，把 `moves` 还原成 `history`，经 `loadPosition` + `openReview` 直接进入完整复盘；有未结束对局先确认，棋谱库自动播放先 `glStop`。
+- 回放时先把轮次设为玩家方再载入，避免最后一手是黑棋时 `loadPosition` 立即调度 AI；载入后再恢复真实轮次，并置 `Game.over=true`、`thinking=false`。
+- `spqRenderList` 增加 `bt-queue-item` 容器，`bindSelfplayQueue` 用事件委托绑定按钮；`src/styles.css` 增加棋谱按钮样式。未勾选“保存训练样本”的任务没有 `game_id`，不显示入口，旧任务兼容。
+
+### 二、测试
+
+- `tests/unit/selfplay_queue.test.js` 新增 1 项：只挑有 `game_id` 的对局、保留原始 `result.games` 下标、标签为“第 N 局 · 黑胜/白胜/和棋 · N 手”。
+- `tests/e2e/e2e.js` 新增 G22.7：构造完成态任务与 5 手棋谱（最后一手黑棋），点击棋谱按钮，断言 `/get_game` 入参 `id`、复盘面板打开、完整 5 手载入、`Game.over=true`、轮次为白、`thinking=false`、副标题含任务/局号、最后一手坐标正确。
+
+### 三、验证
+
+- 构建：`index.html` **757,649 字符（磁盘 863,769 B）**、`index.min.html` **479,193 字符（磁盘 529,504 B）**、构建戳 **`1c686071625b26c9`**；`check_syntax` 42 模块。
+- `node tests/run_all.js`：前端 **266/266**、Worker/主线程一致性 **1230/1230**、Python **93/93**、文档门禁 PASS、自对弈冒烟 2 局 PASS。
+- 全量 E2E **256/256（100%）/211.6s**，27 组；报告 `docs/TEST_REPORT_FULL_20261205.md`，原始 `docs/e2e_results_20261205.json`；G22.7 通过。
+- 无头 1440×1000：队列卡宽 306、棋谱按钮 111×20，页面 `scrollWidth 1432 = clientWidth 1432`，无横向溢出。
+- `release_full.bat` 通过：`make_dist.py --check`、`check_dist.js` **17/17**、启动器门禁、隔离冒烟 `/health`、六引擎、`/winprob`、`/selfplay`、`/export_games` 全过；发版内复跑 E2E **256/256 / 211.6s**。
+- 产物：`gomoku_server.exe` **10,221,938 B / SHA256 `ED9E42BC5287053EE08DF2A88FF129D7095D987D882A3DCD146C8079EEC1E2E1`**；`正式版.zip` **33 文件 / 92,980,432 B / SHA256 `28F0B15E99975E54B67D4B5F46A1B019489E0DF04170C25FDD11E7B4BCE5D211`**；包内 `index.html` SHA256 与工作区 `1C686071…` 一致。
+- 边界：只做桌面；不新增引擎/搜索算法/第五个一级入口；C1（eng/ultra 完整对局）仍为 `E2E_SLOW=1` 可选慢速覆盖；P2 仅剩“按来源加权采样”。
+
 ## 2026-12-05 · v3.2.1 测试补强：dsp 成功路径（C2）
 
 > 目标：关闭 C2 盲区——此前 E2E 只验证了“无 Key → 本地兜底”，没有验证大模型返回合法落点后的完整链路。本轮只补测试与文档，不改生产逻辑，分发包保持 v3.2。

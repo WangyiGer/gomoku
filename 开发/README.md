@@ -32,7 +32,7 @@
 - **离线引擎**：通过 Gomocup 文本协议接入 Rapfi、Rapfi 2025、Yixin 2018、FIGRID，支持引擎选择、思考预算与进程回收。
 - **大模型对弈**：大模型档经本地代理转发玩家自配的 OpenAI 兼容服务，浏览器不持有 API Key。
 - **AI 对战实验室**：机机对弈、批量对局、SQLite 落库去重、引擎胜率排行与战报刷新。
-- **后台自对弈队列**：把离线引擎批量对局丢给本地代理，页面关闭后继续跑；可看进度、取消，并可选保存 line-eval 训练样本。
+- **后台自对弈队列**：把离线引擎批量对局丢给本地代理，页面关闭后继续跑；可看进度、取消，并可选保存 line-eval 训练样本；已保存的每局可直接点“棋谱”进入完整复盘。
 - **复盘与学习**：实时胜率曲线、AI 提示、终局复盘、14 节交互研习课、残局题库、每日挑战与成就系统。
 - **四条主路径**：一级导航收敛为「对局 / 训练 / 棋谱 / 成长」；残局、研究室和 AI 实验室保留二级入口及 `#puzzle` / `#lab` / `#battle` 深链。
 - **赛后训练闭环**：复盘可一键「练这一手」，训练中心用「今日训练」队列串起 1 节短课、到期复习与每日挑战，完成一项自动推进下一项；成长报告给出样本量受控的下一步建议。
@@ -155,7 +155,7 @@ run_tests.bat
 node scripts/check_syntax.js      :: src/ 全模块语法门禁
 python build.py                   :: 构建 + 自检（关键符号同源注入）
 node tests/run_all.js             :: 构建产物自检 + 前端单测 + Worker/主线程一致性 + 代理逻辑 + 自对弈冒烟
-python scripts\run_e2e.py         :: 27 组 255 条 headless 页面回归
+python scripts\run_e2e.py         :: 27 组 256 条 headless 页面回归
 release.bat                       :: 快速发版：语法 → 构建 → 全量测试 → 文档门禁 → PyInstaller → 正式版校验
 release_full.bat                  :: 最终发版：release.bat + 全量 E2E
 ```
@@ -164,9 +164,9 @@ release_full.bat                  :: 最终发版：release.bat + 全量 E2E
 - `tests/unit/*.test.js`：核心规则、胜率、AI 决策、开局、每日挑战等单元测试。
 - `tests/test_consistency.js`：从构建产物提取 Worker/主线程镜像函数，断言行为一致。
 - `tests/test_llm_server.py`：代理纯逻辑测试。
-- `tests/e2e/e2e.js`：全量按钮级端到端回归（零依赖 Chrome CDP，27 组 255 用例，逐按钮点击 + 真实鼠标事件落子）。
+- `tests/e2e/e2e.js`：全量按钮级端到端回归（零依赖 Chrome CDP，27 组 256 用例，逐按钮点击 + 真实鼠标事件落子）。
 
-最近一次全量报告见 [docs/TEST_REPORT_FULL_20261205.md](docs/TEST_REPORT_FULL_20261205.md)（255/255）。
+最近一次全量报告见 [docs/TEST_REPORT_FULL_20261205.md](docs/TEST_REPORT_FULL_20261205.md)（256/256）。
 
 ## 🧩 第三方组件
 

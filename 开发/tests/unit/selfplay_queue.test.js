@@ -91,6 +91,28 @@ test("错误文案：超时 / 404 / 服务端 err / 网络失败分别可读", (
   assert.strictEqual(p.spqErrorText(null), "代理未连接，启动代理后可查看后台任务");
 });
 
+test("已保存棋谱：只取有 game_id 的对局，并生成可读标签", () => {
+  const p = pick(["spqSavedGames", "spqGameLabel"]);
+  const job = {
+    result: {
+      games: [
+        { game_id: 5, winner: 1, total: 19 },
+        { winner: 2, total: 20 },
+        { game_id: 7, winner: 0, total: 225 },
+      ],
+    },
+  };
+  const saved = p.spqSavedGames(job);
+  assert.strictEqual(saved.length, 2);
+  assert.strictEqual(saved[0].index, 0);
+  assert.strictEqual(saved[0].game.game_id, 5);
+  assert.strictEqual(saved[1].index, 2);
+  assert.strictEqual(p.spqGameLabel(saved[0].game, 0), "第 1 局 · 黑胜 · 19 手");
+  assert.strictEqual(p.spqGameLabel(saved[1].game, 2), "第 3 局 · 和棋 · 225 手");
+  assert.strictEqual(p.spqSavedGames(null).length, 0);
+  assert.strictEqual(p.spqSavedGames({ result: {} }).length, 0);
+});
+
 test("请求超时：AbortController 中止挂起的 fetch", async () => {
   const ctx = loadEnv(["features/selfplay_queue.js"], {
     AbortController,

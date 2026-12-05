@@ -219,6 +219,27 @@ function spqRenderJobs(jobs){
   }
 }
 
+/* 已保存棋谱：只挑有 game_id 的对局，保留原始 result.games 下标，
+   供页面按钮回查 /get_game；未勾选“保存训练样本”的任务没有棋谱。 */
+function spqSavedGames(job){
+  const games = (job && job.result && job.result.games) || [];
+  const out = [];
+  for(let i = 0; i < games.length; i++){
+    const g = games[i];
+    if(g && g.game_id){
+      out.push({ index: i, game: g });
+    }
+  }
+  return out;
+}
+
+function spqGameLabel(game, index){
+  const g = game || {};
+  const winner = g.winner === 1 ? "黑胜" : (g.winner === 2 ? "白胜" : "和棋");
+  const total = parseInt(g.total, 10);
+  return "第 " + (index + 1) + " 局 · " + winner + (isFinite(total) ? " · " + total + " 手" : "");
+}
+
 function spqRenderList(jobs){
   const el = $("spqList");
   if(!el) return;
@@ -228,13 +249,66 @@ function spqRenderList(jobs){
     const st = job.status || "unknown";
     const detail = st === "done" ? spqSummary(job)
       : (st === "failed" ? (job.error || "失败") : (p.done + "/" + p.total + " 局"));
-    return '<div class="bt-queue-row" title="' + spqEsc(job.error || "") + '">'
+    const saved = st === "done" ? spqSavedGames(job) : [];
+    const games = saved.length
+      ? '<div class="bt-queue-games">' + saved.slice(0, 6).map(function(it){
+          return '<button type="button" class="bt-queue-game" data-spq-job="' + job.id
+            + '" data-spq-game="' + it.index + '" title="打开完整棋谱并进入复盘">'
+            + spqEsc(spqGameLabel(it.game, it.index)) + '</button>';
+        }).join("") + (saved.length > 6 ? '<span class="bt-queue-more">…共 ' + saved.length + ' 局</span>' : '') + '</div>'
+      : '';
+    return '<div class="bt-queue-item">'
+      + '<div class="bt-queue-row" title="' + spqEsc(job.error || "") + '">'
       + '<span><b>#' + job.id + '</b> ' + spqEngineLabel(job.black_ai) + ' vs ' + spqEngineLabel(job.white_ai) + '</span>'
       + '<span class="bt-queue-detail">' + spqEsc(detail) + '</span>'
       + '<span class="st ' + st + '">' + spqStatusLabel(st) + '</span>'
-      + '</div>';
+      + '</div>' + games + '</div>';
   });
   el.innerHTML = rows.join("");
+}
+
+/* 从后台任务摘要打开完整棋谱：先查 /get_game，再复用现有
+   loadPosition + openReview 的逐手回放/复盘能力，不新增棋谱查看器。 */
+async function spqPreviewGame(jobId, gameIndex){
+  const job = (SPQ.jobs || []).filter(function(j){ return String(j.id) === String(jobId); })[0];
+  const saved = spqSavedGames(job);
+  const pick = saved.filter(function(it){ return String(it.index) === String(gameIndex); })[0] || saved[0];
+  if(!pick){
+    if(typeof toast === "function") toast("这局没有保存棋谱；启动时勾选「保存训练样本」才会入库");
+    return;
+  }
+  try{
+    const data = await spqPost("/get_game", { id: pick.game.game_id });
+    const g = data && data.ok && data.game;
+    if(!g || !g.moves || !g.moves.length){
+      if(typeof toast === "function") toast("读取棋谱失败：" + ((data && data.err) || "没有可回放的手数"));
+      return;
+    }
+    if(Game.history && Game.history.length && !Game.over){
+      if(!window.confirm("当前有未结束的对局，打开棋谱会覆盖它。继续？")) return;
+    }
+    if(typeof glStop === "function") glStop();
+    const history = g.moves.map(function(m){ return { r:m[0], c:m[1], color:m[2] }; });
+    const last = history[history.length - 1];
+    /* 先以“轮到玩家”载入，避免 loadPosition 在最后一手是黑棋时
+       立即 scheduleAI；载入后再把显示轮次改回真实下一手。 */
+    loadPosition({
+      history: history,
+      mode: "ai",
+      playerColor: BLACK,
+      difficulty: "ultra",
+      forbid: !!g.forbid,
+      turn: BLACK
+    });
+    Game.turn = last && last.color === BLACK ? WHITE : BLACK;
+    Game.over = true;
+    Game.thinking = false;
+    Game.win = { color: g.winner, line: null };
+    const type = g.result === "win" ? "win" : (g.result === "lose" ? "lose" : "draw");
+    openReview(type, "后台任务 #" + job.id + " · 第 " + (pick.index + 1) + " 局");
+  }catch(e){
+    if(typeof toast === "function") toast("读取棋谱失败：" + spqErrorText(e));
+  }
 }
 
 function spqStartPoll(){
@@ -334,4 +408,14 @@ function bindSelfplayQueue(){
   const cancel = $("spqCancel");
   if(start) start.addEventListener("click", spqStart);
   if(cancel) cancel.addEventListener("click", spqCancel);
+  const list = $("spqList");
+  if(list){
+    list.addEventListener("click", function(e){
+      const btn = e.target && e.target.closest ? e.target.closest("[data-spq-job]") : null;
+      if(!btn) return;
+      const jobId = parseInt(btn.getAttribute("data-spq-job"), 10);
+      const gameIndex = parseInt(btn.getAttribute("data-spq-game"), 10);
+      if(isFinite(jobId) && isFinite(gameIndex)) spqPreviewGame(jobId, gameIndex);
+    });
+  }
 }

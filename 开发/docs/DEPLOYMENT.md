@@ -13,7 +13,7 @@ release_full.bat
 ```
 
 它先跑 `release.bat` 完成构建/打包/启动器/引擎冒烟，再跑 `python scripts/run_e2e.py`
-完成 27 组 255 条 headless 页面回归；任一步失败即中止。
+完成 27 组 256 条 headless 页面回归；任一步失败即中止。
 
 只重建安装包、暂不跑页面 E2E：
 
@@ -36,7 +36,7 @@ release.bat
 python scripts\run_e2e.py
 ```
 
-当前全量结果为 **255/255（100%）**；详见 `docs/TEST_REPORT_FULL_20261205.md`。
+当前全量结果为 **256/256（100%）**；详见 `docs/TEST_REPORT_FULL_20261205.md`。
 
 ### 只重建/刷新正式版
 

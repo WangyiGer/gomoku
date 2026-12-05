@@ -4,14 +4,14 @@
 它不依赖 Playwright / Puppeteer，而是用 **Node 原生 `WebSocket` 直连 Chrome DevTools Protocol**。
 浏览器以 **headless 无头窗口**运行，不抢占用户桌面。
 
-当前基线：**27 组 / 255 条用例**，最近一次全量结果为 **255/255（100%）**。
+当前基线：**27 组 / 256 条用例**，最近一次全量结果为 **256/256（100%）**。
 
 ## 文件
 
 | 文件 | 说明 |
 |---|---|
 | `cdp.js` | 零依赖 CDP 客户端：启动 headless Chrome/Edge、连接 page target、`evalJS` / `screenshot` / `cmd`，并缓冲 `Log.entryAdded`、`Runtime.consoleAPICalled`、`Runtime.exceptionThrown` |
-| `e2e.js` | 测试主体：27 组 255 条用例 + 报告生成 |
+| `e2e.js` | 测试主体：27 组 256 条用例 + 报告生成 |
 
 ## 运行
 
@@ -95,6 +95,6 @@ node e2e.js
 
 ## 维护约定
 
-- 新增/删除用例后，同步更新本文件的「27 组 / 255 条」基线。
+- 新增/删除用例后，同步更新本文件的「27 组 / 256 条」基线。
 - 发版前跑 `release_full.bat`（`release.bat` + `run_e2e.py`），不要只跑快速包。
 - 报告和截屏只作为验证证据，不手工修改结论。

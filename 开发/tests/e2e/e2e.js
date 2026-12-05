@@ -3618,6 +3618,43 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       }
     });
 
+    await test("G22.7 已完成任务可打开已保存棋谱并进入复盘", async () => {
+      const oldJobs = await ev('JSON.stringify(SPQ.jobs)');
+      try {
+        await ev('showView("battle"); resetGame();'
+          + ' window.__spqPostReal = spqPost;'
+          + ' spqPost = async function(path, body){'
+          + '   if(path === "/get_game"){ window.__spqGetGameBody = body; return {ok:true, game:{id:42, moves:[[7,7,1],[7,8,2],[8,7,1],[8,8,2],[9,7,1]], result:"win", winner:1, forbid:false, total:5}}; }'
+          + '   return window.__spqPostReal(path, body); };'
+          + ' SPQ.jobs=[{id:990040,status:"done",black_ai:"rapfi",white_ai:"yixin18",done:1,total:1,'
+          + ' result:{stats:{black_wins:1,white_wins:0,draws:0,saved:1},games:[{game_id:42,winner:1,total:5}]}}];'
+          + ' spqRenderList(SPQ.jobs);');
+        const before = await ev('({count:document.querySelectorAll(".bt-queue-game").length,label:(document.querySelector(".bt-queue-game")||{}).textContent})');
+        eq(before.count, 1, "已保存棋谱应出现 1 个入口");
+        assert(/第 1 局/.test(before.label) && /黑胜/.test(before.label), "棋谱入口文案异常: " + before.label);
+
+        await ev('document.querySelector(".bt-queue-game").click()');
+        await sleep(600);
+        const s = await ev('({review:$("reviewOverlay").classList.contains("on"), n:Game.history.length,'
+          + ' over:Game.over, turn:Game.turn, thinking:Game.thinking, sub:$("reviewSub").textContent,'
+          + ' getBody:window.__spqGetGameBody, last:Game.history[Game.history.length-1]})');
+        assert(s.review, "点击棋谱后复盘面板未打开");
+        eq(s.n, 5, "复盘应载入完整 5 手");
+        eq(s.over, true, "棋谱回放应标记对局结束");
+        eq(s.turn, 2, "最后一手是黑棋，显示轮次应为白");
+        eq(s.thinking, false, "回放终局不应继续 AI 思考");
+        assert(s.getBody && s.getBody.id === 42, "/get_game 入参 id 未取任务里的 game_id");
+        assert(/后台任务 #990040/.test(s.sub) && /第 1 局/.test(s.sub), "复盘副标题未带任务/局号: " + s.sub);
+        eq(s.last.r + "," + s.last.c, "9,7", "最后一手坐标异常");
+        return { button: before.label, moves: s.n, sub: s.sub.replace(/\s+/g, " ").slice(0, 60) };
+      } finally {
+        await ev('if(window.__spqPostReal){ spqPost=window.__spqPostReal; delete window.__spqPostReal; }'
+          + ' delete window.__spqGetGameBody;'
+          + ' SPQ.jobs=' + oldJobs + '; spqRenderList(SPQ.jobs);'
+          + ' $("reviewOverlay").classList.remove("on"); resetGame(); showView("battle");');
+      }
+    });
+
     // ===== G23 训练 3/3 → 开一局 =====
     group("G23 训练 3/3 → 开一局");
 
