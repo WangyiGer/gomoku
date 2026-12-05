@@ -2,6 +2,12 @@
 
 > 按时间倒序记录功能、算法、架构的每次变更与踩坑。架构现状见 [ARCHITECTURE.md](ARCHITECTURE.md)，开发流程见 [DEVELOPMENT.md](DEVELOPMENT.md)。
 
+## 2026-12-05 · 文档：P2 后技术债复核
+
+- 复核 [ROADMAP.md](ROADMAP.md) §15.2：T2（`/review` 入参）、T3（非法坐标）、T4（无 Key 文案）、T5（分发包日志）、T6（`INIT.md` 版本化）均已由代码/E2E/分发包实测闭环，标记为完成并补证据。
+- T1（4 档定型 vs 6 档配置）与 T7（本地 100 局上限）确认为产品定型下的有意保留，不再作为待修项。
+- 对局页落子微动效已在 `src/ui/board_render.js` + `tests/unit/drop_anim.test.js` 落地，清除旧排期中的“仍待办”表述。
+
 ## 2026-12-05 · v3.2.3 按来源加权采样
 
 > 目标：关闭 P2 最后一个数据面缺口——`/export_games` 此前只能按统一 `limit` 取最近样本，dsp / engine / local 的来源比例不可控。本轮加入相对权重采样与训练卡开关，不新增引擎、搜索算法或一级入口。
