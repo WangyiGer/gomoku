@@ -94,6 +94,51 @@ class HealthTest(unittest.TestCase):
         self.assertTrue(sent["obj"]["api_ok"])
 
 
+class AskHandlerTest(unittest.TestCase):
+    """C2：/ask 成功路径（mock LLM，不访问真实网络）。
+
+    之前只覆盖了无 Key 兜底；这里验证「模型返回合法 JSON → 服务端解析
+    move/think → 直接返回」，以及首次非法、第二次合法的重试路径。
+    """
+
+    def setUp(self):
+        self._orig_chat = server.llm_chat
+        self.handler = server.Handler.__new__(server.Handler)
+        self.sent = {}
+        self.handler._send = lambda obj, code=200: self.sent.update(obj=obj, code=code)
+
+    def tearDown(self):
+        server.llm_chat = self._orig_chat
+
+    def test_ask_success_returns_move_and_think(self):
+        calls = []
+
+        def fake_chat(messages, **kwargs):
+            calls.append({"messages": messages, "kwargs": kwargs})
+            return '{"move":{"r":7,"c":8},"think":"控制中路"}'
+
+        server.llm_chat = fake_chat
+        self.handler.handle_ask({"moves": [[7, 7], [0, 0]], "with_think": 1, "forbid": 0})
+        self.assertEqual(self.sent["code"], 200)
+        self.assertTrue(self.sent["obj"]["ok"])
+        self.assertEqual(self.sent["obj"]["move"], {"r": 7, "c": 8})
+        self.assertEqual(self.sent["obj"]["think"], "控制中路")
+        self.assertEqual(len(calls), 1, "合法响应不应重试")
+        self.assertIn("棋盘", calls[0]["messages"][1]["content"])
+
+    def test_ask_retries_invalid_then_accepts_valid(self):
+        replies = iter(["不是坐标", '{"move":[7,8],"think":"第二次命中"}'])
+
+        def fake_chat(messages, **kwargs):
+            return next(replies)
+
+        server.llm_chat = fake_chat
+        self.handler.handle_ask({"moves": [[7, 7], [0, 0]], "with_think": 1, "forbid": 0})
+        self.assertTrue(self.sent["obj"]["ok"])
+        self.assertEqual(self.sent["obj"]["move"], {"r": 7, "c": 8})
+        self.assertEqual(self.sent["obj"]["think"], "第二次命中")
+
+
 class ProbeTest(unittest.TestCase):
     def setUp(self):
         self._base = server.BASE_URL

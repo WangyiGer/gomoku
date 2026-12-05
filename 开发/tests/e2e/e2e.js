@@ -1362,6 +1362,46 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       assert(s.n >= 2, "大师档 AI 未落子(history=" + s.n + ")");
       return { moves: s.n, aiLatencyMs: dt };
     });
+    await test("C2 大师档成功路径：/ask 返回合法点并展示思考", async () => {
+      /* 当前测试环境无 Key，真实 /ask 只能走兜底；这里用页面内 fetch 拦截
+         只替换 /ask，保留 /health 与 /ask_engine 的真实代理请求，验证前端
+         “大模型成功响应 → 落子 → 思考文案”链路，不依赖外部网络。 */
+      await ev(`window.__e2eRealFetch = window.fetch;
+        window.fetch = function(url, opts){
+          var u = String(url || "");
+          if(u.indexOf("/ask") >= 0 && u.indexOf("/ask_engine") < 0){
+            return Promise.resolve({ ok:true, status:200, json:function(){
+              return Promise.resolve({ ok:true, move:{r:6,c:8}, think:"E2E 成功路径" });
+            }});
+          }
+          return window.__e2eRealFetch.call(window, url, opts);
+        };`);
+      try {
+        await ev(`resetGame(); Game.mode='ai'; Game.playerColor=BLACK; Game.difficulty='dsp'; Game.forbid=false;
+          document.getElementById('reviewOverlay').classList.remove('on');`);
+        await sleep(200);
+        await ev("Game.started = true");
+        await clickBoard(7, 7);
+        let s = null;
+        for(let i = 0; i < 100; i++){
+          s = await gs();
+          if(s.n >= 2 || s.over) break;
+          await sleep(100);
+        }
+        const info = await ev(`(() => { var h=Game.history[Game.history.length-1];
+          return { n:Game.history.length, last:h, hint:$("gameHint").textContent }; })()`);
+        eq(info.n, 2, "大师档成功路径 AI 未落子(history=" + info.n + ")");
+        eq(info.last.r, 6, "AI 应落在 mock 指定行");
+        eq(info.last.c, 8, "AI 应落在 mock 指定列");
+        eq(info.last.color, 2, "AI 应为白棋");
+        assert(String(info.hint).indexOf("E2E 成功路径") >= 0,
+          "思考文案未展示: " + info.hint);
+        return { moves: info.n, last: info.last, hint: info.hint };
+      } finally {
+        await ev(`if(window.__e2eRealFetch){ window.fetch = window.__e2eRealFetch; delete window.__e2eRealFetch; }
+          resetGame(); document.getElementById('reviewOverlay').classList.remove('on');`);
+      }
+    });
 
     /* ---------- G7 ---------- */
     group("G7 五个离线引擎 + 自研 fusion + 多引擎会诊 vote");

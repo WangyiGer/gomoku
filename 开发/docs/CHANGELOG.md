@@ -2,6 +2,27 @@
 
 > 按时间倒序记录功能、算法、架构的每次变更与踩坑。架构现状见 [ARCHITECTURE.md](ARCHITECTURE.md)，开发流程见 [DEVELOPMENT.md](DEVELOPMENT.md)。
 
+## 2026-12-05 · v3.2.1 测试补强：dsp 成功路径（C2）
+
+> 目标：关闭 C2 盲区——此前 E2E 只验证了“无 Key → 本地兜底”，没有验证大模型返回合法落点后的完整链路。本轮只补测试与文档，不改生产逻辑，分发包保持 v3.2。
+
+### 一、服务端
+
+- `tests/test_llm_server.py` 新增 `AskHandlerTest` 2 项：mock `llm_chat` 返回 `{"move":{"r":7,"c":8},"think":"控制中路"}`，断言 `/ask` 成功返回 move/think、只调用一次模型；以及首次返回非法文本、第二次返回合法 JSON 时，按 `MAX_RETRY` 重试并接受第二次落点。
+- 覆盖的是真实 `Handler.handle_ask` 解析/重试路径，不访问外部网络；规则盾、禁手、候选精算等既有分支不变。
+
+### 二、前端 E2E
+
+- `tests/e2e/e2e.js` G6 新增 C2 用例：页面内临时拦截 `/ask`（保留 `/health`、`/ask_engine` 的真实代理请求），返回固定 `{r:6,c:8,think:"E2E 成功路径"}`；设置 `dsp` 后玩家落中心，断言 AI 落在 (6,8)、为白棋、`gameHint` 展示思考文案，结束后恢复 `fetch`。
+- 该用例验证的是“成功响应 → 落子 → 思考文案”的前端集成链路；无 Key 兜底用例继续保留。
+
+### 三、验证
+
+- `node scripts/check_syntax.js`：42 模块通过。
+- `node tests/run_all.js`：前端 **265/265**、一致性 **1230/1230**、Python **93/93**、文档门禁 PASS、自对弈 2 局 PASS。
+- 全量 E2E **255/255（100%）/208.9s**，27 组；报告 `docs/TEST_REPORT_FULL_20261205.md`，原始 `docs/e2e_results_20261205.json`。
+- 边界：C1（eng/ultra 完整对局）仍保留为 `E2E_SLOW=1` 的可选慢速覆盖；未新增生产接口、引擎或入口，绿色包不重建。
+
 ## 2026-12-05 · v3.2 复盘失误归因（对手逆转手 → 玩家上一手）
 
 > 目标：让“复盘 → 练一手”不再依赖测试注入。此前 `computePivots` 把对手的制胜手标成“被逆转手”，而主练习只认玩家自己的失误，导致自动主练习经常为空。

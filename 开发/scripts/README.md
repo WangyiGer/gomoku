@@ -12,7 +12,7 @@
 | `check_dist.js` | 分发包 17 项自检（文件/引擎/空 Key/SHA） |
 | `verify_release.py` | 解压 `正式版.zip` 到中文/空格路径，启动 exe，验六种落子 |
 | `verify_launchers.py` | 启动器等待/失败退出/URL 编码/快捷方式门禁 |
-| `run_e2e.py` | 起停代理，跑 254 条页面 E2E |
+| `run_e2e.py` | 起停代理，跑 255 条页面 E2E |
 | `selfplay_regression.js` | AI 自对弈回归 |
 | `headless_shot.js` | 无头截图（不抢桌面） |
 

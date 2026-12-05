@@ -23,7 +23,7 @@ call release.bat
 if errorlevel 1 goto :fail
 echo.
 
-echo [2/2] 页面级全量 E2E（27 组 254 条，headless）
+echo [2/2] 页面级全量 E2E（27 组 255 条，headless）
 %PY% scripts\run_e2e.py
 if errorlevel 1 goto :fail
 echo.
