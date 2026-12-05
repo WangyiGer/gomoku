@@ -1337,6 +1337,17 @@ header::after{
   border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);
   font-size:11px;outline:none;color-scheme:dark;cursor:pointer;}
 .bt-train-select:disabled{opacity:.5;cursor:not-allowed;}
+.bt-train-weight{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px;
+  font-size:11px;color:var(--dim);}
+.bt-train-check{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;}
+.bt-train-check input{width:13px;height:13px;margin:0;accent-color:var(--gold-2);cursor:pointer;}
+.bt-train-check input:disabled{cursor:not-allowed;opacity:.5;}
+.bt-train-weight-note{font-size:10px;color:var(--dim);}
+.bt-train-weights{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px;}
+.bt-train-weights label{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:10px;color:var(--dim);}
+.bt-train-num{width:100%;height:26px;padding:0 6px;border-radius:6px;border:1px solid var(--line);
+  background:rgba(255,255,255,.04);color:var(--text);font-size:11px;outline:none;color-scheme:dark;}
+.bt-train-num:focus{border-color:var(--gold-line);}
 .bt-train-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:9px;}
 .bt-train-actions .btn{padding:7px 6px;font-size:11.5px;}
 .bt-train-actions .btn.primary{grid-column:1 / -1;}
@@ -1955,6 +1966,24 @@ header::after{
               <option value="line-eval">line-eval 轻量</option>
               <option value="none">无轨迹</option>
             </select>
+          </div>
+          <div class="bt-train-weight">
+            <label class="bt-train-check" for="btTrainWeighted">
+              <input type="checkbox" id="btTrainWeighted">
+              <span>按来源加权</span>
+            </label>
+            <span class="bt-train-weight-note">相对权重，非百分比</span>
+          </div>
+          <div class="bt-train-weights" id="btTrainWeights" hidden>
+            <label for="btTrainWDsp">大模型
+              <input class="bt-train-num" id="btTrainWDsp" type="number" min="0" max="99" step="1" value="4" inputmode="numeric">
+            </label>
+            <label for="btTrainWEngine">引擎
+              <input class="bt-train-num" id="btTrainWEngine" type="number" min="0" max="99" step="1" value="3" inputmode="numeric">
+            </label>
+            <label for="btTrainWLocal">本地
+              <input class="bt-train-num" id="btTrainWLocal" type="number" min="0" max="99" step="1" value="2" inputmode="numeric">
+            </label>
           </div>
           <div class="btn-row bt-train-actions">
             <button class="btn" id="btTrainExport" type="button">导出 JSONL</button>
@@ -10088,6 +10117,42 @@ function _trainTraceValue(){
   return ["worker", "line-eval", "none"].indexOf(v) >= 0 ? v : "any";
 }
 
+const TRAIN_WEIGHT_KEYS = ["dsp", "engine", "local"];
+const TRAIN_WEIGHT_INPUTS = { dsp: "btTrainWDsp", engine: "btTrainWEngine", local: "btTrainWLocal" };
+
+function _trainNormalizeWeights(raw){
+  const out = { dsp: 0, engine: 0, local: 0, player: 0 };
+  if(!raw || typeof raw !== "object") return out;
+  TRAIN_WEIGHT_KEYS.forEach(function(key){
+    const n = Number(raw[key]);
+    out[key] = isFinite(n) && n > 0 ? Math.min(99, Math.floor(n)) : 0;
+  });
+  return out;
+}
+
+function _trainWeightTotal(weights){
+  return TRAIN_WEIGHT_KEYS.reduce(function(sum, key){
+    return sum + (Number(weights && weights[key]) || 0);
+  }, 0);
+}
+
+function _trainWeightValue(){
+  const cb = $("btTrainWeighted");
+  if(!cb || cb.disabled || !cb.checked) return null;
+  const raw = {};
+  TRAIN_WEIGHT_KEYS.forEach(function(key){
+    const input = $(TRAIN_WEIGHT_INPUTS[key]);
+    raw[key] = input ? input.value : 0;
+  });
+  return _trainNormalizeWeights(raw);
+}
+
+function _trainSyncWeightUI(){
+  const cb = $("btTrainWeighted");
+  const grid = $("btTrainWeights");
+  if(grid) grid.hidden = !(cb && cb.checked && !cb.disabled);
+}
+
 function _trainTraceDetailHTML(detail){
   const rows = [["worker", "Worker"], ["line-eval", "line-eval"], ["none", "无轨迹"]];
   let html = '<div class="bt-train-detail" aria-label="按轨迹来源独立统计">'
@@ -10144,6 +10209,13 @@ function renderTrainPanel(stats){
     sel.disabled = !bt;
     sel.title = bt ? "" : "当前代理版本不支持按轨迹来源筛选";
   }
+  const wcb = $("btTrainWeighted");
+  if(wcb){
+    wcb.disabled = !bs || typeof bs.dsp !== "number";
+    wcb.title = wcb.disabled ? "当前代理版本不支持按来源加权" : "";
+    if(wcb.disabled) wcb.checked = false;
+  }
+  _trainSyncWeightUI();
   const traceChips = bt
     ? '<div class="bt-train-trace" aria-label="轨迹来源分布">'
       + '<span><i>Worker</i><b>' + (bt.worker || 0) + '</b></span>'
@@ -10191,13 +10263,20 @@ async function trainExport(format){
   const btn = $(fmt === "csv" ? "btTrainCsv" : "btTrainExport");
   const old = btn ? btn.textContent : "";
   const traceSource = _trainTraceValue();
+  const weights = _trainWeightValue();
+  if(weights && _trainWeightTotal(weights) <= 0){
+    if(typeof toast === "function") toast("按来源加权至少要有一个来源大于 0");
+    return;
+  }
   TRAIN.exporting = true;
   if(btn){ btn.disabled = true; btn.textContent = "导出中…"; }
   try{
+    const payload = { format: fmt, source: "ai", trace_source: traceSource, limit: 2000 };
+    if(weights) payload.weights = weights;
     const resp = await fetch(LLM_PROXY + "/export_games", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ format: fmt, source: "ai", trace_source: traceSource, limit: 2000 }),
+      body: JSON.stringify(payload),
     });
     const data = await resp.json();
     if(!data || !data.ok){
@@ -10205,8 +10284,16 @@ async function trainExport(format){
       return;
     }
     const ok = _trainDownload(data.filename, data.content, fmt === "csv" ? "text/csv;charset=utf-8" : "application/x-ndjson;charset=utf-8");
-    if(ok && typeof toast === "function") toast("已导出 " + data.count + " 局训练样本（" + fmt.toUpperCase() + " · " + _trainTraceLabel(traceSource) + "）");
-    else if(!ok && typeof toast === "function") toast("浏览器阻止了下载，请检查下载权限");
+    if(ok && typeof toast === "function"){
+      const weighted = data.weighted && data.by_source
+        ? " · 加权 大模型" + (data.by_source.dsp || 0) + "/引擎" + (data.by_source.engine || 0)
+          + "/本地" + (data.by_source.local || 0)
+        : "";
+      toast("已导出 " + data.count + " 局训练样本（" + fmt.toUpperCase() + " · "
+        + _trainTraceLabel(traceSource) + weighted + "）");
+    }else if(!ok && typeof toast === "function"){
+      toast("浏览器阻止了下载，请检查下载权限");
+    }
   }catch(e){
     if(typeof toast === "function") toast("导出失败：代理未连接");
   }finally{
@@ -10251,9 +10338,12 @@ function bindTrainUI(){
   const ex = $("btTrainExport");
   const csv = $("btTrainCsv");
   const collect = $("btTrainCollect");
+  const weighted = $("btTrainWeighted");
   if(ex) ex.addEventListener("click", function(){ trainExport("jsonl"); });
   if(csv) csv.addEventListener("click", function(){ trainExport("csv"); });
   if(collect) collect.addEventListener("click", trainCollectLocal);
+  if(weighted) weighted.addEventListener("change", _trainSyncWeightUI);
+  _trainSyncWeightUI();
   refreshTrainPanel();
 }
 

@@ -170,7 +170,7 @@ status: running → done / failed / cancelled
 
 ## 5. 已验证
 
-- `python tests/test_llm_server.py`：**91/91 PASS**（v1 的 80 项 + line-eval/落库/迁移 10 项 + 导出过滤 1 项）。
+- `python tests/test_llm_server.py`：**95/95 PASS**（v1 80 + line-eval/落库/迁移 10 + 导出过滤 1 + v3.2.1 C2 2 + v3.2.3 权重 2）。
 - line-eval 固定样例与 `src/core/rules.js` 的 Node 计算逐值对拍：`[[7,7],[7,8],[8,8],[6,6]]` → `[0.505119, 0.500357, 0.509701, 0.500952]`；黑白视角互为补数。
 - 队列落库测试：`save_games=1` 写 1 局 9 手样本，`win_probs` 9 项，`meta.source=selfplay_job`、`win_probs_source=line-eval`；默认 `save_games=0` 不写库；`/dataset_stats` 将 line-eval 与 Worker 轨迹分栏统计。
 - 导出过滤隔离实测：临时库写入 `line-eval / none / 缺省(worker)` 各 1 条，`trace_source=any` 返回 3 条且 `by_trace_source={worker:1,line-eval:1,none:1}`；三种过滤各返回 1 条；非法值返回 400 `bad_trace_source`。
@@ -188,12 +188,14 @@ status: running → done / failed / cancelled
 - 前端训练卡（v2.3）已在无头 1440×1000 验证：`12 局 AI 样本 / Worker 10 / line-eval 2 / 无轨迹 0`、Worker 完整率 67%、line-eval 完整率 17%，来源明细表 `264×96`、三行可读、页面横向溢出 0。
 - v2.3 全量 E2E **244/244（100%）/234.6s**，其中 G20.1 断言来源 chips、三行明细与筛选框，G20.2 断言 `by_trace_detail` 字段，G20.5 断言 `/export_games.trace_source` 正向过滤、`by_trace_source` 计数与非法值 400。
 - v3.0 队列界面：真实代理下通过页面启动 `rapfi vs rapfi` 1 局 / 500ms，任务 `#5` 运行中显示 `0/1`、取消按钮可用；完成后显示 `已完成 · 黑 1 · 白 0 · 和 0`，最近任务行状态为「已完成」，取消按钮自动禁用；请求体实测包含 `forbid/save_games/trace` 字段。
+- v3.2.3 加权采样：Python 单测覆盖 3:2:1 / limit=6 精确 3/2/1、重复导出 id 序列一致、0 权重来源不参与、权重解析非法值 400；E2E G20.6 覆盖训练卡开关/请求体，G20.7 覆盖真实端点加权与全零权重守卫；全量 E2E **258/258（100%）/216.7s**。
 
-## 6. 前端训练卡（v2.3）
+## 6. 前端训练卡（v2.3 / v3.2.3）
 
 - `#btTrain` 读取 `/dataset_stats`，在原有来源（本地/引擎/大模型）、开局覆盖、Worker 轨迹完整率之外，新增 `by_trace_source` chips：Worker / line-eval / 无轨迹；`line_eval_complete` 存在时再显示 line-eval 完整率。
 - chips 下新增 `by_trace_detail` 三行明细表：来源 / 样本 / 均手 / 完整 / 开局；空来源行淡显，行 `title` 显示黑胜、白胜、和棋数。旧代理没有该字段时整表隐藏，chips 与导出不受影响。
 - `#btTrainTrace` 提供 `any / worker / line-eval / none` 四个选项；`trainExport` 把它作为 `trace_source` 传给 `/export_games`，导出成功 toast 会标注实际来源。
+- v3.2.3：新增 `#btTrainWeighted` 开关与 `#btTrainWeights` 三列输入（大模型 / 引擎 / 本地，默认 4:3:2，相对权重）；勾选后 `trainExport` 在请求体带 `weights`，全零权重前端拦截；导出 toast 显示实际 `by_source` 计数。旧代理缺少 `by_source` 时开关禁用。
 
 ## 7. 前端后台队列（v3.0）
 
@@ -210,7 +212,5 @@ AI 实验室新增「后台队列 · 离线引擎」卡（`src/features/selfplay
 ## 8. 尚未实现
 
 - 把 Worker 的 αβ/VCF 深搜胜率做成服务端可调用服务（当前只有 line-eval 轻量轨迹）。
-- 按来源加权采样（独立报表表格已上线，导出仍按统一 limit 取最近样本）。
 - `dsp` / `local` 参与后台任务。
 - 多 worker 并发、任务优先级、失败重试；当前是单 worker 顺序队列。
-- 队列任务的完整棋谱预览（`result.games` 只有摘要）；需要看棋谱时从训练样本或战报进入。

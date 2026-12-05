@@ -7,7 +7,7 @@
   2. 把正式版.zip 直接解压到带中文和空格的临时目录（验证真实交付包，不复制目录）；
   3. 校验解压文件数、index.html、空 Key 配置；
   4. 启动 gomoku_server.exe，检查 /health、6 种引擎真实落子、/winprob 固定轨迹、/selfplay 任务（save_games=1），
-     并用 /export_games?trace_source=line-eval 验证按来源过滤与每条记录的 trace_source 字段。
+     并用 /export_games 验证 trace_source 过滤、每条记录来源字段与 weights 加权导出。
   5. 杀掉进程树并清理临时目录。
 
 用法：python scripts/verify_release.py
@@ -219,8 +219,23 @@ def main():
             raise RuntimeError("export_games 记录缺少/错配 trace_source")
         result["export"] = {"count": exp.get("count"),
                             "by_trace_source": exp.get("by_trace_source")}
-        print("[5/5] /export_games ok；count=%s by_trace_source=%s" %
-              (exp.get("count"), json.dumps(exp.get("by_trace_source"), ensure_ascii=False)))
+        # 加权导出：确认打包 exe 也含 weights 路径，且 0 权重来源不参与。
+        _, wexp = request_json("/export_games", {
+            "format": "jsonl", "source": "ai", "limit": 5,
+            "weights": {"dsp": 0, "engine": 1, "local": 0, "player": 0},
+        }, timeout=20)
+        if not wexp.get("ok") or not wexp.get("weighted"):
+            raise RuntimeError("export_games 加权导出失败：%r" % (wexp,))
+        if (wexp.get("by_source") or {}).get("engine", 0) != wexp.get("count", 0):
+            raise RuntimeError("export_games 加权来源计数异常：%r" % (wexp.get("by_source"),))
+        wlines = [json.loads(x) for x in wexp.get("content", "").splitlines() if x.strip()]
+        if not wlines or any(x.get("source") != "engine" for x in wlines):
+            raise RuntimeError("export_games 加权结果混入其他来源")
+        result["export"]["weighted"] = {
+            "count": wexp.get("count"), "by_source": wexp.get("by_source")}
+        print("[5/5] /export_games ok；count=%s by_trace_source=%s weighted=%s" %
+              (exp.get("count"), json.dumps(exp.get("by_trace_source"), ensure_ascii=False),
+               json.dumps(wexp.get("by_source"), ensure_ascii=False)))
         result["ok"] = True
         print("[OK] 正式版隔离冒烟通过")
         return 0

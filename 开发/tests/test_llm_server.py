@@ -774,6 +774,48 @@ class DatasetExportTest(unittest.TestCase):
         self.assertEqual(detail["worker"]["n"], 1)
         self.assertEqual(detail["worker"]["draws"], 1)
 
+    def test_export_weighted_sampling_respects_source_ratio(self):
+        # 三种来源各 8 局，权重 3:2:1，limit=6 应精确得到 3/2/1。
+        for i in range(8):
+            self._add("dsp", "eng", 1, 2, [[7, 7, 1], [7, 8, 2]], [0.5], prompt="v%d" % i)
+            self._add("eng", "eng", 1, 2, [[8, 8, 1], [8, 9, 2]], [0.5], prompt="v%d" % i)
+            self._add("local", "local", 1, 2, [[9, 9, 1], [9, 10, 2]], [0.5], prompt="v%d" % i)
+        weights = {"dsp": 3, "engine": 2, "local": 1, "player": 0}
+        rows = server.db_export_games(limit=6, source="ai", weights=weights)
+        counts = {}
+        for row in rows:
+            counts[row["source"]] = counts.get(row["source"], 0) + 1
+        self.assertEqual(counts, {"dsp": 3, "engine": 2, "local": 1})
+        # 确定性：同一数据库、同一权重重复导出，id 序列一致。
+        again = server.db_export_games(limit=6, source="ai", weights=weights)
+        self.assertEqual([r["id"] for r in rows], [r["id"] for r in again])
+        # 0 权重来源不会被用来凑数。
+        only_dsp = server.db_export_games(
+            limit=6, source="ai", weights={"dsp": 1, "engine": 0, "local": 0})
+        self.assertEqual({r["source"] for r in only_dsp}, {"dsp"})
+        self.assertEqual(len(only_dsp), 6)
+
+    def test_parse_export_weights_validates_and_normalizes(self):
+        weights = server.parse_export_weights({"dsp": "3", "engine": 2, "local": 1})
+        self.assertEqual(weights["dsp"], 3.0)
+        self.assertEqual(weights["engine"], 2.0)
+        self.assertEqual(weights["local"], 1.0)
+        self.assertEqual(weights["player"], 0.0)
+        self.assertIsNone(server.parse_export_weights(None))
+        bad_values = [
+            {"dsp": 0, "engine": 0, "local": 0},
+            {"dsp": -1},
+            {"dsp": "x"},
+            {"dsp": True},
+            {"unknown": 1},
+            [1, 2],
+        ]
+        for bad in bad_values:
+            with self.assertRaises(server.InputError):
+                server.parse_export_weights(bad)
+        with self.assertRaises(server.InputError):
+            server.parse_export_weights({"dsp": 1}, source="dsp")
+
 
 class EngineWarmTest(unittest.TestCase):
     """引擎预热端点：合法引擎排队、进程内引擎跳过、非法参数 400、真实走子逻辑不变。"""

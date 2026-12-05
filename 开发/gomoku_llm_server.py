@@ -23,8 +23,10 @@ Project: 五子棋 AI（从零实现）
   POST /list_games       → 入参 {"limit":20,"offset":0} → {"ok":true,"list":[对局摘要...]}
   POST /get_game         → 入参 {"id":N} → {"ok":true,"game":{完整对局含 moves/win_probs}}
   POST /export_games     → 入参 {"format":"jsonl|csv","source":"ai|dsp|engine|local|player",
-                           "trace_source":"any|worker|line-eval|none","limit":500}
-                           → 训练样本导出；记录带 trace_source，响应带 by_trace_source 计数
+                           "trace_source":"any|worker|line-eval|none","limit":500,
+                           "weights":{"dsp":4,"engine":3,"local":2,"player":0}?}
+                           → 训练样本导出；weights 仅在 source=ai 时启用，
+                             按来源权重平滑轮询采样；记录带 trace_source
   GET  /config           → {"ok":true,"base_url","model","timeout","key_ready","key_masked"}
                            （永不返回明文 Key；供设置面板回填）
   POST /config           → 入参 {"base_url","model","api_key"?,"timeout"?}
@@ -776,10 +778,79 @@ def db_dataset_stats():
         conn.close()
 
 
-def db_export_games(limit=500, source="ai", trace_source="any"):
+TRAIN_SOURCE_ORDER = ("dsp", "engine", "local", "player")
+_TRAIN_AI_SOURCES = ("dsp", "engine", "local")
+
+
+def parse_export_weights(raw, source="ai"):
+    """解析训练导出权重。None=不启用；否则返回四来源的浮点权重。
+    权重是相对值，不要求总和为 100；source=ai 时 player 权重会被忽略，
+    但至少要有 dsp/engine/local 之一大于 0。"""
+    if raw is None:
+        return None
+    if not isinstance(raw, dict):
+        raise InputError("weights 必须是对象，如 {\"dsp\":4,\"engine\":2,\"local\":1}",
+                         "bad_weights")
+    unknown = [str(k) for k in raw.keys() if str(k) not in TRAIN_SOURCE_ORDER]
+    if unknown:
+        raise InputError("weights 含未知来源：%s" % ", ".join(sorted(unknown)), "bad_weights")
+    weights = {key: 0.0 for key in TRAIN_SOURCE_ORDER}
+    for key in TRAIN_SOURCE_ORDER:
+        if key not in raw:
+            continue
+        value = raw[key]
+        if isinstance(value, bool):
+            raise InputError("weights.%s 必须是非负数字" % key, "bad_weights")
+        try:
+            num = float(value)
+        except (TypeError, ValueError):
+            raise InputError("weights.%s 必须是非负数字" % key, "bad_weights")
+        if not math.isfinite(num) or num < 0 or num > 10000:
+            raise InputError("weights.%s 必须在 0-10000 之间" % key, "bad_weights")
+        weights[key] = num
+    if str(source).lower() != "ai":
+        raise InputError("weights 仅支持 source=ai", "bad_weights")
+    if sum(weights[key] for key in _TRAIN_AI_SOURCES) <= 0:
+        raise InputError("weights 至少要给 dsp / engine / local 之一大于 0", "bad_weights")
+    return weights
+
+
+def _weighted_export_sample(groups, limit, weights):
+    """按来源权重做确定性平滑轮询采样。
+    groups 内每组已按 id 倒序；返回记录仍保持加权交错的顺序。
+    某来源耗尽后自动从剩余来源中按原权重继续取，不会为凑数引入 0 权重来源。"""
+    active = [src for src in TRAIN_SOURCE_ORDER
+              if groups.get(src) and float(weights.get(src, 0)) > 0]
+    if not active:
+        return []
+    queues = {src: list(groups[src]) for src in active}
+    current = {src: 0.0 for src in active}
+    total = sum(float(weights[src]) for src in active)
+    out = []
+    while active and len(out) < limit:
+        for src in active:
+            current[src] += float(weights[src])
+        chosen = active[0]
+        for src in active[1:]:
+            if current[src] > current[chosen]:
+                chosen = src
+        current[chosen] -= total
+        out.append(queues[chosen].pop(0))
+        if not queues[chosen]:
+            active.remove(chosen)
+            current.pop(chosen, None)
+            if active:
+                # 来源耗尽后重新归一化，避免旧累计值把剩余样本分配带偏。
+                total = sum(float(weights[src]) for src in active)
+                current = {src: 0.0 for src in active}
+    return out
+
+
+def db_export_games(limit=500, source="ai", trace_source="any", weights=None):
     """导出完整训练样本（含 moves / win_probs / meta）。
     source: ai=全部 AI 对局（不含 player）| dsp | engine | local | player。
     trace_source: any=不过滤 | worker | line-eval | none（按 meta.win_probs_source）。
+    weights: None=按 id 倒序取最近 limit 条；dict=按来源权重平滑轮询采样。
     """
     try:
         limit = int(limit)
@@ -794,6 +865,7 @@ def db_export_games(limit=500, source="ai", trace_source="any"):
             " FROM games WHERE deleted=0 ORDER BY id DESC LIMIT 4000"
         ).fetchall()
         out = []
+        groups = {}
         for r in rows:
             src = _game_source(r[2] or "", r[3] or "")
             if source == "ai" and src == "player":
@@ -804,7 +876,7 @@ def db_export_games(limit=500, source="ai", trace_source="any"):
             trace_src = _trace_source(meta)
             if trace_source != "any" and trace_src != trace_source:
                 continue
-            out.append({
+            record = {
                 "id": r[0], "ts": r[1], "black_ai": r[2], "white_ai": r[3],
                 "timeout_ms": r[4], "prompt_version": r[5],
                 "result": r[6], "winner": r[7], "total": r[8], "forbid": r[9],
@@ -812,9 +884,15 @@ def db_export_games(limit=500, source="ai", trace_source="any"):
                 "meta": meta,
                 "source": src,
                 "trace_source": trace_src,
-            })
-            if len(out) >= limit:
-                break
+            }
+            if weights is not None:
+                groups.setdefault(src, []).append(record)
+            else:
+                out.append(record)
+                if len(out) >= limit:
+                    break
+        if weights is not None:
+            out = _weighted_export_sample(groups, limit, weights)
         return out
     finally:
         conn.close()
@@ -3321,10 +3399,13 @@ class Handler(BaseHTTPRequestHandler):
             if trace_source not in ("any", "worker", "line-eval", "none"):
                 raise InputError("trace_source 只支持 any / worker / line-eval / none",
                                  "bad_trace_source")
-            records = db_export_games(req.get("limit") or 500, source, trace_source)
+            weights = parse_export_weights(req.get("weights"), source)
+            records = db_export_games(req.get("limit") or 500, source, trace_source, weights)
             by_trace = {"worker": 0, "line-eval": 0, "none": 0}
+            by_source = {key: 0 for key in TRAIN_SOURCE_ORDER}
             for rec in records:
                 by_trace[rec["trace_source"]] += 1
+                by_source[rec["source"]] = by_source.get(rec["source"], 0) + 1
             content = export_games_content(records, fmt)
             self._send({
                 "ok": True,
@@ -3332,7 +3413,10 @@ class Handler(BaseHTTPRequestHandler):
                 "format": fmt,
                 "source": source,
                 "trace_source": trace_source,
+                "weighted": weights is not None,
+                "weights": weights,
                 "by_trace_source": by_trace,
+                "by_source": by_source,
                 "filename": "gomoku_train_%s.%s" % (time.strftime("%Y%m%d_%H%M%S"), fmt),
                 "content": content,
             })

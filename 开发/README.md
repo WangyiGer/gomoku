@@ -155,7 +155,7 @@ run_tests.bat
 node scripts/check_syntax.js      :: src/ 全模块语法门禁
 python build.py                   :: 构建 + 自检（关键符号同源注入）
 node tests/run_all.js             :: 构建产物自检 + 前端单测 + Worker/主线程一致性 + 代理逻辑 + 自对弈冒烟
-python scripts\run_e2e.py         :: 27 组 256 条 headless 页面回归
+python scripts\run_e2e.py         :: 27 组 258 条 headless 页面回归
 release.bat                       :: 快速发版：语法 → 构建 → 全量测试 → 文档门禁 → PyInstaller → 正式版校验
 release_full.bat                  :: 最终发版：release.bat + 全量 E2E
 ```
@@ -164,9 +164,9 @@ release_full.bat                  :: 最终发版：release.bat + 全量 E2E
 - `tests/unit/*.test.js`：核心规则、胜率、AI 决策、开局、每日挑战等单元测试。
 - `tests/test_consistency.js`：从构建产物提取 Worker/主线程镜像函数，断言行为一致。
 - `tests/test_llm_server.py`：代理纯逻辑测试。
-- `tests/e2e/e2e.js`：全量按钮级端到端回归（零依赖 Chrome CDP，27 组 256 用例，逐按钮点击 + 真实鼠标事件落子）。
+- `tests/e2e/e2e.js`：全量按钮级端到端回归（零依赖 Chrome CDP，27 组 258 用例，逐按钮点击 + 真实鼠标事件落子）。
 
-最近一次全量报告见 [docs/TEST_REPORT_FULL_20261205.md](docs/TEST_REPORT_FULL_20261205.md)（256/256）。
+最近一次全量报告见 [docs/TEST_REPORT_FULL_20261205.md](docs/TEST_REPORT_FULL_20261205.md)（258/258）。
 
 ## 🧩 第三方组件
 

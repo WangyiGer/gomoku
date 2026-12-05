@@ -456,6 +456,24 @@
               <option value="none">无轨迹</option>
             </select>
           </div>
+          <div class="bt-train-weight">
+            <label class="bt-train-check" for="btTrainWeighted">
+              <input type="checkbox" id="btTrainWeighted">
+              <span>按来源加权</span>
+            </label>
+            <span class="bt-train-weight-note">相对权重，非百分比</span>
+          </div>
+          <div class="bt-train-weights" id="btTrainWeights" hidden>
+            <label for="btTrainWDsp">大模型
+              <input class="bt-train-num" id="btTrainWDsp" type="number" min="0" max="99" step="1" value="4" inputmode="numeric">
+            </label>
+            <label for="btTrainWEngine">引擎
+              <input class="bt-train-num" id="btTrainWEngine" type="number" min="0" max="99" step="1" value="3" inputmode="numeric">
+            </label>
+            <label for="btTrainWLocal">本地
+              <input class="bt-train-num" id="btTrainWLocal" type="number" min="0" max="99" step="1" value="2" inputmode="numeric">
+            </label>
+          </div>
           <div class="btn-row bt-train-actions">
             <button class="btn" id="btTrainExport" type="button">导出 JSONL</button>
             <button class="btn" id="btTrainCsv" type="button">导出 CSV</button>

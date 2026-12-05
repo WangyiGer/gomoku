@@ -163,7 +163,7 @@ SQLite 里只有 **AI 对战（机机）** 的对局（[features/battle.js](../s
 
 | # | 功能 | 说明 |
 |---|---|---|
-| 9 | 后台自对弈 + 提示词 A/B 平台 | **P2-7（一）已完成**：`/game_stats.by_prompt` 按 `prompt_version` 聚合 dsp 得分率，AI 对战页 A/B 卡；首手池 81 个中心点固定洗牌、按局序配对（`meta.opening` 可审计）。**P2g（v1）已完成**：`/dataset_stats`、`/export_games`（JSONL/CSV，最多 2000 局）、训练实验室卡（样本来源/81 开局覆盖/轨迹完整率/本地采集 3 局）。**后台长任务队列（v1）已完成**：`/selfplay/start\|jobs\|job\|cancel` + `selfplay_jobs` 表，支持 81 局内引擎自对弈、页面关闭后继续、进度/取消/重启残留清理。**服务端 line-eval 胜率 + 可选落库（v2）已完成**：`/winprob`、`save_games/trace`、`options_json`、任务 `saved/duplicates`、`/dataset_stats` 分栏；默认不写库。**导出按来源过滤（v2.1）已完成**：`/export_games.trace_source=any|worker|line-eval|none`、JSONL/CSV 末列来源、`by_trace_source` 计数。**训练卡 line-eval 分栏与来源导出（v2.2）已完成**：来源 chips、分栏完整率、`#btTrainTrace` 下拉、导出 toast 来源标签。**训练来源独立报表（v2.3）已完成**：`by_trace_detail` 三栏（worker/line-eval/none）返回样本/均手/完整率/开局/黑白和，训练卡三行明细表。待做：把 Worker αβ/VCF 轨迹服务端化、按来源加权采样、蒸馏进 fusion、四步流水线、后台队列页面入口 |
+| 9 | 后台自对弈 + 提示词 A/B 平台 | **P2-7（一）已完成**：`/game_stats.by_prompt` 按 `prompt_version` 聚合 dsp 得分率，AI 对战页 A/B 卡；首手池 81 个中心点固定洗牌、按局序配对（`meta.opening` 可审计）。**P2g（v1）已完成**：`/dataset_stats`、`/export_games`（JSONL/CSV，最多 2000 局）、训练实验室卡（样本来源/81 开局覆盖/轨迹完整率/本地采集 3 局）。**后台长任务队列（v1）已完成**：`/selfplay/start\|jobs\|job\|cancel` + `selfplay_jobs` 表，支持 81 局内引擎自对弈、页面关闭后继续、进度/取消/重启残留清理。**服务端 line-eval 胜率 + 可选落库（v2）已完成**：`/winprob`、`save_games/trace`、`options_json`、任务 `saved/duplicates`、`/dataset_stats` 分栏；默认不写库。**导出按来源过滤（v2.1）已完成**：`/export_games.trace_source=any|worker|line-eval|none`、JSONL/CSV 末列来源、`by_trace_source` 计数。**训练卡 line-eval 分栏与来源导出（v2.2）已完成**：来源 chips、分栏完整率、`#btTrainTrace` 下拉、导出 toast 来源标签。**训练来源独立报表（v2.3）已完成**：`by_trace_detail` 三栏（worker/line-eval/none）返回样本/均手/完整率/开局/黑白和，训练卡三行明细表。待做：把 Worker αβ/VCF 轨迹服务端化、蒸馏进 fusion、四步流水线、后台队列页面入口 |
 | 10 | 成就 / 段位深化 + 主题解锁 | 复用 `progress.js`；星空皮肤变体 |
 | 11 | 复盘导出 PNG / PDF | 复用 Canvas 棋谱 + 点评；可对接你已有的 md→html / ppt 生成链路（若可用） |
 | 12 | 盲棋 / 坐标输入模式 | 前端渲染开关；依赖 1.1 视图注册 |
@@ -254,6 +254,7 @@ python scripts/run_e2e.py             :: 全量按钮级端到端回归（自动
 
 | 日期 | 事项 | 状态 |
 |---|---|---|
+| 2026-12-05 | **v3.2.3 按来源加权采样**：`/export_games` 新增 `weights`（仅 `source=ai`，dsp/engine/local/player 相对权重），按来源确定性平滑轮询取样，响应回传 `weighted/weights/by_source`；训练卡新增“按来源加权”开关与 4:3:2 默认输入，全零权重前端拦截，旧代理自动禁用。新增 G20.6/G20.7 与训练权重单测。**验证**：build **761,481 字符（磁盘 867,720 B）/ min 482,430 字符（磁盘 532,860 B）/ 戳 `0b5e3cbcb37b8000`**；check_syntax 42 模块；前端 **268/268**、一致性 **1230/1230**、Python **95/95**、文档门禁 PASS；全量 E2E **258/258（100%）/216.7s**（发版内 206.6s）；无头 1440×1000 权重网格 264×44、无横向溢出；`release_full.bat` 通过，`check_dist` **17/17** / 隔离冒烟全过；`gomoku_server.exe` **10,225,308 B / SHA256 `2EBB8699…`**、`正式版.zip` **33 文件 / 92,984,744 B / SHA256 `5313585A…`**，包内 index 与工作区一致。 | 完成（P2 数据面关闭；C1 仍为可选慢速） |
 | 2026-12-05 | **v3.2.2 队列完整棋谱预览**：完成态任务在队列行下按 `result.games[].game_id` 渲染“棋谱”按钮，点击后 `/get_game` + `loadPosition` + `openReview` 直接进入完整复盘；回放先按玩家轮次载入，避免最后一手黑棋触发 AI，再恢复真实轮次并置终局。新增 `spqSavedGames/spqGameLabel/spqPreviewGame`、G22.7 与 1 项单测。**验证**：build **757,649 字符（磁盘 863,769 B）/ min 479,193 字符（磁盘 529,504 B）/ 戳 `1c686071625b26c9`**；check_syntax 42 模块；前端 **266/266**、一致性 **1230/1230**、Python **93/93**、文档门禁 PASS；全量 E2E **256/256（100%）/211.6s**；无头 1440×1000 无横向溢出；`release_full.bat` 通过，`check_dist` **17/17** / 隔离冒烟全过；`gomoku_server.exe` **10,221,938 B**、`正式版.zip` **33 文件 / 92,980,432 B / SHA256 `28F0B15E…`**，包内 index 与工作区一致。 | 完成（队列棋谱闭环；P2 仅剩按来源加权采样） |
 | 2026-12-05 | **v3.2.1 测试补强（C2）**：新增 `AskHandlerTest` 2 项，mock `/ask` 合法响应与“非法→合法”重试；E2E G6 新增 C2 用例，临时拦截 `/ask` 验证 dsp 成功落子 (6,8) 与思考文案，不依赖真实 Key。**验证**：check_syntax 42 模块；前端 **265/265**、一致性 **1230/1230**、Python **93/93**、文档门禁 PASS；全量 E2E **255/255（100%）/208.9s**；测试/文档改动，绿色包保持 v3.2 不重建。 | 完成（C2 关闭；C1 仍为可选慢速） |
 | 2026-12-05 | **v3.2 复盘失误归因**：`computePivots` 将“对手逆转手”回移到玩家上一手（对手第 N+1 手 → 玩家第 N 手），新增 `impactDelta` 保留真实局面影响；`computeBestMoves` 仍补本地最佳点/候选，`_pickPrimaryDrill` 用影响值选主练习，避免对手制胜手被误当成玩家失误。复盘首屏文案改为“你的上一手给了对手机会”，`startReviewDrill` 回到犯错前局面。新增单测（归因/影响值/主练习选择）与 G24.2（不注入的完整链路）。**验证**：build **753,753 字符（磁盘 859,423 B）/ min 476,318 字符（磁盘 526,472 B）/ 戳 `6459f55fad86de15`**；check_syntax 42 模块；前端 **265/265**、一致性 **1230/1230**、Python **91/91**、文档门禁 PASS；全量 E2E **254/254（100%）/210.3s**；`release_full.bat` 通过，`make_dist --check` / `check_dist` **17/17** / 隔离冒烟 `[1/5]–[5/5]` 全过，发版内复跑 E2E **254/254 / 203.3s**；`gomoku_server.exe` **10,221,938 B**、`正式版.zip` **33 文件 / 92,979,185 B / SHA256 `946C09CF…`**。 | 完成（桌面单形态；复盘归因） |
@@ -355,7 +356,7 @@ python scripts/run_e2e.py             :: 全量按钮级端到端回归（自动
 
 ### 15.2 当前真实剩余项（2026-12-05）
 
-> **v3.2.2 后更新**：v3.2 复盘归因、v3.2.1 C2、v3.2.2 队列完整棋谱预览均已完成。当前只剩 P2 的“按来源加权采样”；C1（eng/ultra 完整对局）保留为 `E2E_SLOW=1` 的可选慢速覆盖。D 阶段暂缓项不变。
+> **v3.2.3 后更新**：v3.2 复盘归因、v3.2.1 C2、v3.2.2 队列完整棋谱预览、v3.2.3 按来源加权采样均已完成。当前 P2 数据面没有剩余必做项；C1（eng/ultra 完整对局）保留为 `E2E_SLOW=1` 的可选慢速覆盖。D 阶段暂缓项不变。
 
 | 优先级 | 项 | 状态 | 说明 |
 |---|---|---|---|
@@ -364,7 +365,7 @@ python scripts/run_e2e.py             :: 全量按钮级端到端回归（自动
 | P1 | 队列网络超时、退避与恢复 | 已完成 | `spqPost` 8s 超时 + AbortController；轮询失败按 1.6→8s 退避并保留当前任务，恢复后回到 1.6s；错误区分超时/404/服务端/网络 |
 | P1 | 训练 3/3 完成后的「开一局」动作 | 已完成 | 训练中心 CTA 切换为「开一局」，一次点击切到对局并启动新局；G23.1 覆盖 |
 | P1 | C2 dsp 成功路径 | 已完成 | `AskHandlerTest` 覆盖合法响应与“非法→合法”重试；E2E 拦截 `/ask` 验证落子 (6,8) 与思考文案；全量 256/256、Python 93/93 |
-| P2 | 按来源加权采样 | 未做 | `/export_games` 仍按统一 `limit` 取最近样本，来源比例不可控 |
+| P2 | 按来源加权采样 | 已完成 | `/export_games weights` + 训练卡开关；平滑轮询，0 权重不参与，G20.6/G20.7 覆盖 |
 | P2 | 队列完整棋谱预览 | 已完成 | 完成态任务按 `game_id` 显示入口，`/get_game` + `loadPosition` + `openReview` 进入完整复盘；G22.7 覆盖 |
 | 暂缓 | Worker αβ/VCF 深搜服务端化、蒸馏进 fusion、四步流水线 | 暂缓 | 需独立数据消费者与实验口径，等收口完成后再立项 |
 | 暂缓 | `dsp` / `local` 入队、多 worker、优先级调度 | 暂缓 | 单用户桌面场景收益低，先保持单 worker 顺序队列 |

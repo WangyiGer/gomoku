@@ -42,7 +42,7 @@ E:\ai开发五子棋\
    - 改 AI（Worker）→ `node scripts/check_syntax.js` + `run_tests.bat` + 自对弈回归（验证模式见 docs/CHANGELOG.md）；
    - 改页面 → 跑 html skill 的 `shot.py` 自检（consoleErrors 优先）；
    - **改完页面建议再跑一遍全量按钮级回归**：`python scripts\run_e2e.py`
-     （自动起代理/清理进程树，零依赖 CDP，27 组 256 条用例，产出 `docs/TEST_REPORT_FULL_<日期>.md` + 逐项 JSON + 截屏；用法与坑见 `tests/e2e/README.md`）；
+     （自动起代理/清理进程树，零依赖 CDP，27 组 258 条用例，产出 `docs/TEST_REPORT_FULL_<日期>.md` + 逐项 JSON + 截屏；用法与坑见 `tests/e2e/README.md`）；
    - 发版：`release_full.bat`（构建/打包/17 项自检/zip 解压冒烟/253 E2E）；只重建包用 `release.bat`；
    - 改完必须确认 build 产物里确实包含改动（`grep` 特征串）。**注意 `index.min.html` 是独立产物**，
      不跑压缩脚本就不会更新——历史上它曾落后一天并整体缺失一个功能模块（见 `docs/TEST_REPORT_FULL_20261003.md` 缺陷 P1）。

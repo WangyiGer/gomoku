@@ -10,9 +10,9 @@
 | `minify.js` | `build.py` 调用，生成 `index.min.html` 与构建戳 |
 | `make_dist.py` | 重打 `gomoku_server.exe`、同步 `正式版/`、生成 zip |
 | `check_dist.js` | 分发包 17 项自检（文件/引擎/空 Key/SHA） |
-| `verify_release.py` | 解压 `正式版.zip` 到中文/空格路径，启动 exe，验六种落子 |
+| `verify_release.py` | 解压 `正式版.zip` 到中文/空格路径，启动 exe，验六种落子与加权导出 |
 | `verify_launchers.py` | 启动器等待/失败退出/URL 编码/快捷方式门禁 |
-| `run_e2e.py` | 起停代理，跑 256 条页面 E2E |
+| `run_e2e.py` | 起停代理，跑 258 条页面 E2E |
 | `selfplay_regression.js` | AI 自对弈回归 |
 | `headless_shot.js` | 无头截图（不抢桌面） |
 

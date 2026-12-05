@@ -2,6 +2,39 @@
 
 > 按时间倒序记录功能、算法、架构的每次变更与踩坑。架构现状见 [ARCHITECTURE.md](ARCHITECTURE.md)，开发流程见 [DEVELOPMENT.md](DEVELOPMENT.md)。
 
+## 2026-12-05 · v3.2.3 按来源加权采样
+
+> 目标：关闭 P2 最后一个数据面缺口——`/export_games` 此前只能按统一 `limit` 取最近样本，dsp / engine / local 的来源比例不可控。本轮加入相对权重采样与训练卡开关，不新增引擎、搜索算法或一级入口。
+
+### 一、服务端
+
+- 新增 `parse_export_weights(raw, source)`：只接受 `source=ai`，权重键限 `dsp/engine/local/player`，非负数字、0–10000，至少一个 AI 来源大于 0；非法值统一 400 `bad_weights`。
+- `db_export_games(..., weights=None)`：不传权重保持原行为（按 id 倒序取最近 `limit` 条）；传入权重时先按来源分组，再用确定性平滑加权轮询（smooth weighted round-robin）取样，某来源耗尽后按剩余来源权重继续，不为凑数引入 0 权重来源。
+- `/export_games` 响应新增 `weighted`、`weights`、`by_source`；JSONL/CSV 内容与原有字段不变。`trace_source` 过滤与权重可叠加。
+
+### 二、前端
+
+- 训练卡新增 `#btTrainWeighted` 开关与 `#btTrainWeights` 三列输入（大模型 / 引擎 / 本地，默认 4:3:2，相对权重）；未勾选时输入隐藏。
+- `trainExport` 在勾选时把 `weights` 加入请求体；全零权重在前端直接提示，不发请求。导出成功 toast 显示实际来源计数。旧代理缺少 `by_source` 时开关禁用，保持向后兼容。
+- `src/styles.css` 增加权重行与数字输入样式，保持深色金色 UI；无头 1440×1000 实测训练卡 306px、权重网格 264×44、输入 84px，页面无横向溢出。
+
+### 三、测试
+
+- `tests/test_llm_server.py` 新增 2 项：3:2:1 权重 limit=6 精确得到 3/2/1 且重复导出 id 序列一致、0 权重来源不参与；权重解析的合法值、越界/负数/布尔/未知键/非对象/非 ai 来源全部覆盖。
+- 新增 `tests/unit/training.test.js` 2 项：权重字符串转数字、向下取整、0–99 收敛；总计只算 dsp/engine/local。
+- `tests/e2e/e2e.js` 新增 G20.6（训练卡开关/请求体/显示状态）与 G20.7（真实端点加权、`by_source` 合计、全零权重 400）。
+
+### 四、验证
+
+- 构建：`index.html` **761,481 字符（磁盘 867,720 B）**、`index.min.html` **482,430 字符（磁盘 532,860 B）**、构建戳 **`0b5e3cbcb37b8000`**；`check_syntax` 42 模块。
+- `node tests/run_all.js`：前端 **268/268**、Worker/主线程一致性 **1230/1230**、Python **95/95**、文档门禁 PASS、自对弈冒烟 2 局 PASS。
+- 全量 E2E **258/258（100%）/216.7s**，27 组；报告 `docs/TEST_REPORT_FULL_20261205.md`，原始 `docs/e2e_results_20261205.json`；G20.6/G20.7 通过。
+- 无头 1440×1000：训练卡 306、权重网格 264×44、三输入各 84，页面 `scrollWidth 1432 = clientWidth 1432`，无横向溢出。
+- `release_full.bat` 通过：`make_dist.py --check`、`check_dist.js` **17/17**、启动器门禁、隔离冒烟 `/health`、六引擎、`/winprob`、`/selfplay`、`/export_games` 全过；发版内复跑 E2E **258/258 / 206.6s**。
+- `scripts/verify_release.py` 追加打包 exe 的加权导出冒烟：`weighted=true`、`by_source={engine:1}`、结果不混入 0 权重来源；对 v3.2.3 包重跑通过。
+- 产物：`gomoku_server.exe` **10,225,308 B / SHA256 `2EBB8699698EA6D0AF2A11D091C4BEDAE5C6E1C09EC2CC9E19C0F08A1967CEDA`**；`正式版.zip` **33 文件 / 92,984,744 B / SHA256 `5313585A473A9A1E20DFC47814DD9B6F527CE5579D589A959F430EB627BE2846`**；包内 `index.html` SHA256 与工作区 `0B5E3CBC…` 一致。
+- 边界：只做桌面；不新增引擎/搜索算法/第五个一级入口；C1（eng/ultra 完整对局）仍为 `E2E_SLOW=1` 可选慢速覆盖。
+
 ## 2026-12-05 · v3.2.2 队列完整棋谱预览
 
 > 目标：关闭 P2 的队列体验缺口——后台任务结果此前只有摘要，想看完整对局得绕到训练样本或战报。本轮复用现有 `/get_game` + `loadPosition` + `openReview`，不新增棋谱查看器、引擎或一级入口。

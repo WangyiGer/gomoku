@@ -49,14 +49,14 @@ node tests/run_all.js                  # 跨平台一键
 | `tests/unit/winprob.test.js` | 棋型评分、局面评估、胜率映射与终局短路 |
 | `tests/test_consistency.js` | Worker 段与主线程段镜像函数一致性（读 index.html，需先 build） |
 | `tests/test_llm_server.py` | 代理纯逻辑（棋盘构建、落点解析、提示词、健康检查、探测） |
-| `tests/e2e/e2e.js` | **全量按钮级端到端回归**（零依赖 CDP，27 组 256 用例）；见下节 |
+| `tests/e2e/e2e.js` | **全量按钮级端到端回归**（零依赖 CDP，27 组 258 用例）；见下节 |
 
 ### 3.1 全量端到端回归（tests/e2e/）
 
 单元测试管不到「点了按钮到底有没有反应」，这一层用真实浏览器补齐：
 
 ```bash
-python scripts/run_e2e.py       # 自动起代理 + 27 组 256 条 headless 回归 + 清理进程树
+python scripts/run_e2e.py       # 自动起代理 + 27 组 258 条 headless 回归 + 清理进程树
 # 或手动：
 pythonw gomoku_llm_server.py
 cd tests/e2e && node e2e.js

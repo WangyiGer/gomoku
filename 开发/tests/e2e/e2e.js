@@ -3204,6 +3204,91 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       return { all: all.data.by_trace_source, line: line.data.count, guard: bad.data.code };
     });
 
+    await test("G20.6 训练卡按来源加权开关与请求体", async () => {
+      const ui = await ev(`(() => {
+        const cb = document.getElementById("btTrainWeighted");
+        const grid = document.getElementById("btTrainWeights");
+        return {
+          exists: !!cb && !!grid,
+          disabled: !!(cb && cb.disabled),
+          hidden: !!(grid && grid.hidden),
+          values: ["btTrainWDsp", "btTrainWEngine", "btTrainWLocal"]
+            .map(function(id){ var el = document.getElementById(id); return el ? el.value : ""; }).join(",")
+        };
+      })()`);
+      assert(ui.exists, "缺少按来源加权开关或权重输入");
+      assert(!ui.disabled, "加权开关不应禁用");
+      assert(ui.hidden, "未勾选时权重输入应隐藏");
+      eq(ui.values, "4,3,2", "默认权重应为 4:3:2");
+      const result = await ev(`(async () => {
+        const origFetch = window.fetch;
+        const origDownload = window._trainDownload;
+        let captured = null;
+        window.fetch = function(url, opts){
+          if(String(url).indexOf("/export_games") >= 0){
+            captured = JSON.parse(opts.body);
+            return Promise.resolve({ json: function(){
+              return Promise.resolve({ ok: true, count: 6, filename: "weighted.jsonl", content: "",
+                weighted: true, by_source: { dsp: 3, engine: 2, local: 1, player: 0 } });
+            }});
+          }
+          return origFetch.apply(this, arguments);
+        };
+        window._trainDownload = function(){ return true; };
+        try{
+          const cb = document.getElementById("btTrainWeighted");
+          cb.checked = true;
+          cb.dispatchEvent(new Event("change"));
+          document.getElementById("btTrainWDsp").value = "3";
+          document.getElementById("btTrainWEngine").value = "2";
+          document.getElementById("btTrainWLocal").value = "1";
+          document.getElementById("btTrainExport").click();
+          await new Promise(function(resolve){ setTimeout(resolve, 220); });
+          return { captured: captured, hidden: document.getElementById("btTrainWeights").hidden };
+        } finally {
+          window.fetch = origFetch;
+          window._trainDownload = origDownload;
+          const cb = document.getElementById("btTrainWeighted");
+          cb.checked = false;
+          cb.dispatchEvent(new Event("change"));
+        }
+      })()`);
+      assert(result.captured, "导出请求未发出");
+      eq(result.captured.source, "ai", "加权导出必须 source=ai");
+      eq(result.captured.limit, 2000, "加权导出 limit 应为 2000");
+      eq(result.captured.weights.dsp, 3, "weights.dsp 应为 3");
+      eq(result.captured.weights.engine, 2, "weights.engine 应为 2");
+      eq(result.captured.weights.local, 1, "weights.local 应为 1");
+      eq(result.captured.weights.player, 0, "weights.player 应为 0");
+      eq(result.hidden, false, "勾选后权重输入应显示");
+      return { weights: result.captured.weights, limit: result.captured.limit };
+    });
+
+    await test("G20.7 /export_games 按来源加权与权重守卫", async () => {
+      const r = await proxy("/export_games", {
+        format: "jsonl", source: "ai", limit: 6,
+        weights: { dsp: 3, engine: 2, local: 1, player: 0 },
+      });
+      assert(r.data && r.data.ok === true, "加权导出失败: " + js(r.data).slice(0, 160));
+      assert(r.data.weighted === true, "响应未标记 weighted");
+      eq(r.data.weights.dsp, 3, "响应 weights.dsp 应为 3");
+      const lines = String(r.data.content || "").split("\n").filter(Boolean);
+      eq(lines.length, r.data.count, "加权导出行数 " + lines.length + " ≠ count " + r.data.count);
+      const bySource = r.data.by_source || {};
+      eq((bySource.dsp || 0) + (bySource.engine || 0) + (bySource.local || 0) + (bySource.player || 0),
+        r.data.count, "by_source 合计应等于 count");
+      assert(lines.every(function(ln){
+        const src = JSON.parse(ln).source;
+        return ["dsp", "engine", "local"].indexOf(src) >= 0;
+      }), "加权结果混入 0 权重来源");
+      const bad = await proxy("/export_games", {
+        format: "jsonl", source: "ai", weights: { dsp: 0, engine: 0, local: 0, player: 1 },
+      });
+      eq(bad.status, 400, "全零 AI 权重应 400，实际 " + bad.status);
+      eq(bad.data.code, "bad_weights", "应返回 bad_weights，实际 " + js(bad.data).slice(0, 120));
+      return { count: r.data.count, bySource: bySource, guard: bad.data.code };
+    });
+
     // ===== G21 我的棋谱库（P2h） =====
     group("G21 我的棋谱库（列表 / 筛选 / 逐手回放）");
 
