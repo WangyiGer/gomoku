@@ -52,6 +52,7 @@ run("前端单测（构建产物结构/离线自检 + 规则/禁手/棋型/胜�
   "tests/unit/opening.test.js",
   "tests/unit/elo.test.js",
   "tests/unit/battle_openings.test.js",
+  "tests/unit/selfplay_queue.test.js",
   "tests/unit/warm_engine.test.js",
   "tests/unit/winprob_trace.test.js",
 ]);

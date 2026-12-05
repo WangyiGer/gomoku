@@ -56,6 +56,8 @@ index.min.html
 # ===== 工具本地数据 / 第三方参考资料（体积大，不入库；
 # 参考资料可按其 README 索引的链接重新下载）=====
 .workbuddy/
+.workbuddy-ai/
+ui-design-runs/
 参考资料/
 
 # ===== 工程根目录一次性语法排查脚本（正式门禁是 scripts/check_syntax.js）=====

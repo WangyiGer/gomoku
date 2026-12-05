@@ -26,7 +26,6 @@ PORT = 8766
 LOG_DIR = ROOT / "logs"
 SERVER_LOG = LOG_DIR / "release_e2e_server.log"
 E2E_LOG = LOG_DIR / "release_e2e.log"
-MOBILE_LOG = LOG_DIR / "release_mobile.log"
 
 
 def log(message):
@@ -150,35 +149,6 @@ def run_e2e():
     log("日志：%s" % E2E_LOG)
 
 
-def run_mobile():
-    """运行移动端关键交互门禁（390/360/768、六视图、设置面板）。"""
-    node = shutil.which("node")
-    if not node:
-        raise RuntimeError("未找到 node，请先安装 Node.js 18+ 并加入 PATH")
-
-    log("运行移动端门禁（390/360/768，headless，不抢占屏幕）...")
-    with open(MOBILE_LOG, "w", encoding="utf-8", errors="replace") as log_handle:
-        proc = subprocess.Popen(
-            [node, str(ROOT / "scripts" / "verify_mobile.js")],
-            cwd=str(ROOT),
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            bufsize=1,
-        )
-        assert proc.stdout is not None
-        for line in proc.stdout:
-            print(line, end="", flush=True)
-            log_handle.write(line)
-        rc = proc.wait()
-        log_handle.write("\n[exit] %s\n" % rc)
-    if rc != 0:
-        raise RuntimeError("移动端门禁失败（退出码 %s），日志：%s" % (rc, MOBILE_LOG))
-    log("移动端门禁通过")
-
-
 def main():
     own_proc = None
     server_log = None
@@ -194,8 +164,6 @@ def main():
             own_proc, server_log = start_server()
             log("代理已就绪")
         run_e2e()
-        time.sleep(1.5)
-        run_mobile()
         return 0
     except Exception as exc:
         log("失败：" + str(exc))

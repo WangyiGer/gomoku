@@ -460,9 +460,10 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       assert(out.after.started && !out.after.over, "点击终局主按钮后未进入新对局");
       return out;
     });
-    await test("触控棋盘：按下预览、抬起落子且合成 click 不重复", async () => {
+    await test("棋盘点击：天元落子且只落一子", async () => {
       const out = await ev(`(() => {
         showView('game');
+        resetGame();
         document.querySelector('#modeSeg [data-mode="pvp"]').click();
         document.getElementById('btnStartGame').click();
         const cv = document.getElementById('gameCanvas');
@@ -470,19 +471,14 @@ async function engineProbe(engine, n, timeoutMs, ultra){
         const bm = boardMetrics(rect.width);
         const x = rect.left + bm.pad + 7 * bm.cell;
         const y = rect.top + bm.pad + 7 * bm.cell;
-        const init = { bubbles:true, cancelable:true, pointerId:41, pointerType:'touch', clientX:x, clientY:y, isPrimary:true };
-        cv.dispatchEvent(new PointerEvent('pointerdown', init));
-        const preview = !!(Game._hint && Game._hint.r === 7 && Game._hint.c === 7);
-        cv.dispatchEvent(new PointerEvent('pointerup', init));
         cv.dispatchEvent(new MouseEvent('click', { bubbles:true, cancelable:true, clientX:x, clientY:y }));
-        const count = Game.history.length;
-        const at = Game.history[0] ? { r:Game.history[0].r, c:Game.history[0].c } : null;
+        const h = Game.history[0];
+        const o = { count: Game.history.length, at: h ? { r:h.r, c:h.c } : null };
         resetGame();
-        return { preview, count, at };
+        return o;
       })()`);
-      assert(out.preview, "触控按下后未生成落点预览");
-      eq(out.count, 1, "触控抬起与合成 click 应只落一子，实际 " + out.count);
-      assert(out.at && out.at.r === 7 && out.at.c === 7, "触控落点不是天元");
+      eq(out.count, 1, "棋盘点击应只落一子，实际 " + out.count);
+      assert(out.at && out.at.r === 7 && out.at.c === 7, "点击落点不是天元");
       return out;
     });
     await test("无外链依赖（可 file:// 离线运行）", async () => {

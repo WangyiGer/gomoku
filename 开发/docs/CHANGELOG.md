@@ -2,6 +2,39 @@
 
 > 按时间倒序记录功能、算法、架构的每次变更与踩坑。架构现状见 [ARCHITECTURE.md](ARCHITECTURE.md)，开发流程见 [DEVELOPMENT.md](DEVELOPMENT.md)。
 
+## 2026-12-05 · 产品收敛为桌面 app + 后台自对弈队列界面
+
+> 本轮两件事：① 按拍板「只开发桌面 app」移除全部手机端适配与门禁；② 把 P2-9 只有 API 的后台队列做成 AI 实验室里的可用界面。
+
+### 一、移除手机端（桌面单形态）
+
+- `src/template.html` 删除 `#mobileActionBar`、`#gamePanelMask`、`.game-panel-head`；`#gamePanel` 恢复为普通右栏 `<aside aria-label="对局设置">`，不再承担 `role=dialog`。
+- `src/styles.css` 删除全部 `max-width:760/600/520/420/380px` 与 `pointer:coarse` 媒体查询、抽屉/固定栏样式、`#gameCanvas{touch-action:none}`；保留 `≤960px` 的窄窗口单列与 `≤860px` 复盘单列。
+- `src/ui/play_ui.js` 删除 `_syncMobileGameBar/openGamePanel/closeGamePanel`、移动栏绑定与触控预览（按下预览/拖动/抬起）；棋盘只保留 `click → onBoardClick`，桌面鼠标与触控笔走同一路径。`src/app/views.js` 删除切视图收起抽屉调用。
+- 删除 `scripts/verify_mobile.js`、`run_e2e.py` 的 `run_mobile()` 与 `release_mobile.log`、`release_full.bat` 的移动端门禁文案；E2E 的「触控棋盘」用例改为「棋盘点击」用例（仍为 244 条）。
+- 文档同步：README/AGENTS/ARCHITECTURE/DEVELOPMENT/DEPLOYMENT/PACKAGING/REQUIREMENTS/USER_MANUAL/PRODUCT_DIRECTION 删除手机端验收与描述，`PRODUCT_DIRECTION` 新增 D6「只做桌面 app」；删除 `screenshots/index_mobile.png` 与移动端截图/日志产物。
+
+### 二、后台自对弈队列界面（P2-9 v3.0）
+
+- 新增 `src/features/selfplay_queue.js`：`spqStart/spqCancel/refreshSelfplayQueue` 调用 `/selfplay/start|jobs|cancel`，1.6s 轮询运行中任务；只调度离线引擎（Rapfi / Rapfi 2025 / 弈心 2018 / 融合 / FIGRID），默认不写训练库。
+- `#btQueue` 卡新增双方引擎、局数（1–50）、每手（0.5–5s）、黑棋禁手、保存训练样本（`save_games=1` + `trace=line`）；运行中显示完成局数与黑白和，取消按钮仅在 queued/running 可用；最近 8 条任务按 id 倒序展示状态与结果摘要。
+- 任务完成后自动刷新训练卡统计与战报；旧代理没有 `/selfplay/*` 时显示「当前代理版本不支持后台队列」，不影响原有对战。
+- 新增 `tests/unit/selfplay_queue.test.js` 5 项（标签、配置钳制、进度钳制、当前任务优先级、结果摘要），注册进 `tests/run_all.js`。
+
+### 三、验证
+
+- 构建：`index.html` **746,780 字符（磁盘 851,229 B）**、`index.min.html` **471,377 字符（磁盘 521,174 B）**、构建戳 **`2e2789f37a739551`**；`node scripts/check_syntax.js` **42 模块**通过。
+- `node tests/run_all.js`：Python **91/91**、前端 **261/261**、一致性 **1230/1230**、文档门禁 PASS、自对弈冒烟 2 局 PASS（`env -u HTTP_PROXY` 下运行；本机代理会把不可达域名包成 502，属环境差异）。
+- 全量 E2E **244/244（100%）/199.6s**；原「触控棋盘」用例改为「棋盘点击」，其余用例未减。
+- 队列界面真实代理实测：页面启动 `rapfi vs rapfi` 1 局 / 500ms，任务 `#5` 运行中显示 `0/1` 且取消可用；完成后显示「已完成 · 黑 1 · 白 0 · 和 0」，最近任务行状态「已完成」、取消按钮自动禁用；请求体实测含 `forbid/save_games/trace`。
+- 桌面 1440×900 无头截图：`scrollWidth=1440`、`#mobileActionBar` 不存在、右栏设置完整；无控制台异常。
+- 发版：`make_dist.py` 重打 `gomoku_server.exe` **10,936,899 B**，同步 `正式版/index.html` **851,229 B**；`make_dist.py --check`、`check_dist.js` **17/17**、`verify_release.py` 隔离冒烟（启动器/六引擎/`/winprob`/`/selfplay`/`/export_games`）全通过；`正式版.zip` **33 文件 / 93,840,504 B / SHA256 `2845275D…`**。
+
+### 四、边界
+
+- 只做桌面 app：不再接受手机端布局、底部抽屉、触控预览相关的功能请求；`≤960px` 仅作为桌面窗口缩窄时的兜底布局。
+- 队列界面不展示完整棋谱（`result.games` 只有摘要）；需要棋谱时从训练样本或战报进入。
+
 ## 2026-12-04 · P2-9 v2.3：训练样本按轨迹来源独立报表
 
 > 目标：v2.2 的 chips 只能看到各来源有多少局，无法比较各来源的手数、轨迹完整度和开局覆盖；本轮把分栏从“计数”补成可直接判断样本质量的独立报表。

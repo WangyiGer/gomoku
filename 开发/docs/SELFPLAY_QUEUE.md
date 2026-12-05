@@ -1,4 +1,4 @@
-# 后台自对弈任务队列（P2-9 v2.3）
+# 后台自对弈任务队列（P2-9 v3.0）
 
 > 目标：让「AI 对战实验室」的批量对局不依赖浏览器标签页存活，代理在后台按队列跑完并持久化进度/结果；可选生成服务端轻量胜率轨迹并写入训练库。
 > 本文只描述当前已落地的能力，未实现的能力明确列在最后一节，避免把规划当现状。
@@ -183,22 +183,32 @@ status: running → done / failed / cancelled
   - `rapfi vs rapfi`，1 局 / 300ms / `forbid=true`：done，33 手，`illegal=0`。
   - 非法 `dsp` / `games=0` / `timeout_ms=50` 均返回明确 `code`，没有创建任务。
 - 发行包隔离冒烟：`python scripts/verify_release.py` 把 `正式版.zip` 解压到中文/空格临时目录，启动新 exe，`[1/5] /health ok`、`[2/5]` 六引擎、`[3/5] /winprob ok`、`[4/5] /selfplay/start+job ok；id=1 done=1 saved=1`、`[5/5] /export_games ok；count=1 by_trace_source={worker:0,line-eval:1,none:0}`。
-- 发版：`release_full.bat` 通过；重建 `gomoku_server.exe` **10,222,314 B**；`正式版.zip` **33 文件 / 92,977,452 B / SHA256 `597E7CF3…`**；全量 E2E **244/244（100%）/234.6s**、移动端门禁 **26/26**。
+- 发版：`release_full.bat` 通过；重建 `gomoku_server.exe` **10,222,314 B**；`正式版.zip` **33 文件 / 92,977,452 B / SHA256 `597E7CF3…`**；全量 E2E **244/244（100%）/234.6s**。
 - 测试产生的任务记录已从本地 `gomoku_games.db` 清理，避免污染用户数据。
-- 前端训练卡（v2.3）已在无头 1440×1000 验证：`12 局 AI 样本 / Worker 10 / line-eval 2 / 无轨迹 0`、Worker 完整率 67%、line-eval 完整率 17%，来源明细表 `264×96`、三行可读、页面横向溢出 0；390×844 训练卡宽 362、明细表 `320×96`、筛选框 `138×28`、无横向溢出。
-- 全量 E2E **244/244（100%）/234.6s**，其中 G20.1 断言来源 chips、三行明细与筛选框，G20.2 断言 `by_trace_detail` 字段，G20.5 断言 `/export_games.trace_source` 正向过滤、`by_trace_source` 计数与非法值 400；移动端门禁 **26/26**（390/360/768，明细 3 行）。
+- 前端训练卡（v2.3）已在无头 1440×1000 验证：`12 局 AI 样本 / Worker 10 / line-eval 2 / 无轨迹 0`、Worker 完整率 67%、line-eval 完整率 17%，来源明细表 `264×96`、三行可读、页面横向溢出 0。
+- 全量 E2E **244/244（100%）/234.6s**，其中 G20.1 断言来源 chips、三行明细与筛选框，G20.2 断言 `by_trace_detail` 字段，G20.5 断言 `/export_games.trace_source` 正向过滤、`by_trace_source` 计数与非法值 400。
+- v3.0 队列界面：真实代理下通过页面启动 `rapfi vs rapfi` 1 局 / 500ms，任务 `#5` 运行中显示 `0/1`、取消按钮可用；完成后显示 `已完成 · 黑 1 · 白 0 · 和 0`，最近任务行状态为「已完成」，取消按钮自动禁用；请求体实测包含 `forbid/save_games/trace` 字段。
 
 ## 6. 前端训练卡（v2.3）
 
 - `#btTrain` 读取 `/dataset_stats`，在原有来源（本地/引擎/大模型）、开局覆盖、Worker 轨迹完整率之外，新增 `by_trace_source` chips：Worker / line-eval / 无轨迹；`line_eval_complete` 存在时再显示 line-eval 完整率。
 - chips 下新增 `by_trace_detail` 三行明细表：来源 / 样本 / 均手 / 完整 / 开局；空来源行淡显，行 `title` 显示黑胜、白胜、和棋数。旧代理没有该字段时整表隐藏，chips 与导出不受影响。
 - `#btTrainTrace` 提供 `any / worker / line-eval / none` 四个选项；`trainExport` 把它作为 `trace_source` 传给 `/export_games`，导出成功 toast 会标注实际来源。
-- ≤760px 时只有对局页 `#gamePanel` 变为底部设置抽屉；AI 实验室右栏保持文档流，训练卡可随页面滚动到达，390 宽无横向溢出（明细表 320px、3 行）。
 
-## 7. 尚未实现
+## 7. 前端后台队列（v3.0）
+
+AI 实验室新增「后台队列 · 离线引擎」卡（`src/features/selfplay_queue.js`）：
+
+- 双方引擎下拉（Rapfi / Rapfi 2025 / 弈心 2018 / 融合·自研 / FIGRID）、局数 1–50、每手 0.5–5 秒、黑棋禁手、保存训练样本（`save_games=1` + `trace=line`）。
+- 「启动后台队列」调用 `/selfplay/start`，成功后立即显示任务号并每 1.6 秒轮询 `/selfplay/jobs`；运行中显示完成局数、黑白和与入库数，取消按钮只在 queued/running 时可用。
+- 「取消当前任务」调用 `/selfplay/cancel`，已完成的局保留；任务结束后自动刷新训练卡统计与战报。
+- 最近 8 条任务按 id 倒序展示（状态、双方引擎、进度或结果摘要）；页面关闭后任务继续，重新进入 AI 实验室会恢复轮询。
+- 旧代理没有 `/selfplay/*` 时显示「当前代理版本不支持后台队列」，不影响训练卡与原有对战。
+
+## 8. 尚未实现
 
 - 把 Worker 的 αβ/VCF 深搜胜率做成服务端可调用服务（当前只有 line-eval 轻量轨迹）。
 - 按来源加权采样（独立报表表格已上线，导出仍按统一 limit 取最近样本）。
 - `dsp` / `local` 参与后台任务。
 - 多 worker 并发、任务优先级、失败重试；当前是单 worker 顺序队列。
-- 后台队列（启动/进度/取消）的页面入口；当前只有训练样本卡与 API，队列操作仍走接口。
+- 队列任务的完整棋谱预览（`result.games` 只有摘要）；需要看棋谱时从训练样本或战报进入。

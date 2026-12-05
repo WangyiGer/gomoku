@@ -50,6 +50,7 @@ MAIN_PARTS = [
     "features/battle_openings.js", # AI 对战开局采样池（81 个中心首手，固定洗牌供 A/B 配对）
     "features/battle.js",    # AI 对战实验室
     "features/training.js",  # P2g 训练实验室：样本概览 / JSONL·CSV 导出 / 本地采集
+    "features/selfplay_queue.js", # P2-9 v3 后台自对弈队列：启动/进度/取消/最近任务
     "features/progress.js",  # 战绩统计 + 成就 + 每日挑战
     "features/game_library.js", # 我的棋谱库：列表 / 逐手回放 / 收藏 / 载入复盘
     "features/elo.js",       # P2f 等级分（Elo/RD）+ 自适应对手选档（依赖 progress.computeSkill）

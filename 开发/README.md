@@ -6,7 +6,6 @@
 
 <p align="center">
   <img src="screenshots/index_desktop.png" alt="桌面端对局界面" width="720">
-  <img src="screenshots/index_mobile.png" alt="移动端对局界面" width="220">
 </p>
 
 ---
@@ -28,16 +27,15 @@
 
 - **四档对手强度**：陪练（会留机会）/ 对手（会抓漏）→ 大模型（需配置）→ 极限（离线长考，每手最多 300 秒）。
 - **思考透明**：AI 思考时显示当前阶段、搜索上限/模型推理与已思考秒数；点「取消并兜底」会中止远程请求，本手立即改由本地算法完成。
-- **移动端对局**：≤760px 时对局设置收进底部抽屉，开始/新开局、悔棋、提示、收藏、认输、设置固定在拇指区；桌面右栏与卡片内工具栏不变。
 - **本地 AI**：Web Worker 内运行迭代加深 αβ、Zobrist 置换表、杀手着法/历史启发、VCF/VCT 算杀、威胁延伸与黑棋禁手判定，界面不卡顿。
 - **自研 FusionEngine**：纯 Python 标准库实现，包含棋型评估、候选点生成、VCF/VCT、迭代加深搜索与开局库，作为本地后备与教学引擎。
 - **离线引擎**：通过 Gomocup 文本协议接入 Rapfi、Rapfi 2025、Yixin 2018、FIGRID，支持引擎选择、思考预算与进程回收。
 - **大模型对弈**：大模型档经本地代理转发玩家自配的 OpenAI 兼容服务，浏览器不持有 API Key。
 - **AI 对战实验室**：机机对弈、批量对局、SQLite 落库去重、引擎胜率排行与战报刷新。
+- **后台自对弈队列**：把离线引擎批量对局丢给本地代理，页面关闭后继续跑；可看进度、取消，并可选保存 line-eval 训练样本。
 - **复盘与学习**：实时胜率曲线、AI 提示、终局复盘、14 节交互研习课、残局题库、每日挑战与成就系统。
 - **四条主路径**：一级导航收敛为「对局 / 训练 / 棋谱 / 成长」；残局、研究室和 AI 实验室保留二级入口及 `#puzzle` / `#lab` / `#battle` 深链。
 - **赛后训练闭环**：复盘可一键「练这一手」，训练中心用「今日训练」队列串起 1 节短课、到期复习与每日挑战，完成一项自动推进下一项；成长报告给出样本量受控的下一步建议。
-- **触控优化**：手机棋盘支持按下预览、拖动微调、抬起确认，并阻止合成 click 造成重复落子。
 - **单文件交付**：`build.py` 将 `src/` 分层源码合并为 `index.html`，`file://` 双击即用；压缩版 `index.min.html` 带构建戳，防止产物漂移。
 
 ## 🚀 快速开始
@@ -115,7 +113,7 @@ pythonw gomoku_llm_server.py
 ├── 启动五子棋.vbs          # 等健康检查后打开 Edge 独立窗口
 ├── 安装到桌面.vbs          # 创建桌面快捷方式
 ├── release.bat             # 快速发版：构建/打包/启动器/引擎冒烟
-├── release_full.bat        # 最终发版：release.bat + E2E + 移动端门禁
+├── release_full.bat        # 最终发版：release.bat + 全量 E2E
 ├── run_tests.bat           # 一键测试
 ├── package.json            # npm 脚本（build/check/test）
 ├── README.md
@@ -157,9 +155,9 @@ run_tests.bat
 node scripts/check_syntax.js      :: src/ 全模块语法门禁
 python build.py                   :: 构建 + 自检（关键符号同源注入）
 node tests/run_all.js             :: 构建产物自检 + 前端单测 + Worker/主线程一致性 + 代理逻辑 + 自对弈冒烟
-python scripts\run_e2e.py         :: 23 组 244 条 headless 页面回归 + 移动端 26 项门禁
+python scripts\run_e2e.py         :: 23 组 244 条 headless 页面回归
 release.bat                       :: 快速发版：语法 → 构建 → 全量测试 → 文档门禁 → PyInstaller → 正式版校验
-release_full.bat                  :: 最终发版：release.bat + E2E + 移动端门禁
+release_full.bat                  :: 最终发版：release.bat + 全量 E2E
 ```
 
 - `tests/unit/build_artifact.test.js`：构建产物结构守门——无外链、占位符已替换、脚本段数量、id 无重复、`$()` 引用的元素存在、Worker Blob 内联启动。
@@ -168,7 +166,7 @@ release_full.bat                  :: 最终发版：release.bat + E2E + 移动�
 - `tests/test_llm_server.py`：代理纯逻辑测试。
 - `tests/e2e/e2e.js`：全量按钮级端到端回归（零依赖 Chrome CDP，23 组 244 用例，逐按钮点击 + 真实鼠标事件落子）。
 
-最近一次全量报告见 [docs/TEST_REPORT_FULL_20261204.md](docs/TEST_REPORT_FULL_20261204.md)（244/244）；移动端门禁 26/26。
+最近一次全量报告见 [docs/TEST_REPORT_FULL_20261204.md](docs/TEST_REPORT_FULL_20261204.md)（244/244）。
 
 ## 🧩 第三方组件
 

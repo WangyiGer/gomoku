@@ -17,7 +17,7 @@
 const VIEWS = [
   { id: "game",   label: "对局",       mount: function(){ renderGameCanvas(); if(typeof resumeOffer === "function") resumeOffer(); } },
   { id: "learn",  label: "训练",       mount: function(){ renderLessonList(); renderLesson(); if(typeof pzRenderReviewBadges === "function") pzRenderReviewBadges(); } },
-  { id: "battle", label: "AI 实验室",  mount: function(){ renderBattle(); if(typeof renderEloBoard === "function") renderEloBoard(); if(typeof refreshTrainPanel === "function") refreshTrainPanel(); } },
+  { id: "battle", label: "AI 实验室",  mount: function(){ renderBattle(); if(typeof renderEloBoard === "function") renderEloBoard(); if(typeof refreshTrainPanel === "function") refreshTrainPanel(); if(typeof refreshSelfplayQueue === "function") refreshSelfplayQueue(); }, unmount: function(){ if(typeof spqStopPoll === "function") spqStopPoll(); } },
   { id: "puzzle", label: "残局",       mount: function(){ renderPuzzle(); }, unmount: function(){ if(typeof PuzzleStopTimer === "function") PuzzleStopTimer(); } },
   { id: "lab",    label: "局面研究",   mount: function(){ renderLab(); } },
   { id: "report", label: "成长",       mount: function(){ renderReport(); }, unmount: function(){ if(typeof glStop === "function") glStop(); } },
@@ -58,8 +58,6 @@ function showView(id, opts){
   opts = opts || {};
   var next = viewById(id) || VIEWS[0];
   if(!next) return null;
-  /* 移动端对局设置是底部抽屉：切走视图时先收起，避免遮罩盖住新页面 */
-  if(typeof closeGamePanel === "function") closeGamePanel();
   if(ViewRouter.current === next.id && !opts.force) return next.id;
 
   var prev = viewById(ViewRouter.current);

@@ -166,11 +166,6 @@
 .gl-step{font-size:11px;color:var(--sub);min-width:72px;text-align:center;}
 .gl-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;}
 .gl-fav{min-width:96px;}
-@media (max-width:760px){
-  .gl-wrap{grid-template-columns:1fr;}
-  .gl-list{max-height:190px;}
-  .gl-board-wrap{max-width:360px;}
-}
 .rp-mistakes{display:flex;flex-direction:column;gap:8px;}
 .rp-curve{display:block;width:100%;height:auto;border-radius:6px;background:rgba(0,0,0,.18);image-rendering:auto;}
 #rpTrend{width:100%;max-width:640px;height:120px;display:block;}
@@ -343,8 +338,6 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 
 /* ===== 侧栏 ===== */
 .panel{display:flex;flex-direction:column;gap:20px;}
-/* 移动端底部抽屉与快捷操作栏：桌面不占位、不显示 */
-.game-panel-mask,.game-panel-head,.mobile-action-bar{display:none;}
 /* 大屏（>960px）右侧栏吸顶：内容再长也能随时操作设置，不必来回滚整页 */
 @media (min-width:961px){
   .game-layout .panel{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;padding-right:4px;}
@@ -543,13 +536,6 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
   header{padding:14px 16px;}
   .logo .sub{display:none;}
 }
-@media (max-width:520px){
-  .logo h1{font-size:18px;}
-  .tab{padding:8px 14px;font-size:14px;}
-  .lesson-detail{padding:16px;}
-  .overlay-box{padding:22px 26px;}
-}
-
 /* ===== 复盘面板 ===== */
 .review-mask{
   position:fixed;inset:0;display:none;align-items:center;justify-content:center;
@@ -927,11 +913,6 @@ header::after{
 .dsp-status.dsp-ok{color:#7fdc9a;}
 .dsp-status.dsp-warn{color:var(--gold);}
 .dsp-status.dsp-err{color:#ff8b8b;}
-@media (max-width:420px){
-  .dsp-field{flex-direction:column;align-items:stretch;gap:4px;}
-  .dsp-field span{flex:none;}
-}
-
 /* 星点层：冷白星 + 偶发青金流星 */
 .starfield .tw{background:#dfe9ff;box-shadow:0 0 5px rgba(178,202,255,.8);}
 .starfield .meteor{background:linear-gradient(90deg,transparent,rgba(167,214,255,.92));}
@@ -1335,8 +1316,46 @@ header::after{
 .bt-train-actions .btn{padding:7px 6px;font-size:11.5px;}
 .bt-train-actions .btn.primary{grid-column:1 / -1;}
 .bt-train-foot{font-size:10px;color:var(--dim);line-height:1.5;margin-top:7px;}
-@media (max-width:600px){.rp-elo{grid-template-columns:repeat(2,1fr);}}
 
+/* ===== P2-9 v3 后台自对弈队列 ===== */
+.bt-queue{display:flex;flex-direction:column;gap:8px;font-size:11.5px;color:var(--sub);}
+.bt-queue-note{font-size:10px;color:var(--dim);line-height:1.5;}
+.bt-queue-form{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.bt-queue-field{display:flex;flex-direction:column;gap:3px;font-size:10px;color:var(--dim);}
+.bt-queue-field select{
+  width:100%;height:28px;padding:0 7px;border-radius:7px;
+  border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);
+  font-size:11px;outline:none;color-scheme:dark;cursor:pointer;
+}
+.bt-queue-field select:focus{border-color:var(--gold-line);}
+.bt-queue-checks{display:flex;flex-wrap:wrap;gap:12px;font-size:11px;color:var(--sub);}
+.bt-queue-checks label{display:flex;align-items:center;gap:5px;cursor:pointer;}
+.bt-queue-checks input{accent-color:var(--gold);cursor:pointer;}
+.bt-queue-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.bt-queue-actions .btn{padding:7px 6px;font-size:11.5px;}
+.bt-queue-current{
+  padding:7px 9px;border:1px solid var(--line);border-radius:8px;
+  background:rgba(255,255,255,.025);line-height:1.6;font-size:11px;
+}
+.bt-queue-current b{color:var(--text);font-weight:650;}
+.bt-queue-empty{color:var(--dim);}
+.bt-queue-bar{height:4px;border-radius:2px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:5px;}
+.bt-queue-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold-d));transition:width .3s;}
+.bt-queue-list{display:flex;flex-direction:column;gap:4px;max-height:178px;overflow-y:auto;}
+.bt-queue-list::-webkit-scrollbar{width:6px;}
+.bt-queue-list::-webkit-scrollbar-thumb{background:rgba(128,136,156,.38);border-radius:3px;}
+.bt-queue-row{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:5px 8px;border-radius:6px;background:rgba(255,255,255,.03);font-size:10.5px;
+}
+.bt-queue-row>b{color:var(--text);}
+.bt-queue-detail{flex:1;min-width:0;text-align:right;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.bt-queue-row .st{flex:none;padding:1px 6px;border-radius:999px;border:1px solid var(--line);font-size:9.5px;color:var(--sub);}
+.bt-queue-row .st.queued{color:var(--gold);border-color:var(--gold-line);}
+.bt-queue-row .st.running{color:var(--cyan);border-color:rgba(111,214,232,.35);}
+.bt-queue-row .st.done{color:var(--green);border-color:rgba(124,199,154,.35);}
+.bt-queue-row .st.failed{color:var(--red);border-color:rgba(224,90,74,.4);}
+.bt-queue-row .st.cancelled{color:var(--dim);}
 /* ===== P2 复盘教学：更好的下法 / 复盘练习 ===== */
 .rv-alts{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);}
 .rv-alts-title{font-size:11px;color:var(--dim);margin-bottom:4px;letter-spacing:.5px;}
@@ -1358,40 +1377,6 @@ header::after{
 .rp-drill-row b{display:block;color:var(--text);font-weight:600;}
 .rp-drill-row span{font-size:11px;color:var(--sub);}
 .rp-drill-row .btn{padding:3px 12px;font-size:12px;}
-
-/* ===== 上线补丁：小屏顶栏与页面宽度 =====
-   原顶栏在 390px 视口下由「logo + 6 个 tab + 齿轮」撑到 ~610px，
-   整页横向滚动，移动端无法正常使用。这里让导航在顶栏内部横向滚动，
-   页面本身不再被撑宽；桌面端样式不受影响。 */
-@media (max-width:760px){
-  html,body{max-width:100%;overflow-x:hidden;}
-  header{padding:10px 12px;gap:8px;min-width:0;}
-  .logo{gap:8px;flex:0 1 auto;min-width:0;}
-  .logo-mark{width:30px;height:30px;}
-  .logo h1{font-size:16px;letter-spacing:1px;overflow:hidden;text-overflow:ellipsis;}
-  .logo .sub{display:none;}
-  .nav{
-    flex:1 1 auto;min-width:0;margin-left:0;gap:2px;padding:3px;
-    justify-content:flex-start;overflow-x:auto;overflow-y:hidden;
-    scrollbar-width:none;-ms-overflow-style:none;
-  }
-  .nav::-webkit-scrollbar{display:none;}
-  .tab{flex:0 0 auto;padding:7px 6px;font-size:12px;min-height:34px;}
-  .nav-gear{width:36px;height:36px;min-height:36px;flex:0 0 auto;}
-  main{padding:16px 10px 40px;}
-}
-@media (max-width:420px){
-  .logo h1{max-width:64px;}
-}
-@media (max-width:520px){
-  /* 390px 宽度下保留图标与四个主导航，品牌全称仍在 <title>。 */
-  .logo h1{display:none;}
-  .logo{gap:0;}
-  .ai-think-bar{gap:5px;padding:6px 8px;font-size:11px;}
-  .ai-think-stage{font-size:11px;}
-  .ai-think-meta{font-size:10px;gap:3px;}
-  .ai-think-bar .btn-cancel-ai{padding:2px 7px;font-size:10px;}
-}
 
 /* ============================================================
    第一轮体验优化：四条主路径 / 训练闭环 / 状态与视觉层级
@@ -1489,124 +1474,6 @@ header::after{
 #view-report.library-route #rpGameLib{margin-top:0;}
 .review-foot .btn.primary{order:-1;}
 #reviewDrillTop{min-width:132px;}
-#gameCanvas{touch-action:none;}
-@media (max-width:760px){
-  .view-heading{align-items:flex-start;flex-direction:column;gap:12px;}
-  .view-heading.compact{flex-direction:row;align-items:center;}
-  .view-heading h2{font-size:21px;}
-  .view-tabs{width:100%;}
-  .view-tabs .view-tab{flex:1;min-height:42px;}
-  .training-dashboard{grid-template-columns:1fr;padding:15px;gap:14px;}
-  .training-actions{grid-template-columns:1fr;}
-  .training-action{min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:10px;}
-  .training-action small{margin-top:0;text-align:right;}
-  .lesson-head{flex-wrap:wrap;}
-  .lesson-done{margin-left:0;order:3;width:100%;min-height:40px;}
-  .growth-summary{grid-template-columns:1fr;}
-  .growth-summary>div{padding:14px 16px;}
-  .report-actions{justify-content:flex-start;}
-  .summary-note{max-width:55%;}
-  .toolbar .btn{min-height:44px;}
-  .overlay-box{max-width:94%;padding:22px 18px;}
-}
-@media (pointer:coarse){
-  .btn,.gl-btn,.gl-mini,.llm-check,.overlay-link{min-height:44px;}
-  .seg-item{min-height:44px;}
-}
-
-/* ============================================================
-   P1-7 移动端：对局设置底部抽屉 + 主操作固定栏
-   仅 ≤760px 生效；桌面仍保留右栏设置与卡片内工具栏。
-   ============================================================ */
-@media (max-width:760px){
-  /* 给固定操作栏留出安全区，避免遮住棋谱提示/盲棋输入 */
-  #view-game{padding-bottom:calc(82px + env(safe-area-inset-bottom,0px));}
-  #view-game .board-card>.toolbar{display:none;}
-
-  .game-panel-mask{
-    display:block;position:fixed;inset:0;z-index:90;width:100%;height:100%;
-    border:0;padding:0;background:rgba(4,7,16,.62);backdrop-filter:blur(3px);
-    opacity:0;visibility:hidden;transition:opacity .24s ease,visibility .24s ease;
-    -webkit-tap-highlight-color:transparent;
-  }
-  body.game-panel-open .game-panel-mask{opacity:1;visibility:visible;}
-
-  #gamePanel{
-    position:fixed;left:0;right:0;bottom:0;z-index:95;
-    max-height:86vh;overflow-y:auto;overscroll-behavior:contain;
-    gap:12px;padding:0 14px calc(18px + env(safe-area-inset-bottom,0px));
-    border:1px solid var(--gold-line);border-bottom:0;border-radius:18px 18px 0 0;
-    background:linear-gradient(180deg,rgba(27,36,65,.99),rgba(10,15,30,.995));
-    box-shadow:0 -22px 70px rgba(0,0,0,.62);
-    transform:translateY(105%);visibility:hidden;
-    transition:transform .28s cubic-bezier(.22,.8,.28,1),visibility .28s;
-  }
-  #gamePanel.on{transform:translateY(0);visibility:visible;}
-  body.game-panel-open{overflow:hidden;}
-
-  .game-panel-head{
-    display:flex;align-items:center;justify-content:space-between;gap:12px;
-    position:sticky;top:0;z-index:2;margin:0 -14px;padding:16px 14px 11px;
-    border-bottom:1px solid var(--line);
-    background:linear-gradient(180deg,rgba(27,36,65,.995),rgba(24,32,58,.97));
-    backdrop-filter:blur(12px);
-  }
-  .game-panel-head::before{
-    content:"";position:absolute;left:50%;top:6px;width:36px;height:3px;border-radius:2px;
-    background:rgba(232,197,132,.3);transform:translateX(-50%);
-  }
-  .game-panel-titlewrap{display:flex;flex-direction:column;gap:2px;min-width:0;}
-  .game-panel-titlewrap b{font-family:var(--serif);font-size:17px;letter-spacing:.04em;color:var(--text);}
-  .game-panel-titlewrap span{font-size:10px;color:var(--sub);}
-  .game-panel-close{
-    flex:none;min-width:64px;min-height:36px;padding:6px 14px;border-radius:10px;
-    border:1px solid var(--gold-line);background:var(--gold-soft);color:var(--gold);
-    font-size:12px;font-weight:700;cursor:pointer;
-  }
-  .game-panel-close:active{background:var(--gold);color:#181208;}
-
-  #gamePanel .card{padding:14px;border-radius:13px;}
-  #gamePanel .card-title{margin-bottom:10px;}
-  .game-panel-head+.card{padding-top:14px;}
-  .game-panel-head+.card .card-title{display:none;}
-  #gamePanel .settings-group>.card{margin:0 6px 6px;}
-  #gamePanel .summary-note{max-width:52%;}
-
-  .mobile-action-bar{
-    display:flex;align-items:stretch;gap:5px;
-    position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));
-    z-index:80;padding:6px;border-radius:16px;
-    border:1px solid rgba(232,197,132,.24);
-    background:linear-gradient(180deg,rgba(20,28,52,.96),rgba(9,13,26,.985));
-    box-shadow:0 12px 38px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.04);
-    backdrop-filter:blur(16px);
-  }
-  .mab-btn{
-    flex:1 1 0;min-width:0;min-height:48px;padding:5px 2px;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-    border:1px solid transparent;border-radius:11px;background:transparent;
-    color:var(--sub);font-size:10px;font-weight:650;line-height:1;cursor:pointer;
-    -webkit-tap-highlight-color:transparent;transition:background .18s,color .18s,opacity .18s;
-  }
-  .mab-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;}
-  .mab-btn span{white-space:nowrap;}
-  .mab-btn:active{background:rgba(255,255,255,.06);color:var(--text);}
-  .mab-btn.primary{
-    flex:1.35 1 0;color:#181208;
-    background:linear-gradient(135deg,var(--gold),var(--gold-d));
-    box-shadow:0 4px 14px rgba(232,197,132,.22);
-  }
-  .mab-btn.primary:active{filter:brightness(1.06);}
-  .mab-btn.danger{color:#e88989;}
-  .mab-btn:disabled{opacity:.35;cursor:not-allowed;box-shadow:none;}
-  .mab-btn:disabled:active{background:transparent;color:var(--sub);}
-  .mab-btn.primary:disabled{color:rgba(24,18,8,.65);background:rgba(232,197,132,.35);}
-}
-@media (max-width:380px){
-  .mobile-action-bar{gap:3px;left:8px;right:8px;}
-  .mab-btn{font-size:9px;}
-  .mab-btn svg{width:17px;height:17px;}
-}
 
 </style>
 </head>
@@ -1725,15 +1592,7 @@ header::after{
         </div>
       </div>
 
-      <button class="game-panel-mask" id="gamePanelMask" type="button" aria-label="关闭对局设置" tabindex="-1"></button>
-      <aside class="panel" id="gamePanel" role="dialog" aria-labelledby="gamePanelTitle">
-        <div class="game-panel-head">
-          <div class="game-panel-titlewrap">
-            <b id="gamePanelTitle">对局设置</b>
-            <span>调整后立即生效</span>
-          </div>
-          <button class="game-panel-close" id="gamePanelClose" type="button" aria-label="关闭对局设置">完成</button>
-        </div>
+      <aside class="panel" id="gamePanel" aria-label="对局设置">
         <div class="card">
           <div class="card-title">对弈设置</div>
           <div class="row-label">对战模式</div>
@@ -1845,32 +1704,6 @@ header::after{
           </div>
         </div>
       </aside>
-    </div>
-    <div class="mobile-action-bar" id="mobileActionBar" role="toolbar" aria-label="对局快捷操作">
-      <button class="mab-btn primary" id="mBtnPrimary" type="button" aria-label="开始对局">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-        <span id="mBtnPrimaryLabel">开始对局</span>
-      </button>
-      <button class="mab-btn" id="mBtnUndo" type="button" aria-label="悔棋">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
-        <span>悔棋</span>
-      </button>
-      <button class="mab-btn" id="mBtnHint" type="button" aria-label="提示">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.4 1 1.1 1 1.8v.5h6v-.5c0-.7.4-1.4 1-1.8A7 7 0 0 0 12 2z"/></svg>
-        <span>提示</span>
-      </button>
-      <button class="mab-btn" id="mBtnFavorite" type="button" aria-label="收藏本局">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-        <span>收藏</span>
-      </button>
-      <button class="mab-btn danger" id="mBtnResign" type="button" aria-label="认输">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v4"/><path d="M12 16h.01"/><circle cx="12" cy="12" r="10"/></svg>
-        <span>认输</span>
-      </button>
-      <button class="mab-btn" id="mBtnPanel" type="button" aria-label="打开对局设置" aria-controls="gamePanel" aria-expanded="false">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        <span>设置</span>
-      </button>
     </div>
     <!-- 中途续盘：检测到未终局草稿时询问（resume.js 自绑定，固定层覆盖全屏） -->
     <div class="overlay resume-overlay" id="resumeOverlay" role="dialog" aria-modal="true" aria-label="继续未完成的对局">
@@ -2097,6 +1930,60 @@ header::after{
             <button class="btn primary" id="btTrainCollect" type="button">本地自对弈 3 局</button>
           </div>
           <div class="bt-train-foot">样本来自 SQLite AI 对局（含 moves / 胜率轨迹 / 开局），可直接用于离线蒸馏与回归。</div>
+        </div>
+        <div class="card">
+          <div class="card-title">后台队列 · 离线引擎</div>
+          <div class="bt-queue">
+            <div class="bt-queue-note">任务在本地代理里运行，页面关闭后继续；保存样本会写入 line-eval 轨迹。</div>
+            <div class="bt-queue-form">
+              <label class="bt-queue-field">黑方
+                <select id="spqBlack" aria-label="后台任务黑方引擎">
+                  <option value="rapfi" selected>Rapfi</option>
+                  <option value="rapfi25">Rapfi 2025</option>
+                  <option value="yixin18">弈心 2018</option>
+                  <option value="fusion">融合·自研</option>
+                  <option value="figrid">FIGRID</option>
+                </select>
+              </label>
+              <label class="bt-queue-field">白方
+                <select id="spqWhite" aria-label="后台任务白方引擎">
+                  <option value="rapfi">Rapfi</option>
+                  <option value="rapfi25">Rapfi 2025</option>
+                  <option value="yixin18" selected>弈心 2018</option>
+                  <option value="fusion">融合·自研</option>
+                  <option value="figrid">FIGRID</option>
+                </select>
+              </label>
+              <label class="bt-queue-field">局数
+                <select id="spqGames" aria-label="后台任务局数">
+                  <option value="1">1 局</option>
+                  <option value="3" selected>3 局</option>
+                  <option value="5">5 局</option>
+                  <option value="10">10 局</option>
+                  <option value="20">20 局</option>
+                  <option value="50">50 局</option>
+                </select>
+              </label>
+              <label class="bt-queue-field">每手
+                <select id="spqTime" aria-label="后台任务每手思考时间">
+                  <option value="500">0.5 秒</option>
+                  <option value="1000">1 秒</option>
+                  <option value="2000" selected>2 秒</option>
+                  <option value="5000">5 秒</option>
+                </select>
+              </label>
+            </div>
+            <div class="bt-queue-checks">
+              <label><input type="checkbox" id="spqForbid"> 黑棋禁手</label>
+              <label title="写入 line-eval 胜率轨迹，可在训练实验室按来源导出"><input type="checkbox" id="spqSave"> 保存训练样本</label>
+            </div>
+            <div class="bt-queue-actions">
+              <button class="btn primary" id="spqStart" type="button">启动后台队列</button>
+              <button class="btn danger" id="spqCancel" type="button" disabled>取消当前任务</button>
+            </div>
+            <div class="bt-queue-current" id="spqCurrent">—</div>
+            <div class="bt-queue-list" id="spqList">—</div>
+          </div>
         </div>
         <div class="card">
           <div class="card-title">战报 · SQLite 存档</div>
@@ -7401,7 +7288,6 @@ function renderGameUI(){
   if(_bh) _bh.disabled = _hintDisabled;
   const _resignDisabled = Game.over || !Game.history.length || (Game.mode==="ai" && Game.turn!==Game.playerColor && !Game.started);
   $("btnResign").disabled = _resignDisabled;
-  _syncMobileGameBar(_undoDisabled, _hintDisabled, _resignDisabled);
   const startBtn = $("btnStartGame");
   startBtn.textContent = Game.over ? "再来一局" : (Game.started ? "对局中" : "开始对局");
   startBtn.disabled = Game.started && !Game.over;
@@ -7483,62 +7369,6 @@ function stopAIThinking(){
   }
   const btn = $("btnCancelAI");
   if(btn){ btn.hidden = true; btn.disabled = false; btn.textContent = "取消并兜底"; }
-}
-
-/* ---- 移动端快捷操作栏 ----
-   按钮本身复用桌面 toolbar 的真实处理器，这里只同步文案与可用性，
-   避免两套状态各走一条逻辑。 */
-function _syncMobileGameBar(undoDisabled, hintDisabled, resignDisabled){
-  const primary = $("mBtnPrimary");
-  if(primary){
-    const label = Game.over ? "再来一局" : (Game.started ? "新开局" : "开始对局");
-    const text = $("mBtnPrimaryLabel");
-    if(text) text.textContent = label;
-    primary.setAttribute("aria-label", label);
-  }
-  const undo = $("mBtnUndo"); if(undo) undo.disabled = !!undoDisabled;
-  const hint = $("mBtnHint"); if(hint) hint.disabled = !!hintDisabled;
-  const resign = $("mBtnResign"); if(resign) resign.disabled = !!resignDisabled;
-}
-
-/* ---- 移动端对局设置抽屉 ----
-   复用同一个 #gamePanel 节点：桌面仍是右栏，手机变成底部抽屉，
-   不复制表单、不产生两套 ID；关闭时移出可访问树。 */
-function openGamePanel(){
-  const panel = $("gamePanel");
-  if(!panel) return;
-  panel.classList.add("on");
-  panel.setAttribute("aria-modal", "true");
-  panel.setAttribute("aria-labelledby", "gamePanelTitle");
-  document.body.classList.add("game-panel-open");
-  const mask = $("gamePanelMask");
-  if(mask) mask.setAttribute("aria-hidden", "false");
-  const trigger = $("mBtnPanel");
-  if(trigger) trigger.setAttribute("aria-expanded", "true");
-  setTimeout(function(){
-    const close = $("gamePanelClose");
-    if(close && document.body.classList.contains("game-panel-open")){
-      try{ close.focus({ preventScroll:true }); }catch(e){ close.focus(); }
-    }
-  }, 60);
-}
-function closeGamePanel(){
-  const panel = $("gamePanel");
-  if(!panel) return;
-  const wasOpen = panel.classList.contains("on");
-  panel.classList.remove("on");
-  panel.removeAttribute("aria-modal");
-  panel.setAttribute("aria-labelledby", "gamePanelTitle");
-  document.body.classList.remove("game-panel-open");
-  const mask = $("gamePanelMask");
-  if(mask) mask.setAttribute("aria-hidden", "true");
-  const trigger = $("mBtnPanel");
-  if(trigger){
-    trigger.setAttribute("aria-expanded", "false");
-    if(wasOpen){
-      try{ trigger.focus({ preventScroll:true }); }catch(e){ trigger.focus(); }
-    }
-  }
 }
 
 /* ---- 实时胜率（黑方视角）----
@@ -7765,67 +7595,15 @@ function bindBoardTheme(){
   repaint();
 }
 
-/* 触控落子：按下预览、拖动微调、抬起确认；阻止随后合成的 click 造成双重落子。 */
-var TouchBoard = { active:false, id:null, savedHint:null, suppressUntil:0 };
-function bindTouchBoardInput(){
+/* 棋盘落子：桌面鼠标 / 触控笔统一走 click，坐标换算在 onBoardClick 内完成。 */
+function bindBoardClick(){
   const cv = $("gameCanvas");
   if(!cv) return;
-  cv.addEventListener("click", function(ev){
-    if(Date.now() < TouchBoard.suppressUntil){ ev.preventDefault(); ev.stopPropagation(); return; }
-    onBoardClick(ev);
-  });
-  function coord(ev){
-    const rect = cv.getBoundingClientRect();
-    const bm = boardMetrics(rect.width);
-    return {
-      r: Math.round((ev.clientY - rect.top - bm.pad) / bm.cell),
-      c: Math.round((ev.clientX - rect.left - bm.pad) / bm.cell)
-    };
-  }
-  function preview(ev){
-    const p = coord(ev);
-    if(!inBoard(p.r, p.c) || Game.board[p.r][p.c]) return;
-    Game._hint = { r:p.r, c:p.c };
-    renderGameCanvas();
-  }
-  function finish(cancel){
-    if(!TouchBoard.active) return;
-    const saved = TouchBoard.savedHint;
-    TouchBoard.active = false;
-    TouchBoard.id = null;
-    TouchBoard.savedHint = null;
-    Game._hint = saved || null;
-    if(cancel) renderGameCanvas();
-  }
-  cv.addEventListener("pointerdown", function(ev){
-    if(ev.pointerType !== "touch" || Game.thinking || !Game.started || !isPlayerTurn()) return;
-    ev.preventDefault();
-    TouchBoard.active = true;
-    TouchBoard.id = ev.pointerId;
-    TouchBoard.savedHint = Game._hint ? { r:Game._hint.r, c:Game._hint.c } : null;
-    try{ cv.setPointerCapture(ev.pointerId); }catch(e){}
-    preview(ev);
-  });
-  cv.addEventListener("pointermove", function(ev){
-    if(!TouchBoard.active || ev.pointerId !== TouchBoard.id) return;
-    ev.preventDefault();
-    preview(ev);
-  });
-  cv.addEventListener("pointerup", function(ev){
-    if(!TouchBoard.active || ev.pointerId !== TouchBoard.id) return;
-    ev.preventDefault();
-    TouchBoard.suppressUntil = Date.now() + 450;
-    finish(false);
-    try{ cv.releasePointerCapture(ev.pointerId); }catch(e){}
-    onBoardClick(ev);
-  });
-  cv.addEventListener("pointercancel", function(ev){
-    if(ev.pointerId === TouchBoard.id) finish(true);
-  });
+  cv.addEventListener("click", onBoardClick);
 }
 
 function bindGameUI(){
-  bindTouchBoardInput();
+  bindBoardClick();
   bindBoardTheme();
   // 自适应对手开关（P2f）：幂等绑定 + 同步提示
   if(typeof bindEloUI === "function") bindEloUI();
@@ -8015,43 +7793,6 @@ function bindGameUI(){
   const btnFavorite = $("btnFavorite");
   if(btnFavorite) btnFavorite.addEventListener("click", toggleFavorite);
 
-  /* 移动端快捷栏：复用桌面按钮的真实处理器，不复制业务逻辑 */
-  const mBtnPrimary = $("mBtnPrimary");
-  if(mBtnPrimary) mBtnPrimary.addEventListener("click", () => {
-    if(Game.started && !Game.over){
-      resetGame();                       // 对局中：主按钮语义为“新开局”
-      return;
-    }
-    const start = $("btnStartGame");
-    if(start) start.click();            // 未开始 / 已结束：开始或再来一局
-  });
-  const _bindMobileAction = (mobileId, desktopId) => {
-    const mb = $(mobileId), db = $(desktopId);
-    if(!mb) return;
-    mb.addEventListener("click", () => { if(db) db.click(); });
-  };
-  _bindMobileAction("mBtnUndo", "btnUndo");
-  _bindMobileAction("mBtnHint", "btnHint");
-  _bindMobileAction("mBtnFavorite", "btnFavorite");
-  _bindMobileAction("mBtnResign", "btnResign");
-
-  const mBtnPanel = $("mBtnPanel");
-  if(mBtnPanel) mBtnPanel.addEventListener("click", () => {
-    const panel = $("gamePanel");
-    if(panel && panel.classList.contains("on")) closeGamePanel();
-    else openGamePanel();
-  });
-  const gamePanelMask = $("gamePanelMask");
-  if(gamePanelMask) gamePanelMask.addEventListener("click", closeGamePanel);
-  const gamePanelClose = $("gamePanelClose");
-  if(gamePanelClose) gamePanelClose.addEventListener("click", closeGamePanel);
-  try{
-    const desktopMq = window.matchMedia("(min-width:761px)");
-    const onDesktop = e => { if(e.matches) closeGamePanel(); };
-    if(desktopMq.addEventListener) desktopMq.addEventListener("change", onDesktop);
-    else if(desktopMq.addListener) desktopMq.addListener(onDesktop);
-  }catch(e){}
-
   // 复盘面板
   $("reviewAgain").addEventListener("click", () => { $("reviewOverlay").classList.remove("on"); resetGame(); });
   $("reviewClose").addEventListener("click", closeReview);
@@ -8095,8 +7836,7 @@ function bindGameUI(){
   });
   document.addEventListener("keydown", e => {
     if(e.key === "Escape"){
-      if($("gamePanel") && $("gamePanel").classList.contains("on")) closeGamePanel();
-      else if($("reviewOverlay").classList.contains("on")) closeReview();
+      if($("reviewOverlay").classList.contains("on")) closeReview();
       else hideOverlay();
     }
   });
@@ -10397,6 +10137,284 @@ function bindTrainUI(){
   if(csv) csv.addEventListener("click", function(){ trainExport("csv"); });
   if(collect) collect.addEventListener("click", trainCollectLocal);
   refreshTrainPanel();
+}
+
+/* ================================================================
+   后台自对弈队列（P2-9 v3）：把 /selfplay/* 从“只有 API”变成可用界面
+   ----------------------------------------------------------------
+   设计边界：
+   1. 只调度离线引擎（rapfi / rapfi25 / yixin18 / fusion / figrid），
+      不把 dsp / local 塞进后台队列，避免与玩家对局抢 Worker；
+   2. 任务在本地代理进程里跑，页面关闭后继续；本模块只负责启动、
+      轮询进度、取消与展示最近任务，不复制引擎协议；
+   3. 保存训练样本默认关闭；开启后由服务端生成 line-eval 轨迹并写库，
+      完成后自动刷新训练卡统计。
+   ================================================================ */
+const SPQ = { timer: 0, busy: false, jobs: [], activeId: 0, starting: false };
+
+const SPQ_ENGINES = [
+  { id: "rapfi", label: "Rapfi" },
+  { id: "rapfi25", label: "Rapfi 2025" },
+  { id: "yixin18", label: "弈心 2018" },
+  { id: "fusion", label: "融合·自研" },
+  { id: "figrid", label: "FIGRID" },
+];
+
+const SPQ_STATUS = {
+  queued: "排队中",
+  running: "运行中",
+  done: "已完成",
+  cancelled: "已取消",
+  failed: "失败",
+};
+
+function spqEngineLabel(id){
+  for(let i = 0; i < SPQ_ENGINES.length; i++){
+    if(SPQ_ENGINES[i].id === id) return SPQ_ENGINES[i].label;
+  }
+  return String(id || "—");
+}
+
+function spqStatusLabel(status){
+  return SPQ_STATUS[status] || String(status || "未知");
+}
+
+function spqClampInt(value, fallback, lo, hi){
+  const n = parseInt(value, 10);
+  if(!isFinite(n)) return fallback;
+  return Math.max(lo, Math.min(hi, n));
+}
+
+/* 纯函数：把界面/接口原始值收敛成 /selfplay/start 的合法入参。
+   服务端仍会二次校验；这里只保证用户不会因为少填一项而吃到 400。 */
+function spqNormalizeConfig(raw){
+  raw = raw || {};
+  const save = !!raw.save_games;
+  return {
+    black_ai: raw.black_ai || "rapfi",
+    white_ai: raw.white_ai || "yixin18",
+    games: spqClampInt(raw.games, 1, 1, 81),
+    timeout_ms: spqClampInt(raw.timeout_ms, 2000, 100, 300000),
+    forbid: !!raw.forbid,
+    save_games: save,
+    trace: save ? "line" : "none",
+  };
+}
+
+function spqConfigFromUI(){
+  const val = function(id, fallback){
+    const el = $(id);
+    return el ? el.value : fallback;
+  };
+  const checked = function(id){
+    const el = $(id);
+    return !!(el && el.checked);
+  };
+  return spqNormalizeConfig({
+    black_ai: val("spqBlack", "rapfi"),
+    white_ai: val("spqWhite", "yixin18"),
+    games: val("spqGames", 1),
+    timeout_ms: val("spqTime", 2000),
+    forbid: checked("spqForbid"),
+    save_games: checked("spqSave"),
+  });
+}
+
+/* 任务结果摘要：只展示能判断样本质量的数字，不拼接服务端自由文本。 */
+function spqSummary(job){
+  const stats = job && job.result && job.result.stats;
+  if(!stats) return "";
+  const parts = [
+    "黑 " + (stats.black_wins || 0),
+    "白 " + (stats.white_wins || 0),
+    "和 " + (stats.draws || 0),
+  ];
+  if(stats.illegal) parts.push("异常 " + stats.illegal);
+  if(stats.saved) parts.push("入库 " + stats.saved);
+  if(stats.duplicates) parts.push("重复 " + stats.duplicates);
+  if(stats.save_errors) parts.push("写库失败 " + stats.save_errors);
+  return parts.join(" · ");
+}
+
+function spqProgress(job){
+  const total = Math.max(1, parseInt(job && job.total, 10) || 1);
+  const done = Math.max(0, Math.min(total, parseInt(job && job.done, 10) || 0));
+  return { done: done, total: total, pct: Math.round(done * 100 / total) };
+}
+
+function spqActiveJob(jobs){
+  const list = jobs || [];
+  for(let i = 0; i < list.length; i++){
+    if(list[i] && list[i].status === "running") return list[i];
+  }
+  for(let i = 0; i < list.length; i++){
+    if(list[i] && list[i].status === "queued") return list[i];
+  }
+  return null;
+}
+
+function spqPost(path, body){
+  return fetch(LLM_PROXY + path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body || {}),
+  }).then(function(resp){ return resp.json(); });
+}
+
+function spqEsc(value){
+  return String(value == null ? "" : value).replace(/[&<>"']/g, function(ch){
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+  });
+}
+
+function spqSetCurrent(html){
+  const el = $("spqCurrent");
+  if(el) el.innerHTML = html;
+}
+
+function spqRenderError(message){
+  SPQ.activeId = 0;
+  spqStopPoll();
+  spqSetCurrent('<span class="bt-queue-empty">' + message + '</span>');
+  const cancel = $("spqCancel");
+  if(cancel) cancel.disabled = true;
+}
+
+function spqRenderJobs(jobs){
+  SPQ.jobs = jobs || [];
+  const active = spqActiveJob(SPQ.jobs);
+  const hadActive = !!SPQ.activeId;
+  SPQ.activeId = active ? active.id : 0;
+
+  const cancel = $("spqCancel");
+  if(cancel) cancel.disabled = !active;
+
+  if(active){
+    const p = spqProgress(active);
+    const summary = spqSummary(active);
+    spqSetCurrent(
+      '<div><b>#' + active.id + ' · ' + spqStatusLabel(active.status) + '</b> · '
+      + spqEngineLabel(active.black_ai) + ' vs ' + spqEngineLabel(active.white_ai) + '</div>'
+      + '<div>' + p.done + ' / ' + p.total + ' 局' + (summary ? ' · ' + summary : '') + '</div>'
+      + '<div class="bt-queue-bar"><i style="width:' + p.pct + '%"></i></div>'
+    );
+    spqStartPoll();
+  }else if(SPQ.jobs.length){
+    const last = SPQ.jobs[0];
+    const summary = spqSummary(last);
+    spqSetCurrent(
+      '<div><b>#' + last.id + ' · ' + spqStatusLabel(last.status) + '</b> · '
+      + spqEngineLabel(last.black_ai) + ' vs ' + spqEngineLabel(last.white_ai) + '</div>'
+      + '<div>' + (summary || (last.error ? '任务失败' : '等待开始')) + '</div>'
+    );
+    spqStopPoll();
+  }else{
+    spqSetCurrent('<span class="bt-queue-empty">暂无任务。选择双方引擎后启动，页面关闭也会继续跑。</span>');
+    spqStopPoll();
+  }
+
+  spqRenderList(SPQ.jobs);
+  if(hadActive && !active){
+    /* 任务刚结束：训练样本可能已落库，刷新同页统计与战报。 */
+    if(typeof refreshTrainPanel === "function") refreshTrainPanel();
+    if(typeof refreshBattleGames === "function") refreshBattleGames();
+  }
+}
+
+function spqRenderList(jobs){
+  const el = $("spqList");
+  if(!el) return;
+  if(!jobs || !jobs.length){ el.textContent = "—"; return; }
+  const rows = jobs.slice(0, 8).map(function(job){
+    const p = spqProgress(job);
+    const st = job.status || "unknown";
+    const detail = st === "done" ? spqSummary(job) : (p.done + "/" + p.total + " 局");
+    return '<div class="bt-queue-row" title="' + spqEsc(job.error || "") + '">'
+      + '<span><b>#' + job.id + '</b> ' + spqEngineLabel(job.black_ai) + ' vs ' + spqEngineLabel(job.white_ai) + '</span>'
+      + '<span class="bt-queue-detail">' + (detail || "") + '</span>'
+      + '<span class="st ' + st + '">' + spqStatusLabel(st) + '</span>'
+      + '</div>';
+  });
+  el.innerHTML = rows.join("");
+}
+
+function spqStartPoll(){
+  if(SPQ.timer) return;
+  SPQ.timer = setInterval(function(){ refreshSelfplayQueue(true); }, 1600);
+}
+
+function spqStopPoll(){
+  if(SPQ.timer){ clearInterval(SPQ.timer); SPQ.timer = 0; }
+}
+
+async function refreshSelfplayQueue(silent){
+  if(SPQ.busy) return;
+  SPQ.busy = true;
+  try{
+    const data = await spqPost("/selfplay/jobs", { limit: 10 });
+    if(!data || !data.ok){
+      spqRenderError("读取失败：当前代理版本不支持后台队列");
+      return;
+    }
+    spqRenderJobs(data.list || []);
+  }catch(e){
+    if(!silent) spqRenderError("代理未连接，启动代理后可查看后台任务");
+    else spqStopPoll();
+  }finally{
+    SPQ.busy = false;
+  }
+}
+
+async function spqStart(){
+  if(SPQ.starting) return;
+  const cfg = spqConfigFromUI();
+  const btn = $("spqStart");
+  const old = btn ? btn.textContent : "";
+  SPQ.starting = true;
+  if(btn){ btn.disabled = true; btn.textContent = "启动中…"; }
+  try{
+    const data = await spqPost("/selfplay/start", cfg);
+    if(!data || !data.ok){
+      if(typeof toast === "function") toast("启动失败：" + ((data && data.err) || "代理未连接"));
+      return;
+    }
+    const job = data.job || {};
+    if(typeof toast === "function"){
+      toast("后台任务 #" + job.id + " 已入队：" + spqEngineLabel(cfg.black_ai) + " vs " + spqEngineLabel(cfg.white_ai));
+    }
+    await refreshSelfplayQueue(true);
+  }catch(e){
+    if(typeof toast === "function") toast("启动失败：代理未连接");
+  }finally{
+    SPQ.starting = false;
+    if(btn){ btn.disabled = false; btn.textContent = old; }
+  }
+}
+
+async function spqCancel(){
+  if(!SPQ.activeId) return;
+  const id = SPQ.activeId;
+  const btn = $("spqCancel");
+  if(btn) btn.disabled = true;
+  try{
+    const data = await spqPost("/selfplay/cancel", { id: id });
+    if(data && data.ok){
+      if(typeof toast === "function") toast("已取消后台任务 #" + id + "，已完成的局保留");
+    }else if(typeof toast === "function"){
+      toast("取消失败：" + ((data && data.err) || "代理未连接"));
+    }
+  }catch(e){
+    if(typeof toast === "function") toast("取消失败：代理未连接");
+  }finally{
+    await refreshSelfplayQueue(true);
+  }
+}
+
+function bindSelfplayQueue(){
+  const start = $("spqStart");
+  const cancel = $("spqCancel");
+  if(start) start.addEventListener("click", spqStart);
+  if(cancel) cancel.addEventListener("click", spqCancel);
 }
 
 /* ================================================================
@@ -26331,7 +26349,7 @@ const GA = (function(){
 const VIEWS = [
   { id: "game",   label: "对局",       mount: function(){ renderGameCanvas(); if(typeof resumeOffer === "function") resumeOffer(); } },
   { id: "learn",  label: "训练",       mount: function(){ renderLessonList(); renderLesson(); if(typeof pzRenderReviewBadges === "function") pzRenderReviewBadges(); } },
-  { id: "battle", label: "AI 实验室",  mount: function(){ renderBattle(); if(typeof renderEloBoard === "function") renderEloBoard(); if(typeof refreshTrainPanel === "function") refreshTrainPanel(); } },
+  { id: "battle", label: "AI 实验室",  mount: function(){ renderBattle(); if(typeof renderEloBoard === "function") renderEloBoard(); if(typeof refreshTrainPanel === "function") refreshTrainPanel(); if(typeof refreshSelfplayQueue === "function") refreshSelfplayQueue(); }, unmount: function(){ if(typeof spqStopPoll === "function") spqStopPoll(); } },
   { id: "puzzle", label: "残局",       mount: function(){ renderPuzzle(); }, unmount: function(){ if(typeof PuzzleStopTimer === "function") PuzzleStopTimer(); } },
   { id: "lab",    label: "局面研究",   mount: function(){ renderLab(); } },
   { id: "report", label: "成长",       mount: function(){ renderReport(); }, unmount: function(){ if(typeof glStop === "function") glStop(); } },
@@ -26372,8 +26390,6 @@ function showView(id, opts){
   opts = opts || {};
   var next = viewById(id) || VIEWS[0];
   if(!next) return null;
-  /* 移动端对局设置是底部抽屉：切走视图时先收起，避免遮罩盖住新页面 */
-  if(typeof closeGamePanel === "function") closeGamePanel();
   if(ViewRouter.current === next.id && !opts.force) return next.id;
 
   var prev = viewById(ViewRouter.current);
@@ -26450,6 +26466,7 @@ bindResize($("gameCanvas"), $("gameBoardWrap"), renderGameCanvas);
 bindResize($("learnCanvas"), $("learnBoardWrap"), renderLessonBoard);
 bindBattleUI();
 if(typeof bindTrainUI === "function") bindTrainUI();
+if(typeof bindSelfplayQueue === "function") bindSelfplayQueue();
 bindResize($("battleCanvas"), $("battleBoardWrap"), renderBattle);
 bindPuzzleUI();
 bindResize($("puzzleCanvas"), $("puzzleBoardWrap"), renderPuzzle);

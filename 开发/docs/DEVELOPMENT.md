@@ -56,13 +56,13 @@ node tests/run_all.js                  # 跨平台一键
 单元测试管不到「点了按钮到底有没有反应」，这一层用真实浏览器补齐：
 
 ```bash
-python scripts/run_e2e.py       # 自动起代理 + 23 组 244 条 headless 回归 + 移动端门禁 + 清理进程树
+python scripts/run_e2e.py       # 自动起代理 + 23 组 244 条 headless 回归 + 清理进程树
 # 或手动：
 pythonw gomoku_llm_server.py
 cd tests/e2e && node e2e.js
 ```
 
-- 最终发版用 `release_full.bat`：先跑 `release.bat` 打包，再跑 `run_e2e.py` 页面回归与移动端门禁。
+- 最终发版用 `release_full.bat`：先跑 `release.bat` 打包，再跑 `run_e2e.py` 页面回归。
 - 产出 `docs/TEST_REPORT_FULL_<日期>.md`（汇总）、`docs/e2e_results_<日期>.json`（逐项原始数据，**每写完一条就落盘**）、`_shots/e2e_<日期>/`（分组截屏）。
 - 改完页面建议跑一遍；**已知缺陷位置都有回归门禁用例**，改回旧写法会立刻变红。
 - 三个必踩的坑（headless 默认视口只有 762×428、切分段会 `resetGame()`、AI 回合是异步的）见 `tests/e2e/README.md`。

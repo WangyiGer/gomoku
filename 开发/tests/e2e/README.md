@@ -29,9 +29,6 @@ node e2e.js
 > `run_e2e.py` 会先检查 8766 端口：已有健康代理则复用；没有则启动项目自带代理，结束时用
 > `taskkill /T` 清理整棵进程树，不会留下引擎子进程。
 >
-> 页面回归结束后，`run_e2e.py` 还会调用 `scripts/verify_mobile.js`，在 390×844 / 360×800 / 768×1024
-> 下检查无横向溢出、6 个 tab 可见、六视图可切换、设置面板可开关，并复用同一个代理。
-
 ## 产出
 
 | 产物 | 路径 |
@@ -39,9 +36,6 @@ node e2e.js
 | 汇总报告 | `docs/TEST_REPORT_FULL_<DATE>.md` |
 | 逐项原始结果 | `docs/e2e_results_<DATE>.json`（每写完一条就落盘，进程中断也不丢数据） |
 | 分组截屏 | `_shots/e2e_<DATE>/*.png` |
-| 移动端门禁图 | `logs/mobile_gate_390.png` |
-| P1-7 移动端对局页/设置抽屉图 | `_shots/p17_mobile_game.png`、`_shots/p17_mobile_settings.png` |
-| 移动端门禁日志 | `logs/release_mobile.log` |
 
 `DATE` 默认取运行当天（本地日期，`YYYYMMDD`）；也可用环境变量 `E2E_DATE=20261203` 固定到指定日期，
 方便在发布记录里复核同一份报告。

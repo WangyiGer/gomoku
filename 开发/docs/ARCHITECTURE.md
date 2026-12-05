@@ -31,7 +31,7 @@ E:\ai开发五子棋\
 │   ├── 五子棋.bat               只拉起并健康检查本地代理，不打开界面
 │   ├── 启动五子棋.vbs           等健康检查后打开 Edge 独立应用窗口
 │   ├── release.bat              快速发版（构建 / 打包 / 启动器 / 引擎冒烟）
-│   ├── release_full.bat         最终发版（release.bat + 244 E2E + 移动端门禁）
+│   ├── release_full.bat         最终发版（release.bat + 244 E2E）
 │   ├── AGENTS.md                AI 编码纪律
 │   ├── src\                     前端源码（唯一修改入口，分层见 §3）
 │   ├── tests\                   测试（unit + 一致性 + 代理 + e2e）
@@ -78,6 +78,7 @@ Worker 段 = `core/consts.js` + `core/rules.js` + `ai/worker.js`（`build.py` �
 | `battle_openings.js` | AI 对战开局采样池：中心 9×9 共 81 个首手，固定种子洗牌；`battleOpeningFor(index)` 按局序取点，批量对局可复现且 A/B 同序配对 |
 | `battle.js` | AI 对战实验室：`Battle`、`battleMoveAI`（按 AI 身份分发）、批量 1–100 局、自动存档、战报统计与提示词 A/B 卡（按 `prompt_version` 汇总 dsp 得分率）；`battleNeedsProxy()` 判定后开局 `waitReady(9000)` 预检，代理离线直接拦下不开局（本地 vs 本地不预检），杜绝非法废局 |
 | `training.js` | 训练实验室：`refreshTrainPanel/renderTrainPanel` 读 `/dataset_stats`，展示样本来源、轨迹来源 chips（Worker / line-eval / 无轨迹）、按来源三行明细表（样本/均手/完整/开局）、81 开局覆盖与分栏完整率；`trainExport` 按 `trace_source` 导出 JSONL/CSV，`trainCollectLocal` 复用 `Battle` 跑 3 局 local vs local；旧代理缺字段时自动隐藏明细/筛选并保留导出 |
+| `selfplay_queue.js` | 后台自对弈队列：`refreshSelfplayQueue` 轮询 `/selfplay/jobs`，`spqStart`/`spqCancel` 调用 `/selfplay/start|cancel`；展示运行中进度、最近 8 条任务与结果摘要，任务结束自动刷新训练卡；只调度离线引擎，默认不写训练库 |
 | `review.js` | 复盘点评的教学内容数据（`LESSONS`） |
 | `learn.js` | 学习界面：课程列表、课程棋盘、分步回放、自动演示 |
 | `progress.js` | 棋力报告：`ProgressCompute`、四维综合段位 `computeSkill`（Elo 对战胜负 + 对手强度 + 走子质量）、`renderReport`、五维雷达（确定性，无随机分）、复盘练习卡 `_renderDrills`（到期 drill，独立于统计） |
@@ -90,7 +91,7 @@ Worker 段 = `core/consts.js` + `core/rules.js` + `ai/worker.js`（`build.py` �
 | 文件 | 职责 |
 |---|---|
 | `board_render.js` | Canvas 棋盘渲染（对局/复盘/学习共用）：`renderCanvas/drawStone/drawMark`、星空星点 `STAR_POINTS`、`bindResize` |
-| `play_ui.js` | 对局界面：`renderGameUI/renderGameCanvas`、实时胜率刷新与渲染、星空背景初始化、`toast`、`bindGameUI`；AI 思考条 `#aiThinkBar` 的计时/阶段/搜索上限，取消按钮显隐由 `thinking` 驱动；移动端 `#mobileActionBar` 与 `#gamePanel` 底部抽屉（`openGamePanel/closeGamePanel`，复用桌面按钮处理器与设置节点，不复制表单） |
+| `play_ui.js` | 对局界面：`renderGameUI/renderGameCanvas`、实时胜率刷新与渲染、星空背景初始化、`toast`、`bindGameUI`；AI 思考条 `#aiThinkBar` 的计时/阶段/搜索上限，取消按钮显隐由 `thinking` 驱动；`#gamePanel` 为桌面右栏设置，不复制表单 |
 | `ui_core.js` | 复盘界面：`Review`、`openReview/renderReviewWith/loadAIReview/closeReview`、快照栏、胜率曲线图 `drawReviewChart` |
 | `llm_status.js` | 状态灯（按难度分流：极限档经 `ProxyHealth` 显示代理就绪状态、5s 轮询；大模型档显示 Key/额度）、自动重连、难度分段同步 `updateDiffSeg`、`switchEngine`；本地档隐藏状态灯。主路径不展示引擎型号，具体引擎只在高级设置。 |
 | `sound.js` | Web Audio 合成落子音效 `playStoneSound` |
@@ -102,7 +103,7 @@ Worker 段 = `core/consts.js` + `core/rules.js` + `ai/worker.js`（`build.py` �
 
 `template.html`（页面骨架 + `@@CSS@@/@@WORKER@@/@@MAIN@@` 三占位符）与 `styles.css` 位于 `src/` 根。
 
-**响应式双形态**：>760px 对局页为棋盘 + 右栏设置，操作按钮在棋盘卡片底部；≤760px 棋盘独占一列，右栏 `#gamePanel` 固定在视口底部作为抽屉（`role=dialog`，打开时锁滚动、焦点陷阱、Esc/遮罩/完成关闭），`#mobileActionBar` 固定在拇指区提供主操作。两套形态共用同一批 DOM 与业务处理器，断点切换时 `matchMedia` 自动收起抽屉。
+**桌面单形态**：对局页为棋盘 + 右栏设置，操作按钮在棋盘卡片底部；仅保留窄窗口（≤960px）下的单列布局，不再提供手机端抽屉或固定操作栏。产品只面向桌面 app（Edge 独立窗口）交付。
 
 ## 4. 四档 AI 与对局数据流
 

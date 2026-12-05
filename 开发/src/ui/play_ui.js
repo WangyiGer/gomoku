@@ -56,7 +56,6 @@ function renderGameUI(){
   if(_bh) _bh.disabled = _hintDisabled;
   const _resignDisabled = Game.over || !Game.history.length || (Game.mode==="ai" && Game.turn!==Game.playerColor && !Game.started);
   $("btnResign").disabled = _resignDisabled;
-  _syncMobileGameBar(_undoDisabled, _hintDisabled, _resignDisabled);
   const startBtn = $("btnStartGame");
   startBtn.textContent = Game.over ? "再来一局" : (Game.started ? "对局中" : "开始对局");
   startBtn.disabled = Game.started && !Game.over;
@@ -138,62 +137,6 @@ function stopAIThinking(){
   }
   const btn = $("btnCancelAI");
   if(btn){ btn.hidden = true; btn.disabled = false; btn.textContent = "取消并兜底"; }
-}
-
-/* ---- 移动端快捷操作栏 ----
-   按钮本身复用桌面 toolbar 的真实处理器，这里只同步文案与可用性，
-   避免两套状态各走一条逻辑。 */
-function _syncMobileGameBar(undoDisabled, hintDisabled, resignDisabled){
-  const primary = $("mBtnPrimary");
-  if(primary){
-    const label = Game.over ? "再来一局" : (Game.started ? "新开局" : "开始对局");
-    const text = $("mBtnPrimaryLabel");
-    if(text) text.textContent = label;
-    primary.setAttribute("aria-label", label);
-  }
-  const undo = $("mBtnUndo"); if(undo) undo.disabled = !!undoDisabled;
-  const hint = $("mBtnHint"); if(hint) hint.disabled = !!hintDisabled;
-  const resign = $("mBtnResign"); if(resign) resign.disabled = !!resignDisabled;
-}
-
-/* ---- 移动端对局设置抽屉 ----
-   复用同一个 #gamePanel 节点：桌面仍是右栏，手机变成底部抽屉，
-   不复制表单、不产生两套 ID；关闭时移出可访问树。 */
-function openGamePanel(){
-  const panel = $("gamePanel");
-  if(!panel) return;
-  panel.classList.add("on");
-  panel.setAttribute("aria-modal", "true");
-  panel.setAttribute("aria-labelledby", "gamePanelTitle");
-  document.body.classList.add("game-panel-open");
-  const mask = $("gamePanelMask");
-  if(mask) mask.setAttribute("aria-hidden", "false");
-  const trigger = $("mBtnPanel");
-  if(trigger) trigger.setAttribute("aria-expanded", "true");
-  setTimeout(function(){
-    const close = $("gamePanelClose");
-    if(close && document.body.classList.contains("game-panel-open")){
-      try{ close.focus({ preventScroll:true }); }catch(e){ close.focus(); }
-    }
-  }, 60);
-}
-function closeGamePanel(){
-  const panel = $("gamePanel");
-  if(!panel) return;
-  const wasOpen = panel.classList.contains("on");
-  panel.classList.remove("on");
-  panel.removeAttribute("aria-modal");
-  panel.setAttribute("aria-labelledby", "gamePanelTitle");
-  document.body.classList.remove("game-panel-open");
-  const mask = $("gamePanelMask");
-  if(mask) mask.setAttribute("aria-hidden", "true");
-  const trigger = $("mBtnPanel");
-  if(trigger){
-    trigger.setAttribute("aria-expanded", "false");
-    if(wasOpen){
-      try{ trigger.focus({ preventScroll:true }); }catch(e){ trigger.focus(); }
-    }
-  }
 }
 
 /* ---- 实时胜率（黑方视角）----
@@ -420,67 +363,15 @@ function bindBoardTheme(){
   repaint();
 }
 
-/* 触控落子：按下预览、拖动微调、抬起确认；阻止随后合成的 click 造成双重落子。 */
-var TouchBoard = { active:false, id:null, savedHint:null, suppressUntil:0 };
-function bindTouchBoardInput(){
+/* 棋盘落子：桌面鼠标 / 触控笔统一走 click，坐标换算在 onBoardClick 内完成。 */
+function bindBoardClick(){
   const cv = $("gameCanvas");
   if(!cv) return;
-  cv.addEventListener("click", function(ev){
-    if(Date.now() < TouchBoard.suppressUntil){ ev.preventDefault(); ev.stopPropagation(); return; }
-    onBoardClick(ev);
-  });
-  function coord(ev){
-    const rect = cv.getBoundingClientRect();
-    const bm = boardMetrics(rect.width);
-    return {
-      r: Math.round((ev.clientY - rect.top - bm.pad) / bm.cell),
-      c: Math.round((ev.clientX - rect.left - bm.pad) / bm.cell)
-    };
-  }
-  function preview(ev){
-    const p = coord(ev);
-    if(!inBoard(p.r, p.c) || Game.board[p.r][p.c]) return;
-    Game._hint = { r:p.r, c:p.c };
-    renderGameCanvas();
-  }
-  function finish(cancel){
-    if(!TouchBoard.active) return;
-    const saved = TouchBoard.savedHint;
-    TouchBoard.active = false;
-    TouchBoard.id = null;
-    TouchBoard.savedHint = null;
-    Game._hint = saved || null;
-    if(cancel) renderGameCanvas();
-  }
-  cv.addEventListener("pointerdown", function(ev){
-    if(ev.pointerType !== "touch" || Game.thinking || !Game.started || !isPlayerTurn()) return;
-    ev.preventDefault();
-    TouchBoard.active = true;
-    TouchBoard.id = ev.pointerId;
-    TouchBoard.savedHint = Game._hint ? { r:Game._hint.r, c:Game._hint.c } : null;
-    try{ cv.setPointerCapture(ev.pointerId); }catch(e){}
-    preview(ev);
-  });
-  cv.addEventListener("pointermove", function(ev){
-    if(!TouchBoard.active || ev.pointerId !== TouchBoard.id) return;
-    ev.preventDefault();
-    preview(ev);
-  });
-  cv.addEventListener("pointerup", function(ev){
-    if(!TouchBoard.active || ev.pointerId !== TouchBoard.id) return;
-    ev.preventDefault();
-    TouchBoard.suppressUntil = Date.now() + 450;
-    finish(false);
-    try{ cv.releasePointerCapture(ev.pointerId); }catch(e){}
-    onBoardClick(ev);
-  });
-  cv.addEventListener("pointercancel", function(ev){
-    if(ev.pointerId === TouchBoard.id) finish(true);
-  });
+  cv.addEventListener("click", onBoardClick);
 }
 
 function bindGameUI(){
-  bindTouchBoardInput();
+  bindBoardClick();
   bindBoardTheme();
   // 自适应对手开关（P2f）：幂等绑定 + 同步提示
   if(typeof bindEloUI === "function") bindEloUI();
@@ -670,43 +561,6 @@ function bindGameUI(){
   const btnFavorite = $("btnFavorite");
   if(btnFavorite) btnFavorite.addEventListener("click", toggleFavorite);
 
-  /* 移动端快捷栏：复用桌面按钮的真实处理器，不复制业务逻辑 */
-  const mBtnPrimary = $("mBtnPrimary");
-  if(mBtnPrimary) mBtnPrimary.addEventListener("click", () => {
-    if(Game.started && !Game.over){
-      resetGame();                       // 对局中：主按钮语义为“新开局”
-      return;
-    }
-    const start = $("btnStartGame");
-    if(start) start.click();            // 未开始 / 已结束：开始或再来一局
-  });
-  const _bindMobileAction = (mobileId, desktopId) => {
-    const mb = $(mobileId), db = $(desktopId);
-    if(!mb) return;
-    mb.addEventListener("click", () => { if(db) db.click(); });
-  };
-  _bindMobileAction("mBtnUndo", "btnUndo");
-  _bindMobileAction("mBtnHint", "btnHint");
-  _bindMobileAction("mBtnFavorite", "btnFavorite");
-  _bindMobileAction("mBtnResign", "btnResign");
-
-  const mBtnPanel = $("mBtnPanel");
-  if(mBtnPanel) mBtnPanel.addEventListener("click", () => {
-    const panel = $("gamePanel");
-    if(panel && panel.classList.contains("on")) closeGamePanel();
-    else openGamePanel();
-  });
-  const gamePanelMask = $("gamePanelMask");
-  if(gamePanelMask) gamePanelMask.addEventListener("click", closeGamePanel);
-  const gamePanelClose = $("gamePanelClose");
-  if(gamePanelClose) gamePanelClose.addEventListener("click", closeGamePanel);
-  try{
-    const desktopMq = window.matchMedia("(min-width:761px)");
-    const onDesktop = e => { if(e.matches) closeGamePanel(); };
-    if(desktopMq.addEventListener) desktopMq.addEventListener("change", onDesktop);
-    else if(desktopMq.addListener) desktopMq.addListener(onDesktop);
-  }catch(e){}
-
   // 复盘面板
   $("reviewAgain").addEventListener("click", () => { $("reviewOverlay").classList.remove("on"); resetGame(); });
   $("reviewClose").addEventListener("click", closeReview);
@@ -750,8 +604,7 @@ function bindGameUI(){
   });
   document.addEventListener("keydown", e => {
     if(e.key === "Escape"){
-      if($("gamePanel") && $("gamePanel").classList.contains("on")) closeGamePanel();
-      else if($("reviewOverlay").classList.contains("on")) closeReview();
+      if($("reviewOverlay").classList.contains("on")) closeReview();
       else hideOverlay();
     }
   });

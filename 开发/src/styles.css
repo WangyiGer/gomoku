@@ -156,11 +156,6 @@
 .gl-step{font-size:11px;color:var(--sub);min-width:72px;text-align:center;}
 .gl-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;}
 .gl-fav{min-width:96px;}
-@media (max-width:760px){
-  .gl-wrap{grid-template-columns:1fr;}
-  .gl-list{max-height:190px;}
-  .gl-board-wrap{max-width:360px;}
-}
 .rp-mistakes{display:flex;flex-direction:column;gap:8px;}
 .rp-curve{display:block;width:100%;height:auto;border-radius:6px;background:rgba(0,0,0,.18);image-rendering:auto;}
 #rpTrend{width:100%;max-width:640px;height:120px;display:block;}
@@ -333,8 +328,6 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
 
 /* ===== 侧栏 ===== */
 .panel{display:flex;flex-direction:column;gap:20px;}
-/* 移动端底部抽屉与快捷操作栏：桌面不占位、不显示 */
-.game-panel-mask,.game-panel-head,.mobile-action-bar{display:none;}
 /* 大屏（>960px）右侧栏吸顶：内容再长也能随时操作设置，不必来回滚整页 */
 @media (min-width:961px){
   .game-layout .panel{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;padding-right:4px;}
@@ -533,13 +526,6 @@ main{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
   header{padding:14px 16px;}
   .logo .sub{display:none;}
 }
-@media (max-width:520px){
-  .logo h1{font-size:18px;}
-  .tab{padding:8px 14px;font-size:14px;}
-  .lesson-detail{padding:16px;}
-  .overlay-box{padding:22px 26px;}
-}
-
 /* ===== 复盘面板 ===== */
 .review-mask{
   position:fixed;inset:0;display:none;align-items:center;justify-content:center;
@@ -917,11 +903,6 @@ header::after{
 .dsp-status.dsp-ok{color:#7fdc9a;}
 .dsp-status.dsp-warn{color:var(--gold);}
 .dsp-status.dsp-err{color:#ff8b8b;}
-@media (max-width:420px){
-  .dsp-field{flex-direction:column;align-items:stretch;gap:4px;}
-  .dsp-field span{flex:none;}
-}
-
 /* 星点层：冷白星 + 偶发青金流星 */
 .starfield .tw{background:#dfe9ff;box-shadow:0 0 5px rgba(178,202,255,.8);}
 .starfield .meteor{background:linear-gradient(90deg,transparent,rgba(167,214,255,.92));}
@@ -1325,8 +1306,46 @@ header::after{
 .bt-train-actions .btn{padding:7px 6px;font-size:11.5px;}
 .bt-train-actions .btn.primary{grid-column:1 / -1;}
 .bt-train-foot{font-size:10px;color:var(--dim);line-height:1.5;margin-top:7px;}
-@media (max-width:600px){.rp-elo{grid-template-columns:repeat(2,1fr);}}
 
+/* ===== P2-9 v3 后台自对弈队列 ===== */
+.bt-queue{display:flex;flex-direction:column;gap:8px;font-size:11.5px;color:var(--sub);}
+.bt-queue-note{font-size:10px;color:var(--dim);line-height:1.5;}
+.bt-queue-form{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.bt-queue-field{display:flex;flex-direction:column;gap:3px;font-size:10px;color:var(--dim);}
+.bt-queue-field select{
+  width:100%;height:28px;padding:0 7px;border-radius:7px;
+  border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);
+  font-size:11px;outline:none;color-scheme:dark;cursor:pointer;
+}
+.bt-queue-field select:focus{border-color:var(--gold-line);}
+.bt-queue-checks{display:flex;flex-wrap:wrap;gap:12px;font-size:11px;color:var(--sub);}
+.bt-queue-checks label{display:flex;align-items:center;gap:5px;cursor:pointer;}
+.bt-queue-checks input{accent-color:var(--gold);cursor:pointer;}
+.bt-queue-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+.bt-queue-actions .btn{padding:7px 6px;font-size:11.5px;}
+.bt-queue-current{
+  padding:7px 9px;border:1px solid var(--line);border-radius:8px;
+  background:rgba(255,255,255,.025);line-height:1.6;font-size:11px;
+}
+.bt-queue-current b{color:var(--text);font-weight:650;}
+.bt-queue-empty{color:var(--dim);}
+.bt-queue-bar{height:4px;border-radius:2px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:5px;}
+.bt-queue-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold-d));transition:width .3s;}
+.bt-queue-list{display:flex;flex-direction:column;gap:4px;max-height:178px;overflow-y:auto;}
+.bt-queue-list::-webkit-scrollbar{width:6px;}
+.bt-queue-list::-webkit-scrollbar-thumb{background:rgba(128,136,156,.38);border-radius:3px;}
+.bt-queue-row{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:5px 8px;border-radius:6px;background:rgba(255,255,255,.03);font-size:10.5px;
+}
+.bt-queue-row>b{color:var(--text);}
+.bt-queue-detail{flex:1;min-width:0;text-align:right;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.bt-queue-row .st{flex:none;padding:1px 6px;border-radius:999px;border:1px solid var(--line);font-size:9.5px;color:var(--sub);}
+.bt-queue-row .st.queued{color:var(--gold);border-color:var(--gold-line);}
+.bt-queue-row .st.running{color:var(--cyan);border-color:rgba(111,214,232,.35);}
+.bt-queue-row .st.done{color:var(--green);border-color:rgba(124,199,154,.35);}
+.bt-queue-row .st.failed{color:var(--red);border-color:rgba(224,90,74,.4);}
+.bt-queue-row .st.cancelled{color:var(--dim);}
 /* ===== P2 复盘教学：更好的下法 / 复盘练习 ===== */
 .rv-alts{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);}
 .rv-alts-title{font-size:11px;color:var(--dim);margin-bottom:4px;letter-spacing:.5px;}
@@ -1348,40 +1367,6 @@ header::after{
 .rp-drill-row b{display:block;color:var(--text);font-weight:600;}
 .rp-drill-row span{font-size:11px;color:var(--sub);}
 .rp-drill-row .btn{padding:3px 12px;font-size:12px;}
-
-/* ===== 上线补丁：小屏顶栏与页面宽度 =====
-   原顶栏在 390px 视口下由「logo + 6 个 tab + 齿轮」撑到 ~610px，
-   整页横向滚动，移动端无法正常使用。这里让导航在顶栏内部横向滚动，
-   页面本身不再被撑宽；桌面端样式不受影响。 */
-@media (max-width:760px){
-  html,body{max-width:100%;overflow-x:hidden;}
-  header{padding:10px 12px;gap:8px;min-width:0;}
-  .logo{gap:8px;flex:0 1 auto;min-width:0;}
-  .logo-mark{width:30px;height:30px;}
-  .logo h1{font-size:16px;letter-spacing:1px;overflow:hidden;text-overflow:ellipsis;}
-  .logo .sub{display:none;}
-  .nav{
-    flex:1 1 auto;min-width:0;margin-left:0;gap:2px;padding:3px;
-    justify-content:flex-start;overflow-x:auto;overflow-y:hidden;
-    scrollbar-width:none;-ms-overflow-style:none;
-  }
-  .nav::-webkit-scrollbar{display:none;}
-  .tab{flex:0 0 auto;padding:7px 6px;font-size:12px;min-height:34px;}
-  .nav-gear{width:36px;height:36px;min-height:36px;flex:0 0 auto;}
-  main{padding:16px 10px 40px;}
-}
-@media (max-width:420px){
-  .logo h1{max-width:64px;}
-}
-@media (max-width:520px){
-  /* 390px 宽度下保留图标与四个主导航，品牌全称仍在 <title>。 */
-  .logo h1{display:none;}
-  .logo{gap:0;}
-  .ai-think-bar{gap:5px;padding:6px 8px;font-size:11px;}
-  .ai-think-stage{font-size:11px;}
-  .ai-think-meta{font-size:10px;gap:3px;}
-  .ai-think-bar .btn-cancel-ai{padding:2px 7px;font-size:10px;}
-}
 
 /* ============================================================
    第一轮体验优化：四条主路径 / 训练闭环 / 状态与视觉层级
@@ -1479,121 +1464,3 @@ header::after{
 #view-report.library-route #rpGameLib{margin-top:0;}
 .review-foot .btn.primary{order:-1;}
 #reviewDrillTop{min-width:132px;}
-#gameCanvas{touch-action:none;}
-@media (max-width:760px){
-  .view-heading{align-items:flex-start;flex-direction:column;gap:12px;}
-  .view-heading.compact{flex-direction:row;align-items:center;}
-  .view-heading h2{font-size:21px;}
-  .view-tabs{width:100%;}
-  .view-tabs .view-tab{flex:1;min-height:42px;}
-  .training-dashboard{grid-template-columns:1fr;padding:15px;gap:14px;}
-  .training-actions{grid-template-columns:1fr;}
-  .training-action{min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:10px;}
-  .training-action small{margin-top:0;text-align:right;}
-  .lesson-head{flex-wrap:wrap;}
-  .lesson-done{margin-left:0;order:3;width:100%;min-height:40px;}
-  .growth-summary{grid-template-columns:1fr;}
-  .growth-summary>div{padding:14px 16px;}
-  .report-actions{justify-content:flex-start;}
-  .summary-note{max-width:55%;}
-  .toolbar .btn{min-height:44px;}
-  .overlay-box{max-width:94%;padding:22px 18px;}
-}
-@media (pointer:coarse){
-  .btn,.gl-btn,.gl-mini,.llm-check,.overlay-link{min-height:44px;}
-  .seg-item{min-height:44px;}
-}
-
-/* ============================================================
-   P1-7 移动端：对局设置底部抽屉 + 主操作固定栏
-   仅 ≤760px 生效；桌面仍保留右栏设置与卡片内工具栏。
-   ============================================================ */
-@media (max-width:760px){
-  /* 给固定操作栏留出安全区，避免遮住棋谱提示/盲棋输入 */
-  #view-game{padding-bottom:calc(82px + env(safe-area-inset-bottom,0px));}
-  #view-game .board-card>.toolbar{display:none;}
-
-  .game-panel-mask{
-    display:block;position:fixed;inset:0;z-index:90;width:100%;height:100%;
-    border:0;padding:0;background:rgba(4,7,16,.62);backdrop-filter:blur(3px);
-    opacity:0;visibility:hidden;transition:opacity .24s ease,visibility .24s ease;
-    -webkit-tap-highlight-color:transparent;
-  }
-  body.game-panel-open .game-panel-mask{opacity:1;visibility:visible;}
-
-  #gamePanel{
-    position:fixed;left:0;right:0;bottom:0;z-index:95;
-    max-height:86vh;overflow-y:auto;overscroll-behavior:contain;
-    gap:12px;padding:0 14px calc(18px + env(safe-area-inset-bottom,0px));
-    border:1px solid var(--gold-line);border-bottom:0;border-radius:18px 18px 0 0;
-    background:linear-gradient(180deg,rgba(27,36,65,.99),rgba(10,15,30,.995));
-    box-shadow:0 -22px 70px rgba(0,0,0,.62);
-    transform:translateY(105%);visibility:hidden;
-    transition:transform .28s cubic-bezier(.22,.8,.28,1),visibility .28s;
-  }
-  #gamePanel.on{transform:translateY(0);visibility:visible;}
-  body.game-panel-open{overflow:hidden;}
-
-  .game-panel-head{
-    display:flex;align-items:center;justify-content:space-between;gap:12px;
-    position:sticky;top:0;z-index:2;margin:0 -14px;padding:16px 14px 11px;
-    border-bottom:1px solid var(--line);
-    background:linear-gradient(180deg,rgba(27,36,65,.995),rgba(24,32,58,.97));
-    backdrop-filter:blur(12px);
-  }
-  .game-panel-head::before{
-    content:"";position:absolute;left:50%;top:6px;width:36px;height:3px;border-radius:2px;
-    background:rgba(232,197,132,.3);transform:translateX(-50%);
-  }
-  .game-panel-titlewrap{display:flex;flex-direction:column;gap:2px;min-width:0;}
-  .game-panel-titlewrap b{font-family:var(--serif);font-size:17px;letter-spacing:.04em;color:var(--text);}
-  .game-panel-titlewrap span{font-size:10px;color:var(--sub);}
-  .game-panel-close{
-    flex:none;min-width:64px;min-height:36px;padding:6px 14px;border-radius:10px;
-    border:1px solid var(--gold-line);background:var(--gold-soft);color:var(--gold);
-    font-size:12px;font-weight:700;cursor:pointer;
-  }
-  .game-panel-close:active{background:var(--gold);color:#181208;}
-
-  #gamePanel .card{padding:14px;border-radius:13px;}
-  #gamePanel .card-title{margin-bottom:10px;}
-  .game-panel-head+.card{padding-top:14px;}
-  .game-panel-head+.card .card-title{display:none;}
-  #gamePanel .settings-group>.card{margin:0 6px 6px;}
-  #gamePanel .summary-note{max-width:52%;}
-
-  .mobile-action-bar{
-    display:flex;align-items:stretch;gap:5px;
-    position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));
-    z-index:80;padding:6px;border-radius:16px;
-    border:1px solid rgba(232,197,132,.24);
-    background:linear-gradient(180deg,rgba(20,28,52,.96),rgba(9,13,26,.985));
-    box-shadow:0 12px 38px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.04);
-    backdrop-filter:blur(16px);
-  }
-  .mab-btn{
-    flex:1 1 0;min-width:0;min-height:48px;padding:5px 2px;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
-    border:1px solid transparent;border-radius:11px;background:transparent;
-    color:var(--sub);font-size:10px;font-weight:650;line-height:1;cursor:pointer;
-    -webkit-tap-highlight-color:transparent;transition:background .18s,color .18s,opacity .18s;
-  }
-  .mab-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;}
-  .mab-btn span{white-space:nowrap;}
-  .mab-btn:active{background:rgba(255,255,255,.06);color:var(--text);}
-  .mab-btn.primary{
-    flex:1.35 1 0;color:#181208;
-    background:linear-gradient(135deg,var(--gold),var(--gold-d));
-    box-shadow:0 4px 14px rgba(232,197,132,.22);
-  }
-  .mab-btn.primary:active{filter:brightness(1.06);}
-  .mab-btn.danger{color:#e88989;}
-  .mab-btn:disabled{opacity:.35;cursor:not-allowed;box-shadow:none;}
-  .mab-btn:disabled:active{background:transparent;color:var(--sub);}
-  .mab-btn.primary:disabled{color:rgba(24,18,8,.65);background:rgba(232,197,132,.35);}
-}
-@media (max-width:380px){
-  .mobile-action-bar{gap:3px;left:8px;right:8px;}
-  .mab-btn{font-size:9px;}
-  .mab-btn svg{width:17px;height:17px;}
-}

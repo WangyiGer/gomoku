@@ -124,15 +124,7 @@
         </div>
       </div>
 
-      <button class="game-panel-mask" id="gamePanelMask" type="button" aria-label="关闭对局设置" tabindex="-1"></button>
-      <aside class="panel" id="gamePanel" role="dialog" aria-labelledby="gamePanelTitle">
-        <div class="game-panel-head">
-          <div class="game-panel-titlewrap">
-            <b id="gamePanelTitle">对局设置</b>
-            <span>调整后立即生效</span>
-          </div>
-          <button class="game-panel-close" id="gamePanelClose" type="button" aria-label="关闭对局设置">完成</button>
-        </div>
+      <aside class="panel" id="gamePanel" aria-label="对局设置">
         <div class="card">
           <div class="card-title">对弈设置</div>
           <div class="row-label">对战模式</div>
@@ -244,32 +236,6 @@
           </div>
         </div>
       </aside>
-    </div>
-    <div class="mobile-action-bar" id="mobileActionBar" role="toolbar" aria-label="对局快捷操作">
-      <button class="mab-btn primary" id="mBtnPrimary" type="button" aria-label="开始对局">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-        <span id="mBtnPrimaryLabel">开始对局</span>
-      </button>
-      <button class="mab-btn" id="mBtnUndo" type="button" aria-label="悔棋">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
-        <span>悔棋</span>
-      </button>
-      <button class="mab-btn" id="mBtnHint" type="button" aria-label="提示">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.4 1 1.1 1 1.8v.5h6v-.5c0-.7.4-1.4 1-1.8A7 7 0 0 0 12 2z"/></svg>
-        <span>提示</span>
-      </button>
-      <button class="mab-btn" id="mBtnFavorite" type="button" aria-label="收藏本局">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-        <span>收藏</span>
-      </button>
-      <button class="mab-btn danger" id="mBtnResign" type="button" aria-label="认输">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8v4"/><path d="M12 16h.01"/><circle cx="12" cy="12" r="10"/></svg>
-        <span>认输</span>
-      </button>
-      <button class="mab-btn" id="mBtnPanel" type="button" aria-label="打开对局设置" aria-controls="gamePanel" aria-expanded="false">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        <span>设置</span>
-      </button>
     </div>
     <!-- 中途续盘：检测到未终局草稿时询问（resume.js 自绑定，固定层覆盖全屏） -->
     <div class="overlay resume-overlay" id="resumeOverlay" role="dialog" aria-modal="true" aria-label="继续未完成的对局">
@@ -496,6 +462,60 @@
             <button class="btn primary" id="btTrainCollect" type="button">本地自对弈 3 局</button>
           </div>
           <div class="bt-train-foot">样本来自 SQLite AI 对局（含 moves / 胜率轨迹 / 开局），可直接用于离线蒸馏与回归。</div>
+        </div>
+        <div class="card">
+          <div class="card-title">后台队列 · 离线引擎</div>
+          <div class="bt-queue">
+            <div class="bt-queue-note">任务在本地代理里运行，页面关闭后继续；保存样本会写入 line-eval 轨迹。</div>
+            <div class="bt-queue-form">
+              <label class="bt-queue-field">黑方
+                <select id="spqBlack" aria-label="后台任务黑方引擎">
+                  <option value="rapfi" selected>Rapfi</option>
+                  <option value="rapfi25">Rapfi 2025</option>
+                  <option value="yixin18">弈心 2018</option>
+                  <option value="fusion">融合·自研</option>
+                  <option value="figrid">FIGRID</option>
+                </select>
+              </label>
+              <label class="bt-queue-field">白方
+                <select id="spqWhite" aria-label="后台任务白方引擎">
+                  <option value="rapfi">Rapfi</option>
+                  <option value="rapfi25">Rapfi 2025</option>
+                  <option value="yixin18" selected>弈心 2018</option>
+                  <option value="fusion">融合·自研</option>
+                  <option value="figrid">FIGRID</option>
+                </select>
+              </label>
+              <label class="bt-queue-field">局数
+                <select id="spqGames" aria-label="后台任务局数">
+                  <option value="1">1 局</option>
+                  <option value="3" selected>3 局</option>
+                  <option value="5">5 局</option>
+                  <option value="10">10 局</option>
+                  <option value="20">20 局</option>
+                  <option value="50">50 局</option>
+                </select>
+              </label>
+              <label class="bt-queue-field">每手
+                <select id="spqTime" aria-label="后台任务每手思考时间">
+                  <option value="500">0.5 秒</option>
+                  <option value="1000">1 秒</option>
+                  <option value="2000" selected>2 秒</option>
+                  <option value="5000">5 秒</option>
+                </select>
+              </label>
+            </div>
+            <div class="bt-queue-checks">
+              <label><input type="checkbox" id="spqForbid"> 黑棋禁手</label>
+              <label title="写入 line-eval 胜率轨迹，可在训练实验室按来源导出"><input type="checkbox" id="spqSave"> 保存训练样本</label>
+            </div>
+            <div class="bt-queue-actions">
+              <button class="btn primary" id="spqStart" type="button">启动后台队列</button>
+              <button class="btn danger" id="spqCancel" type="button" disabled>取消当前任务</button>
+            </div>
+            <div class="bt-queue-current" id="spqCurrent">—</div>
+            <div class="bt-queue-list" id="spqList">—</div>
+          </div>
         </div>
         <div class="card">
           <div class="card-title">战报 · SQLite 存档</div>
