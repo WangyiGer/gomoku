@@ -358,7 +358,7 @@ python scripts/run_e2e.py             :: 全量按钮级端到端回归（自动
 
 > **v3.2.3 后更新**：v3.2 复盘归因、v3.2.1 C2、v3.2.2 队列完整棋谱预览、v3.2.3 按来源加权采样均已完成。当前 P2 数据面没有剩余必做项；C1（eng/ultra 完整对局）保留为 `E2E_SLOW=1` 的可选慢速覆盖。D 阶段暂缓项不变。
 >
-> **2026-12-05 技术债复核**：T2/T3/T4/T5/T6 已由现有代码、E2E 与分发包实测闭环；T1/T7 属产品定型下的有意保留。P0 落子微动效已落地（`board_render.js` + `tests/unit/drop_anim.test.js`），旧排期中的“仍待办”不再成立。
+> **2026-12-05 技术债复核**：T1/T2/T3/T4/T5/T6 已由现有代码、E2E 与分发包实测闭环；T7 属产品定型下的有意保留。P0 落子微动效已落地（`board_render.js` + `tests/unit/drop_anim.test.js`），旧排期中的“仍待办”不再成立。
 
 | 优先级 | 项 | 状态 | 说明 |
 |---|---|---|---|
@@ -379,7 +379,7 @@ python scripts/run_e2e.py             :: 全量按钮级端到端回归（自动
 
 | # | 项 | 来源 | 影响 |
 |---|---|---|---|
-| T1 | 难度档位漂移：`DIFF_CFG` 有 6 档，`#diffSeg` 只暴露 4 档，`medium`/`hard` 界面不可达 | E2E G3 | 保留：产品定型只暴露 4 档，`medium`/`hard` 为历史别名，不进入 UI；不是待修缺陷 |
+| T1 | 难度档位漂移：`DIFF_CFG` 有 6 档，`#diffSeg` 只暴露 4 档，`medium`/`hard` 界面不可达 | E2E G3 | ✅ 已闭环：`DIFF_CFG` 与 `#diffSeg` 均为 easy/hard/dsp/ultra 4 档，`medium` 已移除；`check_docs` 断言 4/4 |
 | T2 | `/review` 未做入参形态校验：传数组形态 `history` 会把原始 Python 异常文本回传客户端 | E2E G15 | ✅ 已闭环：`build_review_prompt` 统一接受对象/数组形态，非法项回 `bad_history`，不再回传异常原文；E2E G15 覆盖 |
 | T3 | `/ask`、`/ask_engine` 对非法坐标（如 `[[25,25]]`）不报错，回一个合法落点 | E2E G15 | ✅ 已闭环：两个入口均调 `check_moves`，非法坐标回 `code=bad_moves`；E2E G15 覆盖 |
 | T4 | 无 Key 时 `/ask` 把「配置缺失」包装成 `internal error:` 前缀 | E2E G15 | ✅ 已闭环：`ConfigError` 独立回 `code=no_api_key`，E2E G15 覆盖 |
