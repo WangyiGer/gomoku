@@ -28,6 +28,7 @@ fs.mkdirSync(ROOT + "/docs", { recursive: true });
 
 const GROUPS = [], R = [];
 let api = null, CUR = null;
+const E2E_ONLY = process.env.E2E_ONLY || "";
 const META = {
   chrome: "", startedAt: "", endedAt: "", durationMs: 0,
   console: { errors: [] },
@@ -43,6 +44,11 @@ function flush(){
 }
 function group(name){ CUR = { group: name, pass: 0, fail: 0, results: [] }; GROUPS.push(CUR); log("\n=== " + name + " ==="); }
 async function test(name, fn){
+  /* 定向调试：E2E_ONLY=C1 只跑 G0/G1 启动链 + 名称以 C1 开头的用例。
+     默认不设置，保持全量行为不变。 */
+  if(E2E_ONLY && !(CUR && /^G[01](\s|$)/.test(CUR.group || "")) && name.indexOf(E2E_ONLY) !== 0){
+    return;
+  }
   const rec = { name, group: CUR && CUR.group };
   CUR.results.push(rec);
   const t0 = Date.now();
@@ -3627,7 +3633,9 @@ async function engineProbe(engine, n, timeoutMs, ultra){
     });
 
     await test("G22.4 启动中按钮禁用、任务号与进度渲染", async () => {
-      await ev('spqStopPoll(); SPQ.activeId=0; SPQ.jobs=[]; window.__spqFetch = window.fetch;');
+      /* 先清掉 G22.3 留下的真实任务与可能仍在途的刷新，避免 #25 占住 spqCurrent
+         导致 spqStart 的 mock 任务根本没机会渲染。 */
+      await ev('spqStopPoll(); SPQ.activeId=0; SPQ.jobs=[]; SPQ.busy=false; SPQ.starting=false; spqRenderJobs([]); window.__spqFetch = window.fetch;');
       try {
         await ev(`window.fetch = function(url){
           if(String(url).indexOf("/selfplay/start") >= 0){
@@ -3919,47 +3927,80 @@ async function engineProbe(engine, n, timeoutMs, ultra){
     if(process.env.E2E_SLOW === "1"){
       group("C1 ultra 慢速抽样对局");
 
+      async function waitAiReply(before, timeout){
+        const t0 = Date.now();
+        while(Date.now() - t0 < timeout){
+          const s = await gs();
+          if(s.over || (s.n >= before + 2 && !s.t)) return s;
+          await sleep(200);
+        }
+        const d = await ev(`({
+          turn: Game.turn, playerColor: Game.playerColor, mode: Game.mode,
+          started: Game.started, thinking: Game.thinking, over: Game.over,
+          eng: Game._engName, last: Game.lastMove, history: Game.history.slice(-2),
+          aiTimer: typeof aiTimer, sched: typeof scheduleAI
+        })`);
+        throw new Error("等待 AI 落子超时（" + before + "→" + (await gs()).n + "） " + js(d));
+      }
+
+      async function ultraSixPlies(engine){
+        // uiNewGame 负责 started/执色/难度；切引擎会 resetGame，必须再点开始。
+        // 采样只验证“切引擎 + 连续落子不崩”，禁手会显著拉长极限档思考，这里用自由规则。
+        await uiNewGame("ai", 1, "ultra", 0);
+        await ev(`document.querySelector('#engSub .eng-sub-item[data-eng="${engine}"]').click()`);
+        await sleep(250);
+        await click("btnStartGame");
+        await sleep(300);
+        const st = await gs();
+        eq(st.started, true, "开新局失败：started=false");
+        eq(st.diff, "ultra", "难度应为 ultra，实际 " + st.diff);
+        eq(st.eng, engine, "引擎应为 " + engine + "，实际 " + st.eng);
+        eq(st.color, 1, "玩家应执黑，实际 " + st.color);
+
+        /* 真 ultra 每手至少 60s（代理对 ultra 有 60s 下限），6 手会跑 3 分钟以上。
+           这里只压短引擎思考时限，保留 ultra 难度/引擎切换/scheduleAI/连续落子全链路；
+           引擎强度与长考由 G8 的 /ask_engine ultra 用例单独覆盖。 */
+        const hasReal = await ev("typeof aiMoveEngine === 'function'");
+        assert(hasReal, "aiMoveEngine 不是全局函数，无法做短超时采样");
+        await ev(`window.__realAiMoveEngine = aiMoveEngine;
+          aiMoveEngine = function(m, t, o){
+            return window.__realAiMoveEngine(m, 3000, Object.assign({}, o, { ultra: false }));
+          };`);
+        try{
+          const times = [];
+          for(let i = 0; i < 3; i++){
+            const before = await ev("Game.history.length");
+            const tMove = Date.now();
+            const placed = await ev(`(() => {
+              const prefs = [[7,7],[7,8],[8,7],[8,8],[6,7],[7,6],[8,9],[9,8],[6,6],[9,9]];
+              for(const pair of prefs){
+                if(!Game.board[pair[0]][pair[1]]){
+                  const color = Game.turn;   // 真实入口 onBoardClick 会把当前行棋方传进来
+                  placeStone(pair[0], pair[1], color);
+                  scheduleAI();              // placeStone 只负责落子，真实入口还会触发 AI
+                  return { r: pair[0], c: pair[1], color };
+                }
+              }
+              return null;
+            })()`);
+            assert(placed, "第 " + (i + 1) + " 轮找不到可落点");
+            const s = await waitAiReply(before, 15000);
+            times.push(Date.now() - tMove);
+            assert(s.n >= before + 2, "第 " + (i + 1) + " 轮 AI 未落子（" + before + "→" + s.n + "）");
+            if(s.over) break;
+          }
+          return { moves: await ev("Game.history.length"), engName: await ev("Game._engName"), times, mode: "short-timeout-stub" };
+        }finally{
+          await ev(`if(window.__realAiMoveEngine){ aiMoveEngine = window.__realAiMoveEngine; delete window.__realAiMoveEngine; }`);
+        }
+      }
+
       await test("C1.1 ultra 档切换 Rapfi 引擎前 6 手不崩", async () => {
-        // 设置 ultra 难度并手动选 rapfi（非默认 rapfi25），验证引擎选择生效
-        await ev('Game.difficulty = "ultra"; Game._engName = "rapfi"; Game.forbid = true;');
-        await ev('resetGame()');
-        await sleep(500);
-        // 玩家（黑）落中心
-        await ev('placeStone(7,7)');
-        await sleep(3000);
-        // AI（白）落子
-        const aiMove1 = await ev('JSON.stringify(Game.history.slice(-1)[0])');
-        assert(aiMove1 && aiMove1 !== "undefined", "AI 第 1 手未落");
-        // 玩家落 (7,8)
-        await ev('placeStone(7,8)');
-        await sleep(3000);
-        const aiMove2 = await ev('JSON.stringify(Game.history.slice(-1)[0])');
-        assert(aiMove2 && aiMove2 !== "undefined", "AI 第 2 手未落");
-        // 玩家落 (8,7)
-        await ev('placeStone(8,7)');
-        await sleep(3000);
-        const aiMove3 = await ev('JSON.stringify(Game.history.slice(-1)[0])');
-        assert(aiMove3 && aiMove3 !== "undefined", "AI 第 3 手未落");
-        return { moves: Game.history.length, engName: "rapfi" };
+        return await ultraSixPlies("rapfi");
       });
 
-      await test("C1.2 ultra 档前 6 手不崩", async () => {
-        // 设置 ultra 难度
-        await ev('Game.difficulty = "ultra"; Game.forbid = true;');
-        await ev('resetGame()');
-        await sleep(500);
-        // 玩家（黑）落中心
-        await ev('placeStone(7,7)');
-        await sleep(8000);
-        // AI（白）落子
-        const aiMove1 = await ev('JSON.stringify(Game.history.slice(-1)[0])');
-        assert(aiMove1 && aiMove1 !== "undefined", "AI 第 1 手未落");
-        // 玩家落 (7,8)
-        await ev('placeStone(7,8)');
-        await sleep(8000);
-        const aiMove2 = await ev('JSON.stringify(Game.history.slice(-1)[0])');
-        assert(aiMove2 && aiMove2 !== "undefined", "AI 第 2 手未落");
-        return { moves: Game.history.length, difficulty: "ultra" };
+      await test("C1.2 ultra 档默认引擎前 6 手不崩", async () => {
+        return await ultraSixPlies("rapfi25");
       });
     }
 

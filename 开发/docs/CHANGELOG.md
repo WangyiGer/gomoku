@@ -2,6 +2,14 @@
 
 > 按时间倒序记录功能、算法、架构的每次变更与踩坑。架构现状见 [ARCHITECTURE.md](ARCHITECTURE.md)，开发流程见 [DEVELOPMENT.md](DEVELOPMENT.md)。
 
+## 2026-12-05 · 测试：C1 ultra 慢速抽样收口
+
+- 修复 C1 旧用例的根因：只改 `Game.difficulty` 后直接 `placeStone`，既没有 `started` 对局，也没有传当前行棋方，更没有触发 `scheduleAI`，所以 AI 永远不走。改为 `uiNewGame("ai", 1, "ultra", 0)` → 点 `#engSub` 切引擎 → 再点 `btnStartGame` → 每次 `placeStone(r, c, Game.turn)` 后 `scheduleAI()`，用 `waitAiReply` 等「手数 +2 且不在思考」。
+- C1.1 切 Rapfi、C1.2 用默认 rapfi25，各走 6 手；保留 `E2E_SLOW=1` 开关，新增 `E2E_ONLY=C1` 定向调试入口（只跑 G0/G1 启动链 + C1）。
+- 真 ultra 在代理侧每手至少 60s，6 手会超过 3 分钟；C1 用 3s 短超时桩只压短引擎思考时限，保留 ultra 难度、引擎切换、`scheduleAI`、连续落子全链路，长考由 G8 的 `/ask_engine ultra` 用例覆盖。
+- 顺带修复 G22.4 的测试隔离：G22.3 的真实任务 `#25` 会残留并占住 `spqCurrent`，现在 G22.4 先清 `SPQ` 状态并重渲染空列表，避免 mock 任务没机会渲染导致 G22.4–G22.6 连锁失败。
+- 验证：`E2E_SLOW=1` 全量 **260/260（100%）/276.0s**，C1.1 13,949ms、C1.2 12,635ms；报告 `docs/TEST_REPORT_FULL_20261205_slow.md`，原始 `docs/e2e_results_20261205_slow.json`。仅测试/文档改动，不重建 `index.html`、`gomoku_server.exe` 或绿色包。
+
 ## 2026-12-05 · 文档：P2 后技术债复核
 
 - 复核 [ROADMAP.md](ROADMAP.md) §15.2：T1（4 档定型）、T2（`/review` 入参）、T3（非法坐标）、T4（无 Key 文案）、T5（分发包日志）、T6（`INIT.md` 版本化）均已由代码/E2E/分发包实测闭环，标记为完成并补证据。
