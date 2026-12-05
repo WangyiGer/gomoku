@@ -8503,6 +8503,33 @@ function computePivots(history, me){
   const board = newBoard();
   const probs = [];
   const pivots = [];
+  const pivotByN = {};
+
+  /* 同一手可能先被记为「玩家自己的失误」，随后又被对手的惩罚手强化。
+     合并到同一 n，保留影响更大的负向值；impactDelta 用来保存真实局面影响，
+     避免 computeBestMoves 用本地 Δ 覆盖后丢失“这一手导致崩盘”的信息。 */
+  function addPivot(item){
+    if(!item || !item.n) return;
+    const old = pivotByN[item.n];
+    if(!old){
+      pivotByN[item.n] = item;
+      pivots.push(item);
+      return;
+    }
+    const oldImpact = (typeof old.impactDelta === "number") ? old.impactDelta : old.delta;
+    const newImpact = (typeof item.impactDelta === "number") ? item.impactDelta : item.delta;
+    if(item.kind === "improve" && old.kind !== "improve"){
+      old.kind = "improve";
+      old.attributed = !!item.attributed;
+      old.text = item.text;
+    }
+    if(typeof newImpact === "number" && (typeof oldImpact !== "number" || newImpact < oldImpact)){
+      old.impactDelta = newImpact;
+      old.delta = item.delta;
+      old.text = item.text || old.text;
+    }
+  }
+
   for(let i=0;i<history.length;i++){
     const h = history[i];
     board[h.r][h.c] = h.color;
@@ -8513,25 +8540,33 @@ function computePivots(history, me){
     const delta = p - prev;
     const n = i + 1;
     if(delta >= 0.12 || delta <= -0.12){
-      let kind, text;
       if(h.color === me){
         if(delta >= 0.12){
-          kind = "good";
-          text = "关键好棋：胜率 +" + pctOf(delta) + "%，一举扭转/奠定局势。";
+          addPivot({ n, r:h.r, c:h.c, delta, impactDelta:delta, kind:"good",
+            text:"关键好棋：胜率 +" + pctOf(delta) + "%，一举扭转/奠定局势。" });
         }else{
-          kind = "improve";
-          text = "关键失误：胜率 -" + pctOf(-delta) + "%，优势被消耗——落子前先想想对方下一步的威胁。";
+          addPivot({ n, r:h.r, c:h.c, delta, impactDelta:delta, kind:"improve",
+            text:"关键失误：胜率 -" + pctOf(-delta) + "%，优势被消耗——落子前先想想对方下一步的威胁。" });
+        }
+      }else if(delta <= -0.12){
+        /* 对手下出逆转手时，问题通常出在玩家上一手。
+           把关键手归因回上一手，主练习才能回到“玩家落子前”的局面。 */
+        const pm = history[i-1];
+        if(pm && pm.color === me){
+          addPivot({
+            n: i, r: pm.r, c: pm.c, delta, impactDelta: delta,
+            kind: "improve", attributed: true,
+            text: "你的上一手（第 " + i + " 手）给了对手机会：对手第 " + n +
+              " 手使胜率 -" + pctOf(-delta) + "%，这一手本应提前防守。"
+          });
+        }else{
+          addPivot({ n, r:h.r, c:h.c, delta, impactDelta:delta, kind:"improve",
+            text:"被逆转手：对方这手让胜率 -" + pctOf(-delta) + "%，此点本应提前预判防守。" });
         }
       }else{
-        if(delta <= -0.12){
-          kind = "improve";
-          text = "被逆转手：对方这手让胜率 -" + pctOf(-delta) + "%，此点本应提前预判防守。";
-        }else{
-          kind = "good";
-          text = "对方失误：这手让胜率 +" + pctOf(delta) + "%，你抓住了机会。";
-        }
+        addPivot({ n, r:h.r, c:h.c, delta, impactDelta:delta, kind:"good",
+          text:"对方失误：这手让胜率 +" + pctOf(delta) + "%，你抓住了机会。" });
       }
-      pivots.push({ n, r:h.r, c:h.c, delta, kind, text });
     }
   }
   // 兜底：转折点太少时补 delta 绝对值最大的手（阈值 3%，避免 -0% 之类噪声），保证复盘有内容
@@ -8539,20 +8574,27 @@ function computePivots(history, me){
     const arr = [];
     for(let i=1;i<history.length;i++){
       const h = history[i];
-      arr.push({ n:i+1, r:h.r, c:h.c, d: probs[i] - probs[i-1] });
+      arr.push({ n:i+1, r:h.r, c:h.c, color:h.color, d: probs[i] - probs[i-1] });
     }
     arr.sort((a,b) => Math.abs(b.d) - Math.abs(a.d));
     const got = new Set(pivots.map(p => p.n));
     for(const a of arr){
       if(pivots.length >= 3) break;
-      if(got.has(a.n)) continue;
       if(Math.abs(a.d) < 0.03) break;   // 剩余波动都太小，不再补
-      got.add(a.n);
-      pivots.push({ n:a.n, r:a.r, c:a.c, delta:a.d,
-        kind: a.d > 0 ? "good" : "improve",
+      const hPrev = history[a.n - 2];
+      const attribute = a.d < 0 && a.color !== me && hPrev && hPrev.color === me;
+      const n = attribute ? a.n - 1 : a.n;
+      const r = attribute ? hPrev.r : a.r;
+      const c = attribute ? hPrev.c : a.c;
+      if(got.has(n)) continue;
+      got.add(n);
+      addPivot({ n, r, c, delta:a.d, impactDelta:a.d,
+        kind: a.d > 0 ? "good" : "improve", attributed: attribute,
         text: a.d > 0
           ? "胜率 +" + pctOf(a.d) + "%，这手值得记住（好棋或对方失误）。"
-          : "胜率 -" + pctOf(-a.d) + "%，这手值得回看（失误或被逆转）。" });
+          : (attribute
+            ? "你的上一手（第 " + n + " 手）让胜率 -" + pctOf(-a.d) + "%，对手下一手抓住了机会。"
+            : "胜率 -" + pctOf(-a.d) + "%，这手值得回看（失误或被逆转）。") });
     }
   }
   return { probs, pivots };
@@ -8950,13 +8992,32 @@ function _categorizeByPhase(items, totalMoves){
   return phases;
 }
 
+/* 关键手的“局面影响”与“本地最佳着法 Δ”分开保存：
+   impactDelta 是真实棋局里的胜率波动（可能来自对手下一手的惩罚），
+   delta 是 computeBestMoves 对玩家实际落点的本地比较值。 */
+function _pivotImpact(it){
+  if(!it) return null;
+  if(typeof it.impactDelta === "number") return it.impactDelta;
+  return (typeof it.delta === "number") ? it.delta : null;
+}
+
+/* 主练习只选“有候选着法且真实影响为负”的关键手；避免用被本地 Δ
+   冲淡的分数，也避免把对手的制胜手误当成玩家自己的失误。 */
+function _pickPrimaryDrill(items){
+  for(var i=0;i<(items || []).length;i++){
+    var it = items[i];
+    if(it && it.top && it.top.length && _pivotImpact(it) <= -0.05) return it;
+  }
+  return null;
+}
+
 /* 复盘首屏三关键手：按「影响大小 + 可重练」排序，最多 3 个。
    口径沿用 D4：优先使用 computeBestMoves 的 Δ，不另立硬阈值。 */
 function _reviewKeyItems(items){
   var scored = [];
   (items || []).forEach(function(it){
     if(!it || !it.n) return;
-    var delta = (typeof it.delta === "number") ? Math.abs(it.delta) : 0;
+    var delta = Math.abs(_pivotImpact(it));
     var drill = (it.top && it.top.length) ? 0.02 : 0;
     var typeBonus = it.type === "improve" ? 0.02 : (it.type === "good" ? 0.01 : 0);
     scored.push({ it:it, score: delta + drill + typeBonus });
@@ -8984,7 +9045,7 @@ function renderReviewKey3(items, me){
   }
   box.hidden = false;
   list.innerHTML = items.map(function(it, idx){
-    var delta = it.delta;
+    var delta = _pivotImpact(it);
     var deltaTxt = (typeof delta === "number")
       ? "Δ " + (delta >= 0 ? "+" : "") + Math.round(delta * 100) + "%"
       : (it.bestProb !== undefined ? "推荐点" : (it.type === "good" ? "亮点" : "建议关注"));
@@ -9080,13 +9141,7 @@ function renderReviewWith(res, type, sub){
   if(stats) stats.bests = withBest;
   renderReviewKey3(_reviewKeyItems(all), me);
   /* 赛后主路径：优先把第一道有明显改进空间的关键手直接变成练习。 */
-  Review._primaryDrill = null;
-  for(var pi = 0; pi < all.length; pi++){
-    if(all[pi].top && all[pi].top.length && all[pi].delta !== undefined && all[pi].delta <= -0.05){
-      Review._primaryDrill = all[pi];
-      break;
-    }
-  }
+  Review._primaryDrill = _pickPrimaryDrill(all);
   const drillTop = $("reviewDrillTop");
   if(drillTop){
     drillTop.disabled = false;

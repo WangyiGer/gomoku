@@ -2235,7 +2235,7 @@ async function engineProbe(engine, n, timeoutMs, ultra){
       assert(s.stars && s.stars !== "···", "星级未渲染: " + s.stars);
       assert(s.line && s.line.indexOf("正在分析") < 0, "分析未完成: " + s.line);
       assert(s.stats && /落/.test(s.stats), "统计未渲染: " + s.stats);
-      assert(!s.key3Hidden && s.key3Count === Math.min(3, s.items),
+      assert(!s.key3Hidden && s.key3Count > 0 && s.key3Count <= 3 && s.key3Count <= s.items,
         `复盘首屏三关键手异常（hidden=${s.key3Hidden}, cards=${s.key3Count}, items=${s.items}）`);
       assert(s.chartPx > 1000, "胜率曲线未绘制: " + s.chartPx);
       META.artifacts.reviewSample = s;
@@ -3626,7 +3626,7 @@ async function engineProbe(engine, n, timeoutMs, ultra){
     // ===== G24 终局 → 关键手 → 练一手 =====
     group("G24 终局 → 关键手 → 练一手");
 
-    await test("G24.1 复盘关键手可一键进入研究室并写入 SRS", async () => {
+    await test("G24.1 复盘关键手可一键进入研究室并写入 SRS（手动构造）", async () => {
       const oldSrs = await ev('localStorage.getItem("gomoku_srs")');
       try {
         await ev(`localStorage.removeItem("gomoku_srs");
@@ -3646,8 +3646,8 @@ async function engineProbe(engine, n, timeoutMs, ultra){
           + ' delta:Review._primaryDrill && Review._primaryDrill.delta, disabled:$("reviewDrillTop").disabled,'
           + ' text:$("reviewDrillTop").textContent, key3:document.querySelectorAll("#rk3List .rk3-card").length})');
         assert(primary.key3 > 0, "复盘未渲染关键手卡片: " + js(primary));
-        /* 复盘页的自动主练习只针对「玩家自己下坏」的关键手；这里构造一手玩家失误，
-           验证按钮 → 研究室 → SRS 的完整链路（不依赖具体棋局的胜率饱和程度）。 */
+        /* 保留手动注入路径，专门验证按钮 → 研究室 → SRS 的底层链路；
+           自动识别「上一手失误」由 G24.2 覆盖（不注入）。 */
         const drillN = await ev('var it=Review._items.find(function(x){return x.n>=3;})||Review._items[0];'
           + ' Review._primaryDrill=Object.assign({},it,{top:[{r:7,c:7}],delta:-0.5,best:{r:7,c:7},bestR:7,bestC:7});'
           + ' $("reviewDrillTop").disabled=false; $("reviewDrillTop").textContent="练这一手";'
@@ -3665,6 +3665,54 @@ async function engineProbe(engine, n, timeoutMs, ultra){
         eq(s.stack, drillN - 1, "练习局面应回到犯错前一手");
         eq(s.turn, 1, "练习应由玩家（黑）落子");
         return { key3: primary.key3, drillN: drillN, view: s.view, stack: s.stack, srs: s.srs };
+      } finally {
+        if(oldSrs === null) await ev('localStorage.removeItem("gomoku_srs")');
+        else await ev('localStorage.setItem("gomoku_srs", ' + JSON.stringify(oldSrs) + ')');
+        await ev('$("reviewOverlay").classList.remove("on"); resetGame(); showView("learn");');
+      }
+    });
+
+    await test("G24.2 自动识别上一手失误并生成主练习（不注入）", async () => {
+      const oldSrs = await ev('localStorage.getItem("gomoku_srs")');
+      try {
+        await ev(`localStorage.removeItem("gomoku_srs");
+          resetGame(); Game.mode="ai"; Game.playerColor=BLACK; Game.difficulty="easy"; Game.forbid=false;
+          Game.history=[
+            {r:7,c:7,color:BLACK},{r:7,c:8,color:WHITE},
+            {r:0,c:0,color:BLACK},{r:7,c:9,color:WHITE},
+            {r:0,c:1,color:BLACK},{r:7,c:10,color:WHITE},
+            {r:0,c:2,color:BLACK},{r:7,c:11,color:WHITE},
+            {r:0,c:3,color:BLACK},{r:7,c:12,color:WHITE}
+          ];
+          Game.started=true; Game.over=true; Game.win={color:WHITE,line:null};
+          $("reviewOverlay").classList.add("on");
+          renderReviewWith({goods:[],bads:[],all:[],stars:1,summary:"",stats:{}}, "lose", "E2E 自动归因");`);
+        await sleep(300);
+        const p = await ev('({ok:!!Review._primaryDrill, n:Review._primaryDrill && Review._primaryDrill.n,'
+          + ' impact:Review._primaryDrill && Review._primaryDrill.impactDelta,'
+          + ' attributed:Review._primaryDrill && Review._primaryDrill.attributed,'
+          + ' text:Review._primaryDrill && Review._primaryDrill.text,'
+          + ' btn:$("reviewDrillTop").textContent,'
+          + ' cards:document.querySelectorAll("#rk3List .rk3-card").length})');
+        assert(p.ok, "未自动识别主练习: " + js(p));
+        eq(p.n, 7, "主练习应归因到玩家第 7 手");
+        assert(p.impact <= -0.2, "主练习应保留真实负向影响: " + js(p));
+        assert(p.attributed, "主练习应标记为上一手归因: " + js(p));
+        assert(String(p.text).indexOf("上一手") >= 0, "文案应说明上一手: " + js(p));
+        eq(p.btn, "练这一手", "按钮应切换为练这一手");
+        assert(p.cards >= 2, "应渲染至少 2 个关键手: " + js(p));
+
+        const before = await ev('srsDrillCount()');
+        await ev('$("reviewDrillTop").click()');
+        await sleep(500);
+        const s = await ev('({view:ViewRouter.current, drillId:Editor._drillId, srs:srsDrillCount(),'
+          + ' stack:Editor.stack.length, turn:Editor.turn})');
+        eq(s.view, "lab", "自动主练习后应进入研究室");
+        assert(s.drillId, "自动主练习未写入 SRS（Editor._drillId 为空）");
+        assert(s.srs > before, "SRS 复盘练习数量未增加");
+        eq(s.stack, 6, "练习局面应回到玩家犯错前一手（第 7 手之前）");
+        eq(s.turn, 1, "练习应由玩家（黑）落子");
+        return { n: p.n, impact: p.impact, cards: p.cards, stack: s.stack, srs: s.srs };
       } finally {
         if(oldSrs === null) await ev('localStorage.removeItem("gomoku_srs")');
         else await ev('localStorage.setItem("gomoku_srs", ' + JSON.stringify(oldSrs) + ')');

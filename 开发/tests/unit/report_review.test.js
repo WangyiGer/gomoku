@@ -173,6 +173,39 @@ test("P0-3 computeBestMoves 反向对照：玩家走劣手时 实际胜率明显
   assert.ok(last.top.some(t => t.r === 7 && (t.c === 6 || t.c === 10)), "候选中应包含成四的关键点");
 });
 
+test("P0-3 computePivots 归因：对手逆转手回移到玩家上一手，可直接生成主练习", () => {
+  /* 黑连续走 0,0/0,1/0,2/0,3，白沿 7 路成四。
+     旧实现把白第 8/10 手标成“被逆转手”，玩家没有可练的失误；
+     新实现应把影响归因到黑第 7/9 手，并保留 impactDelta。 */
+  const hist = [
+    { r: 7, c: 7, color: BLACK }, { r: 7, c: 8, color: WHITE },
+    { r: 0, c: 0, color: BLACK }, { r: 7, c: 9, color: WHITE },
+    { r: 0, c: 1, color: BLACK }, { r: 7, c: 10, color: WHITE },
+    { r: 0, c: 2, color: BLACK }, { r: 7, c: 11, color: WHITE },
+    { r: 0, c: 3, color: BLACK }, { r: 7, c: 12, color: WHITE }
+  ];
+  const { pivots } = env.computePivots(hist, BLACK);
+  assert.equal(pivots.some(p => p.n === 8 || p.n === 10), false, "对手逆转手不应再作为练习项");
+  const at7 = pivots.find(p => p.n === 7);
+  const at9 = pivots.find(p => p.n === 9);
+  assert.ok(at7 && at7.attributed, "第 7 手应被归因为玩家上一手失误");
+  assert.ok(at9 && at9.attributed, "第 9 手应被归因为玩家上一手失误");
+  assert.equal(at7.r, 0); assert.equal(at7.c, 2);
+  assert.equal(at9.r, 0); assert.equal(at9.c, 3);
+  assert.ok(at7.impactDelta <= -0.2, "第 7 手真实影响应显著为负（实际 " + at7.impactDelta + "）");
+
+  const bm = env.computeBestMoves(hist, BLACK);
+  [at7, at9].forEach((it) => {
+    const local = bm[it.n - 1];
+    it.best = local.best; it.top = local.top; it.delta = local.delta;
+  });
+  assert.ok(at7.top && at7.top.length >= 2, "归因项应能补出候选着法");
+  const primary = env._pickPrimaryDrill(pivots);
+  assert.ok(primary, "应自动选出主练习");
+  assert.equal(primary.n, 7, "应优先练影响最大的第 7 手");
+  assert.ok(primary.impactDelta <= -0.2, "主练习应保留真实负向影响");
+});
+
 /* ---------------- P0-2：报告图表绘制（参数化 canvas） ---------------- */
 
 test("P0-2 drawReportWinCurve：在给定 canvas 上绘制胜率曲线（不抛错，调用绘图 API）", () => {
