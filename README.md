@@ -1,5 +1,10 @@
 # 五子棋 AI · Gomoku
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
+[![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Runtime Dependencies: 0](https://img.shields.io/badge/runtime-zero%20dependencies-brightgreen)](./开发/gomoku_llm_server.py)
+[![E2E](https://img.shields.io/badge/E2E-236%2F236-brightgreen)](./开发/docs/TEST_REPORT_FULL_20261203.md)
+
 > 一个从零实现的本地优先五子棋 AI 项目：原生 JavaScript 前端、Python 标准库后端、自研融合引擎、Gomocup 离线引擎接入，以及可选的大模型对弈。
 >
 > **作者：WangyiGer** ｜ 单文件交付 ｜ 本地运行 ｜ 离线可玩 ｜ 零运行时框架依赖
@@ -98,6 +103,7 @@ pythonw gomoku_llm_server.py
 ```text
 .
 ├── README.md                  # 仓库首页（本文件）
+├── LICENSE                    # MIT 许可证
 └── 开发/                      # 主程序与源码
     ├── index.html             # 唯一前端交付物（构建产物，禁止手改）
     ├── build.py               # 构建：src/ 合并 → index.html
@@ -141,6 +147,10 @@ release_full.bat                  :: 最终发版
 
 内置 Rapfi、Rapfi 2025、Yixin 2018、FIGRID 等 Gomocup 离线引擎。它们仅通过子进程协议被调用，版权与许可归各自作者/项目所有，不属于本项目原创代码。完整归属与许可提示见 [`开发/THIRD_PARTY_NOTICES.md`](开发/THIRD_PARTY_NOTICES.md)。
 
+## 贡献
+
+欢迎通过 Issue 反馈问题、提交对局样例或发起 Pull Request。提交前请先运行 `run_tests.bat`（或逐项执行上文的构建、单测与 E2E 命令），并在 PR 中说明改动范围与验证结果。
+
 ## 作者
 
 **WangyiGer**
@@ -152,4 +162,6 @@ release_full.bat                  :: 最终发版
 
 ## 许可证
 
-MIT License，见 [`开发/LICENSE`](开发/LICENSE)。第三方离线引擎遵循其各自原始许可，详见 [`开发/THIRD_PARTY_NOTICES.md`](开发/THIRD_PARTY_NOTICES.md)。
+本项目采用 [MIT License](./LICENSE)，Copyright (c) 2026 WangyiGer（同步保留 [`开发/LICENSE`](开发/LICENSE)）。
+
+第三方离线引擎遵循其各自原始许可，详见 [`开发/THIRD_PARTY_NOTICES.md`](开发/THIRD_PARTY_NOTICES.md)。
