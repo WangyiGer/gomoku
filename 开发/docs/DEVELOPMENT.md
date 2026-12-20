@@ -9,7 +9,7 @@
 |---|---|
 | Python | 用 `py` launcher 调用，或在 `tests/run_all.js` 用 `PYTHON_EXE` 环境变量指定解释器（`pythonw` 用于静默启动代理）。**路径随机器变化**，不要写死 |
 | Node.js | 已安装（`node --check` 语法门禁、`node --test` 单测、`node tests/e2e/e2e.js` 端到端回归） |
-| Git | 已安装；Git 根为 `E:\ai开发五子棋`，工作区是 `开发/`。`.gitignore` 已排除引擎二进制、`*.db`、`index.min.html`、`_shots/`、`backups/`、`正式版/` |
+| Git | 已安装；Git 根为 `<repo-root>`，工作区是 `开发/`。`.gitignore` 已排除引擎二进制、`*.db`、`index.min.html`、`_shots/`、`backups/`、`正式版/` |
 | Chrome / Edge | 仅端到端回归需要（零依赖 CDP 驱动 headless 浏览器）；`tests/e2e/cdp.js` 自动探测 Chrome/Edge，profile 用独立临时目录 |
 | 端口 | 代理固定 8766（8765 被工作区沙箱占用） |
 

@@ -2946,7 +2946,7 @@
           "group": "G1 页面加载与静态断言",
           "status": "pass",
           "detail": {
-            "path": "E:/ai开发五子棋/开发/_shots/e2e_20261205_slow/01_initial.png"
+            "path": "<repo-root>/开发/_shots/e2e_20261205_slow/01_initial.png"
           },
           "ms": 373
         }
@@ -3101,7 +3101,7 @@
           "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
           "status": "pass",
           "detail": {
-            "path": "E:/ai开发五子棋/开发/_shots/e2e_20261205_slow/02_compliance.png"
+            "path": "<repo-root>/开发/_shots/e2e_20261205_slow/02_compliance.png"
           },
           "ms": 566
         }
@@ -3831,7 +3831,7 @@
           "group": "G5 本地 AI 两档完整对局",
           "status": "pass",
           "detail": {
-            "path": "E:/ai开发五子棋/开发/_shots/e2e_20261205_slow/03_game.png"
+            "path": "<repo-root>/开发/_shots/e2e_20261205_slow/03_game.png"
           },
           "ms": 1512
         },
@@ -4305,7 +4305,7 @@
           "group": "G9 学习视图",
           "status": "pass",
           "detail": {
-            "path": "E:/ai开发五子棋/开发/_shots/e2e_20261205_slow/04_learn.png"
+            "path": "<repo-root>/开发/_shots/e2e_20261205_slow/04_learn.png"
           },
           "ms": 458
         },
@@ -4495,7 +4495,7 @@
           "group": "G10 残局杀题（Puzzle）",
           "status": "pass",
           "detail": {
-            "path": "E:/ai开发五子棋/开发/_shots/e2e_20261205_slow/05_puzzle.png"
+            "path": "<repo-root>/开发/_shots/e2e_20261205_slow/05_puzzle.png"
           },
           "ms": 518
         }
@@ -4693,7 +4693,7 @@
           "group": "G11 AI 对战实验室",
           "status": "pass",
           "detail": {
-            "path": "E:/ai开发五子棋/开发/_shots/e2e_20261205_slow/06_battle.png"
+            "path": "<repo-root>/开发/_shots/e2e_20261205_slow/06_battle.png"
           },
           "ms": 741
         }
@@ -4995,7 +4995,7 @@
           "group": "G13 复盘面板",
           "status": "pass",
           "detail": {
-            "path": "E:/ai开发五子棋/开发/_shots/e2e_20261205_slow/07_review.png"
+            "path": "<repo-root>/开发/_shots/e2e_20261205_slow/07_review.png"
           },
           "ms": 1854
         }
@@ -5165,7 +5165,7 @@
           "group": "G14 战绩 / 成就 / 段位",
           "status": "pass",
           "detail": {
-            "path": "E:/ai开发五子棋/开发/_shots/e2e_20261205_slow/08_stats.png"
+            "path": "<repo-root>/开发/_shots/e2e_20261205_slow/08_stats.png"
           },
           "ms": 655
         }
@@ -7045,7 +7045,7 @@
           "group": "G17 构建产物与体积",
           "status": "pass",
           "detail": {
-            "path": "E:/ai开发五子棋/开发/_shots/e2e_20261205_slow/09_final.png"
+            "path": "<repo-root>/开发/_shots/e2e_20261205_slow/09_final.png"
           },
           "ms": 416
         },
@@ -7769,7 +7769,7 @@
       "group": "G1 页面加载与静态断言",
       "status": "pass",
       "detail": {
-        "path": "E:/ai开发五子棋/开发/_shots/e2e_20261205_slow/01_initial.png"
+        "path": "<repo-root>/开发/_shots/e2e_20261205_slow/01_initial.png"
       },
       "ms": 373
     },
@@ -7917,7 +7917,7 @@
       "group": "G2 合规弹窗 / 采集开关 / 防沉迷",
       "status": "pass",
       "detail": {
-        "path": "E:/ai开发五子棋/开发/_shots/e2e_20261205_slow/02_compliance.png"
+        "path": "<repo-root>/开发/_shots/e2e_20261205_slow/02_compliance.png"
       },
       "ms": 566
     },
@@ -8619,7 +8619,7 @@
       "group": "G5 本地 AI 两档完整对局",
       "status": "pass",
       "detail": {
-        "path": "E:/ai开发五子棋/开发/_shots/e2e_20261205_slow/03_game.png"
+        "path": "<repo-root>/开发/_shots/e2e_20261205_slow/03_game.png"
       },
       "ms": 1512
     },
@@ -9065,7 +9065,7 @@
       "group": "G9 学习视图",
       "status": "pass",
       "detail": {
-        "path": "E:/ai开发五子棋/开发/_shots/e2e_20261205_slow/04_learn.png"
+        "path": "<repo-root>/开发/_shots/e2e_20261205_slow/04_learn.png"
       },
       "ms": 458
     },
@@ -9248,7 +9248,7 @@
       "group": "G10 残局杀题（Puzzle）",
       "status": "pass",
       "detail": {
-        "path": "E:/ai开发五子棋/开发/_shots/e2e_20261205_slow/05_puzzle.png"
+        "path": "<repo-root>/开发/_shots/e2e_20261205_slow/05_puzzle.png"
       },
       "ms": 518
     },
@@ -9439,7 +9439,7 @@
       "group": "G11 AI 对战实验室",
       "status": "pass",
       "detail": {
-        "path": "E:/ai开发五子棋/开发/_shots/e2e_20261205_slow/06_battle.png"
+        "path": "<repo-root>/开发/_shots/e2e_20261205_slow/06_battle.png"
       },
       "ms": 741
     },
@@ -9727,7 +9727,7 @@
       "group": "G13 复盘面板",
       "status": "pass",
       "detail": {
-        "path": "E:/ai开发五子棋/开发/_shots/e2e_20261205_slow/07_review.png"
+        "path": "<repo-root>/开发/_shots/e2e_20261205_slow/07_review.png"
       },
       "ms": 1854
     },
@@ -9890,7 +9890,7 @@
       "group": "G14 战绩 / 成就 / 段位",
       "status": "pass",
       "detail": {
-        "path": "E:/ai开发五子棋/开发/_shots/e2e_20261205_slow/08_stats.png"
+        "path": "<repo-root>/开发/_shots/e2e_20261205_slow/08_stats.png"
       },
       "ms": 655
     },
@@ -11742,7 +11742,7 @@
       "group": "G17 构建产物与体积",
       "status": "pass",
       "detail": {
-        "path": "E:/ai开发五子棋/开发/_shots/e2e_20261205_slow/09_final.png"
+        "path": "<repo-root>/开发/_shots/e2e_20261205_slow/09_final.png"
       },
       "ms": 416
     },

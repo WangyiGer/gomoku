@@ -17,7 +17,7 @@
 
 ```powershell
 # 推荐：从开发目录一键跑（自动起代理，跑完清理自己启动的进程树）
-cd E:\ai开发五子棋\开发
+cd <repo-root>\开发
 python scripts\run_e2e.py
 
 # 手动方式

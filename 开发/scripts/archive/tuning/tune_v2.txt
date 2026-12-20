@@ -24,4 +24,4 @@
      ��ǰ: max(1.0, 10.0 - d * 1.2) * 50.0
      ����ֵ: max(1.0, 8.0 - d * 1.0) * 40.0
 
-������д��: E:\ai����������\gomoku\scripts\tune_report.json
+������д��: <repo-root>\scripts\tune_report.json

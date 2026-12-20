@@ -64,7 +64,7 @@ async function main() {
       'localStorage.setItem("gomoku_guide_seen","1");}catch(e){}',
   });
   await api.cmd("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
-  await api.cmd("Page.navigate", { url: "file:///E:/ai开发五子棋/开发/index.html" });
+  await api.cmd("Page.navigate", { url: require("url").pathToFileURL(path.resolve(__dirname, "..", "index.html")).href });
   await sleep(2500);
   const expr = "(function(){var gl=document.querySelector('.game-layout');var bc=document.querySelector('.board-card');var bw=document.querySelector('.board-wrap');var gcs=getComputedStyle(gl);var bcs=getComputedStyle(bc);var wcs=getComputedStyle(bw);var cv=bw.querySelector('canvas');return {gl:{display:gcs.display,height:gcs.height,alignItems:gcs.alignItems},bc:{display:bcs.display,height:bcs.height,offsetH:bc.offsetHeight},bw:{flex:wcs.flex,minHeight:wcs.minHeight,aspectRatio:wcs.aspectRatio,width:wcs.width,height:wcs.height,offsetH:bw.offsetHeight},canvas:{cssW:cv?Math.round(cv.getBoundingClientRect().width):null,attrW:cv?cv.width:null},bodyScrollH:document.body.scrollHeight};})()";
   const r = await api.cmd("Runtime.evaluate", { expression: expr, returnByValue: true });

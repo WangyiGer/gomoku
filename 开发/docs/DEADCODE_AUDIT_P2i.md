@@ -151,7 +151,7 @@
 | 对象 | 说明 |
 |---|---|
 | `scripts/fusion_engine_v1.py`（18,985B，2026-09-21） | 文档（`docs/ARCHITECTURE.md:41`、`docs/ENGINE_NATIVE.md:14`、`docs/CHANGELOG.md:772`）明确记载：旧自研引擎，仅留作棋力回归对照，运行时不再使用。被 `gomoku_llm_server.py` 导入的是 `fusion_engine.py`（薄 shim → `fusionlib/`）。是否删除取决于是否还需要 v1 对照基线 |
-| `scripts/test2.py` / `scripts/test_puzzle_gen.py` | 两个一次性探针脚本，硬编码旧路径 `E:\ai开发五子棋\gomoku\scripts`（仓库已迁到 `开发\`），无任何脚本/测试导入；属开发杂物，不进源码删除清单 |
+| `scripts/test2.py` / `scripts/test_puzzle_gen.py` | 两个一次性探针脚本，硬编码旧路径 `<repo-root>\gomoku\scripts`（仓库已迁到 `开发\`），无任何脚本/测试导入；属开发杂物，不进源码删除清单 |
 
 ---
 
@@ -201,7 +201,7 @@
 
 ## 5. 表 D — 可再生杂物统计（只统计，不删除）
 
-> 体积为磁盘占用；「gitignore」列指父级仓库根 `.gitignore`（`E:\ai开发五子棋\.gitignore`）与 `开发\.gitignore` 的覆盖情况。删除前确认无未保存的手工改动。
+> 体积为磁盘占用；「gitignore」列指父级仓库根 `.gitignore`（`<repo-root>\.gitignore`）与 `开发\.gitignore` 的覆盖情况。删除前确认无未保存的手工改动。
 
 ### D.1 目录类杂物
 

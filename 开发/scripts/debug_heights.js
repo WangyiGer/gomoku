@@ -63,7 +63,7 @@ async function main() {
       'localStorage.setItem("gomoku_guide_seen","1");}catch(e){}',
   });
   await api.cmd("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
-  await api.cmd("Page.navigate", { url: "file:///E:/ai开发五子棋/开发/index.html" });
+  await api.cmd("Page.navigate", { url: require("url").pathToFileURL(path.resolve(__dirname, "..", "index.html")).href });
   await sleep(2500);
   const expr = "(function(){return [1,2,3];})()";
   const full = await api.cmd("Runtime.evaluate", { expression: expr, returnByValue: true });

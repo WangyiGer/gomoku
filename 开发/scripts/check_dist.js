@@ -8,7 +8,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const ROOT = path.resolve(__dirname, "..", "..");           // E:\ai开发五子棋
+const ROOT = path.resolve(__dirname, "..", "..");           // <repo-root>
 const DIST = process.argv[2] ? path.resolve(process.argv[2]) : path.join(ROOT, "正式版");
 
 const ENGINES = ["engine_figrid", "engine_rapfi", "engine_rapfi25", "engine_yixin"];

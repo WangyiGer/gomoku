@@ -118,7 +118,7 @@
 
 **用户新要求**：不采用"多引擎仲裁 ensemble"设想；由我自己完成一个引擎，可复用外部引擎代码，结合这几个引擎取其精华。
 
-**实现**：E:\ai开发五子棋\gomoku\fusion_engine.py
+**实现**：<repo-root>\gomoku\fusion_engine.py
 - 融合点：rapfi25（迭代加深αβ+Zobrist TT+killer/history+时间管理）｜Embryo（威胁延伸+深VCF(20层)/VCT(10层)算杀）｜弈心2018（开局天元哲学）｜本地规则层（_place_threat棋型检测+规则盾编排+is_forbidden禁手）
 - 决策编排：空盘天元→成五→堵五→VCF(400ms预算)→VCT(400ms)→堵活四/冲四→αβ迭代加深(深度1-6,预算余量)→进攻兜底
 - 代理接入：/ask_engine engine=fusion（延迟import，分支在ENGINE_SPECS检查前）

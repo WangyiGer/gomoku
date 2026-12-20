@@ -1,6 +1,7 @@
 import sys, os, random
-sys.path.insert(0, 'E:\ai开发五子棋\gomoku\scripts')
-sys.path.insert(0, 'E:\ai开发五子棋\gomoku')
+SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, SCRIPTS_DIR)
+sys.path.insert(0, os.path.dirname(SCRIPTS_DIR))
 from fusionlib.board import SIZE, EMPTY, BLACK, WHITE, new_board, board_from_moves, in_board
 from fusionlib.patterns import is_forbidden
 from fusionlib.solver import find_kill

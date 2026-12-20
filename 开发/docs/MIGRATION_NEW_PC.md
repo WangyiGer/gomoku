@@ -11,7 +11,7 @@
 | 场景 | 带走什么 | 新电脑需要装什么 |
 |---|---|---|
 | **只玩游戏 / 发给别人** | `正式版.zip` 一个文件 | 不需要 Python、Node、Git |
-| **继续开发 / 改代码** | 整个 `E:\ai开发五子棋`（含 `开发\engine_*\`） | Python、Node.js、Git，重建 exe 还需 PyInstaller |
+| **继续开发 / 改代码** | 整个 `<repo-root>`（含 `开发\engine_*\`） | Python、Node.js、Git，重建 exe 还需 PyInstaller |
 
 不要只 `git clone` 就以为能直接开发：仓库 `.gitignore` 排除了引擎二进制和 exe，clone 下来没有 `engine_*`，AI 对战和终极档会不可用。引擎二进制要从原机 `开发\engine_*\` 一并拷走。
 
@@ -58,10 +58,10 @@
 
 ### 2.2 拷贝范围
 
-推荐直接整目录复制 `E:\ai开发五子棋`，至少保证：
+推荐直接整目录复制 `<repo-root>`，至少保证：
 
 ```
-E:\ai开发五子棋\
+<repo-root>\
 ├── 开发\                 # Git 工作区：src、tests、scripts、docs、引擎目录
 └── 正式版\ / 正式版.zip   # 可选，已构建好的发布产物
 ```
@@ -71,7 +71,7 @@ E:\ai开发五子棋\
 ### 2.3 首次验证
 
 ```bat
-cd /d E:\ai开发五子棋\开发
+cd /d <repo-root>\开发
 python --version
 node --version
 node scripts\check_syntax.js
@@ -85,7 +85,7 @@ node scripts\check_docs.js
 ### 2.4 启动代理
 
 ```bat
-cd /d E:\ai开发五子棋\开发
+cd /d <repo-root>\开发
 python gomoku_llm_server.py
 ```
 
@@ -100,7 +100,7 @@ curl.exe http://127.0.0.1:8766/health
 ### 2.5 完整发版
 
 ```bat
-cd /d E:\ai开发五子棋\开发
+cd /d <repo-root>\开发
 release_full.bat
 ```
 

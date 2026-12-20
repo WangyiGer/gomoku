@@ -34,7 +34,7 @@ import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)                      # .../gomoku
-PROJECT = os.path.dirname(REPO)                   # .../ai开发五子棋
+PROJECT = os.path.dirname(REPO)                   # .../<repo-root>
 DIST_DIR = os.path.join(PROJECT, "正式版")
 DIST_ZIP = os.path.join(PROJECT, "正式版.zip")
 BUILT_HTML = os.path.join(REPO, "index.html")

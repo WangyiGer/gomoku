@@ -68,7 +68,7 @@
 
 ## 三、验证方法
 
-- 无头 Edge 打开 `file:///E:/ai开发五子棋/gomoku/index.html`，脚本模拟真实点击逐项操作。
+- 无头 Edge 打开 `file:///<repo-root>/gomoku/index.html`，脚本模拟真实点击逐项操作。
 - 每个组合 games=3（大模型组合 1 局），黑/白 AI、禁手、时间档、局数在开始前设置，结束后读取 `Battle.stats` 断言（黑胜+白胜+和=局数）。
 - 对局结果回查 SQLite（`gomoku_games.db`）核对落库字段与胜负归属。
 - 页面 JS 错误全程监听：Phase1 0 错误、Phase2 0 错误。

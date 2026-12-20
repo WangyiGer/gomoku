@@ -158,7 +158,6 @@ release_full.bat                  :: 最终发版
 项目发起人、架构设计与开发者。从产品设计、前端、Python 后端、构建/发版链、测试体系到 FusionEngine 自研引擎，均由作者从零实现并持续迭代。
 
 - GitHub: [WangyiGer](https://github.com/WangyiGer)
-- Gitee: [Gitee 仓库](https://gitee.com/wangyige123)
 
 ## 许可证
 

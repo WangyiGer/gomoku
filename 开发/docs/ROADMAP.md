@@ -90,7 +90,7 @@ SQLite 里只有 **AI 对战（机机）** 的对局（[features/battle.js](../s
 |---|---|---|
 | 0.1 | 修复 `tests/unit/logic_flow.test.js`（58 项中 14 项失败：11 项是测试自身缺陷，3 项转成明确断言或产品决策），并**注册进 `tests/run_all.js`** | 业务逻辑层进入门禁 |
 | 0.2 | 修 `src/ai/fallback.js` 的死分支：`best` 初始 `null`/`bestS=-1` 使 `\|\| {r:7,c:7}` 永不可达，空盘返回 `(0,0)` | 明确"空盘回天元"或删除死代码并注释 |
-| 0.3 | 文档同步：`DEVELOPMENT.md` 的"Git 当前未安装"与硬编码 `C:\Users\lenovo\anaconda3`；`AGENTS.md` 的"AI 三档"→六档；§3-6 两处陈旧引用；`.gitignore` 残留 GBK 乱码注释 | 文档与代码一致 |
+| 0.3 | 文档同步：`DEVELOPMENT.md` 的"Git 当前未安装"与硬编码 `<anaconda-home>`；`AGENTS.md` 的"AI 三档"→六档；§3-6 两处陈旧引用；`.gitignore` 残留 GBK 乱码注释 | 文档与代码一致 |
 | 0.4 | 新增 `scripts/check_docs.js`：校验档位数、端口、引擎数等关键事实在 README/AGENTS/ARCHITECTURE/`DIFF_CFG` 间一致，接入 CI | 把"文档漂移"变成自动失败 |
 
 **验收**：`node tests/run_all.js` 全绿且**包含** `logic_flow`；`git status` 干净；`check_docs` 通过。

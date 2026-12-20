@@ -556,7 +556,7 @@
 - `scripts/check_dist.js`：目标目录从旧 `五子棋分发包/` 改为 `正式版/`，源码 index 指向 `开发/index.html`；必需文件补 `gomoku.ico`、`启动五子棋.vbs`、`安装到桌面.vbs`、`llm_prompts.json`，新增 `llm_config.local.json` 不得混入分发包的密钥隔离检查。
 - `scripts/assemble_dist.py`：重写为兼容入口，统一转交 `make_dist.py`；旧 `--public` 参数保留兼容，正式版始终从空 Key 模板生成配置。
 - 安装 PyInstaller **6.22.3**（Python 3.13.18），重打 `dist/gomoku_server.exe`：**10,201,131 B**，SHA256 `FFC3F534ADD993BEE2E42D5D4D6F98E17D459BC960F8A33284A0612AB90689FA`。
-- 生成 `E:\ai开发五子棋\正式版\` 与 `正式版.zip`：33 个文件、**92,940,949 B**；`正式版/index.html` **794,796 B**，与 `开发/index.html` SHA 一致；`make_dist.py --check` 通过；`check_dist.js` **17/17**。
+- 生成 `<repo-root>\正式版\` 与 `正式版.zip`：33 个文件、**92,940,949 B**；`正式版/index.html` **794,796 B**，与 `开发/index.html` SHA 一致；`make_dist.py --check` 通过；`check_dist.js` **17/17**。
 - `使用说明.txt` 与 `docs/USER_MANUAL.md` 对齐绿色版实际行为：`启动五子棋.vbs` 等待健康检查后用 Edge 独立窗口打开、绿色版无需 Python、SmartScreen 未签名提示、离线/数据备份说明。
 - 核心文档旧口径清理：`AGENTS.md`、`README.md`、`docs/ARCHITECTURE.md`、`docs/DEVELOPMENT.md` 的 `gomoku/`、`_backup/`、旧档位（`local/地狱`）、“bat 打开 index”全部改为当前 `开发/`、`backups/`、`easy/hard/dsp/ultra` 与 vbs 启动链路；`docs/LLM.md` 从“商汤/环境变量”改为“玩家自配 OpenAI 兼容服务 + local/config 两级”；迁移、开发者、需求、排障文档同步改为当前绿色包/源码两条路径。
 - 新增 `scripts/verify_release.py`：把交付的 `正式版.zip` 直接解压到带中文和空格的临时目录，校验 33 个文件、必需资产与空 Key，再真实启动 exe，检查 `/health`、引擎布尔值，并验证 `rapfi / figrid / yixin / rapfi25 / fusion / vote` 六种引擎真实落子；`release.bat` 新增该步骤（[6/7]）。

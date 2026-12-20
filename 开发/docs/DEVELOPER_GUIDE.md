@@ -23,7 +23,7 @@
 ### 1.2 首次进入项目
 
 ```bat
-cd /d E:\ai开发五子棋\开发
+cd /d <repo-root>\开发
 python --version
 node --version
 node scripts\check_syntax.js
@@ -36,7 +36,7 @@ node tests\run_all.js
 ### 1.3 启动代理
 
 ```bat
-cd /d E:\ai开发五子棋\开发
+cd /d <repo-root>\开发
 python gomoku_llm_server.py
 ```
 
@@ -53,7 +53,7 @@ curl.exe http://127.0.0.1:8766/health
 ## 2. 项目结构
 
 ```
-E:\ai开发五子棋\
+<repo-root>\
 ├── 开发\                        # Git 工作区，所有源码修改在这里
 │   ├── index.html               # 构建产物（禁止手改）
 │   ├── index.min.html           # 独立压缩产物（禁止手改）
